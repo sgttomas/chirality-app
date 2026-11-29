@@ -41,6 +41,11 @@ jobs:
           GITHUB_API_URL: ${{ github.api_url }}
         run: node .github/scripts/nightly-should-run.mjs
 
+      - name: Skipped (verified ${{ steps.gate.outputs.head_sha }})
+        if: steps.gate.outputs.run != 'true'
+        working-directory: .
+        run: echo "Verified at ${{ steps.gate.outputs.head_sha }}"
+
       - name: Checkout target commit
         if: steps.gate.outputs.run == 'true'
         uses: actions/checkout@v4
@@ -89,6 +94,11 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         working-directory: apps/desktop/src-tauri
         run: cargo test --locked
+
+      - name: Tested commit ${{ steps.gate.outputs.head_sha }}
+        if: steps.gate.outputs.run == 'true'
+        working-directory: .
+        run: echo "Full suite passed at ${{ steps.gate.outputs.head_sha }}"
 
   report-failure:
     name: report-failure

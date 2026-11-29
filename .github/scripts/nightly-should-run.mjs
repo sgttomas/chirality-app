@@ -1,21 +1,16 @@
 // Decides whether nightly.yml should execute or skip.
 // Manual dispatch (and any non-schedule event) never skips.
 // Scheduled runs resolve the live `main` head SHA and skip ONLY when the most
-// recently finished completed run of nightly.yml on `main` passed at that SHA.
+// recently finished completed run of nightly.yml on `main` succeeded AND
+// recorded that exact live SHA as its tested/verified commit.
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_PAGES = 20;
+const VERIFIED_STEP_RE = /^(?:Tested commit |Skipped \(verified )([0-9a-f]{40})\)?$/i;
 
-export function decideNightlyRun({ eventName, headSha, currentRunId, runs }) {
-  if (eventName !== "schedule") {
-    return { run: true, reason: `event '${eventName || "unknown"}' never skips` };
-  }
-  if (!headSha) {
-    return { run: true, reason: "missing head SHA (fail-open to run)" };
-  }
-
+export function selectLatestCompletedRun({ currentRunId, runs }) {
   const completed = (runs || []).filter(
     (r) =>
       r &&
@@ -24,9 +19,7 @@ export function decideNightlyRun({ eventName, headSha, currentRunId, runs }) {
       String(r.id) !== String(currentRunId ?? ""),
   );
 
-  if (completed.length === 0) {
-    return { run: true, reason: "no prior completed nightly runs on main" };
-  }
+  if (completed.length === 0) return null;
 
   let latest = completed[0];
   let latestTime = Date.parse(latest.updated_at || latest.created_at || 0) || 0;
@@ -42,17 +35,51 @@ export function decideNightlyRun({ eventName, headSha, currentRunId, runs }) {
       latestId = candidateId;
     }
   }
+  return latest;
+}
 
-  if (latest.head_sha === headSha && latest.conclusion === "success") {
+export function extractVerifiedShaFromJobs(jobs) {
+  let sha = null;
+  for (const job of jobs || []) {
+    for (const step of job?.steps || []) {
+      const m = VERIFIED_STEP_RE.exec(step?.name || "");
+      if (m) sha = m[1];
+    }
+  }
+  return sha;
+}
+
+export function decideNightlyRun({ eventName, headSha, currentRunId, runs, testedSha }) {
+  if (eventName !== "schedule") {
+    return { run: true, reason: `event '${eventName || "unknown"}' never skips` };
+  }
+  if (!headSha) {
+    return { run: true, reason: "missing head SHA (fail-open to run)" };
+  }
+
+  const latest = selectLatestCompletedRun({ currentRunId, runs });
+  if (!latest) {
+    return { run: true, reason: "no prior completed nightly runs on main" };
+  }
+
+  if (latest.conclusion !== "success") {
+    return {
+      run: true,
+      reason: `most recently finished nightly run (${latest.id}) concluded '${latest.conclusion}' (head is ${headSha})`,
+    };
+  }
+
+  const verifiedSha = testedSha === undefined ? latest.head_sha : testedSha;
+  if (verifiedSha && verifiedSha === headSha) {
     return {
       run: false,
-      reason: `most recently finished nightly run (${latest.id}) passed at ${headSha}`,
+      reason: `most recently finished nightly run (${latest.id}) verified ${headSha}`,
     };
   }
 
   return {
     run: true,
-    reason: `most recently finished nightly run (${latest.id}) concluded '${latest.conclusion}' at ${latest.head_sha} (head is ${headSha})`,
+    reason: `most recently finished nightly run (${latest.id}) verified ${verifiedSha || "none"} (head is ${headSha})`,
   };
 }
 
@@ -109,6 +136,25 @@ export async function fetchCompletedNightlyRuns({ apiBase, repo, token, workflow
   return runs;
 }
 
+export async function fetchRunJobs({ apiBase, repo, token, runId }) {
+  const headers = apiHeaders(token);
+  const jobs = [];
+  let url = `${apiBase.replace(/\/+$/, "")}/repos/${repo}/actions/runs/${encodeURIComponent(String(runId))}/jobs?per_page=100`;
+
+  for (let page = 0; page < MAX_PAGES && url; page += 1) {
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      throw new Error(`GitHub API ${res.status} ${res.statusText}`);
+    }
+    const data = await res.json();
+    const batch = Array.isArray(data.jobs) ? data.jobs : [];
+    jobs.push(...batch);
+    url = nextLink(res.headers.get("link"));
+  }
+
+  return jobs;
+}
+
 async function main() {
   const eventName = process.env.GITHUB_EVENT_NAME || "";
   let headSha = process.env.GITHUB_SHA || "";
@@ -126,7 +172,13 @@ async function main() {
     try {
       headSha = await fetchMainHeadSha({ apiBase, repo, token });
       const runs = await fetchCompletedNightlyRuns({ apiBase, repo, token });
-      decision = decideNightlyRun({ eventName, headSha, currentRunId, runs });
+      const latest = selectLatestCompletedRun({ currentRunId, runs });
+      let testedSha = null;
+      if (latest && latest.conclusion === "success") {
+        const jobs = await fetchRunJobs({ apiBase, repo, token, runId: latest.id });
+        testedSha = extractVerifiedShaFromJobs(jobs);
+      }
+      decision = decideNightlyRun({ eventName, headSha, currentRunId, runs, testedSha });
     } catch (err) {
       decision = {
         run: true,

@@ -77,9 +77,13 @@ export function checkEnginePins(root, trackedSet) {
   const npmPackage = readFileSync(resolve(root, PIN_FILES.npmPackage), "utf8");
   const npmLock = readFileSync(resolve(root, PIN_FILES.npmLock), "utf8");
 
-  const cargoTomlRev = /^chirality-engine-tauri = \{ git = "https:\/\/github\.com\/sgttomas\/chirality-engine\.git", rev = "([0-9a-f]{40})" \}$/m.exec(
-    cargoToml,
-  )?.[1];
+  const cargoTomlLine = /^chirality-engine-tauri\s*=\s*\{([^\n]+)\}\s*$/m.exec(cargoToml)?.[1] ?? "";
+  const cargoTomlGit = /\bgit\s*=\s*"([^"]+)"/.exec(cargoTomlLine)?.[1];
+  const cargoTomlRevRaw = /\brev\s*=\s*"([^"]+)"/.exec(cargoTomlLine)?.[1];
+  const cargoTomlRev =
+    cargoTomlGit === "https://github.com/sgttomas/chirality-engine.git" && HEX_40.test(cargoTomlRevRaw ?? "")
+      ? cargoTomlRevRaw
+      : null;
 
   const parseNpmSpec = (spec) =>
     /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git#([0-9a-f]{40})::path:packages\/ui$/.exec(spec ?? "")?.[1] ?? null;

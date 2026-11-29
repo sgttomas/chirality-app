@@ -12,7 +12,7 @@ const HEX_SHA = /^[0-9a-f]{40}$/i;
 // src-tauri, licenses, scripts, workflows) takes the code route.
 export function isDocOnlyPath(relPath) {
   if (typeof relPath !== "string" || relPath.length === 0) return false;
-  if (/^LICENSE(\.[^/]+)?$/.test(relPath)) return true;
+  if (/^LICENSE[^/]*$/.test(relPath)) return true;
   if (/^[^/]+\.md$/.test(relPath)) return true;
   if (relPath === "apps/desktop/README.md") return true;
   if (/^docs\/.+\.md$/.test(relPath)) return true;
