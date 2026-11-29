@@ -37,6 +37,7 @@ function pins(files: { cargoToml: string; cargoLock: string; npmPackage: string;
     "Cargo.toml": rev,
     "Cargo.lock chirality-engine-tauri": locked("chirality-engine-tauri"),
     "Cargo.lock chirality-engine": locked("chirality-engine"),
+    "Cargo.lock chirality-engine-embedded": locked("chirality-engine-embedded"),
     "package.json": npm(JSON.parse(files.npmPackage).dependencies["@chirality/engine-ui"]),
     "package-lock.json root": npm(lock.packages[""].dependencies["@chirality/engine-ui"]),
     "package-lock.json resolved": npm(lock.packages["node_modules/@chirality/engine-ui"]?.resolved),
@@ -74,7 +75,7 @@ describe("the bundle's resources", () => {
       [`codex/${codex.tag}/`]: `codex/${codex.tag}/`,
       "../licenses/codex/LICENSE": "licenses/codex/LICENSE",
       "../licenses/codex/NOTICE": "licenses/codex/NOTICE",
-      "../node_modules/@chirality/engine-ui/src/fonts/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt",
+      "../node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt",
     });
   });
 });

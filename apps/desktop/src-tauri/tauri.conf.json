@@ -53,7 +53,7 @@
       "codex/codex-0.171.0-aarch64-apple-darwin/": "codex/codex-0.171.0-aarch64-apple-darwin/",
       "../licenses/codex/LICENSE": "licenses/codex/LICENSE",
       "../licenses/codex/NOTICE": "licenses/codex/NOTICE",
-      "../node_modules/@chirality/engine-ui/src/fonts/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt"
+      "../node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt"
     }
   }
 }

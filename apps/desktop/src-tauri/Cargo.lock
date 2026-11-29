@@ -504,8 +504,9 @@ dependencies = [
 [[package]]
 name = "chirality-engine"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=045f108effe2583a19b54f12719654c5c7e1bdd2#045f108effe2583a19b54f12719654c5c7e1bdd2"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=2c7c3cb537a74184327f4468b3c61f182ee71cc8#2c7c3cb537a74184327f4468b3c61f182ee71cc8"
 dependencies = [
+ "chirality-engine-embedded",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -514,9 +515,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "chirality-engine-embedded"
+version = "0.1.0"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=2c7c3cb537a74184327f4468b3c61f182ee71cc8#2c7c3cb537a74184327f4468b3c61f182ee71cc8"
+dependencies = [
+ "pin-project-lite",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "chirality-engine-tauri"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=045f108effe2583a19b54f12719654c5c7e1bdd2#045f108effe2583a19b54f12719654c5c7e1bdd2"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=2c7c3cb537a74184327f4468b3c61f182ee71cc8#2c7c3cb537a74184327f4468b3c61f182ee71cc8"
 dependencies = [
  "chirality-engine",
  "serde",
