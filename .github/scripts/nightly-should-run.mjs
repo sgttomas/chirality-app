@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_PAGES = 20;
-const VERIFIED_STEP_RE = /^(?:Tested commit |Skipped \(verified )([0-9a-f]{40})\)?$/i;
+const VERIFIED_STEP_RE = /^(?:Tested commit ([0-9a-f]{40})|Skipped \(verified ([0-9a-f]{40})\))$/i;
 
 export function selectLatestCompletedRun({ currentRunId, runs }) {
   const completed = (runs || []).filter(
@@ -44,7 +44,7 @@ export function extractVerifiedShaFromJobs(jobs) {
     for (const step of job?.steps || []) {
       if (step?.conclusion !== "success") continue;
       const m = VERIFIED_STEP_RE.exec(step?.name || "");
-      if (m) sha = m[1];
+      if (m) sha = m[1] || m[2];
     }
   }
   return sha;

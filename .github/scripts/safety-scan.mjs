@@ -77,17 +77,50 @@ export function checkEnginePins(root, trackedSet) {
   const npmPackage = readFileSync(resolve(root, PIN_FILES.npmPackage), "utf8");
   const npmLock = readFileSync(resolve(root, PIN_FILES.npmLock), "utf8");
 
+  const splitInlineEntries = (body) => {
+    const entries = [];
+    let start = 0;
+    let inString = false;
+    let bracketDepth = 0;
+    for (let i = 0; i < body.length; i += 1) {
+      const ch = body[i];
+      if (inString) {
+        if (ch === "\\" && i + 1 < body.length) {
+          i += 1;
+        } else if (ch === '"') {
+          inString = false;
+        }
+      } else if (ch === '"') {
+        inString = true;
+      } else if (ch === "[" || ch === "{") {
+        bracketDepth += 1;
+      } else if (ch === "]" || ch === "}") {
+        bracketDepth = Math.max(0, bracketDepth - 1);
+      } else if (ch === "," && bracketDepth === 0) {
+        entries.push(body.slice(start, i));
+        start = i + 1;
+      }
+    }
+    entries.push(body.slice(start));
+    return entries;
+  };
+
   const parseInlineTable = (tomlText, depName) => {
-    const lineRe = new RegExp(`^\\s*${depName}\\s*=\\s*\\{([^}\\n]+)\\}\\s*(?:#.*)?$`, "m");
+    const lineRe = new RegExp(`^\\s*${depName}\\s*=\\s*\\{([^\\n]+)\\}\\s*(?:#.*)?$`, "m");
     const body = lineRe.exec(tomlText)?.[1];
     if (!body) return null;
     const fields = Object.create(null);
-    for (const part of body.split(",")) {
+    for (const part of splitInlineEntries(body)) {
       const trimmed = part.trim();
       if (!trimmed) continue;
-      const m = /^([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"$/.exec(trimmed);
-      if (!m) return null;
-      fields[m[1]] = m[2];
+      const eq = trimmed.indexOf("=");
+      if (eq === -1) return null;
+      const key = trimmed.slice(0, eq).trim();
+      const val = trimmed.slice(eq + 1).trim();
+      if (!/^[A-Za-z0-9_-]+$/.test(key)) return null;
+      const str = /^"([^"]*)"$/.exec(val);
+      if (str) fields[key] = str[1];
+      else if (key === "git" || key === "rev") return null;
     }
     return fields;
   };
