@@ -1,11 +1,9 @@
 # Chirality App
 
 The Chirality App: the place to use the Chirality Library's workflows with an
-agent, through a plain interface for workflows. It is being rebuilt on the
-Chirality engine (`sgttomas/chirality-engine`), which supplies the agent,
-conversations, workflows and the person's part in them through one typed Rust
-API. The app on the engine was released as Chirality App v4.0.0; `main` is
-its development.
+agent, through a plain interface for workflows. It is built on the Chirality
+engine (`sgttomas/chirality-engine`), which supplies the agent, conversations,
+workflows and the person's part in them through one typed Rust API.
 
 ## What this repository holds
 
@@ -13,7 +11,7 @@ its development.
   standard layout built from the engine's adapter and interface parts, released
   as v4.0.0 (`main` is its development). It bundles the pinned Codex, so the
   built app needs no `CHIRALITY_CODEX_BIN`. See [its README](apps/desktop/README.md).
-- **App v3.0.1**, the released app, at the tag `v3.0.1`. Its design language
+- **App v3.0.1**, the previous release, at the tag `v3.0.1`. Its design language
   (layout, type, colour, spacing, the feel of the navigator and conversation)
   carries forward.
 - **An earlier, unreleased attempt at v4**, kept for reference at the

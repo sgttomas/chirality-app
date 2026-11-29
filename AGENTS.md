@@ -7,7 +7,7 @@ metadata:
 ---
 # Working in chirality-app
 
-This repository is the Chirality App, being rebuilt on the Chirality engine
+This repository is the Chirality App, built on the Chirality engine
 (`sgttomas/chirality-engine`). Read `README.md`, then the engine's `SPEC.md`
 and `AGENTS.md`: the engine is the agent; this app is a plain interface for
 using workflows with it.
