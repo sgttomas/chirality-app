@@ -30,7 +30,7 @@ the undertaking needs them.
 Orient. Briefly report:
 - your understanding of the current basis, boundaries, and pinned engine and
   Library editions;
-- the path from the current state to the Chirality App v4 release target and
+- the path from the current state to the next Chirality App release and
   any independent lanes you would open;
 - what you need from the owner to keep every lane moving: decisions,
   credentials, and host conditions;
