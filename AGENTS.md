@@ -42,6 +42,7 @@ do (the engine's Non-goals list it).
   naming the file, source and size.
 - Do not commit secrets, Codex homes, session records or downloaded binaries.
 - Preserve existing release tags.
+- Agents do not open, reopen, comment on or close GitHub issues.
 
 ## Git, PRs and merging
 
@@ -81,8 +82,7 @@ Agent 0 manages landing order and assigns conflict repair. These rules bind
 both merging and arming auto-merge:
 
 - **Failing `main` comes first:** before merging or arming auto-merge, Agent 0
-  checks open `nightly` / main-failure issues and the latest runs on `main`
-  (absence of an issue does not prove `main` passed). A failing `main` is
+  checks the latest `checks` and `nightly` runs on `main`. A failing `main` is
   repaired or reverted before anything else merges or is armed, and
   already-armed PRs are disarmed. Only the repairing PR may merge.
 - **Clean merges stay put:** a PR that merges cleanly is not updated or re-run
@@ -96,15 +96,14 @@ both merging and arming auto-merge:
 
 ### Post-merge, nightly and release qualification
 
-- `checks.yml` (`harness`) runs again on every push to `main` and opens or
-  updates a `nightly`-labelled failure issue if it fails on `main`.
+- `checks.yml` (`harness`) runs again on every push to `main`; a failure there
+  is a failing `main`.
 - `nightly.yml` runs the full suite (`npm test`, `cargo test --locked`, plus
   typecheck and build) on `main` nightly and on Agent 0's dispatch after a
   batch of merges. A scheduled run skips only when the most recently finished
   `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
   by a failure at the same head does not skip; manual dispatch never skips). A
-  failure opens or updates a `nightly`-labelled issue naming the commit and run
-  URL.
+  failure is a failing `main`, and the run names the tested commit.
 - **Heavy qualification:** full staged `.app` build
   (`npx tauri build --bundles app`), `npm run check-bundle`, and live
   verification of shipped controls run once per release candidate, not per PR.
