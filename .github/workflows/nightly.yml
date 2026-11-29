@@ -1,0 +1,141 @@
+name: nightly
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  nightly:
+    name: nightly
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      head_sha: ${{ steps.gate.outputs.head_sha }}
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - name: Checkout gate script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Check if nightly should run
+        id: gate
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: node .github/scripts/nightly-should-run.mjs
+
+      - name: Skipped (verified ${{ steps.gate.outputs.head_sha }})
+        if: steps.gate.outputs.run != 'true'
+        working-directory: .
+        run: echo "Verified at ${{ steps.gate.outputs.head_sha }}"
+
+      - name: Checkout target commit
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.gate.outputs.head_sha }}
+          persist-credentials: false
+
+      - name: Setup Node
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Cache Cargo
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            apps/desktop/src-tauri/target/
+          key: ${{ runner.os }}-cargo-nightly-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-nightly-
+
+      - name: Install npm dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.gate.outputs.run == 'true'
+        run: npm run typecheck
+
+      - name: Test frontend
+        if: steps.gate.outputs.run == 'true'
+        run: npm test
+
+      - name: Build frontend
+        if: steps.gate.outputs.run == 'true'
+        run: npm run build
+
+      - name: Test Rust
+        if: steps.gate.outputs.run == 'true'
+        working-directory: apps/desktop/src-tauri
+        run: cargo test --locked
+
+      - name: Tested commit ${{ steps.gate.outputs.head_sha }}
+        if: steps.gate.outputs.run == 'true'
+        working-directory: .
+        run: echo "Full suite passed at ${{ steps.gate.outputs.head_sha }}"
+
+  report-failure:
+    name: report-failure
+    needs: nightly
+    # Report main failures only; ignore manual dispatches on feature branches.
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Report nightly failure
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ needs.nightly.outputs.head_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+        run: |
+          set -euo pipefail
+          COMMIT_SHA="${TARGET_SHA:-$GITHUB_SHA}"
+          gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "B60205" --description "Nightly full-suite failure" --force >/dev/null
+          SHORT_SHA="${COMMIT_SHA:0:7}"
+          PREFIX="nightly failed"
+          BODY=$(printf 'Workflow `%s` failed on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$COMMIT_SHA" "$RUN_URL")
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 50 --json number,title \
+            | jq -r --arg p "$PREFIX" '[.[] | select(.title | startswith($p))] | .[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            CLOSED=$(gh issue list --repo "$GITHUB_REPOSITORY" --state closed --label nightly --limit 50 --json number,title \
+              | jq -r --arg t "${PREFIX} at ${SHORT_SHA}" '[.[] | select(.title == $t)] | .[0].number // empty')
+            if [ -n "$CLOSED" ]; then
+              gh issue reopen "$CLOSED" --repo "$GITHUB_REPOSITORY"
+              gh issue comment "$CLOSED" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --label nightly --title "${PREFIX} at ${SHORT_SHA}" --body "$BODY"
+            fi
+          fi
