@@ -34,8 +34,7 @@ Orient. Briefly report:
   any independent lanes you would open;
 - what you need from the owner to keep every lane moving: decisions,
   credentials, and host conditions;
-- any open PRs, open issues (especially those labelled `nightly`), and latest
-  `main` workflow status.
+- any open PRs, and the latest `checks` and `nightly` runs on `main`.
 
 Await the owner's steering.
 </init-prompt>

@@ -2,7 +2,7 @@
 
 The plain application on the Chirality engine: projects and their threads on
 the left, the conversation in the centre (a composer with attachments, `@`
-file references, the workflow picker, model, reasoning and access), the side
+thread mentions, the workflow picker, model, reasoning and access), the side
 panel on the right (the thread's changes as diffs, the workflow in use, a
 preview of a changed file), and first use (sign in, add a project folder,
 start). Workflows come from the bundled Library edition and the project's own
