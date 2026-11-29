@@ -15,7 +15,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@chirality/engine-ui": "git+https://github.com/sgttomas/chirality-engine.git#2c7c3cb537a74184327f4468b3c61f182ee71cc8::path:packages/ui",
+    "@chirality/engine-ui": "git+https://github.com/sgttomas/chirality-engine.git#c066ca4488a1923e133dbe23e237ea8fd22326c5::path:packages/ui",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
