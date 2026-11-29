@@ -17,20 +17,25 @@ on the file. A deliberately older task branch can be right; a silently stale
 checkout is not.
 
 Read `{REPO_ROOT}/AGENTS.md`, `{REPO_ROOT}/README.md`, and
-`{REPO_ROOT}/apps/desktop/README.md`, and read the pinned Chirality engine's
-`SPEC.md` and `AGENTS.md` (`sgttomas/chirality-engine`).
-Read `agents/AGENT_HELP_HUMAN.md` from the Chirality Library
-(`sgttomas/chirality-library`, using the edition named in `AGENTS.md` or the
-owner's local Library checkout).
+`{REPO_ROOT}/apps/desktop/README.md`, and read `SPEC.md` and `AGENTS.md` from
+the pinned revision of `sgttomas/chirality-engine` named in
+`apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`.
+Resolve the Chirality Library (`sgttomas/chirality-library`) edition named in
+`{REPO_ROOT}/AGENTS.md`, and read `agents/AGENT_HELP_HUMAN.md` at that exact
+revision (never a different revision from a local checkout).
 Act as `HELP_HUMAN` and Agent 0 for `{REPO_ROOT}`.
-Load other role and workflow instructions from the Library when the undertaking
-needs them.
+Load other role and workflow instructions from that same Library revision when
+the undertaking needs them.
 
 Orient. Briefly report:
 - your understanding of the current basis, boundaries, and pinned engine and
   Library editions;
+- the path from the current state to the Chirality App v4 release target and
+  any independent lanes you would open;
+- what you need from the owner to keep every lane moving: decisions,
+  credentials, and host conditions;
 - any open PRs, open issues (especially those labelled `nightly`), and latest
   `main` workflow status.
 
-Start no work until the owner's separate steering.
+Await the owner's steering.
 </init-prompt>
