@@ -43,8 +43,65 @@ do (the engine's Non-goals list it).
 - Do not commit secrets, Codex homes, session records or downloaded binaries.
 - Preserve existing release tags.
 
-## Git
+## Git, PRs and merging
 
-Branch from `main` with a prefix naming the author (`claude/`, `codex/`).
-Merge through a pull request once its checks pass and any review it needs is
-done. No force pushes or history rewrites.
+Branch from `main` with a prefix naming the author (`claude/`, `codex/`,
+`gemini/`). No force pushes or history rewrites. Any change to repository
+settings, branch protection, rulesets or required checks requires the owner's
+approval first.
+
+PRs are change records, not test gates. Three things before a PR merges:
+
+1. **Hosted check (`harness` in `.github/workflows/checks.yml`):** safety scans
+   on every change (conflict markers, forbidden paths or files — staged Library
+   or Codex trees, Codex homes, session records, credentials or private keys,
+   non-HTTPS engine pins), plus build and typecheck (`npm run typecheck`,
+   `npm run build`, `cargo check --locked`) on code changes (scans alone on
+   doc-only changes). No product test suite runs in `harness`.
+2. **Evidence by use:** the author exercises the app or change locally at the
+   head commit and records that commit, the commands run and safe-to-publish
+   outputs in the PR. This repository is public; private evidence stays out of
+   the PR and where reviewers can read it until merge.
+3. **Independent review:** every PR is reviewed before merge; no agent approves
+   its own work. The owner's session steering sets reviewer count and model
+   diversity (currently 2 independent reviewers using different models). For
+   high-consequence changes — judged by effect, not file alone: Library/Codex
+   staging or digest verification, bundle integrity, engine or dependency
+   pinning, Tauri capabilities/CSP/runtime bootstrap, or release
+   identity/signing — each reviewer runs the decisive check or comparison
+   themselves at the reviewed commit rather than relying on the author's record.
+
+INTERLOCUTOR is not consulted on PRs or review rounds; it remains a seldom-used
+second opinion for Agent 0 on consequential decisions.
+
+### Merge order and `main` health
+
+Agent 0 manages landing order and assigns conflict repair. These rules bind
+both merging and arming auto-merge:
+
+- **Failing `main` comes first:** before merging or arming auto-merge, Agent 0
+  checks open `nightly` / main-failure issues and the latest runs on `main`
+  (absence of an issue does not prove `main` passed). A failing `main` is
+  repaired or reverted before anything else merges or is armed, and
+  already-armed PRs are disarmed. Only the repairing PR may merge.
+- **Clean merges stay put:** a PR that merges cleanly is not updated or re-run
+  merely because another PR touched the same file, except when a merge to
+  `main` since the PR's base touched the same high-consequence area
+  (staging/digest, pinning, capabilities/CSP/bootstrap, release identity): then
+  it takes `main`, stays unarmed until the earlier PR lands, and its reviewers
+  repeat the decisive verification.
+
+### Post-merge, nightly and release qualification
+
+- `checks.yml` (`harness`) runs again on every push to `main` and opens or
+  updates a `nightly`-labelled failure issue if it fails on `main`.
+- `nightly.yml` runs the full suite (`npm test`, `cargo test --locked`, plus
+  typecheck and build) on `main` nightly and on Agent 0's dispatch after a
+  batch of merges. A scheduled run skips only when the most recently finished
+  `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
+  by a failure at the same head does not skip; manual dispatch never skips). A
+  failure opens or updates a `nightly`-labelled issue naming the commit and run
+  URL.
+- **Heavy qualification:** full staged `.app` build
+  (`npx tauri build --bundles app`), `npm run check-bundle`, and live
+  verification of shipped controls run once per release candidate, not per PR.
