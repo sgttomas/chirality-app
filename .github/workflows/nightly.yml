@@ -99,3 +99,43 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         working-directory: .
         run: echo "Full suite passed at ${{ steps.gate.outputs.head_sha }}"
+
+  report-failure:
+    name: report-failure
+    needs: nightly
+    # Report main failures only; ignore manual dispatches on feature branches.
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Report nightly failure
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ needs.nightly.outputs.head_sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+        run: |
+          set -euo pipefail
+          COMMIT_SHA="${TARGET_SHA:-$GITHUB_SHA}"
+          gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "B60205" --description "Nightly full-suite failure" --force >/dev/null
+          SHORT_SHA="${COMMIT_SHA:0:7}"
+          PREFIX="nightly failed"
+          BODY=$(printf 'Workflow `%s` failed on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$COMMIT_SHA" "$RUN_URL")
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 50 --json number,title \
+            | jq -r --arg p "$PREFIX" '[.[] | select(.title | startswith($p))] | .[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            CLOSED=$(gh issue list --repo "$GITHUB_REPOSITORY" --state closed --label nightly --limit 50 --json number,title \
+              | jq -r --arg t "${PREFIX} at ${SHORT_SHA}" '[.[] | select(.title == $t)] | .[0].number // empty')
+            if [ -n "$CLOSED" ]; then
+              gh issue reopen "$CLOSED" --repo "$GITHUB_REPOSITORY"
+              gh issue comment "$CLOSED" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --label nightly --title "${PREFIX} at ${SHORT_SHA}" --body "$BODY"
+            fi
+          fi
