@@ -23,7 +23,7 @@ do (the engine's Non-goals list it).
 - Use the engine only through its API; what the app needs that the engine
   does not offer goes to the engine.
 - Workflows come from the Chirality Library. The edition the app bundles now
-  is tag `library-v3.5.0`, commit `f86345cc2ee100cd065e70255328890bc4e8988b`;
+  is tag `library-v3.6.0`, commit `d0a2f4410b266d36df640d5c751f6834484f07bb`;
   changing it is a deliberate change.
 - T3 Code is the pattern for the agent interface; Chirality 3.0.1 (tag
   `v3.0.1`) for the design language only.
