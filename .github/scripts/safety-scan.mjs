@@ -105,10 +105,41 @@ export function checkEnginePins(root, trackedSet) {
     return entries;
   };
 
+  const extractInlineTableBody = (tomlText, depName) => {
+    const startRe = new RegExp(`^\\s*${depName}\\s*=\\s*\\{`, "m");
+    const m = startRe.exec(tomlText);
+    if (!m) return null;
+    const openIdx = m.index + m[0].length - 1;
+    let inString = false;
+    let depth = 0;
+    for (let i = openIdx; i < tomlText.length; i += 1) {
+      const ch = tomlText[i];
+      if (ch === "\n") return null;
+      if (inString) {
+        if (ch === "\\" && i + 1 < tomlText.length) {
+          i += 1;
+        } else if (ch === '"') {
+          inString = false;
+        }
+      } else if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        depth += 1;
+      } else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          const rest = tomlText.slice(i + 1, tomlText.indexOf("\n", i + 1) === -1 ? tomlText.length : tomlText.indexOf("\n", i + 1));
+          if (!/^\s*(?:#.*)?$/.test(rest)) return null;
+          return tomlText.slice(openIdx + 1, i);
+        }
+      }
+    }
+    return null;
+  };
+
   const parseInlineTable = (tomlText, depName) => {
-    const lineRe = new RegExp(`^\\s*${depName}\\s*=\\s*\\{([^\\n]+)\\}\\s*(?:#.*)?$`, "m");
-    const body = lineRe.exec(tomlText)?.[1];
-    if (!body) return null;
+    const body = extractInlineTableBody(tomlText, depName);
+    if (body === null) return null;
     const fields = Object.create(null);
     for (const part of splitInlineEntries(body)) {
       const trimmed = part.trim();
