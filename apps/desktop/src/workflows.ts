@@ -1,7 +1,6 @@
 /** The Library workflows the picker lists before anything is typed: the owner's core of the
  * project variety and the workflows their instructions call. A search finds every workflow. */
 export const featuredWorkflows: readonly string[] = [
-  "coordinated-knowledge-work",
   "create-workflow",
   "prepare-sources-and-dbm",
   "project-decomp",
