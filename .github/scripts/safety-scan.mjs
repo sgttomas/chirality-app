@@ -128,7 +128,8 @@ export function checkEnginePins(root, trackedSet) {
       } else if (ch === "}") {
         depth -= 1;
         if (depth === 0) {
-          const rest = tomlText.slice(i + 1, tomlText.indexOf("\n", i + 1) === -1 ? tomlText.length : tomlText.indexOf("\n", i + 1));
+          const nl = tomlText.indexOf("\n", i + 1);
+          const rest = tomlText.slice(i + 1, nl === -1 ? tomlText.length : nl).replace(/\r$/, "");
           if (!/^\s*(?:#.*)?$/.test(rest)) return null;
           return tomlText.slice(openIdx + 1, i);
         }
