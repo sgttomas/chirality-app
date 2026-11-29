@@ -42,6 +42,7 @@ export function extractVerifiedShaFromJobs(jobs) {
   let sha = null;
   for (const job of jobs || []) {
     for (const step of job?.steps || []) {
+      if (step?.conclusion !== "success") continue;
       const m = VERIFIED_STEP_RE.exec(step?.name || "");
       if (m) sha = m[1];
     }

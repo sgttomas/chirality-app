@@ -77,12 +77,27 @@ export function checkEnginePins(root, trackedSet) {
   const npmPackage = readFileSync(resolve(root, PIN_FILES.npmPackage), "utf8");
   const npmLock = readFileSync(resolve(root, PIN_FILES.npmLock), "utf8");
 
-  const cargoTomlLine = /^chirality-engine-tauri\s*=\s*\{([^\n]+)\}\s*$/m.exec(cargoToml)?.[1] ?? "";
-  const cargoTomlGit = /\bgit\s*=\s*"([^"]+)"/.exec(cargoTomlLine)?.[1];
-  const cargoTomlRevRaw = /\brev\s*=\s*"([^"]+)"/.exec(cargoTomlLine)?.[1];
+  const parseInlineTable = (tomlText, depName) => {
+    const lineRe = new RegExp(`^\\s*${depName}\\s*=\\s*\\{([^}\\n]+)\\}\\s*(?:#.*)?$`, "m");
+    const body = lineRe.exec(tomlText)?.[1];
+    if (!body) return null;
+    const fields = Object.create(null);
+    for (const part of body.split(",")) {
+      const trimmed = part.trim();
+      if (!trimmed) continue;
+      const m = /^([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"$/.exec(trimmed);
+      if (!m) return null;
+      fields[m[1]] = m[2];
+    }
+    return fields;
+  };
+
+  const cargoTomlFields = parseInlineTable(cargoToml, "chirality-engine-tauri");
   const cargoTomlRev =
-    cargoTomlGit === "https://github.com/sgttomas/chirality-engine.git" && HEX_40.test(cargoTomlRevRaw ?? "")
-      ? cargoTomlRevRaw
+    cargoTomlFields &&
+    cargoTomlFields.git === "https://github.com/sgttomas/chirality-engine.git" &&
+    HEX_40.test(cargoTomlFields.rev ?? "")
+      ? cargoTomlFields.rev
       : null;
 
   const parseNpmSpec = (spec) =>
