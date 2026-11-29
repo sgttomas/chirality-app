@@ -7,6 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,7 +68,7 @@ for (const name of ["LICENSE", "NOTICE"]) {
 }
 
 const licence = join(resources, "licenses", "LICENSE-IBM-Plex-OFL.txt");
-const shipped = join(here, "node_modules", "@chirality", "engine-ui", "src", "fonts", "LICENSE-IBM-Plex-OFL.txt");
+const shipped = createRequire(import.meta.url).resolve("@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt");
 const real = (path) => lstatSync(path, { throwIfNoEntry: false });
 if (!real(join(resources, "licenses"))?.isDirectory() || !real(licence)?.isFile()) problems.push(`${licence} is missing or not a file`);
 else if (sha256(licence) !== sha256(shipped)) problems.push(`${licence} is not the engine package's fonts licence`);
