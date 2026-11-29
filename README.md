@@ -26,4 +26,3 @@ workflows and the person's part in them through one typed Rust API.
 | --- | --- |
 | `sgttomas/chirality-engine` | The engine every Chirality application builds on |
 | `sgttomas/chirality-library` | The workflows and roles the app offers |
-| `sgttomas/epc-project-init` | An application for FEED estimates and schedules, built on the engine |
