@@ -6,7 +6,6 @@ on:
 permissions:
   contents: read
   actions: read
-  issues: write
 concurrency:
   group: nightly-${{ github.ref }}
   cancel-in-progress: false
@@ -15,11 +14,20 @@ jobs:
     name: nightly
     runs-on: macos-15
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      head_sha: ${{ steps.gate.outputs.head_sha }}
     defaults:
       run:
         working-directory: apps/desktop
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout gate script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
 
       - name: Check if nightly should run
         id: gate
@@ -32,6 +40,13 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_API_URL: ${{ github.api_url }}
         run: node .github/scripts/nightly-should-run.mjs
+
+      - name: Checkout target commit
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.gate.outputs.head_sha }}
+          persist-credentials: false
 
       - name: Setup Node
         if: steps.gate.outputs.run == 'true'
@@ -75,26 +90,42 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo test --locked
 
+  report-failure:
+    name: report-failure
+    needs: nightly
+    # Report main failures only; ignore manual dispatches on feature branches.
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
       - name: Report nightly failure
-        # Report main failures only; ignore manual dispatches on feature branches.
-        if: failure() && github.ref == 'refs/heads/main'
-        working-directory: .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          COMMIT_SHA: ${{ github.sha }}
+          TARGET_SHA: ${{ needs.nightly.outputs.head_sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WORKFLOW_NAME: ${{ github.workflow }}
         run: |
           set -euo pipefail
-          if ! gh label list --repo "$GITHUB_REPOSITORY" --search "nightly" --json name --jq '.[] | select(.name == "nightly") | .name' | grep -qx "nightly"; then
-            gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "d93f0b" --description "Main branch and nightly check failures" || true
-          fi
+          COMMIT_SHA="${TARGET_SHA:-$GITHUB_SHA}"
+          gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "B60205" --description "Nightly full-suite failure" --force >/dev/null
           SHORT_SHA="${COMMIT_SHA:0:7}"
+          PREFIX="nightly failed"
           BODY=$(printf 'Workflow `%s` failed on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$COMMIT_SHA" "$RUN_URL")
-          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 1 --json number --jq '.[0].number // empty')
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 50 --json number,title \
+            | jq -r --arg p "$PREFIX" '[.[] | select(.title | startswith($p))] | .[0].number // empty')
           if [ -n "$EXISTING" ]; then
             gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "$BODY"
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --label nightly --title "nightly failed at ${SHORT_SHA}" --body "$BODY"
+            CLOSED=$(gh issue list --repo "$GITHUB_REPOSITORY" --state closed --label nightly --limit 50 --json number,title \
+              | jq -r --arg t "${PREFIX} at ${SHORT_SHA}" '[.[] | select(.title == $t)] | .[0].number // empty')
+            if [ -n "$CLOSED" ]; then
+              gh issue reopen "$CLOSED" --repo "$GITHUB_REPOSITORY"
+              gh issue comment "$CLOSED" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --label nightly --title "${PREFIX} at ${SHORT_SHA}" --body "$BODY"
+            fi
           fi

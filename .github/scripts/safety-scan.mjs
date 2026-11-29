@@ -15,6 +15,12 @@ const PRIVATE_KEY_RE = new RegExp(
   "m",
 );
 
+const TOKEN_PATTERNS = [
+  { name: "GitHub token", re: new RegExp("\\b" + "(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\\b") },
+  { name: "OpenAI API key", re: new RegExp("\\b" + "sk-(?:proj-)?[A-Za-z0-9_-]{32,}\\b") },
+  { name: "AWS access key", re: new RegExp("\\b" + "AKIA[0-9A-Z]{16}\\b") },
+];
+
 const FORBIDDEN_PATHS = [
   { re: /^apps\/desktop\/src-tauri\/(?:library(?:\/|$)|\.library-staging-)/, reason: "staged Library tree" },
   { re: /^apps\/desktop\/src-tauri\/(?:codex(?:\/|$)|\.codex-staging-)/, reason: "staged Codex tree" },
@@ -29,18 +35,14 @@ const FORBIDDEN_PATHS = [
   { re: /(^|\/)id_(?:rsa|ed25519|ecdsa)$/, reason: "SSH private key file" },
 ];
 
-const PIN_FILES = [
-  "apps/desktop/package.json",
-  "apps/desktop/package-lock.json",
-  "apps/desktop/src-tauri/Cargo.toml",
-  "apps/desktop/src-tauri/Cargo.lock",
-];
+const PIN_FILES = {
+  cargoToml: "apps/desktop/src-tauri/Cargo.toml",
+  cargoLock: "apps/desktop/src-tauri/Cargo.lock",
+  npmPackage: "apps/desktop/package.json",
+  npmLock: "apps/desktop/package-lock.json",
+};
 
-const NON_HTTPS_GIT = [
-  "git+" + "ssh://",
-  "ssh://" + "git@",
-  "git@" + "github.com:",
-];
+const HEX_40 = /^[0-9a-f]{40}$/;
 
 function isBinary(buf) {
   const limit = Math.min(buf.length, 8192);
@@ -48,6 +50,103 @@ function isBinary(buf) {
     if (buf[i] === 0) return true;
   }
   return false;
+}
+
+function lockedCrates(lockText) {
+  return lockText
+    .split("[[package]]")
+    .slice(1)
+    .map((block) => ({
+      name: /^name = "([^"]+)"/m.exec(block)?.[1],
+      source: /^source = "([^"]+)"/m.exec(block)?.[1],
+    }));
+}
+
+export function checkEnginePins(root, trackedSet) {
+  const present = Object.values(PIN_FILES).filter((p) => trackedSet.has(p));
+  if (present.length === 0) return [];
+  const findings = [];
+  if (present.length !== Object.values(PIN_FILES).length) {
+    const missing = Object.values(PIN_FILES).filter((p) => !trackedSet.has(p));
+    findings.push(`engine pins incomplete; missing tracked file(s): ${missing.join(", ")}`);
+    return findings;
+  }
+
+  const cargoToml = readFileSync(resolve(root, PIN_FILES.cargoToml), "utf8");
+  const cargoLock = readFileSync(resolve(root, PIN_FILES.cargoLock), "utf8");
+  const npmPackage = readFileSync(resolve(root, PIN_FILES.npmPackage), "utf8");
+  const npmLock = readFileSync(resolve(root, PIN_FILES.npmLock), "utf8");
+
+  const cargoTomlRev = /^chirality-engine-tauri = \{ git = "https:\/\/github\.com\/sgttomas\/chirality-engine\.git", rev = "([0-9a-f]{40})" \}$/m.exec(
+    cargoToml,
+  )?.[1];
+
+  const parseNpmSpec = (spec) =>
+    /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git#([0-9a-f]{40})::path:packages\/ui$/.exec(spec ?? "")?.[1] ?? null;
+
+  const parseCargoSource = (source) => {
+    const m = /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git\?rev=([0-9a-f]{40})#([0-9a-f]{40})$/.exec(source ?? "");
+    return m && m[1] === m[2] ? m[1] : null;
+  };
+
+  let pkgJson;
+  let lockJson;
+  try {
+    pkgJson = JSON.parse(npmPackage);
+  } catch (err) {
+    findings.push(`${PIN_FILES.npmPackage}: invalid JSON (${err.message})`);
+    return findings;
+  }
+  try {
+    lockJson = JSON.parse(npmLock);
+  } catch (err) {
+    findings.push(`${PIN_FILES.npmLock}: invalid JSON (${err.message})`);
+    return findings;
+  }
+
+  const crates = lockedCrates(cargoLock);
+  const lockedRev = (name) => {
+    const found = crates.filter((c) => c.name === name);
+    if (found.length !== 1) return { rev: null, raw: `${found.length} entries` };
+    return { rev: parseCargoSource(found[0].source), raw: found[0].source ?? "<missing>" };
+  };
+
+  const entries = [
+    { label: `${PIN_FILES.cargoToml} (chirality-engine-tauri)`, rev: cargoTomlRev ?? null, raw: cargoTomlRev ?? "<non-HTTPS or malformed>" },
+    ...["chirality-engine-tauri", "chirality-engine", "chirality-engine-embedded"].map((name) => {
+      const { rev, raw } = lockedRev(name);
+      return { label: `${PIN_FILES.cargoLock} (${name})`, rev, raw };
+    }),
+    {
+      label: `${PIN_FILES.npmPackage} (@chirality/engine-ui)`,
+      rev: parseNpmSpec(pkgJson?.dependencies?.["@chirality/engine-ui"]),
+      raw: pkgJson?.dependencies?.["@chirality/engine-ui"] ?? "<missing>",
+    },
+    {
+      label: `${PIN_FILES.npmLock} (root @chirality/engine-ui)`,
+      rev: parseNpmSpec(lockJson?.packages?.[""]?.dependencies?.["@chirality/engine-ui"]),
+      raw: lockJson?.packages?.[""]?.dependencies?.["@chirality/engine-ui"] ?? "<missing>",
+    },
+    {
+      label: `${PIN_FILES.npmLock} (resolved @chirality/engine-ui)`,
+      rev: parseNpmSpec(lockJson?.packages?.["node_modules/@chirality/engine-ui"]?.resolved),
+      raw: lockJson?.packages?.["node_modules/@chirality/engine-ui"]?.resolved ?? "<missing>",
+    },
+  ];
+
+  for (const entry of entries) {
+    if (!entry.rev || !HEX_40.test(entry.rev)) {
+      findings.push(`${entry.label}: engine pin must be an exact HTTPS chirality-engine 40-char rev (got ${entry.raw})`);
+    }
+  }
+
+  const validRevs = new Set(entries.map((e) => e.rev).filter(Boolean));
+  if (validRevs.size > 1) {
+    const detail = entries.map((e) => `${e.label}=${e.rev ?? "invalid"}`).join(", ");
+    findings.push(`engine pin mismatch across manifests/lockfiles: ${detail}`);
+  }
+
+  return findings;
 }
 
 export function scanRepo(rootDir = process.cwd()) {
@@ -82,15 +181,22 @@ export function scanRepo(rootDir = process.cwd()) {
 
     const text = buf.toString("utf8");
     const lines = text.split(/\r?\n/);
+    let inConflict = false;
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
-      if (
-        line.startsWith(CONFLICT_LEFT) ||
-        line === CONFLICT_MID ||
-        line.startsWith(CONFLICT_RIGHT) ||
-        line.startsWith(CONFLICT_BASE)
-      ) {
+      if (line.startsWith(CONFLICT_LEFT)) {
+        inConflict = true;
         findings.push(`${rel}:${i + 1}: merge conflict marker`);
+      } else if (inConflict && (line === CONFLICT_MID || line.startsWith(CONFLICT_BASE))) {
+        findings.push(`${rel}:${i + 1}: merge conflict marker`);
+      } else if (line.startsWith(CONFLICT_RIGHT)) {
+        inConflict = false;
+        findings.push(`${rel}:${i + 1}: merge conflict marker`);
+      }
+      for (const { name, re } of TOKEN_PATTERNS) {
+        if (re.test(line)) {
+          findings.push(`${rel}:${i + 1}: committed ${name}`);
+        }
       }
     }
 
@@ -99,21 +205,7 @@ export function scanRepo(rootDir = process.cwd()) {
     }
   }
 
-  for (const pinFile of PIN_FILES) {
-    if (!trackedSet.has(pinFile)) continue;
-    const abs = resolve(root, pinFile);
-    let text;
-    try {
-      text = readFileSync(abs, "utf8");
-    } catch {
-      continue;
-    }
-    for (const token of NON_HTTPS_GIT) {
-      if (text.includes(token)) {
-        findings.push(`${pinFile}: non-HTTPS git reference (${token})`);
-      }
-    }
-  }
+  findings.push(...checkEnginePins(root, trackedSet));
 
   return { filesChecked: files.length, findings };
 }

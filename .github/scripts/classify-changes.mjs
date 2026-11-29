@@ -7,13 +7,15 @@ import { fileURLToPath } from "node:url";
 const ZERO_SHA = /^0+$/;
 const HEX_SHA = /^[0-9a-f]{40}$/i;
 
-// Strictly non-build-input documentation files.
-// Bundle-included licences under apps/desktop/licenses/ and anything under
-// apps/desktop/src/ or apps/desktop/src-tauri/ always take the code route.
+// Explicit allowlist of strictly non-build-input documentation paths.
+// Anything outside this allowlist (including Vite public assets, src,
+// src-tauri, licenses, scripts, workflows) takes the code route.
 export function isDocOnlyPath(relPath) {
   if (typeof relPath !== "string" || relPath.length === 0) return false;
   if (/^LICENSE(\.[^/]+)?$/.test(relPath)) return true;
-  if (/^(?!apps\/desktop\/(?:src|src-tauri|licenses)\/).+\.md$/.test(relPath)) return true;
+  if (/^[^/]+\.md$/.test(relPath)) return true;
+  if (relPath === "apps/desktop/README.md") return true;
+  if (/^docs\/.+\.md$/.test(relPath)) return true;
   return false;
 }
 
@@ -31,7 +33,8 @@ export function classifyFiles(files) {
 }
 
 function diffNames(rootDir, range) {
-  const raw = execFileSync("git", ["diff", "-z", "--name-only", range], { cwd: rootDir });
+  // --no-renames emits both old and new paths so renaming code to a doc path never skips build checks.
+  const raw = execFileSync("git", ["diff", "-z", "--no-renames", "--name-only", range], { cwd: rootDir });
   return raw
     .toString("utf8")
     .split("\0")

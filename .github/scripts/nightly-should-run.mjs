@@ -1,7 +1,7 @@
 // Decides whether nightly.yml should execute or skip.
 // Manual dispatch (and any non-schedule event) never skips.
-// Scheduled runs skip ONLY when the most recently finished completed run of
-// nightly.yml on `main` passed at `main`'s current head SHA.
+// Scheduled runs resolve the live `main` head SHA and skip ONLY when the most
+// recently finished completed run of nightly.yml on `main` passed at that SHA.
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,7 +62,7 @@ export function nextLink(linkHeader) {
   return match ? match[1] : null;
 }
 
-export async function fetchCompletedNightlyRuns({ apiBase, repo, token, workflowFile = "nightly.yml" }) {
+function apiHeaders(token) {
   const headers = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
@@ -70,7 +70,25 @@ export async function fetchCompletedNightlyRuns({ apiBase, repo, token, workflow
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
+  return headers;
+}
 
+export async function fetchMainHeadSha({ apiBase, repo, token }) {
+  const url = `${apiBase.replace(/\/+$/, "")}/repos/${repo}/git/ref/heads/main`;
+  const res = await fetch(url, { headers: apiHeaders(token) });
+  if (!res.ok) {
+    throw new Error(`GitHub API ${res.status} ${res.statusText}`);
+  }
+  const data = await res.json();
+  const sha = data?.object?.sha;
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/i.test(sha)) {
+    throw new Error("unexpected refs/heads/main SHA");
+  }
+  return sha;
+}
+
+export async function fetchCompletedNightlyRuns({ apiBase, repo, token, workflowFile = "nightly.yml" }) {
+  const headers = apiHeaders(token);
   const runs = [];
   let url = `${apiBase.replace(/\/+$/, "")}/repos/${repo}/actions/workflows/${encodeURIComponent(workflowFile)}/runs?branch=main&status=completed&per_page=100`;
 
@@ -93,7 +111,7 @@ export async function fetchCompletedNightlyRuns({ apiBase, repo, token, workflow
 
 async function main() {
   const eventName = process.env.GITHUB_EVENT_NAME || "";
-  const headSha = process.env.GITHUB_SHA || "";
+  let headSha = process.env.GITHUB_SHA || "";
   const currentRunId = process.env.GITHUB_RUN_ID || "";
   const repo = process.env.GITHUB_REPOSITORY || "";
   const apiBase = process.env.GITHUB_API_URL || "https://api.github.com";
@@ -106,19 +124,20 @@ async function main() {
     decision = { run: true, reason: "missing GITHUB_REPOSITORY (fail-open to run)" };
   } else {
     try {
+      headSha = await fetchMainHeadSha({ apiBase, repo, token });
       const runs = await fetchCompletedNightlyRuns({ apiBase, repo, token });
       decision = decideNightlyRun({ eventName, headSha, currentRunId, runs });
     } catch (err) {
       decision = {
         run: true,
-        reason: `unable to query prior nightly runs (${err.message}); running nightly`,
+        reason: `unable to query live main head or prior nightly runs (${err.message}); running nightly`,
       };
     }
   }
 
-  console.log(`nightly-should-run: run=${decision.run} (${decision.reason})`);
+  console.log(`nightly-should-run: run=${decision.run} head_sha=${headSha} (${decision.reason})`);
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `run=${decision.run}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, `run=${decision.run}\nhead_sha=${headSha}\n`);
   }
 }
 

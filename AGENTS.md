@@ -54,20 +54,21 @@ PRs are change records, not test gates. Three things before a PR merges:
 
 1. **Hosted check (`harness` in `.github/workflows/checks.yml`):** safety scans
    on every change (conflict markers, forbidden paths or files — staged Library
-   or Codex trees, Codex homes, session records, credentials or private keys,
-   non-HTTPS engine pins), plus build and typecheck (`npm run typecheck`,
-   `npm run build`, `cargo check --locked`) on code changes (scans alone on
-   doc-only changes). No product test suite runs in `harness`.
+   or Codex trees, Codex homes, session records, credentials, API tokens or
+   private keys — plus HTTPS and cross-lockfile revision agreement for all
+   engine pins), and build and typecheck (`npm run typecheck`, `npm run build`,
+   `cargo check --locked`) on code changes; doc-only changes (root `*.md`,
+   `LICENSE*`, `apps/desktop/README.md`, and `docs/**/*.md`) run the safety
+   scans alone. No product test suite runs in `harness`.
 2. **Evidence by use:** the author exercises the app or change locally at the
    head commit and records that commit, the commands run and safe-to-publish
    outputs in the PR. This repository is public; private evidence stays out of
-   the PR and where reviewers can read it until merge.
+   the PR and is kept where reviewers can read it until merge.
 3. **Independent review:** every PR is reviewed before merge; no agent approves
    its own work. The owner's session steering sets reviewer count and model
-   diversity (currently 2 independent reviewers using different models). For
-   high-consequence changes — judged by effect, not file alone: Library/Codex
-   staging or digest verification, bundle integrity, engine or dependency
-   pinning, Tauri capabilities/CSP/runtime bootstrap, or release
+   diversity. For high-consequence changes — judged by effect, not file alone:
+   Library/Codex staging or digest verification, bundle integrity, engine or
+   dependency pinning, Tauri capabilities/CSP/runtime bootstrap, or release
    identity/signing — each reviewer runs the decisive check or comparison
    themselves at the reviewed commit rather than relying on the author's record.
 
@@ -85,11 +86,13 @@ both merging and arming auto-merge:
   repaired or reverted before anything else merges or is armed, and
   already-armed PRs are disarmed. Only the repairing PR may merge.
 - **Clean merges stay put:** a PR that merges cleanly is not updated or re-run
-  merely because another PR touched the same file, except when a merge to
-  `main` since the PR's base touched the same high-consequence area
-  (staging/digest, pinning, capabilities/CSP/bootstrap, release identity): then
-  it takes `main`, stays unarmed until the earlier PR lands, and its reviewers
-  repeat the decisive verification.
+  merely because another PR touched the same file, **except** for overlapping
+  high-consequence changes (staging/digest, pinning, capabilities/CSP/bootstrap,
+  release identity — whether or not they touch the same file): while an earlier
+  PR touching the same high-consequence area is open or armed, the later PR
+  stays unarmed; once an earlier overlapping change lands on `main`, the later
+  PR takes `main` and its reviewers repeat the decisive verification before it
+  merges or is armed.
 
 ### Post-merge, nightly and release qualification
 

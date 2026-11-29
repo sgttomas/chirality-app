@@ -1,14 +1,14 @@
 name: checks
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  issues: write
 concurrency:
-  group: checks-${{ github.event.pull_request.number || github.ref }}
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # Required check (protect-main): safety scans on every change, plus build
@@ -17,6 +17,8 @@ jobs:
     name: harness
     runs-on: macos-15
     timeout-minutes: 45
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: apps/desktop
@@ -24,6 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Classify changes
         id: changes
@@ -77,9 +80,17 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo check --locked
 
+  report-main-failure:
+    name: report-main-failure
+    needs: harness
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
       - name: Report main failure
-        if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        working-directory: .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -88,14 +99,14 @@ jobs:
           WORKFLOW_NAME: ${{ github.workflow }}
         run: |
           set -euo pipefail
-          if ! gh label list --repo "$GITHUB_REPOSITORY" --search "nightly" --json name --jq '.[] | select(.name == "nightly") | .name' | grep -qx "nightly"; then
-            gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "d93f0b" --description "Main branch and nightly check failures" || true
-          fi
+          gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "B60205" --description "Nightly full-suite failure" --force >/dev/null
           SHORT_SHA="${COMMIT_SHA:0:7}"
+          PREFIX="main harness failed"
           BODY=$(printf 'Workflow `%s` (`harness`) failed on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$COMMIT_SHA" "$RUN_URL")
-          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 1 --json number --jq '.[0].number // empty')
+          EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 50 --json number,title \
+            | jq -r --arg p "$PREFIX" '[.[] | select(.title | startswith($p))] | .[0].number // empty')
           if [ -n "$EXISTING" ]; then
             gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "$BODY"
           else
-            gh issue create --repo "$GITHUB_REPOSITORY" --label nightly --title "main harness failed at ${SHORT_SHA}" --body "$BODY"
+            gh issue create --repo "$GITHUB_REPOSITORY" --label nightly --title "${PREFIX} at ${SHORT_SHA}" --body "$BODY"
           fi
