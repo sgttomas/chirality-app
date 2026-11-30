@@ -504,7 +504,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=c066ca4488a1923e133dbe23e237ea8fd22326c5#c066ca4488a1923e133dbe23e237ea8fd22326c5"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=3c044f2bf11b642311bef577eda82c4abae3b5a7#3c044f2bf11b642311bef577eda82c4abae3b5a7"
 dependencies = [
  "chirality-engine-embedded",
  "serde",
@@ -517,7 +517,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-embedded"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=c066ca4488a1923e133dbe23e237ea8fd22326c5#c066ca4488a1923e133dbe23e237ea8fd22326c5"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=3c044f2bf11b642311bef577eda82c4abae3b5a7#3c044f2bf11b642311bef577eda82c4abae3b5a7"
 dependencies = [
  "pin-project-lite",
  "serde",
@@ -528,7 +528,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-tauri"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=c066ca4488a1923e133dbe23e237ea8fd22326c5#c066ca4488a1923e133dbe23e237ea8fd22326c5"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=3c044f2bf11b642311bef577eda82c4abae3b5a7#3c044f2bf11b642311bef577eda82c4abae3b5a7"
 dependencies = [
  "chirality-engine",
  "serde",
