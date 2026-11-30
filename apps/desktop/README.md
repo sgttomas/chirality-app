@@ -37,7 +37,7 @@ it replaces Chirality 3 in place.
 
 ```sh
 npm ci
-CHIRALITY_LIBRARY=<chirality-library-3.6.0-source.tar, or its extracted folder> npm run library   # once
+CHIRALITY_LIBRARY=<chirality-library-3.6.1-source.tar, or its extracted folder> npm run library   # once
 CHIRALITY_CODEX=<codex-package-aarch64-apple-darwin.tar.gz, or its extracted folder> npm run codex   # once
 npm run typecheck && npm test
 (cd src-tauri && cargo test)
