@@ -3,28 +3,31 @@
 
 use std::path::{Path, PathBuf};
 
-use chirality_engine_tauri::chirality_engine::EngineConfig;
+mod harnesses;
+
+use chirality_engine_tauri::chirality_engine::{EngineConfig, HarnessConfig};
 use tauri::{AppHandle, Manager, Runtime};
 
 /// The engine's setup. `CHIRALITY_CODEX_BIN` names the pinned Codex (by
 /// default the bundled package's entrypoint); `CHIRALITY_WORKFLOW_ROOTS`
 /// (a `:`-separated list) replaces the bundled Library edition. Codex uses the
 /// person's own home, or `CODEX_HOME`.
-fn config<R: Runtime>(app: &AppHandle<R>) -> Result<EngineConfig, Box<dyn std::error::Error>> {
+fn config<R: Runtime>(app: &AppHandle<R>) -> Result<(EngineConfig, HarnessConfig), Box<dyn std::error::Error>> {
     let resources = app.path().resource_dir()?;
     let codex_bin = std::env::var_os("CHIRALITY_CODEX_BIN").map(PathBuf::from).unwrap_or_else(|| codex(&resources.join("codex")));
     let workflow_roots = match std::env::var_os("CHIRALITY_WORKFLOW_ROOTS") {
         Some(roots) => std::env::split_paths(&roots).collect(),
         None => library(&resources.join("library")),
     };
-    Ok(EngineConfig {
+    let engine = EngineConfig {
         codex_bin,
         codex_home: None,
         state_dir: app.path().app_data_dir()?,
         workflow_roots,
         codex_settings: Vec::new(),
         tools: None,
-    })
+    };
+    Ok((engine, harnesses::installed()))
 }
 
 /// The pinned Library edition (`library.json`).
@@ -47,7 +50,7 @@ fn library(dir: &Path) -> Vec<PathBuf> {
 
 pub fn run() {
     tauri::Builder::default()
-        .plugin(chirality_engine_tauri::plugin(config))
+        .plugin(chirality_engine_tauri::plugin_with_harnesses(config))
         .invoke_handler(chirality_engine_tauri::commands(|_| false))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
