@@ -504,20 +504,24 @@ dependencies = [
 [[package]]
 name = "chirality-engine"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=3c044f2bf11b642311bef577eda82c4abae3b5a7#3c044f2bf11b642311bef577eda82c4abae3b5a7"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=9f2e3906628793b84bc79c06a1f4ad7e28ea328c#9f2e3906628793b84bc79c06a1f4ad7e28ea328c"
 dependencies = [
+ "async-trait",
  "chirality-engine-embedded",
+ "rustix",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
  "ts-rs",
+ "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]
 name = "chirality-engine-embedded"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=3c044f2bf11b642311bef577eda82c4abae3b5a7#3c044f2bf11b642311bef577eda82c4abae3b5a7"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=9f2e3906628793b84bc79c06a1f4ad7e28ea328c#9f2e3906628793b84bc79c06a1f4ad7e28ea328c"
 dependencies = [
  "pin-project-lite",
  "serde",
@@ -528,7 +532,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-tauri"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=3c044f2bf11b642311bef577eda82c4abae3b5a7#3c044f2bf11b642311bef577eda82c4abae3b5a7"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=9f2e3906628793b84bc79c06a1f4ad7e28ea328c#9f2e3906628793b84bc79c06a1f4ad7e28ea328c"
 dependencies = [
  "chirality-engine",
  "serde",
@@ -4468,6 +4472,15 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
 
 [[package]]
 name = "unicode-segmentation"

@@ -2,7 +2,7 @@
 
 The plain application on the Chirality engine: projects and their threads on
 the left, the conversation in the centre (a composer with attachments, `@`
-thread mentions, the workflow picker, model, reasoning and access), the side
+thread mentions, the workflow picker, harness, model, reasoning and access), the side
 panel on the right (the thread's changes as diffs, the workflow in use, a
 preview of a changed file), and first use (sign in, add a project folder,
 start). Workflows come from the bundled Library edition and the project's own
@@ -67,6 +67,16 @@ CODEX_HOME=<a Codex home> \
 `CHIRALITY_WORKFLOW_ROOTS` (`:`-separated) replaces the bundled Library.
 `npm run dev` runs the interface in a browser on a scripted engine
 (`?scene=firstUse|empty|running|approval|question|diff|fork|home`).
+
+### Antigravity and Claude Code
+
+On a new thread, choose an installed harness in the composer. The app looks for
+`agy` and `claude` on its PATH, then in `~/.local/bin`, `/opt/homebrew/bin`
+and `/usr/local/bin`. For a custom installation, launch the app with the
+absolute path in `CHIRALITY_AGY_BIN` or `CHIRALITY_CLAUDE_BIN`. Sign in
+through the corresponding CLI (`agy acp --login` or `claude auth login`)
+using the same profile as the app. A conversation reopens with the harness
+that started it. Earlier conversations use Codex.
 
 ## Moving the engine pin
 
