@@ -1,10 +1,10 @@
 {
-  "tag": "library-v3.6.1",
-  "commit": "82d07f79e5dad5b48f5795b84495b758805bf6a7",
+  "tag": "library-v3.8.0",
+  "commit": "535a3b299f499eb42656f482530d97f18b4eafb2",
   "archive": {
-    "name": "chirality-library-3.6.1-source.tar",
-    "sha256": "de2efabb6d1e4b30e6b766251ec5243c4dcf1b513e38f9445d734e0adad81909"
+    "name": "chirality-library-3.8.0-source.tar",
+    "sha256": "2534577f35b5d8ceb78ed9c069ec287c31ccd137f4a20e5446754688b3b41e28"
   },
-  "files": 787,
-  "digest": "3c6e2993ef2ff4e1e1c25f4a5600953e73691adccf9ba9280e0bc1b006004c44"
+  "files": 780,
+  "digest": "0fef1aa6520a33f3a38fdf4092875c9aa908401e430ab095b92ed9b57661058d"
 }

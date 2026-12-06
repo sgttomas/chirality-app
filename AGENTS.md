@@ -18,12 +18,97 @@ are retired and no longer on `main`; they are kept at the tags
 about Codex is in the engine's `SPEC.md`, and most of the rest is what not to
 do (the engine's Non-goals list it).
 
+## How the work is organised
+
+This section applies once the App has an accepted decomposition.
+
+The decomposition names the packages and deliverables, listed in
+the accepted decomposition or its deliverable register. Each deliverable has a
+locality, `execution/PKG-nn/DEL-nn-nn/`, holding only its
+scope of work (`ScopeOfWork.md`: what the part must achieve, under what
+conditions, and what would show it adequate) and its needs and code paths
+(`deliverable.yaml`); code, tests, schemas, fixtures and validation references
+live in the project's code locations, outside `execution/`. The scope leads: where code and scope disagree, the
+difference is work to do or a finding to report.
+
+From a purpose, find the part in that list, open its scope, then check its
+declared inputs and consumers with `<query> neighborhood DEL-nn-nn`. From a
+change, ask which deliverables it bears on: `<query> touches main...HEAD`.
+`<query>` is `python3 -m tools.deliverables --project <REPO_ROOT>`, run from the selected Library root with Git/HEAD, Python 3.12+ and PyYAML. Read the scope and its needs, then the code. A query that
+fails is not an empty answer: read the files and say the check was
+unavailable.
+
+Before a pull request merges, whoever did the work reconciles it with each
+scope, need and code path that `<query> touches main...HEAD` shows it bears on
+(method: `bounded-reconciliation`), making the warranted edits within their
+authority in the same pull request; whoever integrates checks that they agree.
+
+A changed commitment or criterion is the owner's unless an explicit delegation
+covers it. If a criterion looks wrong, cannot be met or no longer serves its
+purpose, say what you found and what you would change; without such a
+delegation the correction goes to the owner. Never weaken its check, build
+around it or present an unmet criterion as passed. Carry on with what it does
+not affect; the other criteria stay in force. Take an assumption you were given that proves false, and its
+consequence, to whoever integrates your work.
+
+## How agents are organised
+
+Agent 0 (role `HELP_HUMAN`) holds the whole project with the owner; where the
+owner works with one agent and no other holds that perspective, that agent
+does, whatever role it entered through. A Type 1 (`WORKING_ITEMS` or
+`HELPS_HUMANS`) holds one undertaking in a thread of its own, at Agent 0's
+level. A Type 2 (`TASK` or `INTERLOCUTOR`) has one bounded assignment as a
+child of the agent that delegated it, reports back to it and starts no agent. Agent 0 and a
+Type 1 may start a Type 1 in a new thread or delegate to Type 2 agents. If the
+host cannot start a thread, Agent 0 tells the owner and does not run a Type 1
+as a child. Models and effort come from the owner's steering for the session,
+never from a file.
+
+Read your role text once, before you start, in the selected Library:
+`agents/AGENT_<ROLE>.md`. An assignment gives the role to load, what is wanted
+and why, what it rests on, what may be read and written, who integrates the
+result, how it will be reviewed, which choices are not the assignee's, and how
+to reach the assigner. A return links its evidence, including the reviewed
+head for a pull request; the assigner checks it against the artifacts and
+reads the assignee's session only when a return is missing or disagrees with
+them. Whoever owns a result owns its repair. When the owner's steering changes
+an undertaking's scope or how it fits with other work, a Type 1 tells Agent 0
+and whoever integrates the affected work.
+
+No agent approves its own work. Every pull request is reviewed before it
+merges; the only exception is the one the project's verification rules state
+for ordinary within-boundary code pull requests under an owner-accepted gate.
+The owner's steering says how many reviewers. Each review uses a fresh agent
+that did not write the work, examines the artifacts and what governs them
+directly and not the author's account, builds and runs the code where
+practical, and says what it read and what it did not. A blocking finding is a
+failing check, a reproduction (or trial-by-use miss), or a named written
+acceptance criterion or contract requirement that is unmet; anything else is a
+note the integrator may drop, and a reproduced defect lands as a check. One
+round is normal. When blocking findings require repair, at most one second
+check runs, by a fresh agent given the findings and the repair, and re-runs
+only what failed, including any landed defect check. Stop at two rounds: the integrator then
+decides what is unresolved within its authority, and that waives no required
+check or reserved choice. For an instruction or workflow change that claims
+agents will act differently, normal evidence by use is a blind trial alongside
+review, commissioned by the author or reviewer: a fresh agent tries it on a
+representative case without the author's conclusions. Removing redundant text
+needs no trial.
+
+The INTERLOCUTOR is a second opinion for Agent 0 on a consequential decision,
+in a session the owner opts in. Agent 0 keeps the same one as its child
+through the session, continued by message, brings it a proposal while its
+advice can still change it, and carries on with unaffected work while it
+answers. It is not consulted on pull requests or in review rounds. Agent 0
+keeps the decision: the advice needs no sign-off, changes no reserved choice,
+hold or required check, and does not replace independent review.
+
 ## How to work
 
 - Use the engine only through its API; what the app needs that the engine
   does not offer goes to the engine.
 - Workflows come from the Chirality Library. The edition the app bundles now
-  is tag `library-v3.6.1`, commit `82d07f79e5dad5b48f5795b84495b758805bf6a7`;
+  is tag `library-v3.8.0`, commit `535a3b299f499eb42656f482530d97f18b4eafb2`;
   changing it is a deliberate change.
 - T3 Code is the pattern for the agent interface; Chirality 3.0.1 (tag
   `v3.0.1`) for the design language only.
@@ -66,16 +151,12 @@ PRs are change records, not test gates. Three things before a PR merges:
    head commit and records that commit, the commands run and safe-to-publish
    outputs in the PR. This repository is public; private evidence stays out of
    the PR and is kept where reviewers can read it until merge.
-3. **Independent review:** every PR is reviewed before merge; no agent approves
-   its own work. The owner's session steering sets reviewer count and model
-   diversity. For high-consequence changes — judged by effect, not file alone:
+3. **Independent review:** follow "How agents are organised" above. For
+   high-consequence changes — judged by effect, not file alone:
    Library/Codex staging or digest verification, bundle integrity, engine or
    dependency pinning, Tauri capabilities/CSP/runtime bootstrap, or release
    identity/signing — each reviewer runs the decisive check or comparison
    themselves at the reviewed commit rather than relying on the author's record.
-
-INTERLOCUTOR is not consulted on PRs or review rounds; it remains a seldom-used
-second opinion for Agent 0 on consequential decisions.
 
 ### Merge order and `main` health
 
