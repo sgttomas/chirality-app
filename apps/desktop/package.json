@@ -10,12 +10,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "library": "node scripts/library.mjs",
-    "codex": "node scripts/codex.mjs",
     "check-bundle": "node scripts/bundle-check.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
-    "@chirality/engine-ui": "git+https://github.com/sgttomas/chirality-engine.git#3c044f2bf11b642311bef577eda82c4abae3b5a7::path:packages/ui",
+    "@chirality/engine-ui": "git+https://github.com/sgttomas/chirality-engine.git#f10d76a28bcb845476eea08bdd311310fb138832::path:packages/ui",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -1,15 +1,29 @@
-// One engine revision for the adapter crate and the interface package, entry
+// One engine revision for every engine crate and the interface package, entry
 // by entry: each manifest, and what each lockfile resolved; the bundle carries
-// the pinned Library edition, the pinned Codex package and the fonts' licence; and the app's identity.
+// the pinned Library edition and the fonts' licence (no bundled Codex); the
+// Tauri capability grants the generated engine ACL; and the app's identity.
 import { describe, expect, it } from "vitest";
+
+import { engineCommands, enginePrefix } from "@chirality/engine-ui";
 
 import cargoLock from "../src-tauri/Cargo.lock?raw";
 import cargoToml from "../src-tauri/Cargo.toml?raw";
+import defaultCapability from "../src-tauri/capabilities/default.json?raw";
+import enginePermissions from "../src-tauri/permissions/engine.toml?raw";
 import tauriConf from "../src-tauri/tauri.conf.json?raw";
-import codex from "../codex.json";
 import edition from "../library.json";
 import npmLock from "../package-lock.json?raw";
 import npmPackage from "../package.json?raw";
+
+const ENGINE_CRATES = [
+  "chirality-engine-tauri",
+  "chirality-engine",
+  "chirality-engine-core",
+  "chirality-engine-adapters",
+  "chirality-engine-anchor",
+  "chirality-engine-install",
+  "chirality-engine-mcp",
+] as const;
 
 /** Each `[[package]]` of a Cargo.lock: its name and source. */
 function lockedCrates(lock: string) {
@@ -20,7 +34,7 @@ function lockedCrates(lock: string) {
 }
 
 /** The revision each entry names, or what it names instead. */
-function pins(files: { cargoToml: string; cargoLock: string; npmPackage: string; npmLock: string }) {
+function pins(files: { cargoToml: string; cargoLock: string; npmPackage: string; npmLock: string }): Record<string, string | undefined> {
   const rev = /^chirality-engine-tauri = \{ git = "https:\/\/github\.com\/sgttomas\/chirality-engine\.git", rev = "([0-9a-f]{40})" \}$/m.exec(files.cargoToml)?.[1];
   const npm = (spec: string | undefined) => /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git#([0-9a-f]{40})::path:packages\/ui$/.exec(spec ?? "")?.[1] ?? spec;
   const cargo = (source: string | undefined) => {
@@ -35,9 +49,7 @@ function pins(files: { cargoToml: string; cargoLock: string; npmPackage: string;
   };
   return {
     "Cargo.toml": rev,
-    "Cargo.lock chirality-engine-tauri": locked("chirality-engine-tauri"),
-    "Cargo.lock chirality-engine": locked("chirality-engine"),
-    "Cargo.lock chirality-engine-embedded": locked("chirality-engine-embedded"),
+    ...Object.fromEntries(ENGINE_CRATES.map((name) => [`Cargo.lock ${name}`, locked(name)])),
     "package.json": npm(JSON.parse(files.npmPackage).dependencies["@chirality/engine-ui"]),
     "package-lock.json root": npm(lock.packages[""].dependencies["@chirality/engine-ui"]),
     "package-lock.json resolved": npm(lock.packages["node_modules/@chirality/engine-ui"]?.resolved),
@@ -47,11 +59,12 @@ function pins(files: { cargoToml: string; cargoLock: string; npmPackage: string;
 const files = { cargoToml, cargoLock, npmPackage, npmLock };
 
 describe("the engine pin", () => {
-  it("is one revision in each manifest and each locked entry", () => {
+  it("is one revision in each manifest and each locked entry, without the retired embedded crate", () => {
     const found = pins(files);
     const rev = found["Cargo.toml"];
     expect(rev).toMatch(/^[0-9a-f]{40}$/);
     expect(found).toEqual(Object.fromEntries(Object.keys(found).map((k) => [k, rev])));
+    expect(lockedCrates(cargoLock).some((c) => c.name === "chirality-engine-embedded")).toBe(false);
   });
 
   it("notices drift in any one entry", () => {
@@ -69,26 +82,29 @@ describe("the engine pin", () => {
 });
 
 describe("the bundle's resources", () => {
-  it("are the pinned edition's folder, the pinned Codex package's folder and the fonts' licence", () => {
-    expect(JSON.parse(tauriConf).bundle.resources).toEqual({
+  it("are the pinned edition's folder and the fonts' licence only, with Library staged before running, building and bundling", () => {
+    const conf = JSON.parse(tauriConf);
+    expect(conf.bundle.resources).toEqual({
       [`library/${edition.tag}/`]: `library/${edition.tag}/`,
-      [`codex/${codex.tag}/`]: `codex/${codex.tag}/`,
-      "../licenses/codex/LICENSE": "licenses/codex/LICENSE",
-      "../licenses/codex/NOTICE": "licenses/codex/NOTICE",
       "../node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt",
     });
+    const { beforeDevCommand, beforeBuildCommand, beforeBundleCommand } = conf.build;
+    expect(beforeDevCommand).toContain("npm run library");
+    expect(beforeBuildCommand).toContain("npm run library");
+    expect(beforeBundleCommand).toContain("npm run library");
+    expect(beforeDevCommand).not.toContain("codex");
+    expect(beforeBuildCommand).not.toContain("codex");
+    expect(beforeBundleCommand).not.toContain("codex");
   });
 });
 
-describe("the pinned Codex", () => {
-  it("is OpenAI's package of one version for Apple Silicon, staged before running, building and bundling", () => {
-    expect(codex.tag).toBe(`codex-${codex.version}-${codex.target}`);
-    expect(codex.archive.name).toBe(`codex-package-${codex.target}.tar.gz`);
-    expect(codex.release).toBe(`https://github.com/openai/codex/releases/tag/rust-v${codex.version}`);
-    const { beforeDevCommand, beforeBuildCommand, beforeBundleCommand } = JSON.parse(tauriConf).build;
-    expect(beforeDevCommand).toContain("npm run codex");
-    expect(beforeBuildCommand).toContain("npm run codex");
-    expect(beforeBundleCommand).toContain("npm run codex");
+describe("the engine ACL", () => {
+  it("defines allow-engine matching the pinned engine commands and grants it in default capabilities", () => {
+    expect(enginePermissions).toContain('identifier = "allow-engine"');
+    const allowed = [...enginePermissions.matchAll(/^\s*"(engine:[^"]+)",$/gm)].map((m) => m[1]);
+    expect(allowed).toEqual(engineCommands.map((cmd) => `${enginePrefix}${cmd}`));
+    const cap = JSON.parse(defaultCapability);
+    expect(cap.permissions).toContain("allow-engine");
   });
 });
 

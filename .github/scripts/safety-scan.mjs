@@ -195,9 +195,19 @@ export function checkEnginePins(root, trackedSet) {
     return { rev: parseCargoSource(found[0].source), raw: found[0].source ?? "<missing>" };
   };
 
+  const ENGINE_CRATES = [
+    "chirality-engine-tauri",
+    "chirality-engine",
+    "chirality-engine-core",
+    "chirality-engine-adapters",
+    "chirality-engine-anchor",
+    "chirality-engine-install",
+    "chirality-engine-mcp",
+  ];
+
   const entries = [
     { label: `${PIN_FILES.cargoToml} (chirality-engine-tauri)`, rev: cargoTomlRev ?? null, raw: cargoTomlRev ?? "<non-HTTPS or malformed>" },
-    ...["chirality-engine-tauri", "chirality-engine", "chirality-engine-embedded"].map((name) => {
+    ...ENGINE_CRATES.map((name) => {
       const { rev, raw } = lockedRev(name);
       return { label: `${PIN_FILES.cargoLock} (${name})`, rev, raw };
     }),
