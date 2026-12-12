@@ -36,10 +36,10 @@ it replaces Chirality 3 in place.
 
 ## Upgrade note (Engine v0.5.0)
 
-Engine `v0.5.0` replaces the pre-`v0.5.0` Codex-only thread index with a
-unified cross-harness routing index. Pre-`v0.5.0` thread index entries are not
-migrated into the app's thread list, and externally created Codex root threads
-are excluded; existing supplier transcripts on disk remain untouched.
+Engine `v0.5.0` replaces the pre-`v0.5.0` split thread routing with a unified
+cross-harness routing index. Pre-`v0.5.0` thread index entries are not migrated
+into the app's thread list, and externally created Codex root threads are
+excluded; existing supplier transcripts on disk remain untouched.
 
 ## Build
 
