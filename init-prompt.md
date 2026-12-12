@@ -17,7 +17,7 @@ on the file. A deliberately older task branch can be right; a silently stale
 checkout is not.
 
 Read `{REPO_ROOT}/AGENTS.md`, `{REPO_ROOT}/README.md`, and
-`{REPO_ROOT}/apps/desktop/README.md`, and read `SPEC.md` and `AGENTS.md` from
+`{REPO_ROOT}/apps/desktop/README.md`, and read `docs/PRD.md` and `AGENTS.md` from
 the pinned revision of `sgttomas/chirality-engine` named in
 `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`.
 Resolve the Chirality Library (`sgttomas/chirality-library`) edition named in

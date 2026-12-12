@@ -195,9 +195,31 @@ export function checkEnginePins(root, trackedSet) {
     return { rev: parseCargoSource(found[0].source), raw: found[0].source ?? "<missing>" };
   };
 
+  const ENGINE_CRATES = [
+    "chirality-engine-tauri",
+    "chirality-engine",
+    "chirality-engine-core",
+    "chirality-engine-adapters",
+    "chirality-engine-anchor",
+    "chirality-engine-install",
+    "chirality-engine-mcp",
+  ];
+  const ENGINE_CRATE_SET = new Set(ENGINE_CRATES);
+
+  for (const crate of crates) {
+    if (ENGINE_CRATE_SET.has(crate.name)) continue;
+    const isEngineName = typeof crate.name === "string" && crate.name.startsWith("chirality-engine");
+    const isEngineSource = typeof crate.source === "string" && /sgttomas\/chirality-engine(?:\.git)?(?:[?#]|$)/i.test(crate.source);
+    if (isEngineName || isEngineSource) {
+      findings.push(
+        `${PIN_FILES.cargoLock} (${crate.name ?? "<unnamed>"}): unexpected chirality-engine crate in lockfile (source ${crate.source ?? "<missing>"})`,
+      );
+    }
+  }
+
   const entries = [
     { label: `${PIN_FILES.cargoToml} (chirality-engine-tauri)`, rev: cargoTomlRev ?? null, raw: cargoTomlRev ?? "<non-HTTPS or malformed>" },
-    ...["chirality-engine-tauri", "chirality-engine", "chirality-engine-embedded"].map((name) => {
+    ...ENGINE_CRATES.map((name) => {
       const { rev, raw } = lockedRev(name);
       return { label: `${PIN_FILES.cargoLock} (${name})`, rev, raw };
     }),

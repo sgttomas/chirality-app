@@ -42,6 +42,6 @@ SOFTWARE.
 ## Bundled desktop components
 
 Licenses and notices for third-party components bundled into the desktop
-application (such as Codex and IBM Plex fonts) are documented in
-[apps/desktop/README.md](apps/desktop/README.md) and packaged under `licenses/`
-in the built app (with Codex notices stored in `apps/desktop/licenses/codex/`).
+application (such as IBM Plex fonts and the Chirality Library edition) are
+documented in [apps/desktop/README.md](apps/desktop/README.md) and packaged
+under `licenses/` and `library/` in the built app.
