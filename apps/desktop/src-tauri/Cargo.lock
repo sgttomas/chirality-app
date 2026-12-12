@@ -504,7 +504,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=f10d76a28bcb845476eea08bdd311310fb138832#f10d76a28bcb845476eea08bdd311310fb138832"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=badf129ce8881acba6096ae51b7ba658c5ffe597#badf129ce8881acba6096ae51b7ba658c5ffe597"
 dependencies = [
  "async-trait",
  "chirality-engine-adapters",
@@ -518,7 +518,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-adapters"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=f10d76a28bcb845476eea08bdd311310fb138832#f10d76a28bcb845476eea08bdd311310fb138832"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=badf129ce8881acba6096ae51b7ba658c5ffe597#badf129ce8881acba6096ae51b7ba658c5ffe597"
 dependencies = [
  "async-trait",
  "chirality-engine-anchor",
@@ -535,7 +535,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-anchor"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=f10d76a28bcb845476eea08bdd311310fb138832#f10d76a28bcb845476eea08bdd311310fb138832"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=badf129ce8881acba6096ae51b7ba658c5ffe597#badf129ce8881acba6096ae51b7ba658c5ffe597"
 dependencies = [
  "libc",
  "sha2 0.10.9",
@@ -547,7 +547,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-core"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=f10d76a28bcb845476eea08bdd311310fb138832#f10d76a28bcb845476eea08bdd311310fb138832"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=badf129ce8881acba6096ae51b7ba658c5ffe597#badf129ce8881acba6096ae51b7ba658c5ffe597"
 dependencies = [
  "async-trait",
  "serde",
@@ -561,7 +561,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-install"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=f10d76a28bcb845476eea08bdd311310fb138832#f10d76a28bcb845476eea08bdd311310fb138832"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=badf129ce8881acba6096ae51b7ba658c5ffe597#badf129ce8881acba6096ae51b7ba658c5ffe597"
 dependencies = [
  "async-trait",
  "chirality-engine-anchor",
@@ -583,7 +583,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-mcp"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=f10d76a28bcb845476eea08bdd311310fb138832#f10d76a28bcb845476eea08bdd311310fb138832"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=badf129ce8881acba6096ae51b7ba658c5ffe597#badf129ce8881acba6096ae51b7ba658c5ffe597"
 dependencies = [
  "chirality-engine-core",
  "futures-util",
@@ -600,7 +600,7 @@ dependencies = [
 [[package]]
 name = "chirality-engine-tauri"
 version = "0.1.0"
-source = "git+https://github.com/sgttomas/chirality-engine.git?rev=f10d76a28bcb845476eea08bdd311310fb138832#f10d76a28bcb845476eea08bdd311310fb138832"
+source = "git+https://github.com/sgttomas/chirality-engine.git?rev=badf129ce8881acba6096ae51b7ba658c5ffe597#badf129ce8881acba6096ae51b7ba658c5ffe597"
 dependencies = [
  "chirality-engine",
  "serde",

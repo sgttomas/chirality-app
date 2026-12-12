@@ -101,6 +101,6 @@ describe("the Chirality App", () => {
     await settle();
     const alert = screen.getByRole("alert");
     expect(within(alert).getByRole("heading", { name: "Chirality couldn't start" })).toBeInTheDocument();
-    expect(alert).toHaveTextContent("No such file or directory (os error 2)");
+    expect(alert).toHaveTextContent("Codex — No such file or directory (os error 2)");
   });
 });
