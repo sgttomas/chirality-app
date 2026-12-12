@@ -26,3 +26,12 @@ workflows and the person's part in them through one typed Rust API.
 | --- | --- |
 | `sgttomas/chirality-engine` | The engine every Chirality application builds on |
 | `sgttomas/chirality-library` | The workflows and roles the app offers |
+
+## Acknowledgements and third-party notices
+
+[T3 Code](https://github.com/pingdotgg/t3code) (MIT License, Copyright (c) 2026
+T3 Tools Inc.) served as the design exemplar guiding Chirality App's agent
+interface and application architecture. Chirality App is an independent,
+unofficial project and is not affiliated with, endorsed by, or maintained by
+T3 Tools, Inc. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full
+license notice.
