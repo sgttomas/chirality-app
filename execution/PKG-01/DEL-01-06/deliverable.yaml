@@ -25,6 +25,7 @@ code_paths:
   - apps/desktop/src/*
   - apps/desktop/library.json
   - apps/desktop/README.md
+  - apps/desktop/scripts/library.mjs
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/scripts/workflow-choice.test.mjs
 checks:

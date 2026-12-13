@@ -7,6 +7,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
+import { digest as treeDigest } from "./library.mjs";
+
 const desktop = fileURLToPath(new URL("../", import.meta.url));
 const recording = "node_modules/@chirality/engine-ui/src/testing/engine-data/workflow_turn.json";
 const recordingHash = "b51b226a7163ee6a40b4e3ad2f2417789bc34b8f171f59bc71db6e8d684c4fd8";
@@ -21,6 +23,7 @@ export function basis(directory) {
     commit: git("rev-parse", "HEAD"),
     tree: git("rev-parse", "HEAD^{tree}"),
     library: json(join(directory, "library.json")).tag,
+    engineUi: treeDigest(join(directory, "node_modules/@chirality/engine-ui"), (name) => name === "node_modules"),
     fixture: { name: "workflow_turn", sha256: digest },
     synthetic: ["first-use scene", "signed-in state", "second project", "Library methods", "omitted history choice"],
   };
@@ -36,9 +39,14 @@ function checkObservations(rows, library) {
     { history: "recorded", workflow: paths.get("Project") },
     { history: "omitted", workflow: null },
   ];
+  const initial = ["Read estimate (Project)", `Read software-decomp (${library})`];
+  const previews = [
+    { source: library, marker: "Start from the comparable job.", sends: 0 },
+    { source: "Project", marker: "List the parts, then cost each.", sends: 0 },
+  ];
   for (const first of paths.keys()) {
     for (const [chosen, workflow] of paths) {
-      expected.push({ first, chosen, command: "start_thread", project: "project-1", workflow });
+      expected.push({ first, chosen, initial, previews, command: "start_thread", project: "project-1", workflow });
     }
   }
   assert.equal(rows.length, expected.length, "Incomplete workflow observations");

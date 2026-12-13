@@ -36,9 +36,14 @@ function example() {
   const origin = basis(project);
   const local = "/work/run/project/.chirality/workflows/estimate/WORKFLOW.md";
   const supplied = `/example/${origin.library}/workflows/estimate/WORKFLOW.md`;
+  const initial = ["Read estimate (Project)", `Read software-decomp (${origin.library})`];
+  const previews = [
+    { source: origin.library, marker: "Start from the comparable job.", sends: 0 },
+    { source: "Project", marker: "List the parts, then cost each.", sends: 0 },
+  ];
   const choices = ["Project", origin.library].flatMap((first) =>
     [["Project", local], [origin.library, supplied]].map(([chosen, workflow]) =>
-      ({ first, chosen, command: "start_thread", project: "project-1", workflow })));
+      ({ first, chosen, initial, previews, command: "start_thread", project: "project-1", workflow })));
   return {
     basis: origin,
     observations: [
@@ -53,6 +58,8 @@ function example() {
 it("rejects stale evidence even across two commits of the same tree", () => {
   const report = example();
   verify(report, project);
+  const tree = execFileSync("git", ["show", "-s", "--format=%T", "HEAD"], { cwd: project, encoding: "utf8" }).trim();
+  expect(report.basis.tree).toBe(tree);
   commit();
   const next = basis(project);
   expect(next.tree).toBe(report.basis.tree);
@@ -64,6 +71,9 @@ it("rejects stale evidence even across two commits of the same tree", () => {
 it("rejects a mismatched tree or changed input at the same commit", () => {
   const report = example();
   expect(() => verify({ ...report, basis: { ...report.basis, tree: "other" } }, project)).toThrow(/checkout/);
+  const missing = structuredClone(report);
+  delete missing.basis.tree;
+  expect(() => verify(missing, project)).toThrow(/checkout/);
   writeFileSync(join(project, "library.json"), "{}");
   expect(() => verify(report, project)).toThrow(/clean checkout/);
 });
@@ -74,12 +84,23 @@ it("checks the installed recording even though Git ignores dependencies", () => 
   expect(() => verify(report, project)).toThrow(/recording changed/);
 });
 
+it("rejects a change to the installed Engine UI with the same recording", () => {
+  const file = join(project, "node_modules/@chirality/engine-ui/caller.ts");
+  writeFileSync(file, "export const current = true;");
+  const report = example();
+  verify(report, project);
+  writeFileSync(file, "export const current = false;");
+  expect(() => verify(report, project)).toThrow(/checkout/);
+});
+
 it("rejects missing observations, duplicated choices, wrong addresses and invented history", () => {
   const report = example();
   const rows = report.observations;
   expect(() => verify({}, project)).toThrow();
   expect(() => verify({ ...report, observations: rows.slice(1) }, project)).toThrow(/Incomplete/);
   for (const [index, change] of [
+    [1, { initial: [] }], [1, { previews: rows[1].previews.toReversed() }],
+    [2, { previews: rows[2].previews.map((preview) => ({ ...preview, sends: 1 })) }],
     [1, rows[2]], [2, { project: "other" }], [3, { workflow: "other" }], [6, { workflow: rows[1].workflow }],
   ]) {
     const observed = structuredClone(report);

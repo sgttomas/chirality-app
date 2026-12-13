@@ -56,24 +56,32 @@ for (const suppliedFirst of [true, false]) {
       expect(menu.getByRole("button", { name: `Read software-decomp (${edition.tag})` })).toBeVisible();
       expect(reader(project.source)).toBeVisible();
       expect(menu.queryByRole("button", { name: `Read estimate (${supplied.source})` })).toBeNull();
+      const initial = menu.getAllByRole("button", { name: /^Read / }).map((button) => button.getAttribute("aria-label")).sort();
 
       await user.type(menu.getByRole("searchbox"), "estimate");
       const reads = menu.getAllByRole("button", { name: /^Read estimate/ });
       expect(reads).toHaveLength(2);
       expect(reads[0]).toBe(reader(first.source));
+      const attached = () => screen.queryByRole("button", { name: "Remove estimate" });
+      const previews = [];
       for (const preview of [supplied, project]) {
         await user.click(reader(preview.source));
         const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
-        expect(await panel.findByText(preview.marker)).toBeVisible();
+        const marker = await panel.findByText(preview.marker);
+        const source = panel.getByText(preview.source);
+        expect(marker).toBeVisible();
         expect(panel.getByText(preview.path)).toBeVisible();
-        expect(panel.getByText(preview.source)).toBeVisible();
+        expect(source).toBeVisible();
+        expect(attached()).toBeNull();
         expect(transport.sent).toHaveLength(0);
+        previews.push({ source: source.textContent, marker: marker.textContent, sends: transport.sent.length });
       }
 
       const options = menu.getAllByRole("button", { name: /^estimate/ });
       const option = options.find((button) => within(button).queryByText(choice.source));
       if (!option) throw new Error(`Missing option from ${choice.source}`);
       await user.click(option);
+      expect(attached()).toBeVisible();
       await user.type(screen.getByRole("textbox"), "Try this method");
       expect(transport.sent).toHaveLength(0);
       await user.click(screen.getByRole("button", { name: "Send" }));
@@ -87,7 +95,9 @@ for (const suppliedFirst of [true, false]) {
         throw new Error("Missing workflow in the outgoing message");
       }
       const { workflow } = args.message;
-      Object.assign(task.meta, { observation: { first: first.source, chosen: choice.source, command, project: args.project, workflow } });
+      Object.assign(task.meta, {
+        observation: { first: first.source, chosen: choice.source, initial, previews, command, project: args.project, workflow },
+      });
     });
   }
 }
@@ -103,18 +113,26 @@ for (const gap of [false, true]) {
     await act(async () => void transport.play());
     await settle();
     const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
-    const conversation = within(screen.getByRole("main"));
+    const main = screen.getByRole("main");
+    const conversation = within(main);
     expect(conversation.getByText("STUB[flow] Estimate this", { selector: "div" })).toBeVisible();
-    const recorded = panel.queryByText(project.path);
+    expect(panel.getByRole("tab", { name: "Workflow", selected: true })).toBeVisible();
+    const paths = panel.queryAllByText(/\/WORKFLOW\.md$/);
+    const chips = main.querySelectorAll(".chip--workflow");
     if (gap) {
-      expect(recorded).toBeNull();
-      expect(conversation.queryByText("estimate")).toBeNull();
+      expect(panel.getByText("No workflow in this thread")).toBeVisible();
+      expect(panel.queryByRole("heading")).toBeNull();
+      expect(paths).toHaveLength(0);
+      expect(chips).toHaveLength(0);
     } else {
-      expect(recorded).toBeVisible();
-      expect(conversation.getByText("estimate")).toBeVisible();
+      expect(paths).toHaveLength(1);
+      expect(paths[0]).toBeVisible();
+      expect(paths[0]?.textContent).toBe(project.path);
+      expect(chips).toHaveLength(1);
+      expect(chips[0]).toBeVisible();
+      expect(chips[0]?.textContent?.trim()).toBe("estimate");
     }
-    expect(panel.queryByText(supplied.path)).toBeNull();
     expect(transport.sent).toHaveLength(0);
-    Object.assign(task.meta, { observation: { history: gap ? "omitted" : "recorded", workflow: recorded?.textContent ?? null } });
+    Object.assign(task.meta, { observation: { history: gap ? "omitted" : "recorded", workflow: paths[0]?.textContent ?? null } });
   });
 }
