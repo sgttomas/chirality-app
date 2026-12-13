@@ -1,0 +1,136 @@
+ScopeItemID,InOutStatus,ScopeItemStatement,SourceRef,PackageID,DeliverableIDs,ObjectiveIDs,DecisionRef,OpenIssue,Notes
+SOW-001,IN,"Allow someone to begin without a settled purpose, change direction and finish without keeping a result.",P:5-13,,,OBJ-004,,FALSE,Private exploration alone is a valid use.
+SOW-002,IN,Help a person originate an application kernel through the work that first gives it a use.,P:15-16 P:79-96,,,OBJ-007,,FALSE,The interaction may survive replacement of every line of software.
+SOW-003,IN,Bring independently expressed accounts together while preserving the differences that matter for each use.,P:112-125 P:150-174,,,OBJ-005,,FALSE,An example or a refusal can show what matters without a general rule.
+SOW-004,IN,Keep direct exploration available without project decomposition or assigned agents.,P:178-181 P:189-193,,,OBJ-004,,FALSE,Structured project information is optional.
+SOW-005,IN,Let App choose which workspace operations to expose to agents and what each can affect.,P:183-188,,,OBJ-009,,FALSE,Use the Engine API for agent interaction. Take missing shared capabilities to Engine.
+SOW-006,IN,"Respect the owning program's meaning, change rules and recoverable effects for each object.",P:194-200,,,OBJ-009,,FALSE,App answers for the objects it owns. Independent applications can use Engine directly.
+SOW-007,IN,Keep participation in programme improvement optional for the person using App.,P:201-202,,,OBJ-004,,FALSE,
+SOW-008,IN,Target macOS on Apple silicon.,P:219-221,,,OBJ-011,,FALSE,Applies to this undertaking.
+SOW-009,OUT,Maintain a second store of conversations.,P:211-213,,,,,FALSE,History stays with the supplier.
+SOW-010,OUT,Maintain a second project ledger.,P:211-213,,,,,FALSE,Project commitments stay in the project's own records.
+SOW-011,OUT,Track workflow stages.,P:213-215,,,,,FALSE,
+SOW-012,OUT,Track staleness across the project.,P:213-215,,,,,FALSE,A particular operation may still verify a revision with its owner.
+SOW-013,OUT,Add a permission system over the supplier's controls.,P:213-215,,,,,FALSE,App still controls the operations it offers.
+SOW-014,OUT,Add unsolicited commentary to the workspace.,P:215-217,,,,,FALSE,
+SOW-015,OUT,Require the person to interpret status counters.,P:215-217,,,,,FALSE,
+SOW-016,OUT,Build a universal editor.,P:219-221,,,,,FALSE,
+SOW-017,OUT,Host contained agent sessions in App.,P:219-221,,,,,FALSE,
+SOW-018,OUT,Release on additional platforms in this undertaking.,P:219-221,,,,,FALSE,
+SOW-019,IN,"Preserve the three-panel route to projects and threads, conversation, and workflows, changes and previews.",P:225-230,,,OBJ-002,,FALSE,Applies to the agent workspace.
+SOW-020,IN,"Let someone with a fresh profile get an offered harness running, initiating installation in App where required.",P:232-235 REQ-01,,,OBJ-001,,FALSE,Exercise each offered harness alone.
+SOW-021,IN,"Let the person complete sign-in through the supplier, which keeps the credentials.",P:232-239 REQ-01,,,OBJ-001,,FALSE,A person must exercise the actual browser handoff.
+SOW-022,IN,Let the person cancel sign-in and retry.,P:233-239 REQ-01,,,OBJ-001,,FALSE,
+SOW-023,IN,Let the person renew expired sign-in from an open project.,P:235-239 REQ-01,,,OBJ-001,,FALSE,
+SOW-024,IN,"After adding a project folder, complete a turn through the first reply in the packaged App.",P:232-239 REQ-01,,,OBJ-001,,FALSE,Replayed traffic alone cannot demonstrate this.
+SOW-025,IN,Let the person choose the project and offered harness for each new thread and recover that association after restart.,P:241-244 REQ-02 P:259-260,,,OBJ-002,,FALSE,
+SOW-026,IN,Return to an existing thread using supplier history through Engine.,P:242-247 REQ-02,,,OBJ-002,,FALSE,Preserve this route on relaunch.
+SOW-027,IN,"Expose the available model, reasoning and access settings for the selected harness.",P:243-247 REQ-02,,,OBJ-002,,FALSE,Respect the harness's own controls.
+SOW-028,IN,Let the person attach material to a turn where supported.,P:243-244 REQ-02,,,OBJ-002,,FALSE,
+SOW-029,IN,Let the person mention a thread where supported.,P:243-244 REQ-02,,,OBJ-002,,FALSE,
+SOW-030,IN,Let the person fork a conversation where supported.,P:243-244 REQ-02,,,OBJ-002,,FALSE,
+SOW-031,IN,Direct a question response or approval decision to the intended request.,P:245-247 REQ-02 P:255-260,,,OBJ-002,,FALSE,Include a declined edit.
+SOW-032,IN,Show changes and previews so the person can compare reported effects with the files.,P:245-246 REQ-02 P:255-258,,,OBJ-002,,FALSE,
+SOW-033,IN,Stop the intended turn and leave completed edits intact.,P:245-246 REQ-02 P:255-260,,,OBJ-002,,FALSE,"When history has gaps, check the actual effects on return."
+SOW-034,IN,"Identify the assigning thread and the origin of each brief, message or report.",P:249-253 REQ-02,,,OBJ-002,,FALSE,Keep the person's own messages distinguishable.
+SOW-035,IN,Show a subagent under the thread that started it.,P:251-253 REQ-02,,,OBJ-002,,FALSE,
+SOW-036,IN,Open and follow assigned threads and subagents wherever supported.,P:251-260 REQ-02,,,OBJ-002,,FALSE,
+SOW-037,IN,Allow approvals and Stop for the intended assigned thread or subagent wherever supported.,P:251-260 REQ-02,,,OBJ-002,,FALSE,Exercise a subagent approval and verify which work stopped.
+SOW-038,IN,Find project and Library workflows and tell identically named methods apart by source.,P:262-265 REQ-03,,,OBJ-003,,FALSE,
+SOW-039,IN,Read the chosen instructions before selecting the workflow for a message.,P:262-266 REQ-03,,,OBJ-003,,FALSE,
+SOW-040,IN,Show which workflow a message carried within the available history.,P:264-268 REQ-03,,,OBJ-003,,FALSE,An earlier path does not prove the text previously supplied.
+SOW-041,IN,Check which instructions reach the next turn after replacement at the same path.,P:264-268 REQ-03,,,OBJ-003,,FALSE,"Distinguish selection, transmission and what the agent did."
+SOW-042,IN,Develop and inspect a variation from a correction in conversation using the three panels and ordinary project files.,P:270-276 REQ-04,,,OBJ-003,,FALSE,
+SOW-043,IN,Keep a draft outside workflow discovery until accepted.,P:271-274 REQ-04,,,OBJ-003,,FALSE,
+SOW-044,IN,Leave the previous method intact when a revision is declined.,P:272-274 REQ-04,,,OBJ-003,,FALSE,
+SOW-045,IN,Make a retained project workflow usable in a new thread.,P:272-276 REQ-04,,,OBJ-003,,FALSE,
+SOW-046,IN,Keep the supplied Library unchanged while developing a project method.,P:189-193 P:274-276 REQ-04,,,OBJ-003,,FALSE,
+SOW-047,IN,Explore what someone can discover by directly rearranging their own material.,P:286-291 INT-01 P:641-660 EXP-05,,,OBJ-004,,FALSE,"Examples include cells, connections, layouts, images and events. The initial surfaces remain open under OQ-05."
+SOW-048,IN,"For each App-provided direct instrument, allow first use and continued work without a harness, supplier sign-in or conversation.",P:293-296 INT-01 P:643-647 EXP-05,,,OBJ-004,,FALSE,Agent setup applies only to agent use.
+SOW-049,IN,Keep direct work available when the person starts and then cancels agent setup.,P:293-301 INT-01 P:643-647 EXP-05,,,OBJ-004,,FALSE,
+SOW-050,IN,"Let a person point, invite advice, delegate an operation or resume working alone without sending every gesture to an agent.",P:298-301 INT-01 P:557-565 EXP-02,,,OBJ-004,,FALSE,
+SOW-051,IN,Let the person change or reject an agent's interpretation and continue directly.,P:298-301 INT-01 P:653-660 EXP-05,,,OBJ-004,,FALSE,
+SOW-052,IN,Keep an improvised choice separate from adopting a standing instruction or preference.,P:303-306 INT-01 P:653-660 EXP-05,,,OBJ-004,,FALSE,Check App settings and methods. Supplier memory may be unobservable.
+SOW-053,IN,"Let people use familiar applications, ordinary files or conversation alone, including finishing in the original instrument.",P:308-314 INT-01,,,OBJ-004,,FALSE,
+SOW-054,IN,"Where supported, examine an exchange from the originating instrument without losing its subject or intended conversation.",P:308-314 INT-01 P:548-565 EXP-02,,,OBJ-009,,FALSE,OQ-02 governs live connections and incoming requests.
+SOW-055,IN,"Let someone select a relationship as one thing and try, challenge or condition it independently of its parts.",P:288-291 INT-01 P:318-321 INT-02,,,OBJ-005,,FALSE,An inquiry may require a person's judgment instead of a calculation.
+SOW-056,IN,Vary or withdraw just the relationship and identify which earlier decisions depended on it.,P:323-327 INT-02 P:567-589 EXP-03,,,OBJ-005,,FALSE,"Preserve what can be established about its history, scope of use and maintainer. Cross-project custody remains open."
+SOW-057,IN,Distinguish changed conditions from a newly discovered old limit or an unresolved gap in the evidence.,P:323-327 INT-02 P:574-589 EXP-03,,,OBJ-005,,FALSE,
+SOW-058,IN,Use an instrument or rule as a part of a larger composition and reopen its assumptions when a new use demands it.,P:329-335 INT-02 P:530-540 EXP-01,,,OBJ-005,,FALSE,A capability may be sufficient for one use and inadequate for the next.
+SOW-059,IN,"Try different units, distinctions and measures of value without changing existing project commitments.",P:339-344 INT-03,,,OBJ-006,,FALSE,
+SOW-060,IN,Reopen a discarded possibility and challenge the way an agent grouped alternatives.,P:346-351 INT-03,,,OBJ-006,,FALSE,Let the person try a grouping of their own.
+SOW-061,IN,Distinguish recorded decisions from reconstruction and leave unrecorded choices unknown.,P:346-351 INT-03,,,OBJ-006,,FALSE,
+SOW-062,IN,Examine whether people could meet the demands of a proposed improvement together.,P:353-356 INT-03 P:631-638 EXP-04,,,OBJ-006,,FALSE,Separate a conjecture about an absent participant from their actual agreement.
+SOW-063,IN,Translate a relationship between forms and let the person decide whether a change applies to this instance or to the generating rule.,P:358-364 INT-04,,,OBJ-005,,FALSE,
+SOW-064,IN,Check what survives translation by exercising the next use.,P:366-369 INT-04 P:542-546 EXP-01,,,OBJ-005,,FALSE,A workbook can retain the answers while losing the independence of the review that produced them.
+SOW-065,IN,Examine how a person and an agent can furnish a working environment around the first piece of work.,P:79-83 P:373-379 INT-05 P:701-705 EXP-07,,,OBJ-007,,FALSE,"Compose offered parts and try a missing calculation, control or interface. Where software may run is open."
+SOW-066,IN,"Let someone keep an arrangement, a control and the method independently and reuse a part in a new instrument.",P:373-379 INT-05,,,OBJ-007,,FALSE,
+SOW-067,IN,Reopen an established operation and try a rival alongside it.,P:381-388 INT-05 P:601-606 EXP-03,,,OBJ-007,,FALSE,"Keep observed behaviour, documentation, inferred intent and gaps distinguishable."
+SOW-068,IN,Return an authorized revision to software under its owner's control and establish which rule the result used.,P:384-388 INT-05 P:601-606 EXP-03,,,OBJ-007,,FALSE,Keep the earlier basis distinguishable where evidence allows. Existing commitments and disclosures stand.
+SOW-069,IN,Let the practitioner change how alternatives are generated or tried and exercise the change during the same job.,P:390-395 INT-05 P:701-705 EXP-07,,,OBJ-007,,FALSE,Includes how App's own development tools can be varied under the same authority limits.
+SOW-070,IN,Try an alternative to an App development tool and resume with the original after refusal or abandonment of a faulty copy.,P:390-395 INT-05 P:744-751 EXP-07,,,OBJ-007,,FALSE,"Check edits made in the meantime, the established method, the bundled Library and who could repair the alternative."
+SOW-071,IN,Let a recipient use the offer for an unforeseen purpose without the founding conversation or a continuing dependence on App.,P:397-402 INT-05 P:707-712 EXP-07,,,OBJ-007,,FALSE,Distinguish freely choosing another tool from being unable to continue.
+SOW-072,IN,Examine whether someone can develop and revise a way of teaching or challenging the instrument on unfamiliar material.,P:390-402 INT-05 P:714-720 EXP-07,,,OBJ-007,,FALSE,Look for a consequence in the learner's own work. Reconsider any return against the original purpose separately.
+SOW-073,IN,"Let a recipient preserve a disagreement even where the originator must resolve it, without silently changing either person's work.",P:397-402 INT-05 P:725-727 EXP-07,,,OBJ-007,,FALSE,
+SOW-074,IN,"When a product is requested, preserve and share the form and interaction the author relies on.",P:404-409 INT-05 P:728-733 EXP-07,,,OBJ-007,,FALSE,"Try the action on new material away from the original workspace, conversation and agent. Dependencies, support and packaging need their own decisions."
+SOW-075,IN,Distinguish matching output from continued ability to change the operation behind it.,P:381-388 INT-05 P:739-743 EXP-07,,,OBJ-007,,FALSE,Vary the invoked operation under unchanged instructions. Try a consequential edit and loss of access to the original.
+SOW-076,IN,Keep restricted material out of an offer to a recipient and a further exercise for a learner.,P:397-402 INT-05 P:734-738 EXP-07,,,OBJ-009,,FALSE,Check contents and effective reach at each narrower level of access. The sender's access never travels.
+SOW-077,IN,"Follow a result back to the governing scope, work and purpose, and a changed purpose forward to affected uses.",P:133-148 P:413-417 INT-06 P:610-629 EXP-04,,,OBJ-006,,FALSE,Include a relevant omission from declared needs and compare accounts in the owning records.
+SOW-078,IN,Inspect the governing revision where known and distinguish declared needs from inferred ones.,P:419-423 INT-06,,,OBJ-006,,FALSE,A missing declaration gives no assurance of independence. A later PRD need not be reflected in earlier work.
+SOW-079,IN,"Where roles are used, trace a brief to its assigner, the work returned, its integration and the remaining owner decision.",P:425-432 INT-06 P:624-629 EXP-04,,,OBJ-006,,FALSE,Past assignment is no proof of present authority.
+SOW-080,IN,Expose and contest reliance on an unagreed contribution even when the original favour was never recorded.,P:434-440 INT-06 P:631-639 EXP-04,,,OBJ-006,,FALSE,Examine what happens without the usual person who handles exceptions.
+SOW-081,IN,"Bring a finding to someone able to act, distinguishing correction within scope from a proposal to change a commitment.",P:442-448 INT-06 P:610-622 EXP-04,,,OBJ-006,,FALSE,An unsettled proposal may warrant pausing a dependent decision.
+SOW-082,IN,Carry an authorized correction into the governing material and verify where it reached or stopped in actual use.,P:446-448 INT-06 P:617-629 EXP-04,,,OBJ-006,,FALSE,Use existing records. Dedicated support remains open under OQ-06.
+SOW-083,IN,"Investigate distinctions through examples, counterexamples or unexpected groupings, starting without an agent.",P:100-110 P:452-456 INT-07 P:664-668 EXP-06,,,OBJ-008,,FALSE,Allow a relationship whose order matters and a distinction the person cannot state as a rule.
+SOW-084,IN,"Inspect a finding with its sources, compare disagreeing classifiers and examine cases both missed.",P:458-462 INT-07 P:676-683 EXP-06,,,OBJ-008,,FALSE,A match alone establishes neither cause nor permission.
+SOW-085,IN,"Distinguish rejected, undecided and unexamined cases, including a failed read and unknown coverage.",P:458-462 INT-07 P:676-681 EXP-06,,,OBJ-008,,FALSE,
+SOW-086,IN,Keep a correction local to one case unless the person chooses to revise the distinction.,P:464-466 INT-07 P:664-668 EXP-06,,,OBJ-008,,FALSE,Training on examples or corrections needs separate authority.
+SOW-087,IN,Allow a fresh inquiry from permitted source material that bypasses previous classifications.,P:468-474 INT-07 P:681-683 EXP-06,,,OBJ-008,,FALSE,
+SOW-088,IN,"Use ordinary project files for retained comparisons and corrections, separate from originals, referencing examples at source.",P:468-477 INT-07,,,OBJ-008,,FALSE,Allow discard or chosen reuse in a workflow or another classifier.
+SOW-089,IN,"Identify, where known, the classifier version, source revisions and coverage for an earlier comparison.",P:472-474 INT-07 P:679-681 EXP-06,,,OBJ-008,,FALSE,Expose gaps where its basis cannot be recovered.
+SOW-090,IN,"Keep saving and correcting separate from training, monitoring, acting as an agent or distributing findings.",P:476-481 INT-07 P:690-697 EXP-06,,,OBJ-008,,FALSE,Any continuing service remains subject to OQ-03 and OQ-07.
+SOW-091,IN,Compare a fixed collection against an ad hoc query with equal agent opportunity.,P:670-688 EXP-06,,,OBJ-008,,FALSE,"Check useful discoveries, misses including cases neither route selected and effort spent on false leads."
+SOW-092,IN,"Examine simulated arrivals, recipient challenge and correction, restricted examples and stopping before the next arrival.",P:690-697 EXP-06,,,OBJ-008,,FALSE,Simulation can expose failure. Evidence for ongoing use must come from actual conditions.
+SOW-093,IN,"Keep a person's indication, the agent's inference and permission to act separate in standard sessions.",P:280-284 P:485-488,,,OBJ-009,,FALSE,"A selection, generated control or retained instrument adds no authority."
+SOW-094,IN,Let the person choose what to share and vary agent participation while preserving applicable record obligations.,P:489-492 P:557-565 EXP-02,,,OBJ-009,,FALSE,Check what was shared. Withdrawal cannot recall earlier disclosures.
+SOW-095,IN,"Distinguish the indicated objects, current selection and similar examples across changes of focus or filter.",P:493-497 P:550-565 EXP-02,,,OBJ-009,,FALSE,Following later selections is a separate choice. Leave uncertain references open.
+SOW-096,IN,Identify a saved copy before acting on a request about live work if only the copy is available.,P:493-497 P:550-565 EXP-02,,,OBJ-009,,FALSE,Limit offered operations to what this route actually supports.
+SOW-097,IN,"For an incoming request, examine how only an approved caller could reach the intended authorized destination.",P:493-497 P:557-565 EXP-02,,,OBJ-009,,FALSE,"Subject to OQ-02. Test thread changes, withdrawal and closure separately."
+SOW-098,IN,Allow inspection and refusal of a proposal without applying it or losing intervening edits.,P:498-501,,,OBJ-009,,FALSE,
+SOW-099,IN,Recheck authority and current work at the moment a delayed change would take effect.,P:498-503 P:557-565 EXP-02,,,OBJ-009,,FALSE,"Where enforceable conditions are missing, restrict the offer to a proposal or separate copy."
+SOW-100,IN,"After interruption, separate known effects, refusals and unresolved outcomes before retrying.",P:502-503 P:557-565 EXP-02,,,OBJ-009,,FALSE,
+SOW-101,IN,Maintain the owning application's rules through each offered route and limit claims of control to those routes.,P:504-510 P:591-599 EXP-03,,,OBJ-009,,FALSE,Establish access afresh for another harness or person. Inspect effects in the owning program.
+SOW-102,IN,"Before replacing a shared interaction, establish with Engine that the alternative preserves what matters to that use.",P:507-510 P:777-782,,,OBJ-009,,FALSE,"The two owners decide. Reading, highlighting and editing can have different sources."
+SOW-103,IN,Use authorized or synthetic material in trials and keep private evidence out of public examples.,P:514-520,,,OBJ-010,,FALSE,Ordinary work carries no duty to report or score learning.
+SOW-104,IN,Identify steps requiring a live connection or execution facility before claiming to exercise them.,P:514-520 P:591-599 EXP-03,,,OBJ-010,,FALSE,Start with familiar tools and ordinary files. Proposed trials can change order or end once answered.
+SOW-105,IN,Examine what another practitioner can do with an unfamiliar case without the original exchange or an expected diagnosis.,P:524-540 EXP-01 P:569-589 EXP-03,,,OBJ-010,,FALSE,"Check an actual consequence, a limit or where another person's judgment is needed."
+SOW-106,IN,"Leave purpose, medium and participation open in discovery trials, apart from prescribed comparisons.",P:649-660 EXP-05 P:701-720 EXP-07,,,OBJ-010,,FALSE,Separate unexpected benefit from the original question. Keep worked examples out of the invitation.
+SOW-107,IN,"Compare App with familiar tools at equal information, authority and opportunity to work with a capable agent or write software.",P:722-723 EXP-07 P:755-768,,,OBJ-010,,FALSE,Compare reconstruction and interruption costs. Use a fresh participant to investigate discovery.
+SOW-108,IN,"Distinguish the value found, the contribution of the working arrangement and App's own contribution.",P:755-759 P:770-773,,,OBJ-010,,FALSE,"Check who gained freedom, who took on extra work and what the evidence supports. Retain the ordinary route where it serves as well."
+SOW-109,TBD,What must travel for a repeatable handoff or supported format?,P:786 OQ-01,,,OBJ-007,,TRUE,"App owner with the recipient before promising either. Reopen and vary the work, including actual interactions."
+SOW-110,TBD,Which live operations and incoming requests can be offered responsibly?,P:787 OQ-02,,,OBJ-009,,TRUE,App and Engine owners before enabling each interaction.
+SOW-111,TBD,Where may new instruments run and what may they reach?,P:788 OQ-03,,,OBJ-009,,TRUE,"App owner for execution in App with each connected program's owner for its operations, before execution against live work."
+SOW-112,TBD,Which primitives and composition rules hold up across different undertakings?,P:789 OQ-04,,,OBJ-005,,TRUE,App owner with practitioners before fixing a catalogue or proposing shared implementation to Engine.
+SOW-113,TBD,Which direct instruments should App itself supply?,P:790 OQ-05,,,OBJ-004,,TRUE,App owner with participants before committing to an editing surface. Direct entry applies to every one selected.
+SOW-114,TBD,"What should App add to files, Library queries and Engine conversations for project work?",P:791 OQ-06,,,OBJ-006,,TRUE,"App owner and participating projects before dedicated navigation, storage or controls. Resolve cross-project maintenance and history."
+SOW-115,TBD,"What warrants ongoing classification or distribution of findings and who can authorize, contest, correct and stop it?",P:792 OQ-07,,,OBJ-008,,TRUE,App and Engine owners with source owners and recipients before offering either. Decide allocation or a separate project. OQ-03 still applies.
+SOW-116,TBD,Which means of building and revising instruments should be changeable inside App?,P:793 OQ-08,,,OBJ-007,,TRUE,App owner with practitioners before a new facility beyond REQ-04. Involve Engine on shared capabilities. Both owners decide on shared replacement.
+SOW-117,IN,Keep the App on Engine's public API and type its boundaries.,A:119-127 P:183-188,,,OBJ-011,,FALSE,Use single-purpose parts. Exercise the interface with data produced by Engine.
+SOW-118,IN,Use T3 Code as the agent interface pattern and Chirality 3.0.1 for design language only.,A:124-129,,,OBJ-011,,FALSE,Preserve the limits on interface text.
+SOW-119,IN,Verify the selected Library and the integrity of the resources appropriate to the build.,A:121-123 A:151-170,,,OBJ-011,,FALSE,Edition changes are deliberate. A new authoring edition does not reselect the shipped one.
+SOW-120,IN,Keep both Engine dependencies on a single HTTPS revision across manifests and locks.,A:153-160,,,OBJ-011,,FALSE,
+SOW-121,IN,"Use scratch homes for development and testing, keeping credentials and live sign-in with the person.",A:131-142,,,OBJ-011,,FALSE,"Retain existing download, repository and issue boundaries."
+SOW-122,IN,Qualify the staged bundle and its live controls for each release candidate.,A:165-170 A:191-204,,,OBJ-011,,FALSE,Check release identity and preserve independent verification of consequential changes. No release is proposed here.
+SOW-123,IN,Establish the verification environment before dependent implementation.,E:15-35 S:111-125,,,OBJ-012,,FALSE,"At setup closeout examine consequential checks across deliverables. Check existing paths, caches and dependencies before structural moves."
+SOW-124,IN,Put a recurring constraint in code structure or the strongest proportionate check and retain a regression for a reproduced defect.,E:157-179 E:257-274,,,OBJ-012,,FALSE,Use types and native boundaries first. Reserve judgment for the claims they cannot establish.
+SOW-125,IN,"Account mechanically for product ownership and explicit outside-product paths, checking permitted dependency directions.",E:36-45,,,OBJ-012,,FALSE,"Use native workspace, package and compiler evidence first. Exact boundaries await the structure decision."
+SOW-126,IN,"Enforce comment and code hygiene in changed production, tooling and test code.",E:46-90,,,OBJ-012,,FALSE,"Reject bare deferrals and suppressions, dead code and session narration. Bound exceptions and examine any suppression."
+SOW-127,IN,"Make every required check traceable to a specific criterion, invariant, boundary or fixed defect.",E:91-105,,,OBJ-012,,FALSE,Check for a missing justification mechanically. Changing required checks needs owner approval.
+SOW-128,IN,Select verification and flag independent scrutiny from the actual change and affected inputs.,E:91-109 E:208-227,,,OBJ-012,,FALSE,"Include documentation readers, fixtures, gate changes, interfaces, authority and consequential work. Keep every PR under review for now."
+SOW-129,IN,Detect changed product lines that tests do not exercise.,E:110-113,,,OBJ-012,,FALSE,Target changes rather than a global legacy threshold.
+SOW-130,IN,Use focused mutation testing to detect checks that miss changed behaviour.,E:114-119,,,OBJ-012,,FALSE,"Choose the PR or every push to main on measured cost, with a local author run before a PR when too slow for the gate."
+SOW-131,IN,Exercise a narrow end-to-end use as a real caller and tie the resulting evidence to the examined commit.,E:120-123 A:161-164,,,OBJ-012,,FALSE,The integrated path and who carries it are proposed with the structure.
+SOW-132,IN,"Preserve protection of main, including the full suite and disarming queued work if main fails.",E:124-130 A:172-201,,,OBJ-012,,FALSE,Existing landing order and owner authority remain binding.
+SOW-133,IN,Keep repeatable controls and counterexamples that exercise the real verification routes and demonstrate when a check stops working.,E:131-155,,,OBJ-012,,FALSE,Include each routing trigger and verify failures or review referrals happen for the intended reason.
+SOW-134,IN,Keep independent review of every PR unless the owner explicitly accepts a demonstrated replacement regime.,E:181-207 A:90-106 A:146-170,,,OBJ-012,,FALSE,"The gate, consequential flags, shared rules, repository settings and required checks retain their separate approval conditions."
+SOW-135,IN,"Reconcile changes to work with its scope, consumer needs and code or check locations once setup exists.",A:34-55 S:97-105 S:139-173,,,OBJ-012,,FALSE,Keep explanations of commitments with the owning work. Derive reverse relationships on demand.
