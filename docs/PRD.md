@@ -74,6 +74,29 @@ develop the correspondence without either adopting the other's whole
 account. Sometimes maintaining that correspondence is itself the software
 undertaking.
 
+### What did we count on when we kept one corridor?
+
+The engineer can ask that question of a sketch. Where people have used
+the Chirality Library to organize the work, they have also given the
+question somewhere to go.
+
+For software, the product requirements document (PRD) explains what the
+product is for. Decomposition relates that purpose to the contributions
+of packages and deliverables. Other projects can start from their own
+agreed scope. Project setup gives each deliverable a home. Its
+`ScopeOfWork.md` says what it must achieve, under which conditions and
+how someone could establish that it is adequate. In `deliverable.yaml`
+the people doing the work identify what they need from others, for what
+use and when. Following those needs in reverse helps find which other
+deliverables rely on this one. Where the file names code or checks, a
+person can follow the scope into the implementation.
+
+The layout might depend on an agreement to stagger maintenance. The
+operator's account, the layout's declared need and the rule in the workbook
+can disagree. The person should be able to bring all three together in
+the scratchpad. Discovering that nobody took responsibility for maintaining
+the agreement could identify a missing piece of work.
+
 ### Coherence through use
 
 Four perspectives guide the design and examination of the App. They bear
@@ -106,8 +129,11 @@ new thing is.
   and takes unmet needs for shared capabilities to Engine. The App decides
   which operations it offers, what they may reach and how a person can
   inspect their effects.
-- The Chirality Library supplies reusable methods. A project can develop
-  its own variation while preserving the supplied edition.
+- The Chirality Library supplies methods, roles and ways to query the
+  project's own records. The App can use that structure where it exists.
+  A person can begin without a decomposition, assigned agents or even a
+  settled purpose. A project can develop its own methods while preserving
+  the supplied edition.
 - The program that owns a workbook, model or other work determines what
   its objects mean, which changes it can accept and what it can recover.
   The App has that responsibility for work it owns.
@@ -251,6 +277,36 @@ its basis distinguishable from later alternatives to the extent the evidence
 allows. Reopening a method cannot reverse a disclosure or a commitment
 already made.
 
+### INT-06 · Follow a discovery through the work
+
+From a result, an exchange or a proposed change, let the person follow
+the grounds for it to the relevant scope, the division of work and the
+purpose they serve. Let them go the other way too. If a purpose changes,
+which parts need reconsideration, which can stand and where does the
+present organization of the work cease to fit?
+
+Let the person inspect the sources together, including the revision that
+governed the work where it can be established. A later PRD may describe a
+direction the existing decomposition has yet to address. Distinguish a
+declared need from one the agent infers, and a gap in the record from
+evidence that the work is independent.
+
+Where the team works with Chirality's agent roles, let the person bring
+the relevant work to the participants who can act on it. Agent 0 keeps
+the project's purpose in view with the owner. A Type 1 agent can take
+responsibility for an undertaking and integrate its contributions. A
+Type 2 agent can investigate a bounded question and return evidence to
+its assigner. Let the person see what was asked, what came back and which
+decision still needs the owner. A past assignment alone cannot establish
+present authority.
+
+Carry a warranted correction to the material that governs the work. A
+finding might warrant a better calculation, a revised need or a proposal
+to change scope. A proposed change leaves the existing commitment in
+force. Use the project's own records without requiring a second register.
+Let the person return to the original work to see what changed in use and
+what remains unresolved.
+
 ### Conditions on these interactions
 
 - Keep what the person indicated, what the agent inferred and what anyone
@@ -346,6 +402,23 @@ whether it refused an action outside the colleague's authority. Identify
 where existing formulas suffice, where new software helps and where the
 decision still needs a person.
 Exercise INT-02, INT-03, INT-04 and INT-05.
+
+### EXP-04 · Did the correction reach the person relying on it?
+
+Try the corridor inquiry with a project organized through decomposition
+and setup. Leave a relevant operating condition out of the layout's
+declared needs. Give the practitioner the same open question as in EXP-03.
+Can they discover the omission, find the affected work and involve the
+right participants? What calls for a correction within scope, and what
+would require a decision about the scope itself?
+
+Then supply a corrected operating plan while the facility layout still
+relies on the old assumption. Can a colleague without the original chat trace
+where the correction stopped, identify the decision still at risk and
+check the layout again after the change reaches it? Give both routes in
+the comparison below the same project records and Library queries. This
+tests what the App adds to an already useful organization of work.
+Exercise INT-02 and INT-06.
 
 ### Would the App change what someone can undertake?
 
