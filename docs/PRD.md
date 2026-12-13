@@ -410,19 +410,30 @@ They can begin on their own (INT-01). A rule, a query, a learned model
 or an agent might extend their reach. Let them also start with an
 unexpected grouping and discover a distinction nobody thought to ask for.
 
-Let them inspect a finding alongside its sources, compare classifiers
-that disagree and examine cases both passed over.
-They can correct one case or revise the distinction and try it again.
-Keep classifications separate from the source material. As long as its
-owner makes that material available, a person can bypass the existing
-classifications and put a new question to the original work.
+Let them examine a finding alongside its sources, compare classifiers
+that disagree and look for cases both missed. Distinguish a case examined
+and rejected, one left undecided and one never examined. Make it possible
+to tell where coverage is unknown. A match alone establishes neither cause
+nor permission to act.
 
-The person can discard the classifier, keep it as an instrument or use
-its findings in a workflow or another classifier. With separate authority,
-a classifier could participate as an agent, bringing new cases to someone's
-attention for investigation. A match alone establishes neither cause nor
-permission to act. Keeping a classifier grants no authority to monitor
-future work, share examples or use corrections for training.
+Correcting a single case leaves the classifier unchanged. The person can
+choose to use that case as a counterexample and revise the distinction.
+Training a model on examples or corrections requires authority for that use.
+
+Let people bypass the classifications and ask a new question of the
+original material wherever its owner still allows access. Use ordinary
+project files for anything the person chooses to keep. Refer to examples
+at their sources (§3). Keep corrections and comparisons separate from
+the originals. Where known, identify which classifier version examined
+which source revisions and how much it covered. Expose gaps if the
+earlier basis can no longer be established.
+
+People can discard a classifier, keep it or use its findings in a workflow
+or another classifier. Keeping one starts no monitoring or distribution.
+A classifier could also participate as an agent under separate authority.
+Where that work would run and who could receive findings remain open
+(OQ-03, OQ-07). The current Engine provides no service for ongoing
+classification or distribution of findings.
 
 ### Conditions on these interactions
 
@@ -603,7 +614,13 @@ has silently become an App setting or workflow instruction. A supplier's
 private memory may be unobservable. Can they end the inquiry without
 having to save a product or adopt a method? Exercise INT-01 and INT-03.
 
-### EXP-06 · Which earlier decisions deserve another look?
+### EXP-06 · What can a classifier help someone notice?
+
+Start without an agent as in EXP-05. Let the photographer group pairs by
+example, reverse one pair and try an unfamiliar pair without stating a
+rule. Can they change their mind about one pair without changing the
+distinction for all the others? Identify what further assistance, if any,
+they need to extend the search.
 
 Give a practitioner examples of work set aside while a team waited for
 information. A new method now lets the team explore layouts using
@@ -611,17 +628,28 @@ preliminary dimensions. Can the practitioner develop a classifier that
 finds earlier decisions this might change, even where people used
 different terms?
 
-Try it on unseen cases. One team lacked a calculation method. Another
-needed the client's permission. Withhold the reason in a third case.
-Can the practitioner challenge a plausible match, leave a case unresolved
-and refine the classifier without losing the earlier comparison? Ask a
-second classifier the same question using evidence of who could authorize
-a start. Where the two disagree, what would settle the question?
+Try unseen cases. One team lacked a calculation method. Another had
+the method but needed the client's permission. A third gave no reason.
+Make a fourth record unreadable. Can they tell a near miss from insufficient
+evidence and from a failed read? Try a second classifier. What would
+settle a disagreement? Revise the distinction and change one source.
+Can someone still tell what the earlier comparison actually examined?
+Pass a finding into a workflow. Can its user question the result and
+explore a different grouping directly from the permitted sources?
 
-Compare with an ad hoc query and the same opportunity to use an agent.
-Inspect a sample of cases that neither route selected. What did each
-help someone notice, what did it hide and how much of the recipient's
-attention went to false leads? Exercise INT-01, INT-03 and INT-07.
+Give a fresh practitioner the same material, an ad hoc query and the same
+opportunity to use an agent. Sample cases neither route selected. Compare
+useful discoveries, missed cases and time spent investigating false leads.
+This comparison concerns a fixed collection.
+
+For a separate trial, keep a classifier and correct a case. Check that
+these acts alone start no training, monitoring or sharing. On authorized
+test material, simulate new arrivals and a recipient with narrower access.
+Can the recipient challenge a finding and obtain a correction? Check that
+neither the finding nor a shared classifier exposes restricted examples.
+Stop the classifier and check that it skips the next arrival. A simulation
+can expose a failure. Ongoing use needs evidence under the actual
+conditions of use (OQ-07). Exercise INT-01, INT-03 and INT-07.
 
 ### Would the App change what someone can undertake?
 
@@ -662,4 +690,4 @@ rely on in this workspace.
 | OQ-04 | Which forms of expression and rules of composition have lasting value across undertakings? Try a relationship in a second setting where a previously adequate simplification fails. Examine what each person must be able to reopen. | App owner with participating practitioners before fixing a catalog of primitives or proposing a shared implementation to Engine. |
 | OQ-05 | Which forms of direct work should the App provide itself? In EXP-05 examine what people can pursue alone, where a familiar instrument suffices and what changes if they invite an agent. INT-01 applies to every direct instrument chosen. | App owner with participants before committing to a new editing surface. |
 | OQ-06 | What, if anything, should the App add to project files, Library queries and Engine conversations? In EXP-04 compare how people follow a finding across scopes, assignments and returns. For a relationship spanning projects, establish who maintains it and where its history belongs. | App owner with the participating projects before committing to dedicated navigation, storage or controls for project work. |
-| OQ-07 | When is a classifier worth keeping in use on new material? Use EXP-06 to examine missed cases, false leads and the cost of investigating them. Establish who can question a finding, correct it or stop the work. | App owner with the people responsible for the sources and intended use before offering ongoing classification or distributing findings. |
+| OQ-07 | What would warrant ongoing classification or sharing findings? Extend EXP-06 to new material over time. Examine missed cases, the burden on recipients and who can authorize, contest, correct and stop the work. Execution remains subject to OQ-03. | App and Engine owners, with source owners and recipients, decide what belongs in each product and whether a separate project is needed before offering either capability. |
