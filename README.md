@@ -5,6 +5,9 @@ agent, through a plain interface for workflows. It is built on the Chirality
 engine (`sgttomas/chirality-engine`), which supplies the agent, conversations,
 workflows and the person's part in them through one typed Rust API.
 
+The [App product requirements](docs/PRD.md) describe the general-purpose
+scratchpad, what Workflow provides today and what remains to be tried.
+
 ## What this repository holds
 
 - **The Chirality App**, rebuilt on the engine, at `apps/desktop`: the
