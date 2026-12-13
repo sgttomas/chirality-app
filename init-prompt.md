@@ -20,6 +20,7 @@ Read `{REPO_ROOT}/AGENTS.md`, `{REPO_ROOT}/README.md`, and
 `{REPO_ROOT}/apps/desktop/README.md`, and read `docs/PRD.md` and `AGENTS.md` from
 the pinned revision of `sgttomas/chirality-engine` named in
 `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`.
+Read `{REPO_ROOT}/docs/PRD.md` for the App's product direction.
 Resolve the Chirality Library (`sgttomas/chirality-library`) edition named in
 `{REPO_ROOT}/AGENTS.md`, and read `agents/AGENT_HELP_HUMAN.md` at that exact
 revision (never a different revision from a local checkout).
