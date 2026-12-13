@@ -25,16 +25,36 @@ Use `docs/PRD.md` where present and `SPEC.md` on earlier revisions.
 
 The app is in `apps/desktop`. The earlier v4 code and its governance documents
 are retired and no longer on `main`; they are kept at the tags
-`app-v4/reference-main` and `app-v4/reference-interface`. What v4 learned
-about Codex is in the Engine specification. See its Non-goals for the
-design choices to avoid.
+`app-v4/reference-main` and `app-v4/reference-interface`. See the pinned
+Engine specification’s non-goals for the design choices to avoid.
+
+Use the [accepted decomposition](execution/_Decomposition/DECOMPOSITION.md)
+and [product structure](execution/PRODUCT_STRUCTURE.md) together. Check
+the PRD basis and any later accepted changes before planning. The desktop
+requirements, studies and open decisions have different standing.
+Exercise the verification environment on the existing desktop before
+dependent implementation. The study stays out of production.
+
+## Finding the project records
+
+Use an App checkout without staged copies of other projects. The Library
+query walks the whole tree, including ignored files. A staged desktop
+Library contains its own deliverables with overlapping IDs. If staged,
+leave it intact and use a clean App checkout at the same commit for
+committed comparisons. Inspect uncommitted work in the original separately.
+Check the reported project revision and any errors before using the result.
+
+For example, to trace the workflow picker, start at DEL-01-06. Check
+which part tests the supplied text at dispatch and which needs a live
+reply. Use the fetched base in `touches origin/main...HEAD` when local
+`main` is stale. With `LIBRARY_ROOT` exported, the optional local
+regression `python3 tools/test_project_entry.py` exercises the query
+from a separate project and the staged-copy case.
 
 ## How the work is organised
 
-This section applies once the App has an accepted decomposition.
-
 The decomposition names the packages and deliverables, listed in
-the accepted decomposition or its deliverable register. Each deliverable has a
+[the deliverable register](execution/_Decomposition/Deliverables.csv). Each deliverable has a
 locality, `execution/PKG-nn/DEL-nn-nn/`, holding only its
 scope of work (`ScopeOfWork.md`: what the part must achieve, under what
 conditions, and what would show it adequate) and its needs and code paths
@@ -45,7 +65,7 @@ difference is work to do or a finding to report.
 From a purpose, find the part in that list, open its scope, then check its
 declared inputs and consumers with `<query> neighborhood DEL-nn-nn`. From a
 change, ask which deliverables it bears on: `<query> touches main...HEAD`.
-`<query>` is `python3 -m tools.deliverables --project <REPO_ROOT>`, run from the selected Library root with Git/HEAD, Python 3.12+ and PyYAML. Read the scope and its needs, then the code. A query that
+`<query>` is `PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project .`, run from the App repository root with Git/HEAD, Python 3.12+, PyYAML and the selected Library checkout at the absolute path `LIBRARY_ROOT`. Read the scope and its needs, then the code. A query that
 fails is not an empty answer: read the files and say the check was
 unavailable.
 
@@ -114,6 +134,36 @@ answers. It is not consulted on pull requests or in review rounds. Agent 0
 keeps the decision: the advice needs no sign-off, changes no reserved choice,
 hold or required check, and does not replace independent review.
 
+## Library source for the work
+
+For this undertaking’s entry, decomposition, setup and verification use
+`sgttomas/chirality-library` at `library-v3.11.0`
+(`ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f`). The desktop bundle has
+its own pin below. Examine shipped methods at the shipped
+edition.
+Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
+and check for local differences in the inputs before relying on it.
+Load roles and methods there through `agents/` and `workflows/index.json`.
+Keep source identity visible when names collide. Use `create-workflow`
+when authoring a reusable method. A role grants no host permissions.
+
+## Coordination
+
+Where authorized, take cross-project needs to the current Agent 0 of the
+affected project in T3 Code. Verify the destination and give the revision,
+relevant files and whether work is blocked. A message carries no owner
+authority. Each project decides and records its own commitments.
+Root findings require owner review. Any work here by another project
+needs App authority, the same PR and review rules and clearance for public
+material. No access to other sessions or issue-writing grant follows.
+
+## What belongs here
+
+Keep project meaning in the scopes and structure, and executable checks
+with the code. Keep decisions with the text they govern and change evidence
+in the PR. Derive views as needed. Preserve privacy and use the minimum
+material that readers need to review, use or recover the work.
+
 ## How to work
 
 - Use Engine only through its API. Take unmet needs for shared agent
@@ -168,6 +218,10 @@ PRs are change records, not test gates. Three things before a PR merges:
    dependency pinning, Tauri capabilities/CSP/runtime bootstrap, or release
    identity/signing — each reviewer runs the decisive check or comparison
    themselves at the reviewed commit rather than relying on the author's record.
+
+When an interface changes, the independent reviewer checks the affected
+`MustHold` conditions against the actual provider and callers. All seven
+module roots retain review. No exception for ordinary changes is active.
 
 ### Merge order and `main` health
 

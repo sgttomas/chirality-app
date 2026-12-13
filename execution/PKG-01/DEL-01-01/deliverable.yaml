@@ -1,0 +1,44 @@
+id: DEL-01-01
+name: Account for the code
+needs:
+  - from: doc:execution/PRODUCT_STRUCTURE.md
+    condition: Live locations, outside-product rules and permitted edges distinguish real units from
+      accepted targets for the ownership and direction check.
+    evidence: execution/PRODUCT_STRUCTURE.md::Product Structure
+  - from: doc:apps/desktop/tsconfig.json
+    condition: The actual compilation inputs identify the web entry and the resolved frontend set. Reconcile
+      them with HTML, Vite and production output when activating a root.
+    evidence: apps/desktop/tsconfig.json
+  - from: doc:apps/desktop/src-tauri/Cargo.toml
+    condition: Workspace and dependency metadata identify native units and the external adapter, including
+      build and target differences when comparing roots.
+    evidence: apps/desktop/src-tauri/Cargo.toml
+code_paths:
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - apps/desktop/index.html
+  - apps/desktop/tsconfig.json
+  - apps/desktop/vite.config.ts
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src-tauri/build.rs
+  - apps/desktop/src-tauri/capabilities/default.json
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - apps/desktop/src/*
+  - apps/desktop/src-tauri/src/*
+  - apps/desktop/src-tauri/icons/*
+  - apps/desktop/licenses/codex/*
+  - apps/desktop/work/*
+  - tools/check_structure.py
+  - tools/test_structure.py
+  - tools/check_web.mjs
+  - apps/desktop/src-tauri/tauri.release.conf.json
+  - apps/desktop/library.json
+  - apps/desktop/codex.json
+checks:
+  - tools/check_structure.py
+  - tools/test_structure.py
+  - tools/check_web.mjs

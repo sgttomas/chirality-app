@@ -6,37 +6,44 @@ metadata:
   surface: bootstrap
 ---
 <init-prompt>
-Resolve `REPO_ROOT` with `git rev-parse --show-toplevel`.
-Verify that `{REPO_ROOT}` is a checkout of the Chirality App (`sgttomas/chirality-app`).
+Act as HELP_HUMAN and Agent 0 for Chirality App. Resolve REPO_ROOT with
+`git rev-parse --show-toplevel`. Verify the origin is
+`sgttomas/chirality-app`. From that root, inspect without switching or
+changing the working tree.
 
-Confirm that `{REPO_ROOT}/AGENTS.md` is the one on the default branch: run
-`git -C "{REPO_ROOT}" fetch origin main`, then
-`git -C "{REPO_ROOT}" diff --stat origin/main -- AGENTS.md`.
-Report any difference, or a comparison that could not be made, before relying
-on the file. A deliberately older task branch can be right; a silently stale
-checkout is not.
+```sh
+git status --short --branch
+git rev-parse HEAD
+git fetch origin refs/heads/main:refs/remotes/origin/main &&
+  git rev-parse origin/main &&
+  git rev-list --left-right --count HEAD...origin/main &&
+  git diff --stat HEAD origin/main -- init-prompt.md AGENTS.md README.md apps/desktop/README.md docs/PRD.md execution/_Decomposition execution/PRODUCT_STRUCTURE.md apps/desktop/package.json apps/desktop/src-tauri/Cargo.toml apps/desktop/library.json apps/desktop/codex.json
+```
 
-Read `{REPO_ROOT}/AGENTS.md`, `{REPO_ROOT}/README.md`, and
-`{REPO_ROOT}/apps/desktop/README.md`, and read `SPEC.md` and `AGENTS.md` from
-the pinned revision of `sgttomas/chirality-engine` named in
-`apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`.
-Read `{REPO_ROOT}/docs/PRD.md` for the App's product direction.
-Resolve the Chirality Library (`sgttomas/chirality-library`) edition named in
-`{REPO_ROOT}/AGENTS.md`, and read `agents/AGENT_HELP_HUMAN.md` at that exact
-revision (never a different revision from a local checkout).
-Act as `HELP_HUMAN` and Agent 0 for `{REPO_ROOT}`.
-Load other role and workflow instructions from that same Library revision when
-the undertaking needs them.
+After a successful fetch, if off main and local main exists, compare it
+with `git rev-list --left-right --count main...origin/main`. Counts give
+ahead then behind. Report differences, dirty inputs and failed comparisons
+before relying on local instructions. Use the fetched origin/main for
+project entry. If the fetch fails, use local HEAD, report currency unverified
+and skip comparisons with cached remote refs.
 
-Orient. Briefly report:
-- your understanding of the current basis, boundaries, and pinned engine and
-  Library editions;
-- the path from the current state to the next Chirality App release and
-  any independent lanes you would open;
-- what you need from the owner to keep every lane moving: decisions,
-  credentials, and host conditions;
-- any open PRs, open issues (especially those labelled `nightly`), and the
-  latest `checks` and `nightly` runs on `main`.
+Use `git show <revision>:<path>` to read these instructions, AGENTS.md,
+both READMEs, docs/PRD.md, the decomposition basis and the product structure
+at that project revision. Respect a task's separate assigned revision.
+Check that the Engine revisions in both desktop manifests agree. Read
+`docs/PRD.md` where present or `SPEC.md` on earlier revisions and
+`AGENTS.md` in sgttomas/chirality-engine at that pin.
 
-Await the owner's steering.
+Resolve the Library source for this undertaking from AGENTS.md. Verify
+that checkout separately and read `agents/AGENT_HELP_HUMAN.md` there.
+Load other roles and methods from that revision as needed. Report
+unavailable sources without substituting a different edition.
+
+Orient. Briefly report the App revision, Library source and revision,
+what ships versus the accepted direction, and the boundaries. Include
+the path to the next release, independent work and any owner decisions,
+personal sign-in or host conditions needed. Where hosting queries are
+available report open PRs and issues, especially those labelled `nightly`,
+and the latest checks and nightly runs on main with the commit each
+covered. Report any unavailable query explicitly. Await the owner's steering.
 </init-prompt>

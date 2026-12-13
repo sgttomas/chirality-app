@@ -1,0 +1,50 @@
+id: DEL-04-02
+name: Keep direct work usable
+needs:
+  - from: DEL-03-01
+    condition: The integrated first workspace change supplies IF-15, preserves all three panels and
+      allows explicit opening of the agent view after direct entry.
+    evidence: execution/PKG-03/DEL-03-01/ScopeOfWork.md::AC-002
+  - from: DEL-03-01
+    condition: An adjacent control survives setup failure and dismissal so the comparison can remain
+      available when the agent is unavailable.
+    evidence: execution/PKG-03/DEL-03-01/ScopeOfWork.md::AC-003
+  - from: DEL-04-01
+    condition: The independent comparison supports changing a relationship and retaining or discarding
+      a separate result while preserving both sources.
+    evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-001
+  - from: DEL-04-01
+    condition: The real package compiles and is measured independently before bringing it into the study
+      build.
+    evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-004
+  - from: DEL-02-03
+    condition: Native readiness can be observed without the supplier under H2.
+    evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-001
+  - from: DEL-02-03
+    condition: The native witness can distinguish continued editing from an unresponsive study view
+      after cancellation or failed setup under H2.
+    when: Repeating the native observation with the integrated study entry
+    evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-002
+  - from: DEL-01-06
+    condition: The existing workflow route supplies the addressed request comparison to repeat on both
+      builds.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: doc:execution/PRODUCT_STRUCTURE.md
+    condition: Build inputs must distinguish an explicitly enabled study from all ordinary entry points
+      and emitted assets.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-16
+  - from: external:Practitioner
+    condition: Only selected material may be brought into the memory-only trial. Use synthetic copies
+      for repeatable cases. No project or reporting obligation follows.
+    evidence: docs/PRD.md::INT-01
+code_paths:
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/index.html
+  - apps/desktop/vite.config.ts
+  - apps/desktop/tsconfig.json
+  - apps/desktop/package.json
+  - apps/desktop/work/*
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src/*
+checks:
+  - apps/desktop/src/App.test.tsx

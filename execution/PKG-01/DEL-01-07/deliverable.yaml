@@ -1,0 +1,51 @@
+id: DEL-01-07
+name: Run the checks where they count
+needs:
+  - from: DEL-01-03
+    condition: The route lists actual command inputs including non-code readers and fallbacks so CI
+      can preserve the existing minimum.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-001
+  - from: DEL-01-03
+    condition: Each required step can be checked against a resolvable reason before the job is relied
+      upon.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-002
+  - from: DEL-01-03
+    condition: The five scrutiny signals and mandatory current review must survive the translation from
+      local selection to hosted jobs.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-004
+  - from: DEL-01-04
+    condition: The per-source result distinguishes a missed changed line from a measured hit in each
+      live build unit.
+    evidence: execution/PKG-01/DEL-01-04/ScopeOfWork.md::AC-001
+  - from: DEL-01-05
+    condition: Comparable timings and the tested revision determine whether focused mutation can fit
+      on PRs or needs local pre-PR and every main push.
+    evidence: execution/PKG-01/DEL-01-05/ScopeOfWork.md::AC-003
+  - from: DEL-01-06
+    condition: A real selection and request comparison is bound to the examined head for the integrated
+      caller route.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: doc:AGENTS.md
+    condition: Landing order, referral and disarming remain with the integrator. A change in permissions
+      or required checks awaits explicit owner approval under H1.
+    evidence: AGENTS.md::Merge order and `main` health
+  - from: external:Hosted workflows
+    condition: The host supplies the actual checked commit, job steps and most recently finished full
+      run. Without these observations keep live scheduling and disarming claims open.
+    evidence: .github/workflows/nightly.yml::workflow_dispatch
+code_paths:
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - .github/scripts/nightly-should-run.mjs
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/safety-scan.mjs
+  - AGENTS.md
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - execution/PRODUCT_STRUCTURE.md
+checks:
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - .github/scripts/nightly-should-run.mjs

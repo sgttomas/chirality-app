@@ -1,0 +1,45 @@
+id: DEL-04-03
+name: Invite a contribution without moving the target
+needs:
+  - from: DEL-04-02
+    condition: The integrated direct view and startup comparison keep the work usable before and after
+      a voluntary exchange.
+    evidence: execution/PKG-04/DEL-04-02/ScopeOfWork.md::AC-001
+  - from: DEL-04-02
+    condition: The actual study and ordinary outputs identify where new handoff controls may appear
+      and what release checks must exclude.
+    evidence: execution/PKG-04/DEL-04-02/ScopeOfWork.md::AC-003
+  - from: DEL-04-01
+    condition: IF-14 supplies the single checked subject, purpose and destination decision. Surface
+      uncertainty when a selection, filter or thread changes.
+    evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-002
+  - from: DEL-04-01
+    condition: The package distinguishes a copy, refusal and uncertain effects after interruption so
+      a returned proposal cannot overwrite a subsequent edit.
+    evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-003
+  - from: DEL-03-01
+    condition: IF-15 supplies current project, thread or their absence independently of the earlier
+      destination.
+    evidence: execution/PKG-03/DEL-03-01/ScopeOfWork.md::AC-002
+  - from: DEL-02-03
+    condition: Repeat the real host comparison after this workspace change to bound what a scripted
+      failure establishes.
+    evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-001
+  - from: DEL-01-06
+    condition: The original caller comparison must still address the intended project and method on
+      the final view.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: external:Engine
+    condition: A public recorded exchange or labelled variation supplies a distinguishable reply. Claim
+      real delivery only with independent evidence at that route.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-10
+code_paths:
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/index.html
+  - apps/desktop/vite.config.ts
+  - apps/desktop/tsconfig.json
+  - apps/desktop/package.json
+  - apps/desktop/work/*
+  - apps/desktop/src/*
+checks:
+  - apps/desktop/src/App.test.tsx

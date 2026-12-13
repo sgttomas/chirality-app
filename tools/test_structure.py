@@ -1,0 +1,163 @@
+"""Exercise the present build map, including changes that would require a new map."""
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import check_structure as layout
+
+
+class Structure(unittest.TestCase):
+    def setUp(self):
+        self.text = (layout.ROOT / "execution/PRODUCT_STRUCTURE.md").read_text()
+        self.files = ["apps/desktop/src/main.tsx", "apps/desktop/src-tauri/src/lib.rs"]
+
+    def test_inventory(self):
+        paths = [*self.files, "apps/desktop/src/main.test.tsx", "apps/desktop/src-tauri/build.rs"]
+        self.assertEqual(list(layout.inventory(paths).values()), [layout.WEB, layout.HOST, layout.OUTSIDE, layout.OUTSIDE])
+        with self.assertRaisesRegex(ValueError, "0 dispositions"):
+            layout.inventory([*paths, "apps/desktop/work/choice.ts"])
+        with self.assertRaisesRegex(ValueError, "2 dispositions"):
+            layout.inventory(paths, lambda path: [*layout.dispositions(path), layout.OUTSIDE])
+        with self.assertRaisesRegex(ValueError, "no tracked product inputs"):
+            layout.inventory(self.files[:1])
+
+    def test_order(self):
+        self.assertNotIn("MOD-05", layout.live_dependencies(self.text))
+        for invalid in ("MOD-07", "MOD-05", "MOD-99"):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "missing or later"):
+                layout.live_dependencies(self.text.replace("| MOD-02, MOD-03, MOD-04 | React", f"| {invalid} | React"))
+        with self.assertRaisesRegex(ValueError, "locations"):
+            layout.live_dependencies(self.text.replace("src-tauri/src/", "src-tauri/new/"))
+
+    def test_provider_order(self):
+        edited = self.text.replace("| MOD-01, MOD-02, MOD-03 | Native and webview",
+                                   "| none | Native and webview")
+        with self.assertRaisesRegex(ValueError, "Engine dependencies"):
+            layout.live_dependencies(edited)
+
+    def test_resource_population(self):
+        config = json.loads((layout.NATIVE / "tauri.conf.json").read_text())
+        resources = config["bundle"]["resources"]
+        layout.check_resources(config, {})
+        for name in list(resources):
+            with self.subTest(missing=name), self.assertRaisesRegex(ValueError, "bundle resources"):
+                subset = {k: v for k, v in resources.items() if k != name}
+                layout.check_resources({"bundle": {"resources": subset}}, {})
+        for name in ["library/library-v3.11.0/", "../work/leaked.js", "../../../docs/"]:
+            bundle = {"resources": {**resources, name: name}}
+            with self.subTest(extra=name), self.assertRaisesRegex(ValueError, "bundle resources"):
+                layout.check_resources({"bundle": bundle}, {})
+            with self.subTest(override=name), self.assertRaisesRegex(ValueError, "release resource"):
+                layout.check_resources(config, {"bundle": bundle})
+        with self.assertRaisesRegex(ValueError, "release frontend"):
+            layout.check_resources(config, {"build": {"frontendDist": "../study"}})
+
+    def test_licence_inputs(self):
+        resources = json.loads((layout.NATIVE / "tauri.conf.json").read_text())["bundle"]["resources"]
+        sources = ["apps/desktop/licenses/codex/LICENSE", "apps/desktop/licenses/codex/NOTICE"]
+        owners = {name: layout.HOST for name in sources}
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inputs = [*sources, "apps/desktop/node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt"]
+            for name in inputs:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).touch()
+            layout.check_licence_inputs(root, owners, resources)
+            for name in inputs:
+                with self.subTest(missing=name):
+                    (root / name).unlink()
+                    with self.assertRaisesRegex(ValueError, "Missing regular licence input"):
+                        layout.check_licence_inputs(root, owners, resources)
+                    (root / name).touch()
+            for name in sources:
+                with self.subTest(untracked=name), self.assertRaisesRegex(ValueError, "Unowned licence input"):
+                    layout.check_licence_inputs(root, {k: v for k, v in owners.items() if k != name}, resources)
+
+    def test_host_inputs(self):
+        files = layout.output(layout.ROOT, "git", "ls-files", "-z").split("\0")
+        owners = layout.inventory(filter(None, files))
+        layout.check_host(owners)
+        for path in ["apps/desktop/src-tauri/src/main.rs", "apps/desktop/src-tauri/icons/icon.png"]:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Unowned"):
+                layout.check_host({**owners, path: layout.OUTSIDE})
+
+    def test_compiler_inputs(self):
+        files = [layout.DESKTOP / "node_modules/@chirality/engine-ui/src/index.ts",
+                 layout.DESKTOP / "src/main.tsx"]
+        owners = layout.inventory([*self.files, "apps/desktop/index.html"])
+        with patch.object(layout, "output", return_value="\n".join(map(str, files))):
+            layout.check_web(owners)
+            with self.assertRaisesRegex(ValueError, "Unclassified desktop source"):
+                layout.check_web({**owners, "apps/desktop/src/rogue.js": layout.WEB})
+            with self.assertRaisesRegex(ValueError, "Missing TypeScript input"):
+                layout.check_web({**owners, "apps/desktop/src/other.ts": layout.WEB})
+        files.append(layout.NATIVE / "src/wrong.ts")
+        with patch.object(layout, "output", return_value="\n".join(map(str, files))):
+            with self.assertRaisesRegex(ValueError, "Unexpected TypeScript input"):
+                layout.check_web({**owners, "apps/desktop/src-tauri/src/wrong.ts": layout.HOST})
+
+
+class WebImports(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        cls.desktop = root / "apps/desktop"
+        cls.desktop.mkdir(parents=True)
+        (root / "tools").mkdir()
+        cls.command = root / "tools/check_web.mjs"
+        shutil.copy(layout.ROOT / "tools/check_web.mjs", cls.command)
+        for name in ["index.html", "package.json", "tsconfig.json", "vite.config.ts"]:
+            shutil.copy(layout.DESKTOP / name, cls.desktop / name)
+        (cls.desktop / "node_modules").symlink_to(layout.DESKTOP / "node_modules", target_is_directory=True)
+        shutil.copytree(layout.DESKTOP / "src", cls.desktop / "src")
+        (cls.desktop / "scripts").mkdir()
+        shutil.copy(layout.DESKTOP / "scripts/library.mjs", cls.desktop / "scripts/library.mjs")
+        cls.source = cls.desktop / "src/App.tsx"
+        cls.original = cls.source.read_text()
+        cls.files = json.dumps(["index.html", "src/main.tsx", "src/workflows.ts", "src/App.tsx"])
+
+    def run_check(self):
+        return subprocess.run(["node", self.command], input=self.files, cwd=self.desktop,
+                              capture_output=True, text=True)
+
+    def test_workspace_imports(self):
+        self.source.write_text(self.original + "\nconst example = 'import \"vitest\"';\n")
+        clean = self.run_check()
+        self.assertEqual(clean.returncode, 0, clean.stderr)
+        for name in ["./test-setup", "./App.test", "../vite.config", "../scripts/library.mjs",
+                     "vitest", "vite", "@chirality/engine-ui/testing", "@tauri-apps/api/core",
+                     "@tauri-apps/plugin-dialog"]:
+            with self.subTest(specifier=name):
+                self.source.write_text(f'import "{name}";\n' + self.original)
+                result = self.run_check()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("outside the workspace boundary: " + name, result.stderr)
+        for line in ['export * from "./App.test";', 'void import("vitest");', 'void import(other);']:
+            with self.subTest(statement=line):
+                self.source.write_text(line + "\n" + self.original)
+                result = self.run_check()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertRegex(result.stderr, "outside the workspace boundary|computed module input")
+        self.source.write_text(self.original)
+
+    def test_external_entry(self):
+        entry = self.desktop / "index.html"
+        html = entry.read_text()
+        try:
+            entry.write_text(html.replace("/src/main.tsx", "https://example.invalid/app.js"))
+            result = self.run_check()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("local desktop module", result.stderr)
+        finally:
+            entry.write_text(html)
+
+
+if __name__ == "__main__":
+    unittest.main()

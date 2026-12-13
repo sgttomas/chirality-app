@@ -1,0 +1,34 @@
+id: DEL-05-05
+name: Let the recipient originate the next use
+needs:
+  - from: DEL-05-04
+    condition: The chosen offer and observed preservation result distinguish inherited capability from
+      what the next person originates. Retain a failed transfer as evidence too.
+    evidence: execution/PKG-05/DEL-05-04/ScopeOfWork.md::AC-001
+  - from: DEL-05-04
+    condition: Withheld examples and independent grants bound what can be given to a recipient or learner.
+    evidence: execution/PKG-05/DEL-05-04/ScopeOfWork.md::AC-002
+  - from: DEL-08-01
+    condition: The invitation leaves purpose, tools, participation and onward use genuinely open and
+      contains no intended diagnosis.
+    evidence: execution/PKG-08/DEL-08-01/ScopeOfWork.md::AC-001
+  - from: DEL-08-01
+    condition: The ordinary alternative has comparable opportunity and access for the separate controlled
+      comparison.
+    evidence: execution/PKG-08/DEL-08-01/ScopeOfWork.md::AC-002
+  - from: external:Receiving practitioner
+    condition: A willing recipient must choose a use or decline, with no founding conversation or obligation
+      to adopt the method. Keep independent practice unverified without that encounter.
+    evidence: execution/_Decomposition/DECOMPOSITION.md::H4
+  - from: external:Learner
+    condition: An unfamiliar case and a fresh, willing learner with their own rights are needed to examine
+      a derived exercise.
+    when: If someone offers an exercise and a learning claim is made
+    evidence: docs/PRD.md::EXP-07
+  - from: external:Originating practitioner
+    condition: The original purpose and permission to re-exercise it are needed to distinguish a useful
+      return from an unrelated discovery.
+    when: If a discovery is offered back
+    evidence: docs/PRD.md::EXP-07
+code_paths:
+  - docs/PRD.md

@@ -1,0 +1,20 @@
+id: DEL-05-01
+name: Work on a relationship
+needs:
+  - from: DEL-04-02
+    condition: A reversible direct comparison permits withdrawing just the relationship and continuing
+      with the original accounts. Ordinary-file preparation can proceed independently.
+    when: When comparing the direct study with ordinary instruments
+    evidence: execution/PKG-04/DEL-04-02/ScopeOfWork.md::AC-002
+  - from: doc:docs/PRD.md
+    condition: The distinct agreement, one-outage limit and missing record provide independent grounds
+      for judging what changed in the corridor choice.
+    evidence: docs/PRD.md::EXP-03
+  - from: external:Owning programs
+    condition: Both source accounts and a means of re-exercising the affected decision must be available
+      on permitted copies. State any live step that remains untested.
+    evidence: docs/PRD.md::INT-02
+code_paths:
+  - docs/PRD.md
+  - apps/desktop/work/*
+  - apps/desktop/src/App.tsx
