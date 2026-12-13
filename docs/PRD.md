@@ -170,13 +170,17 @@ hierarchy.
 
 ### Scope of this undertaking
 
-Keep supplier history with the supplier and project commitments in the
-project's own records. The App excludes a second conversation store, a
-general ledger of relationships or project status, tracking workflow
-stages or staleness, and a permission system layered over the harness.
-An operation can still check a particular revision with the program that
-owns it. Keep the interface free of unsolicited commentary and status
-counters the person has to interpret.
+Keep conversation history with the supplier and project commitments in
+the project's own records. The App does not maintain a second conversation
+store or project ledger, track workflow stages or staleness, or layer a
+permission system over the supplier's controls. An operation can still
+check a particular revision with the program that owns it. Keep the
+interface free of unsolicited commentary and status counters the person
+has to interpret.
+
+This undertaking targets macOS on Apple silicon. Building a universal
+editor, hosting contained agent sessions and releasing on other platforms
+are outside its scope. Future undertakings can revisit these choices.
 
 ## 4. Desktop requirements
 
@@ -248,11 +252,15 @@ arrange objects in two or three dimensions, draw a connection or move an
 event in time. Let them pick up a relationship they have just discovered,
 such as the pairing of two photographs, and work with it as a whole.
 
-Where an instrument supports direct work, let the person begin and
-continue there without starting a conversation or sending each gesture
-to an agent. They can point something out, invite a suggestion, delegate
-an operation or resume working on their own. Let the agent offer an
-unexpected interpretation in a form the person can change in turn.
+For every instrument the App itself provides for direct work, a person
+must be able to begin at first launch and continue without an installed
+agent harness, supplier sign-in or conversation. Agent setup (REQ-01)
+is required only for using an agent.
+
+Let the person point something out, invite a suggestion, delegate an
+operation or resume working on their own without sending each gesture to
+an agent. Let the agent offer an unexpected interpretation in a form the
+person can change in turn.
 
 Let people improvise without setting a precedent. An agent can notice
 a repeated choice and offer a conjecture. The person can contradict it
@@ -540,6 +548,12 @@ Exercise INT-02, INT-03 and INT-06.
 
 ### EXP-05 · What becomes possible when the purpose is open?
 
+Check first launch separately from the open inquiry. With a fresh profile,
+no installed harness and no supplier sign-in, try each instrument the App
+provides for direct work. Can the person begin without setting up an agent?
+Then invite an agent, cancel setup and check that the work remains available
+and the person can continue.
+
 Invite someone to play with material they choose. Leave the medium, the
 involvement of other people or agents and the outcome open. Keep the
 examples in §1 out of the invitation.
@@ -590,5 +604,5 @@ rely on in this workspace.
 | OQ-02 | Which live operations and incoming requests can the App offer responsibly? In EXP-02 test source, destination, revocation, late acceptance, competing edits and recovery against the guarantees each route actually provides. | App and Engine owners before enabling the corresponding interaction. |
 | OQ-03 | Where can a new instrument run and what can it reach? In EXP-03 examine its dependencies, all access paths and what happens when the original environment is gone. | App owner for execution in the App, with the owner of any connected program for operations there, before permitting execution against live work. |
 | OQ-04 | Which forms of expression and rules of composition have lasting value across undertakings? Try a relationship in a second setting where a previously adequate simplification fails. Examine what each person must be able to reopen. | App owner with participating practitioners before fixing a catalog of primitives or proposing a shared implementation to Engine. |
-| OQ-05 | Which forms of direct work should the App provide itself? In EXP-05 examine what people can pursue alone, where a familiar instrument suffices and what changes if they invite an agent. | App owner with participants before committing to a new editing surface or requiring a harness for an activity. |
+| OQ-05 | Which forms of direct work should the App provide itself? In EXP-05 examine what people can pursue alone, where a familiar instrument suffices and what changes if they invite an agent. INT-01 applies to every direct instrument chosen. | App owner with participants before committing to a new editing surface. |
 | OQ-06 | What, if anything, should the App add to project files, Library queries and Engine conversations? In EXP-04 compare how people follow a finding across scopes, assignments and returns. For a relationship spanning projects, establish who maintains it and where its history belongs. | App owner with the participating projects before committing to dedicated navigation, storage or controls for project work. |
