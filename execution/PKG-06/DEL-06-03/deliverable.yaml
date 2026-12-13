@@ -1,0 +1,25 @@
+id: DEL-06-03
+name: Verify where a correction stopped
+needs:
+  - from: DEL-06-01
+    condition: The example identifies what relied on the usual helper and who is affected when that
+      person cannot act.
+    evidence: execution/PKG-06/DEL-06-01/ScopeOfWork.md::AC-003
+  - from: DEL-06-02
+    condition: The trace identifies the governing revision and actual receiving input needed for the
+      backward comparison.
+    evidence: execution/PKG-06/DEL-06-02/ScopeOfWork.md::AC-001
+  - from: DEL-06-02
+    condition: Declared and missed uses identify where to look for the effect of a correction in the
+      forward comparison.
+    evidence: execution/PKG-06/DEL-06-02/ScopeOfWork.md::AC-002
+  - from: external:Project decision owner
+    condition: The distinction between an authorized correction and an unsettled change to a commitment
+      must be grounded in the actual decision and its limits. Use a controlled decision in the example.
+    evidence: docs/PRD.md::EXP-04
+  - from: external:Receiving program
+    condition: The layout must be independently exercisable with the earlier and later input, including
+      an intermediate state after the operating plan changes.
+    evidence: docs/PRD.md::INT-06
+code_paths:
+  - docs/PRD.md

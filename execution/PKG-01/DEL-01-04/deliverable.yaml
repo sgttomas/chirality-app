@@ -1,0 +1,37 @@
+id: DEL-01-04
+name: Exercise changed product lines
+needs:
+  - from: DEL-01-01
+    condition: A complete set of live units supplies the denominator, including changed files that no
+      test has imported.
+    evidence: execution/PKG-01/DEL-01-01/ScopeOfWork.md::AC-001
+  - from: DEL-01-06
+    condition: The scripted real entry and omitted-start contrast distinguish an exercised startup line
+      from an omitted source in the frontend report.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-001
+  - from: external:Coverage tools
+    condition: A reproducible clean installation and reliable original-source mappings are needed from
+      the chosen Rust and frontend providers. Keep B1 open for missing provider dependencies or an unexplained
+      UI archive difference.
+    when: Before relying on a measured change
+    evidence: execution/_Decomposition/DECOMPOSITION.md::B1
+  - from: doc:execution/PRODUCT_STRUCTURE.md
+    condition: A newly introduced root must enter the comparison on its first real change, even while
+      older locations remain in use.
+    evidence: execution/PRODUCT_STRUCTURE.md::Checks carried across changes
+code_paths:
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/tsconfig.json
+  - apps/desktop/vite.config.ts
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - apps/desktop/src-tauri/build.rs
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/*
+  - apps/desktop/src-tauri/src/*
+  - apps/desktop/work/*
+checks:
+  - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/pin.test.ts

@@ -1,0 +1,33 @@
+id: DEL-06-02
+name: Trace the basis and the return
+needs:
+  - from: DEL-01-09
+    condition: The project-root query and identifiable revision are required to compare declared relationships
+      with direct inspection using the same Library source.
+    evidence: execution/PKG-01/DEL-01-09/ScopeOfWork.md::AC-001
+  - from: DEL-01-09
+    condition: The missed-use example gives a check on whether a reader can recover an inferred reliance
+      while preserving its standing.
+    evidence: execution/PKG-01/DEL-01-09/ScopeOfWork.md::AC-002
+  - from: external:Project records
+    condition: Complete governing revisions, example code, scopes, decisions and a separately known
+      omitted reliance are needed to trace the worked case in both directions. Distinguish newer records.
+    evidence: docs/PRD.md::INT-06
+  - from: external:Engine
+    condition: Where assignments exist, the available sender, brief and return must be compared with
+      the actual integration. Missing history leaves provenance unknown.
+    when: When tracing assigned work
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-13
+  - from: DEL-08-01
+    condition: The ordinary comparison requires equivalent access to the same files, revision and Library
+      queries.
+    evidence: execution/PKG-08/DEL-08-01/ScopeOfWork.md::AC-002
+code_paths:
+  - docs/PRD.md
+  - execution/_Decomposition/DECOMPOSITION.md
+  - execution/_Decomposition/ScopeLedger.csv
+  - execution/_Decomposition/Deliverables.csv
+  - AGENTS.md
+  - tools/test_project_entry.py
+checks:
+  - tools/test_project_entry.py

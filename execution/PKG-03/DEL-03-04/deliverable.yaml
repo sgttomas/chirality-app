@@ -1,0 +1,37 @@
+id: DEL-03-04
+name: Carry the selected workflow
+needs:
+  - from: DEL-01-06
+    condition: Initial featured and same-name choices and the read-without-send control establish what
+      the person inspected before dispatch.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-002
+  - from: DEL-01-06
+    condition: The exact outgoing project and path are needed to compare selection with the actual text
+      received at a later boundary.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: DEL-04-03
+    condition: The integrated picker still exercises the original route after the shared workspace changes.
+    evidence: execution/PKG-04/DEL-04-03/ScopeOfWork.md::AC-004
+  - from: DEL-02-02
+    condition: The selected Library root and verified method provide the unchanged comparison when the
+      project namesake is replaced or removed.
+    evidence: execution/PKG-02/DEL-02-02/ScopeOfWork.md::AC-001
+  - from: external:Engine
+    condition: The selected public path must allow a fresh read through the configured roots and a separate
+      check of the available history. A path alone cannot establish earlier contents.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-12
+  - from: external:Local substitute
+    condition: A controlled receiving endpoint in a scratch profile must expose supplied instructions
+      without a real account or credential. A UI replay cannot establish receipt.
+    evidence: execution/_Decomposition/DECOMPOSITION.md::What the work depends on
+code_paths:
+  - apps/desktop/src/App.tsx
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/src-tauri/src/lib.rs
+  - apps/desktop/library.json
+  - apps/desktop/src/App.test.tsx
+  - apps/desktop/package.json
+  - apps/desktop/src-tauri/Cargo.toml
+checks:
+  - apps/desktop/src/App.test.tsx

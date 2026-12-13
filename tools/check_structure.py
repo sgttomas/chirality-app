@@ -1,0 +1,157 @@
+"""Check the tracked App layout and present build boundaries from a development checkout."""
+
+from collections import Counter
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DESKTOP = ROOT / "apps/desktop"
+NATIVE = DESKTOP / "src-tauri"
+WEB = "MOD-06"
+HOST = "MOD-07"
+OUTSIDE = "outside"
+ROOTS = {
+    WEB: "apps/desktop/ (index.html and src/ only, excluding dedicated tests and test setup)",
+    HOST: "apps/desktop/src-tauri/src/, apps/desktop/src-tauri/icons/, apps/desktop/licenses/",
+}
+DOCUMENTS = {"AGENTS.md", "CLAUDE.md", "init-prompt.md", "README.md", "LICENSE.md", "THIRD_PARTY_NOTICES.md"}
+INPUTS = {"README.md", "tsconfig.json", "vite.config.ts", "package.json", "package-lock.json", "library.json", "codex.json"}
+NATIVE_INPUTS = {".gitignore", "Cargo.toml", "Cargo.lock", "build.rs", "tauri.conf.json", "tauri.release.conf.json"}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def dispositions(path):
+    if path in DOCUMENTS or path == ".gitignore" or path.startswith((".github/", "tools/", "docs/", "execution/")):
+        yield OUTSIDE
+    if not path.startswith("apps/desktop/"):
+        return
+    name = path.removeprefix("apps/desktop/")
+    if name == "index.html":
+        yield WEB
+    if name.startswith("src/"):
+        test = name.endswith((".test.ts", ".test.tsx")) or name == "src/test-setup.ts"
+        yield OUTSIDE if test else WEB
+    if name.startswith(("src-tauri/src/", "src-tauri/icons/", "licenses/")):
+        yield HOST
+    if name in INPUTS or name.startswith("scripts/"):
+        yield OUTSIDE
+    if name.startswith("src-tauri/"):
+        sub = name.removeprefix("src-tauri/")
+        if sub in NATIVE_INPUTS or sub.startswith(("capabilities/", "permissions/", "tests/")):
+            yield OUTSIDE
+
+
+def inventory(paths, classify=dispositions):
+    result = {}
+    for path in paths:
+        choices = list(classify(path))
+        require(len(choices) == 1, f"{path} has {len(choices)} dispositions: {choices}")
+        result[path] = choices[0]
+    for unit in (WEB, HOST):
+        require(unit in result.values(), f"{unit} has no tracked product inputs")
+    return result
+
+
+def live_dependencies(text):
+    section = text.split("## Product Structure\n", 1)[1].split("\n## ", 1)[0]
+    edges = {}
+    for row in section.splitlines():
+        if not row.startswith("| MOD-"):
+            continue
+        fields = [value.strip() for value in row.strip("|").split("|")]
+        require(len(fields) == 11, f"Unrecognized module row: {row}")
+        unit, dependencies, standing = fields[0], fields[5], fields[7]
+        require(unit not in edges, f"Repeated live unit {unit}")
+        expected = "exists" if unit in (WEB, HOST) else "external"
+        require(standing == expected, f"Update ownership for {unit} ({standing})")
+        if unit in ROOTS:
+            require(fields[9] == ROOTS[unit], f"Reconcile {unit} locations with the build inventory")
+        providers = set() if dependencies == "none" else set(dependencies.split(", "))
+        require(providers <= edges.keys(), f"{unit} depends on a missing or later unit: {providers - edges.keys()}")
+        edges[unit] = providers
+    require(set(edges) == {WEB, HOST, "MOD-01", "MOD-02", "MOD-03", "MOD-04"}, "Reconcile the live module set")
+    return edges
+
+
+def output(cwd, *command):
+    return subprocess.check_output(command, cwd=cwd, text=True)
+
+
+def check_web(owners):
+    compiler = DESKTOP / "node_modules/.bin/tsc"
+    files = output(DESKTOP, compiler, "-p", "tsconfig.json", "--listFilesOnly").splitlines()
+    resolved = {Path(name).resolve() for name in files}
+    require(any(p.is_relative_to(DESKTOP / "node_modules/@chirality/engine-ui") for p in resolved),
+            "The TypeScript project did not resolve the Engine UI")
+    for file in resolved:
+        if file.is_relative_to(DESKTOP / "node_modules"):
+            continue
+        path = file.relative_to(ROOT).as_posix()
+        require(path in owners, f"Untracked TypeScript input: {path}")
+        if file.suffix in {".ts", ".tsx", ".js", ".mjs", ".jsx"}:
+            require(file.is_relative_to(DESKTOP / "src") or file == DESKTOP / "vite.config.ts",
+                    f"Unexpected TypeScript input: {path}")
+    for path, unit in owners.items():
+        if unit == WEB and path.endswith((".ts", ".tsx")):
+            require(ROOT / path in resolved, f"Missing TypeScript input: {path}")
+        if unit == HOST:
+            require(ROOT / path not in resolved, f"Workspace imports a native input: {path}")
+    package = json.loads((DESKTOP / "package.json").read_text())
+    require(set(package["dependencies"]) == {"react", "react-dom", "@chirality/engine-ui"},
+            "Reconcile workspace runtime dependencies with the live structure")
+    require(owners.get("apps/desktop/index.html") == WEB, "Missing web entry")
+
+
+def check_host(owners):
+    metadata = json.loads(output(NATIVE, "cargo", "metadata", "--offline", "--locked",
+                                 "--no-deps", "--format-version", "1"))
+    require(len(metadata["workspace_members"]) == 1, "Reconcile the native workspace membership")
+    package, = metadata["packages"]
+    targets = set()
+    for target in package["targets"]:
+        if set(target["kind"]) & {"bin", "rlib", "lib", "cdylib", "staticlib"}:
+            path = Path(target["src_path"]).relative_to(ROOT).as_posix()
+            require(owners.get(path) == HOST, f"Unowned native target: {path}")
+            targets.update(target["kind"])
+    require({"bin", "rlib"} <= targets, "Missing native build target")
+    deps = {dep["name"] for dep in package["dependencies"] if dep["kind"] is None}
+    require(deps == {"chirality-engine-tauri", "tauri", "tauri-plugin-dialog",
+                     "tauri-plugin-notification", "tauri-plugin-opener"},
+            "Reconcile native dependencies with Engine and the platform")
+    require(all("path" not in dep for dep in package["dependencies"]), "Review new local Cargo dependency")
+    config = json.loads((NATIVE / "tauri.conf.json").read_text())
+    require((NATIVE / config["build"]["frontendDist"]).resolve() == DESKTOP / "dist",
+            "Native host must package the desktop output")
+    resources = config["bundle"]["resources"]
+    for group in ("library", "codex"):
+        tag = json.loads((DESKTOP / f"{group}.json").read_text())["tag"]
+        location = f"{group}/{tag}/"
+        require(resources.get(location) == location, f"Missing selected resource: {location}")
+    for icon in config["bundle"]["icon"]:
+        require(owners.get((NATIVE / icon).relative_to(ROOT).as_posix()) == HOST, f"Unowned icon: {icon}")
+
+
+def main():
+    paths = output(ROOT, "git", "ls-files", "-z").split("\0")
+    owners = inventory(filter(None, paths))
+    edges = live_dependencies((ROOT / "execution/PRODUCT_STRUCTURE.md").read_text())
+    check_web(owners)
+    check_host(owners)
+    require({"MOD-02", "MOD-03", "MOD-04"} == edges[WEB], "Check Library, platform and Engine use in the workspace")
+    require({"MOD-01", "MOD-02", "MOD-03", "MOD-04", WEB} == edges[HOST],
+            "Check supplier, Library, platform, adapter and bundled frontend inputs")
+    print(f"{len(owners)} tracked paths, {len(edges)} live modules, {dict(Counter(owners.values()))}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (IndexError, KeyError, ValueError, OSError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Structure check failed: {error}")

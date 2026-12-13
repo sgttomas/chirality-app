@@ -1,0 +1,21 @@
+id: DEL-05-02
+name: Translate without losing the act
+needs:
+  - from: DEL-05-01
+    condition: The evidence-supported distinction between changed conditions and an earlier limitation
+      supplies a premise whose loss can be detected after translation.
+    evidence: execution/PKG-05/DEL-05-01/ScopeOfWork.md::AC-002
+  - from: DEL-05-01
+    condition: A relationship used in another setting supplies the subsequent case on which an isolated
+      instance edit and a changed rule diverge.
+    evidence: execution/PKG-05/DEL-05-01/ScopeOfWork.md::AC-003
+  - from: doc:docs/PRD.md
+    condition: The independent-review example defines the evidence both reviewers should see and the
+      answers withheld until they have each prepared their own.
+    evidence: docs/PRD.md::EXP-01
+  - from: external:Ordinary calculation tool
+    condition: The receiving form must expose what the reviewer can actually see and what operation
+      runs on new inputs. A visual rendering alone cannot settle that comparison.
+    evidence: docs/PRD.md::INT-04
+code_paths:
+  - docs/PRD.md

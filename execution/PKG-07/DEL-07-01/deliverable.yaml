@@ -1,0 +1,21 @@
+id: DEL-07-01
+name: Develop a distinction by example
+needs:
+  - from: DEL-05-03
+    condition: An experienced difference between superficially equal results supplies a worked distinction
+      to revisit after using the instruments. Keep a fresh source route available.
+    evidence: execution/PKG-05/DEL-05-03/ScopeOfWork.md::AC-002
+  - from: DEL-06-03
+    condition: A correction that has or has not reached actual use supplies contrasting earlier cases
+      for testing a grouping beyond the original example.
+    evidence: execution/PKG-06/DEL-06-03/ScopeOfWork.md::AC-002
+  - from: external:Source owner
+    condition: Permitted examples and independently known source revisions and access gaps support the
+      ordered-pair trial and examination of unread, rejected and undecided records.
+    evidence: docs/PRD.md::EXP-06
+  - from: external:Practitioner
+    condition: A correction to one case and an explicit choice to revise the distinction are separate
+      acts. Neither supplies training or distribution authority.
+    evidence: docs/PRD.md::INT-07
+code_paths:
+  - docs/PRD.md

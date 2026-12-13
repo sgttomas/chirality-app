@@ -1,0 +1,80 @@
+id: DEL-02-04
+name: Qualify the actual Mac build
+needs:
+  - from: DEL-02-01
+    condition: The release uses the identified adapter and UI content with any material archive mismatch
+      explained. Reopen the comparison on pin or toolchain change.
+    evidence: execution/PKG-02/DEL-02-01/ScopeOfWork.md::AC-002
+  - from: DEL-02-02
+    condition: The selected Library tree, executable modes and workflows must survive actual bundling
+      so a staged source pass can be checked against the installed result.
+    evidence: execution/PKG-02/DEL-02-02/ScopeOfWork.md::AC-001
+  - from: DEL-02-02
+    condition: The confirmed supplier entry, identity, architecture, version and notices provide the
+      reference for candidate inspection.
+    when: When the build bundles a supplier
+    evidence: execution/PKG-02/DEL-02-02/ScopeOfWork.md::AC-002
+  - from: DEL-02-02
+    condition: Both identity mappings and the source licences identify resources that must be checked
+      after assembly.
+    evidence: execution/PKG-02/DEL-02-02/ScopeOfWork.md::AC-003
+  - from: DEL-02-03
+    condition: The host witness distinguishes failure to launch from a later supplier failure at the
+      actual candidate identity.
+    evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-001
+  - from: DEL-03-05
+    condition: Each offered harness has a witnessed packaged first reply on this build with the owner
+      controlling live sign-in under H3.
+    evidence: execution/PKG-03/DEL-03-05/ScopeOfWork.md::AC-001
+  - from: DEL-03-05
+    condition: The same candidate supports return to the open project after real expiry, separately
+      from a successful fresh login.
+    evidence: execution/PKG-03/DEL-03-05/ScopeOfWork.md::AC-002
+  - from: DEL-03-05
+    condition: Per-thread harness and settings restoration must be witnessed on a capable approved build.
+      B2 stays open where choice is unavailable.
+    evidence: execution/PKG-03/DEL-03-05/ScopeOfWork.md::AC-003
+  - from: DEL-03-06
+    condition: The retained project method and refused revision exercise supplies a distinguishable
+      change to repeat with the shipped picker.
+    evidence: execution/PKG-03/DEL-03-06/ScopeOfWork.md::AC-002
+  - from: DEL-04-02
+    condition: The production comparison identifies all study modules, entry paths and lazy assets to
+      exclude from the installed product.
+    when: When study inputs exist
+    evidence: execution/PKG-04/DEL-04-02/ScopeOfWork.md::AC-003
+  - from: DEL-01-09
+    condition: Reconciled entry guidance supplies the operating context before placing qualification
+      results in a shared guide.
+    when: When qualification and entry use the same guide
+    evidence: execution/PKG-01/DEL-01-09/ScopeOfWork.md::AC-003
+  - from: external:Release candidate
+    condition: An authorized staged application, supported Mac, selected identity and independent release
+      comparison are required. Qualification confers no publication authority.
+    evidence: execution/_Decomposition/DECOMPOSITION.md::H3
+code_paths:
+  - apps/desktop/README.md
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src-tauri/tauri.release.conf.json
+  - apps/desktop/src-tauri/build.rs
+  - apps/desktop/src-tauri/src/lib.rs
+  - apps/desktop/src-tauri/src/main.rs
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/icons/*
+  - apps/desktop/licenses/codex/*
+  - apps/desktop/library.json
+  - apps/desktop/codex.json
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - apps/desktop/scripts/bundle-check.mjs
+  - apps/desktop/scripts/library.mjs
+  - apps/desktop/scripts/codex.mjs
+  - apps/desktop/src/main.tsx
+  - apps/desktop/vite.config.ts
+  - THIRD_PARTY_NOTICES.md
+checks:
+  - apps/desktop/scripts/bundle-check.mjs
+  - apps/desktop/src/pin.test.ts
+  - apps/desktop/src/App.test.tsx

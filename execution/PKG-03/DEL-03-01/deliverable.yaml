@@ -1,0 +1,43 @@
+id: DEL-03-01
+name: Enter agent work deliberately
+needs:
+  - from: DEL-04-01
+    condition: The integrated build isolates the new comparison package and keeps ordinary output clean
+      before the first change to the shared workspace build.
+    evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-004
+  - from: DEL-02-03
+    condition: A working and a missing supplier have distinguishable launch outcomes so an agent setup
+      failure can be separated from host failure. Repeat at this change.
+    evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-001
+  - from: DEL-01-06
+    condition: The recorded workflow path and addressed request provide the pre-change comparison for
+      the three panels.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: DEL-01-08
+    condition: The tested verification routes detect known entry and boundary failures before changing
+      the workspace.
+    evidence: execution/PKG-01/DEL-01-08/ScopeOfWork.md::AC-001
+  - from: external:Engine
+    condition: The public client and typed model expose project and thread identities, selection and
+      absence for IF-15, plus the supported setup states. Mark simulated gaps in the recordings.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-13
+  - from: doc:execution/PRODUCT_STRUCTURE.md
+    condition: First use can precede the standard panel. The agent view must offer a usable adjacent
+      entry while keeping existing shared interactions within the Engine contract.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-11
+  - from: external:Approved harness build
+    condition: An installation or additional harness control needs a revision offering that capability.
+      Keep unoffered cases open without blocking the separable view work.
+    when: When claiming the corresponding control
+    evidence: execution/_Decomposition/DECOMPOSITION.md::B2
+code_paths:
+  - apps/desktop/src/App.tsx
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/index.html
+  - apps/desktop/vite.config.ts
+  - apps/desktop/package.json
+  - apps/desktop/src-tauri/tauri.conf.json
+checks:
+  - apps/desktop/src/App.test.tsx

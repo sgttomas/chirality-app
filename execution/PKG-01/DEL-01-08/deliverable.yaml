@@ -1,0 +1,66 @@
+id: DEL-01-08
+name: Check the verification system itself
+needs:
+  - from: DEL-01-07
+    condition: Integrated workflows and route commands permit a clean run and an isolated repeat with
+      one control disabled. Keep actual hosted qualification separate under H1.
+    evidence: execution/PKG-01/DEL-01-07/ScopeOfWork.md::AC-001
+  - from: DEL-01-07
+    condition: The failure and repair rehearsal supplies distinct queue outcomes for testing a bypass
+      of the main hold.
+    evidence: execution/PKG-01/DEL-01-07/ScopeOfWork.md::AC-004
+  - from: DEL-01-01
+    condition: A prohibited edge produces an identifiable boundary failure on the mixed-tree fixture.
+    evidence: execution/PKG-01/DEL-01-01/ScopeOfWork.md::AC-002
+  - from: DEL-01-02
+    condition: Independent positive and prohibited source cases isolate the hygiene control.
+    evidence: execution/PKG-01/DEL-01-02/ScopeOfWork.md::AC-001
+  - from: DEL-01-03
+    condition: Each review class produces a distinguishable reason even if other classes also match
+      or every real change is reviewed.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-004
+  - from: DEL-01-04
+    condition: An omitted report or a lost unit has a specific failing outcome for testing the integrated
+      coverage route.
+    evidence: execution/PKG-01/DEL-01-04/ScopeOfWork.md::AC-002
+  - from: DEL-01-05
+    condition: A surviving fault and its restored assertion distinguish a weak test from a fault the
+      test detects.
+    evidence: execution/PKG-01/DEL-01-05/ScopeOfWork.md::AC-001
+  - from: DEL-01-06
+    condition: The caller can expose substitution of the wrong workflow even when labels and existing
+      tests agree.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: DEL-01-09
+    condition: An independent reading identifies a missed consumer using actual work as well as the
+      declared links before dependent implementation begins.
+    evidence: execution/PKG-01/DEL-01-09/ScopeOfWork.md::AC-002
+  - from: DEL-02-01
+    condition: Independent native and UI command comparisons expose a changed binding even if both consumers
+      still name one revision.
+    evidence: execution/PKG-02/DEL-02-01/ScopeOfWork.md::AC-003
+  - from: doc:AGENTS.md
+    condition: The real gate remains under independent review. Passing the cases cannot authorize a
+      change of checks or authority.
+    evidence: AGENTS.md::Git, PRs and merging
+code_paths:
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - .github/scripts/nightly-should-run.mjs
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/safety-scan.mjs
+  - AGENTS.md
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/tsconfig.json
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - tools/*
+checks:
+  - tools/check_structure.py
+  - tools/test_structure.py
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/safety-scan.mjs
+  - .github/scripts/nightly-should-run.mjs
+  - tools/test_project_entry.py

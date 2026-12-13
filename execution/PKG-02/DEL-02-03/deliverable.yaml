@@ -1,0 +1,38 @@
+id: DEL-02-03
+name: Observe native launch without a supplier
+needs:
+  - from: DEL-02-01
+    condition: The tested command and request definitions give the native observer a valid public comparison,
+      separating an invalid bridge from a supplier failure.
+    evidence: execution/PKG-02/DEL-02-01/ScopeOfWork.md::AC-003
+  - from: DEL-02-02
+    condition: The tested resource destinations provide the baseline for varying supplier availability
+      without accidentally removing a different input.
+    evidence: execution/PKG-02/DEL-02-02/ScopeOfWork.md::AC-003
+  - from: DEL-01-08
+    condition: The integrated startup, boundary and binding comparisons can distinguish known wrong
+      cases before this witness is relied on by the workspace.
+    evidence: execution/PKG-01/DEL-01-08/ScopeOfWork.md::AC-001
+  - from: external:Mac host
+    condition: A supported isolated Mac must expose the real window, webview and child shutdown with
+      a working supplier and with the supplier unavailable. Mock observations cannot establish native
+      readiness.
+    evidence: execution/_Decomposition/DECOMPOSITION.md::H2
+  - from: doc:AGENTS.md
+    condition: The launch configurations require scratch homes and isolated application state. Keep
+      sign-in and live accounts with the owner.
+    evidence: AGENTS.md::Boundaries
+code_paths:
+  - apps/desktop/src-tauri/src/lib.rs
+  - apps/desktop/src-tauri/src/main.rs
+  - apps/desktop/src-tauri/build.rs
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - apps/desktop/library.json
+  - apps/desktop/codex.json
+  - apps/desktop/src/main.tsx
+  - apps/desktop/index.html
+checks:
+  - apps/desktop/src/pin.test.ts

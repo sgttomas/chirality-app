@@ -1,0 +1,48 @@
+id: DEL-04-01
+name: Try a change on a separate copy
+needs:
+  - from: DEL-01-05
+    condition: The tested mutation command and integrated manifest changes must be in place before adding
+      the package. Exercise a first change that a real assertion can catch.
+    evidence: execution/PKG-01/DEL-01-05/ScopeOfWork.md::AC-001
+  - from: DEL-01-01
+    condition: Ownership recognizes the new root on its first tracked file without losing the live workspace
+      or double counting a test.
+    evidence: execution/PKG-01/DEL-01-01/ScopeOfWork.md::AC-001
+  - from: DEL-01-01
+    condition: The isolated compile and permitted dependency comparison expose accidental access to
+      the parent UI, native APIs or undeclared libraries.
+    evidence: execution/PKG-01/DEL-01-01/ScopeOfWork.md::AC-002
+  - from: DEL-01-02
+    condition: The same source controls apply to new TypeScript and its tests on introduction.
+    evidence: execution/PKG-01/DEL-01-02/ScopeOfWork.md::AC-001
+  - from: DEL-01-03
+    condition: A diff in the new unit must activate its typecheck, build and test readers, including
+      a change with no import from the old presentation.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-001
+  - from: DEL-01-04
+    condition: The first measured product changes include this package, including otherwise unimported
+      files.
+    evidence: execution/PKG-01/DEL-01-04/ScopeOfWork.md::AC-001
+  - from: DEL-01-08
+    condition: The integrated controls reject known bad cases before introduction. Repeat with actual
+      changed files under work/ as the root becomes live.
+    evidence: execution/PKG-01/DEL-01-08/ScopeOfWork.md::AC-001
+  - from: doc:execution/PRODUCT_STRUCTURE.md
+    condition: The comparison contract separates subject, source, provenance, permission, uncertainty
+      and intended destination. Keep copy-only reach wherever the source cannot enforce conditions.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-14
+  - from: external:Owning program
+    condition: Reliable current revision and permission evidence must come from the owner of any requested
+      effect. When unavailable, restrict the result to a proposal or separate copy.
+    when: When a request concerns live work
+    evidence: docs/PRD.md::Conditions on these interactions
+code_paths:
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/work/*
+  - apps/desktop/tsconfig.json
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/vite.config.ts
+checks:
+  - apps/desktop/tsconfig.json
