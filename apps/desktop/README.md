@@ -69,6 +69,32 @@ CODEX_HOME=<a Codex home> \
 `npm run dev` runs the interface in a browser on a scripted engine
 (`?scene=firstUse|empty|running|approval|question|diff|fork|home`).
 
+## Check a workflow choice
+
+From a clean App checkout with desktop dependencies installed, run these
+commands in `apps/desktop`. Keep the report outside the checkout.
+
+```sh
+evidence=$(mktemp)
+node scripts/workflow-choice.mjs > "$evidence" &&
+  node scripts/workflow-choice.mjs --verify "$evidence"
+```
+
+The first test loads the desktop entry in the scripted first-use scene.
+The others mount the App over Engine's recorded `workflow_turn`. They add
+a synthetic signed-in state, another project and Library choices, read two
+methods called `estimate`, then vary the selected source and list order.
+They inspect the request at the public client transport. Separate return
+cases use the recorded choice and a copy with that choice omitted.
+
+The report identifies the commit, tree, recording digest and observed
+requests. Verification compares these with the checkout and the expected
+cases. Use a fresh run for evidence of execution. Supplier receipt of
+instruction text, native startup and real sign-in require their own checks.
+On a change of recording, compare the installed bytes with
+`packages/ui/src/testing/engine-data/workflow_turn.json` at the selected
+Engine commit before revising the expected digest.
+
 ## Moving the engine pin
 
 Change the revision in `src-tauri/Cargo.toml` and `package.json`, then

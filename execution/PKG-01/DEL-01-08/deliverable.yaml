@@ -58,6 +58,10 @@ code_paths:
   - apps/desktop/src-tauri/Cargo.lock
   - tools/*
   - tools/check_web.mjs
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/scripts/workflow-choice.test.mjs
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -66,3 +70,7 @@ checks:
   - .github/scripts/nightly-should-run.mjs
   - tools/test_project_entry.py
   - tools/check_web.mjs
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/scripts/workflow-choice.test.mjs

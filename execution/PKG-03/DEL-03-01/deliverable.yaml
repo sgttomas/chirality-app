@@ -39,3 +39,5 @@ code_paths:
   - apps/desktop/src/*
 checks:
   - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
