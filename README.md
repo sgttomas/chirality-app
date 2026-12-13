@@ -1,11 +1,12 @@
 # Chirality App
 
-The Chirality App is a general-purpose scratchpad for working with an
-agent. Workflow is its first instrument. You can start with a method from
-the Chirality Library and develop your own as you work.
+The Chirality App is a general-purpose scratchpad. Its first instrument is
+Workflow. On the desktop you can work with an agent, try a method from
+the Chirality Library and develop your own as you go.
 
-The [product requirements](docs/PRD.md) describe the desktop experience
-and the capabilities we want to explore with the Chirality Engine.
+The [product requirements](docs/PRD.md) describe that experience and the
+broader aim of helping people discover and develop what they want to do,
+on their own, with others and with agents.
 
 ## What this repository holds
 
