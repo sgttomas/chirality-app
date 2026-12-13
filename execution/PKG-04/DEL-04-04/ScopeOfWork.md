@@ -35,7 +35,7 @@ The exercise contains two simulated routes to an operation. Source, caller, auth
 Use authorized synthetic records in two views. Reuse the deliberate copy path as a reference. Keep live operations and execution with the owners of OQ-02 and OQ-03. No new endpoint, runtime or shared replacement is authorized.
 
 - **VER-001** — Executable check. On both routes vary caller, thread, filter, source closure and withdrawal one at a time. Require no turn for an unapproved or ambiguous request and exactly the approved target for the valid case. Compare transmitted material and owning state before and after highlighting.
-- **VER-002** — Executable check. Vary a value after review, revoke permission, simulate a lost acknowledgment before and after application, then try the other route. Inspect the simulated owner’s state for refused, applied and uncertain results. Reject blind retry and any false claim of rollback.
+- **VER-002** — Executable check. Compare a simulated owner that enforces permission and revision at the moment of edit with one that can only check beforehand. Give both the same initially valid request. Require an authorized direct edit only on the first route and a proposal or separate copy with zero original writes on the second. Change an input or withdraw permission between review and effect. Simulate lost acknowledgment before and after application and inspect each owner’s state. Distinguish refusal, application and uncertainty and reject blind retry on either route.
 - **VER-003** — Judgment by the App and Engine owners for shared behaviour, with each affected program owner for its operations. Compare each proposed and existing route on the same cases, including narrower access, partial support and loss of connection. Identify what the simulation leaves open before considering replacement.
 
 ## Governing Values and Decisions — Axiology
@@ -47,5 +47,5 @@ Prefer the least access that serves the question. Never gain apparent continuity
 | Output | Objective refs | Requirement/claim refs | Acceptance refs | Verification refs | Evidence expectation |
 | --- | --- | --- | --- | --- | --- |
 | OUT-001 | OBJ-009 | REQ-001 | AC-001 | VER-001 | Per-route request, reach and actual state |
-| OUT-001 | OBJ-009 | REQ-001 | AC-002 | VER-002 | Owner state, observed result and safe next action |
+| OUT-001 | OBJ-009 | REQ-001 | AC-002 | VER-002 | Enforcement available, offered action, original and copy effects, safe next action |
 | OUT-001 | OBJ-009, OBJ-010 | REQ-001 | AC-003 | VER-003 | Guarantees by act, remaining evidence and unresolved owner decisions |

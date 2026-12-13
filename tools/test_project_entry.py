@@ -5,12 +5,13 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
 
 APP = Path(__file__).resolve().parents[1]
-QUERY = ["python3", "-P", "-m", "tools.deliverables", "--project", "."]
+QUERY = [sys.executable, "-P", "-m", "tools.deliverables", "--project", "."]
 
 
 def git(folder, *args):
@@ -68,7 +69,7 @@ class ProjectEntry(unittest.TestCase):
         self.assertTrue(self.query(cwd, "touches", "absent...HEAD", expected=2)["errors"])
 
     def test_project_context(self):
-        prefix = 'PYTHONPATH="$LIBRARY_ROOT" ' + " ".join(QUERY)
+        prefix = 'PYTHONPATH="$LIBRARY_ROOT" ' + " ".join(["python3", *QUERY[1:]])
         instruction = [line for line in (APP / "AGENTS.md").read_text().splitlines()
                        if line.startswith("`<query>` is ")]
         self.assertEqual(len(instruction), 1)
@@ -76,6 +77,33 @@ class ProjectEntry(unittest.TestCase):
         previous = [*QUERY[:-1], str(self.project)]
         self.assertTrue(self.query(self.library, "check", command=previous, expected=2)["errors"])
         self.check_example(self.project)
+
+    def test_new_sources_reach_their_consumers(self):
+        shutil.copytree(APP / "execution", self.project / "execution", dirs_exist_ok=True)
+        git(self.project, "add", "execution")
+        git(self.project, "commit", "-qm", "App declarations")
+        caller, startup = "DEL-01-06", "DEL-02-03"
+        workspace = {caller, startup, "DEL-02-04", "DEL-03-01", "DEL-04-02", "DEL-04-03"}
+        cases = {
+            "apps/desktop/src/nested/control.ts": workspace,
+            "apps/desktop/index.html": workspace,
+            "apps/desktop/src/App.tsx": workspace,
+            "apps/desktop/work/choice.ts": {"DEL-02-04", "DEL-04-01", "DEL-04-03"},
+            "apps/desktop/library.json": {caller, "DEL-01-03", "DEL-02-04"},
+            "apps/desktop/src-tauri/src/nested/window.rs": {startup, "DEL-02-04"},
+            "execution/PRODUCT_STRUCTURE.md": {"DEL-03-01", "DEL-04-01", "DEL-04-03"},
+        }
+        for name, expected in cases.items():
+            with self.subTest(name=name):
+                path = self.project / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with path.open("a") as f:
+                    f.write("Changed input\n")
+                git(self.project, "add", name)
+                git(self.project, "commit", "-qm", "Vary one input")
+                result = self.query(self.project, "touches", "HEAD")
+                observed = {key for key, files in result["relevant"].items() if name in files}
+                self.assertFalse(expected - observed, f"{name} missed {expected - observed}")
 
     def test_staged_copy(self):
         staged = self.project / "apps/desktop/src-tauri/library/example/execution"

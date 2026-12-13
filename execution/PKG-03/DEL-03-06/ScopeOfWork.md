@@ -35,7 +35,7 @@ A project draft is outside the workflow roots until the person elects to keep it
 Use a temporary project and authorized recorded dialogue. Exercise discovery and dispatch through the public client. Combine the same-name and same-path comparisons from DEL-03-04. Keep private information out of the example.
 
 - **VER-001** — Executable check. List both roots before and during a distinguishable draft. Inspect the actual diff and preview, then refresh in a fresh thread. Reject early listing, hidden edits or dependence on an extra editor.
-- **VER-002** — Executable check. Decline and dispatch the earlier method. Separately retain the change, reopen from another thread, select it over the supplied namesake and observe the new body after a same-path replacement. Fail stale or prematurely changed output.
+- **VER-002** — Executable check. Decline and dispatch the earlier method. Separately retain the change, reopen from another thread, select it over the supplied namesake and observe the new body after a same-path replacement. Fail stale or prematurely changed output. Compare the complete project workflow tree before and after refusal, including companion resources and new or missing files.
 - **VER-003** — Comparison with a named reference. Compare the entire supplied tree, including modes, against the selected release before and after every branch. Verify an ordinary unadopted copy remains outside both discovery roots.
 
 ### Integrated examination

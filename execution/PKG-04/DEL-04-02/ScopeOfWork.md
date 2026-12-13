@@ -34,9 +34,9 @@ The study is explicitly selected in the frontend. Two manually supplied accounts
 
 Follow DEL-03-01 in the shared workspace. Repeat the picker and native checks with both builds. Rehearse the first-use and failure paths separately from a practitioner’s open encounter. Do not add a native grant, filesystem operation or persistent scratchpad.
 
-- **VER-001** — Executable check. Load the actual study entry with a fresh profile before the Engine UI starts. Enter and rearrange two accounts, invite an agent, cancel and edit again. Repeat with startup failure and with a missing supplier on the supported host. Fail a hidden first control or remount that loses edits.
+- **VER-001** — Executable check. Load the actual study entry with a fresh profile before the Engine UI starts. Enter and rearrange two accounts, invite an agent, cancel and edit again. Repeat with startup failure and with a missing supplier on the supported host. Fail a hidden first control or remount that loses edits. Read the current identity before any invitation. Require absence without starting the agent store.
 - **VER-002** — Executable check. Change one relation, inspect and discard a variant, hide and reopen the agent view, then leave and relaunch. Compare originals, request count, App settings, storage and project files. Require no implicit dispatch, recording or standing choice. Recheck all three panels when invited.
-- **VER-003** — Comparison with a named reference. Compare clean and warm production builds with the explicitly enabled build using actual module sets, lazy chunks, entry paths and resources. Inject an unreferenced-looking lazy import as a negative control. Re-run the existing UI and native paths. The release bundle has its own examination.
+- **VER-003** — Comparison with a named reference. Compare clean and warm production builds with the explicitly enabled build using actual module sets, lazy chunks, entry paths and resources. Inject an unreferenced-looking lazy import as a negative control. Re-run the existing UI and native paths. The release bundle has its own examination. On first use verify the live workspace dependency on MOD-05 is recorded in that PR.
 
 ## Governing Values and Decisions — Axiology
 

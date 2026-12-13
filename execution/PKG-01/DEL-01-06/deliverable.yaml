@@ -18,14 +18,11 @@ needs:
       binary under the existing download rule before using it.
     evidence: AGENTS.md::Boundaries
 code_paths:
-  - apps/desktop/src/main.tsx
   - apps/desktop/index.html
-  - apps/desktop/src/App.tsx
-  - apps/desktop/src/workflows.ts
-  - apps/desktop/src/App.test.tsx
-  - apps/desktop/src/test-setup.ts
   - apps/desktop/package.json
   - apps/desktop/package-lock.json
   - apps/desktop/vite.config.ts
+  - apps/desktop/src/*
+  - apps/desktop/library.json
 checks:
   - apps/desktop/src/App.test.tsx

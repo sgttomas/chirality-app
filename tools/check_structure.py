@@ -77,6 +77,10 @@ def live_dependencies(text):
         require(providers <= edges.keys(), f"{unit} depends on a missing or later unit: {providers - edges.keys()}")
         edges[unit] = providers
     require(set(edges) == {WEB, HOST, "MOD-01", "MOD-02", "MOD-03", "MOD-04"}, "Reconcile the live module set")
+    for unit in ("MOD-01", "MOD-02", "MOD-03"):
+        require(not edges[unit], f"Unexpected dependency for {unit}")
+    require(edges["MOD-04"] == {"MOD-01", "MOD-02", "MOD-03"},
+            "Reconcile Engine dependencies with the supplier, Library and platform")
     return edges
 
 
@@ -88,10 +92,11 @@ def check_web(owners):
     compiler = DESKTOP / "node_modules/.bin/tsc"
     files = output(DESKTOP, compiler, "-p", "tsconfig.json", "--listFilesOnly").splitlines()
     resolved = {Path(name).resolve() for name in files}
-    require(any(p.is_relative_to(DESKTOP / "node_modules/@chirality/engine-ui") for p in resolved),
+    modules = (DESKTOP / "node_modules").resolve()
+    require(any(p.is_relative_to(modules / "@chirality/engine-ui") for p in resolved),
             "The TypeScript project did not resolve the Engine UI")
     for file in resolved:
-        if file.is_relative_to(DESKTOP / "node_modules"):
+        if file.is_relative_to(modules):
             continue
         path = file.relative_to(ROOT).as_posix()
         require(path in owners, f"Untracked TypeScript input: {path}")
@@ -99,7 +104,8 @@ def check_web(owners):
             require(file.is_relative_to(DESKTOP / "src") or file == DESKTOP / "vite.config.ts",
                     f"Unexpected TypeScript input: {path}")
     for path, unit in owners.items():
-        if unit == WEB and path.endswith((".ts", ".tsx")):
+        if unit == WEB and path != "apps/desktop/index.html":
+            require(path.endswith((".ts", ".tsx")), f"Unclassified desktop source: {path}")
             require(ROOT / path in resolved, f"Missing TypeScript input: {path}")
         if unit == HOST:
             require(ROOT / path not in resolved, f"Workspace imports a native input: {path}")
@@ -107,6 +113,33 @@ def check_web(owners):
     require(set(package["dependencies"]) == {"react", "react-dom", "@chirality/engine-ui"},
             "Reconcile workspace runtime dependencies with the live structure")
     require(owners.get("apps/desktop/index.html") == WEB, "Missing web entry")
+
+
+def check_imports(owners):
+    files = [path.removeprefix("apps/desktop/") for path, unit in owners.items() if unit == WEB]
+    subprocess.run(["node", ROOT / "tools/check_web.mjs"], cwd=DESKTOP,
+                   text=True, input=json.dumps(files), check=True)
+
+
+def check_resources(config, overlay):
+    expected = {
+        "../licenses/codex/LICENSE": "licenses/codex/LICENSE",
+        "../licenses/codex/NOTICE": "licenses/codex/NOTICE",
+        "../node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt",
+    }
+    for group in ("library", "codex"):
+        tag = json.loads((DESKTOP / f"{group}.json").read_text())["tag"]
+        location = f"{group}/{tag}/"
+        expected[location] = location
+    resources = config["bundle"]["resources"]
+    require(resources == expected, "Check selected bundle resources, licences and destinations")
+    override = overlay.get("bundle", {})
+    require(isinstance(override, dict), "Unexpected release bundle override")
+    if "resources" in override:
+        require(override["resources"] == expected, "Check release resource overrides")
+    build = overlay.get("build", {})
+    require(isinstance(build, dict) and build.get("frontendDist", config["build"]["frontendDist"])
+            == config["build"]["frontendDist"], "Check release frontend override")
 
 
 def check_host(owners):
@@ -129,11 +162,7 @@ def check_host(owners):
     config = json.loads((NATIVE / "tauri.conf.json").read_text())
     require((NATIVE / config["build"]["frontendDist"]).resolve() == DESKTOP / "dist",
             "Native host must package the desktop output")
-    resources = config["bundle"]["resources"]
-    for group in ("library", "codex"):
-        tag = json.loads((DESKTOP / f"{group}.json").read_text())["tag"]
-        location = f"{group}/{tag}/"
-        require(resources.get(location) == location, f"Missing selected resource: {location}")
+    check_resources(config, json.loads((NATIVE / "tauri.release.conf.json").read_text()))
     for icon in config["bundle"]["icon"]:
         require(owners.get((NATIVE / icon).relative_to(ROOT).as_posix()) == HOST, f"Unowned icon: {icon}")
 
@@ -143,6 +172,7 @@ def main():
     owners = inventory(filter(None, paths))
     edges = live_dependencies((ROOT / "execution/PRODUCT_STRUCTURE.md").read_text())
     check_web(owners)
+    check_imports(owners)
     check_host(owners)
     require({"MOD-02", "MOD-03", "MOD-04"} == edges[WEB], "Check Library, platform and Engine use in the workspace")
     require({"MOD-01", "MOD-02", "MOD-03", "MOD-04", WEB} == edges[HOST],

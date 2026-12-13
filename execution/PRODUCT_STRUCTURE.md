@@ -30,11 +30,15 @@ interfaces even where a change lands outside product code.
 
 From the repository root with desktop dependencies installed, run
 `python3 tools/check_structure.py` and `python3 tools/test_structure.py`.
-These local checks compare Git's inventory, the live module order, the
-TypeScript project, Cargo metadata and the host's selected resources.
-They cover the present build roots. Exercise runtime agreements and
-contents separately. Extend the check for both old and new inputs before
-a move and repeat it when the target enters the build.
+These local checks compare the tracked inventory, live dependency order,
+TypeScript membership, Cargo targets and configured bundle resources.
+The web check uses Vite’s parser and resolver on App product files
+separately from tests and build configuration. It checks the local HTML
+entry and each direct import against the workspace and public packages.
+It does not inspect code inside external packages or establish runtime
+effects. Check installed contents and release identity separately.
+Extend the check for old and new inputs before a move and repeat it
+when a target enters the build.
 
 ### Ownership outside product code
 

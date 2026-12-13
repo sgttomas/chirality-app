@@ -18,9 +18,13 @@ needs:
       build.
     evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-004
   - from: DEL-02-03
-    condition: Native readiness can be observed without the supplier. Repeat with the new study entry,
-      then exercise continued work after cancellation under H2.
+    condition: Native readiness can be observed without the supplier under H2.
     evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-001
+  - from: DEL-02-03
+    condition: The native witness can distinguish continued editing from an unresponsive study view
+      after cancellation or failed setup under H2.
+    when: Repeating the native observation with the integrated study entry
+    evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-002
   - from: DEL-01-06
     condition: The existing workflow route supplies the addressed request comparison to repeat on both
       builds.
@@ -34,14 +38,13 @@ needs:
       for repeatable cases. No project or reporting obligation follows.
     evidence: docs/PRD.md::INT-01
 code_paths:
-  - apps/desktop/src/App.tsx
-  - apps/desktop/src/main.tsx
+  - execution/PRODUCT_STRUCTURE.md
   - apps/desktop/index.html
   - apps/desktop/vite.config.ts
   - apps/desktop/tsconfig.json
   - apps/desktop/package.json
   - apps/desktop/work/*
-  - apps/desktop/src/App.test.tsx
   - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src/*
 checks:
   - apps/desktop/src/App.test.tsx

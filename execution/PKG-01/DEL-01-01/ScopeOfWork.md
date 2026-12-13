@@ -35,7 +35,7 @@ A product location is a compiled or shipped root in [Product Structure](../../PR
 Run on the checked-out revision and compare native build metadata with the live map. Use the TypeScript resolved file sets and Cargo workspace, package and dependency information. Check runtime and resource contracts separately. Refer a boundary that needs custom syntax parsing back to its steward.
 
 - **VER-001** — Executable check. Compare the full Git file list with the classified sets in both directions. Introduce an unowned file, overlapping roots and an empty live unit separately. Each must identify its offending path or unit.
-- **VER-002** — Comparison with a named reference. Compare actual compiler inputs, package dependencies and shipped resource references to the dependencies and interface providers in PRODUCT_STRUCTURE.md. A new reverse import or forbidden external import must be found even when the build succeeds.
+- **VER-002** — Comparison with a named reference. Compare resolved product imports separately from test and setup inputs, package sources, native targets and resource mappings with PRODUCT_STRUCTURE.md. Reject a reversed edge, a provider losing its own dependencies, an unchecked source and an external HTML entry. Exercise test, tool, build-config, development-only, replay and direct platform imports individually. Require detection of extra resources and missing licences even when compilation succeeds.
 - **VER-003** — Executable check. Exercise old-only, split and new-only fixtures with compiler and cache inputs. Drop one live root while files still exist there, then restore it. Require a failure and a clean recovery. Repeat with the first real working-alternatives file.
 
 ## Governing Values and Decisions — Axiology

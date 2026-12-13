@@ -27,7 +27,7 @@ IF-15 supplies the active project and thread or their absence. The agent view ow
 
 - **REQ-001** — Keep the public, typed Engine client and one store per session. Opening or dismissing the agent view must preserve adjacent work, supported setup and control of in-flight actions.
 - **AC-001** — The person can initiate required installation where offered, start supplier sign-in, cancel, retry, renew from an open project and reach a first reply after adding a folder.
-- **AC-002** — The three panels retain projects and threads, conversation and composer, workflows, changes and previews. A thread switch or missing destination exposes the new identity or absence accurately.
+- **AC-002** — The three panels retain projects and threads, conversation and composer, workflows, changes and previews. A thread switch or missing destination exposes the new identity or absence accurately. Before opening the agent view a caller can observe absence without starting an agent store.
 - **AC-003** — The adjacent control stays usable through unavailable setup, cancellation, dismissal and return. Hidden sessions do not duplicate, stop or send work.
 
 ## Production and Verification Method — Praxeology
@@ -35,8 +35,8 @@ IF-15 supplies the active project and thread or their absence. The agent view ow
 Follow the T3 Code interaction pattern and the App design language. Inspect supported choices through recorded Engine states and labelled variants in a scratch home. Apply the MOD-06 sequence and repeat caller, native, production and study comparisons on every change.
 
 - **VER-001** — Executable check. Drive successful, cancelled, failed and expired setup through the actual view using recorded and explicitly simulated states. Verify public requests, preserved project and visible response. Distinguish missing capability under B2 from tested client behaviour. Live handoff requires DEL-03-05.
-- **VER-002** — Executable check. Open two projects with similar thread titles, change selection and remove one destination. Check identity events, visible controls and preview contents against the recorded model. Repeat DEL-01-06 and the native check. Compare both builds against IF-16.
-- **VER-003** — Executable check. Edit a neighbouring control, open and dismiss the agent repeatedly, cancel explicitly and inject a failed start. Count stores and requests, observe Stop separately and check the earlier edit and ability to continue. Repeat with the direct instrument once present.
+- **VER-002** — Executable check. Open two projects with similar thread titles, change selection and remove one destination. Check identity events, visible controls and preview contents against the recorded model. Repeat DEL-01-06 and the native check. Compare both builds against IF-16. Verify the same PR moves IF-15 from target to the live table with its tracked definer, preserving the provider, invariant and change rule. Read IF-15 before opening the view. Require absence, no new store or connection request from that read and no change to a chosen destination.
+- **VER-003** — Executable check. Edit an adjacent control. Hide and reopen the view during sign-in, a running turn, a pending question and a pending approval separately. Require the same store, pending state, request identity and edits. Check for zero implicit sends, answers, approvals, refusals, Stop or cancellation, including on unmount. Explicitly cancel, answer, decline and stop in separate controls and check the target of each. Inject a failed start and continue editing. Repeat with the direct instrument when present.
 
 ## Governing Values and Decisions — Axiology
 

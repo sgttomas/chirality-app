@@ -42,8 +42,16 @@ code_paths:
   - apps/desktop/src-tauri/Cargo.lock
   - tools/check_structure.py
   - tools/test_structure.py
+  - tools/check_web.mjs
+  - apps/desktop/library.json
+  - apps/desktop/codex.json
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src-tauri/tauri.release.conf.json
+  - apps/desktop/src-tauri/capabilities/default.json
+  - init-prompt.md
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
   - .github/scripts/classify-changes.mjs
   - .github/scripts/safety-scan.mjs
+  - tools/check_web.mjs

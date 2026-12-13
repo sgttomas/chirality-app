@@ -20,10 +20,9 @@ needs:
     when: For claims of supplier behaviour beyond recorded client cases
     evidence: execution/PRODUCT_STRUCTURE.md::IF-03
 code_paths:
-  - apps/desktop/src/App.tsx
-  - apps/desktop/src/main.tsx
-  - apps/desktop/src/App.test.tsx
   - apps/desktop/package.json
   - apps/desktop/src-tauri/src/lib.rs
+  - apps/desktop/src/*
+  - apps/desktop/index.html
 checks:
   - apps/desktop/src/App.test.tsx

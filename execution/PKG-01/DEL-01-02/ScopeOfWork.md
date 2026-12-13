@@ -34,8 +34,8 @@ Source includes Rust, TypeScript, TSX, JavaScript and scripts, including their t
 
 Use native syntax and lints where available. Inspect changed lines or a whole clean file. Reserve comments for required annotations, extracted API documentation or brief explanations of a non-obvious constraint that the code cannot express.
 
-- **VER-001** — Executable check. Exercise TODO, FIXME, HACK, XXX, WORKAROUND and DEPRECATED in comments, commented blocks, PR and work IDs and session narration in each applicable language. Pair with literals, valid documentation and necessary local reasons. Include multiline and edited comments.
-- **VER-002** — Executable check. Add an attribute or directive alone, with a rule name only, and with a specific reason. Verify refusal or referral as applicable and check that an ignored test cannot silently remove scrutiny.
+- **VER-001** — Executable check. Exercise TODO, FIXME, HACK, XXX, WORKAROUND and DEPRECATED in comments, commented blocks, PR and work IDs and session narration in each applicable language. Pair with literals, valid documentation and necessary local reasons. Include multiline and edited comments. If an approved hold format exists, accept a valid reference and reject a lookalike without authority.
+- **VER-002** — Executable check. Add an attribute or directive alone, with a rule name only, and with a specific reason. Verify refusal or referral as applicable and check that an ignored test cannot silently remove scrutiny. Include a Python unittest skip and an edit that removes the only test.
 - **VER-003** — Executable check. Put identical material inside and outside the allowed fixture, then move the file and edit the exception. Require detection outside and a review signal for the exception edit. Retain valid step references.
 
 ## Governing Values and Decisions — Axiology

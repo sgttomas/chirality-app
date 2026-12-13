@@ -43,6 +43,11 @@ needs:
       exclude from the installed product.
     when: When study inputs exist
     evidence: execution/PKG-04/DEL-04-02/ScopeOfWork.md::AC-003
+  - from: DEL-04-03
+    condition: The integrated handoff comparison identifies the last study controls and entry paths
+      that the installed production candidate must still exclude.
+    when: When handoff controls enter the study build
+    evidence: execution/PKG-04/DEL-04-03/ScopeOfWork.md::AC-004
   - from: DEL-01-09
     condition: Reconciled entry guidance supplies the operating context before placing qualification
       results in a shared guide.
@@ -57,8 +62,6 @@ code_paths:
   - apps/desktop/src-tauri/tauri.conf.json
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/build.rs
-  - apps/desktop/src-tauri/src/lib.rs
-  - apps/desktop/src-tauri/src/main.rs
   - apps/desktop/src-tauri/capabilities/default.json
   - apps/desktop/src-tauri/icons/*
   - apps/desktop/licenses/codex/*
@@ -71,9 +74,12 @@ code_paths:
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/scripts/library.mjs
   - apps/desktop/scripts/codex.mjs
-  - apps/desktop/src/main.tsx
   - apps/desktop/vite.config.ts
   - THIRD_PARTY_NOTICES.md
+  - apps/desktop/src/*
+  - apps/desktop/src-tauri/src/*
+  - apps/desktop/index.html
+  - apps/desktop/work/*
 checks:
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts

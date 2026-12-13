@@ -25,13 +25,11 @@ needs:
       without a real account or credential. A UI replay cannot establish receipt.
     evidence: execution/_Decomposition/DECOMPOSITION.md::What the work depends on
 code_paths:
-  - apps/desktop/src/App.tsx
-  - apps/desktop/src/main.tsx
-  - apps/desktop/src/workflows.ts
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/library.json
-  - apps/desktop/src/App.test.tsx
   - apps/desktop/package.json
   - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src/*
+  - apps/desktop/index.html
 checks:
   - apps/desktop/src/App.test.tsx

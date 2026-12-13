@@ -22,5 +22,4 @@ code_paths:
   - .github/scripts/*
   - tools/*
   - apps/desktop/work/*
-checks:
   - apps/desktop/tsconfig.json

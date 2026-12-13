@@ -34,8 +34,11 @@ code_paths:
   - apps/desktop/work/*
   - tools/check_structure.py
   - tools/test_structure.py
+  - tools/check_web.mjs
+  - apps/desktop/src-tauri/tauri.release.conf.json
+  - apps/desktop/library.json
+  - apps/desktop/codex.json
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
-  - apps/desktop/tsconfig.json
-  - apps/desktop/src-tauri/Cargo.toml
+  - tools/check_web.mjs

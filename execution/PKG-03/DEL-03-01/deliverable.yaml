@@ -31,13 +31,11 @@ needs:
     when: When claiming the corresponding control
     evidence: execution/_Decomposition/DECOMPOSITION.md::B2
 code_paths:
-  - apps/desktop/src/App.tsx
-  - apps/desktop/src/main.tsx
-  - apps/desktop/src/App.test.tsx
-  - apps/desktop/src/workflows.ts
+  - execution/PRODUCT_STRUCTURE.md
   - apps/desktop/index.html
   - apps/desktop/vite.config.ts
   - apps/desktop/package.json
   - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src/*
 checks:
   - apps/desktop/src/App.test.tsx

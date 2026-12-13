@@ -36,7 +36,7 @@ Use an external witness or integration test outside native product source. Compa
 
 - **VER-001** — Executable check. Start the actual executable with distinct isolated configurations. Observe window creation, a responsive interaction, the connection result and termination including the child. An empty startup, blank unresponsive webview or leftover process must fail. Observe readiness independently of any expected agent error.
 - **VER-002** — Executable check. Repeat native startup and shutdown after each workspace change. With a direct instrument available, change a value before cancellation or failure and again after it. Verify the first change survives and the second takes effect without a turn.
-- **VER-003** — Comparison with a named reference. Compare observed configuration, plugin registration, capability set and resource resolution with IF-18, IF-19 and IF-22 for default and overridden roots. Verify isolation from real user data and a different build identity.
+- **VER-003** — Comparison with a named reference. Compare the effective identity, resource roots, plugin set and grants with IF-07, IF-18, IF-19 and IF-22 using defaults and overrides. Verify data isolation across identities. Compare the entire registered command set with the pinned adapter and confirm no App tools or custom commands are offered. Executable check. On the isolated host exercise an allowed main-window operation and controlled refusals for an ungranted plugin action, an out-of-scope destination and a different window. Inspect the returned refusals and absence of effects. A configuration listing alone cannot pass.
 
 ## Governing Values and Decisions — Axiology
 
@@ -48,4 +48,4 @@ Prefer the smallest independent readiness signal. Never substitute process exist
 | --- | --- | --- | --- | --- | --- |
 | OUT-001 | OBJ-001, OBJ-011 | REQ-001 | AC-001 | VER-001 | Tested build, processes, response and shutdown in both runs |
 | OUT-001 | OBJ-004, OBJ-011 | REQ-001 | AC-002 | VER-002 | Native observations with the applicable view and edits |
-| OUT-001 | OBJ-011 | REQ-001 | AC-003 | VER-003 | Effective host configuration and independent isolation evidence |
+| OUT-001 | OBJ-011 | REQ-001 | AC-003 | VER-003 | Identity, registrations, grants, addressed responses and observed effects |

@@ -36,7 +36,7 @@ Use scratch homes. Exercise stagers with local fixtures and independently author
 
 - **VER-001** — Executable check. Stage known good content, exercise a bundled tool and resolve each featured name. Introduce missing, extra, changed, linked and wrong-mode files separately and check rejection. Reopen and exercise the original after each failed replacement.
 - **VER-002** — Comparison with a named reference. Compare the archive size and digest, installed file set and modes, executable identity, signing team, reported version and notices with the selected release and codex.json. Try a wrong target, altered executable and incomplete package. Keep any unexercised authentic resource check open.
-- **VER-003** — Comparison with a named reference. Compare effective development and release resource mappings with both pins, the UI font licence and source notices. Remove a resource and alter each licence in turn. Require the exact omission or difference and repeat with clean inputs.
+- **VER-003** — Comparison with a named reference. Compare full source and destination sets for both effective build identities against the two selections, source notices and UI licence. Reject each missing or altered licence, a redirected resource, an extra edition, an unrelated study file and empty Library or supplier staging directories, including placeholder folders created by the build. Exercise each change alone and repeat on the restored inputs.
 
 ## Governing Values and Decisions — Axiology
 

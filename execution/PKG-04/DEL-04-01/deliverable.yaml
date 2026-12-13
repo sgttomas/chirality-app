@@ -44,5 +44,3 @@ code_paths:
   - apps/desktop/package.json
   - apps/desktop/package-lock.json
   - apps/desktop/vite.config.ts
-checks:
-  - apps/desktop/tsconfig.json

@@ -57,6 +57,7 @@ code_paths:
   - apps/desktop/src-tauri/Cargo.toml
   - apps/desktop/src-tauri/Cargo.lock
   - tools/*
+  - tools/check_web.mjs
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -64,3 +65,4 @@ checks:
   - .github/scripts/safety-scan.mjs
   - .github/scripts/nightly-should-run.mjs
   - tools/test_project_entry.py
+  - tools/check_web.mjs
