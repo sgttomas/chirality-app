@@ -71,6 +71,27 @@ it with an agent, see where it falls short and change how they work next
 time. The same freedom should extend to the other instruments they use,
 including software they once considered finished.
 
+### Where a new application begins
+
+The ambition is for a person to originate a field of practice, including
+its instruments, methods, software and ways of teaching others, while
+undertaking its first piece of work. An agent can furnish a working
+environment around the material the person brings. By trying it, the
+person can discover what to ask for next or change how the agent builds it.
+
+Consider the photographer's spread. A neighbour sees the pictures and
+disputes where one was taken. The photographer puts two accounts of the
+same picture side by side. A local historian takes up that arrangement.
+They develop an instrument for interviewing people independently, then
+playing back the passages where they disagree. They want to keep some
+differences alive even where an editor would settle on a single caption
+for the book.
+
+The spread serves as a **primitive** when the photographer uses it as a
+part in composing a book. It serves as an **application kernel** when
+the historian grows a new application from that way of comparing accounts.
+They might retain the interaction and replace every line of software.
+
 ### Classifier · What should we learn to notice?
 
 Alongside Workflow, the App proposes **Classifier** as a primitive
@@ -363,6 +384,19 @@ its basis distinguishable from later alternatives to the extent the evidence
 allows. Reopening a method cannot reverse a disclosure or a commitment
 already made.
 
+Let a person turn the means of developing an instrument into part of the
+work. They might change how the agent generates alternatives, make a new
+way to try them or develop an exercise through which someone else can
+discover a limit. Let them try the change on the work that prompted it.
+This includes the means the App itself supplies, within the same limits
+on changing established software.
+
+Give a recipient room to originate a different working environment, even
+one whose purpose the first author would never have chosen. They may take
+up a demonstration, a method or working software. They can develop it with
+other tools and decide independently what to offer the next person. No
+particular package or continuing dependence on the App is implied.
+
 ### INT-06 · Follow a discovery through the work
 
 From a result, an exchange or a proposed change, let the person follow
@@ -651,6 +685,43 @@ Stop the classifier and check that it skips the next arrival. A simulation
 can expose a failure. Ongoing use needs evidence under the actual
 conditions of use (OQ-07). Exercise INT-01, INT-03 and INT-07.
 
+### EXP-07 · Can a recipient originate another instrument?
+
+Begin with work someone cares about. If they invite an agent, let it
+build an environment they can use directly. Can they change the way
+it was made and try the change while the first job is still in hand?
+Compare the two ways on the same material. Let them choose what, if
+anything, to offer another practitioner.
+
+If someone takes up the offer, try it without the first conversation.
+Leave the recipient's purpose, tools and grounds for judging the result to
+them. Keep the examples in this document out of the invitation. Can they
+pursue something the original environment made hard to express? Find out
+where they could choose to leave it behind and where they were forced to.
+Ask what they drew on from elsewhere and what the offer contributed.
+
+If the recipient develops a way to teach or challenge what they made,
+invite a third person to try it on unfamiliar material. Can that person
+recognize a limit, invent a different exercise or change how the instrument
+is developed? Look for a consequence in their own work. Where a discovery
+returns to the first practitioner, try it against the original purpose too.
+An unexpected benefit can deserve pursuit even when the original attempt
+failed. Examine each on its own terms.
+
+Keep two comparisons separate from that open inquiry.
+
+- Try a case where preserving a difference matters to the recipient and
+  resolving it matters to the first practitioner. Can each still do their
+  work without silently changing the other's?
+- Keep a method's text fixed and change an operation it calls. Include
+  a replacement that gives the same answers but ignores later edits to
+  the method. Let the recipient devise a change that should make a
+  difference. Can they tell what they can still develop? Withdraw access
+  to the original operation. What can they establish about earlier use?
+
+Exercise INT-01, INT-02, INT-03, INT-04 and INT-05 under the conditions
+in §5.
+
 ### Would the App change what someone can undertake?
 
 Ask three questions separately. What did the person or group find
@@ -691,3 +762,4 @@ rely on in this workspace.
 | OQ-05 | Which forms of direct work should the App provide itself? In EXP-05 examine what people can pursue alone, where a familiar instrument suffices and what changes if they invite an agent. INT-01 applies to every direct instrument chosen. | App owner with participants before committing to a new editing surface. |
 | OQ-06 | What, if anything, should the App add to project files, Library queries and Engine conversations? In EXP-04 compare how people follow a finding across scopes, assignments and returns. For a relationship spanning projects, establish who maintains it and where its history belongs. | App owner with the participating projects before committing to dedicated navigation, storage or controls for project work. |
 | OQ-07 | What would warrant ongoing classification or sharing findings? Extend EXP-06 to new material over time. Examine missed cases, the burden on recipients and who can authorize, contest, correct and stop the work. Execution remains subject to OQ-03. | App and Engine owners, with source owners and recipients, decide what belongs in each product and whether a separate project is needed before offering either capability. |
+| OQ-08 | Which means of developing instruments should people be able to change from within the App? In EXP-07 compare with ordinary tools and the same opportunity to use an agent. Identify what people needed to remake, what had to stay dependable and who would look after it. | App owner with participating practitioners before committing to a new facility for building or revising instruments beyond REQ-04. |
