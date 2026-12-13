@@ -4,7 +4,7 @@ DEL-01-02,PKG-01,M,A string can look like a comment.,Use native syntax where pos
 DEL-01-03,PKG-01,M,A change to an input can evade the check that reads it.,Use the actual readers and include deletion and rename cases.,One routing decision with five trigger classes.
 DEL-01-04,PKG-01,M,Missing reports can look like full coverage.,Check each language against known hit and missed lines.,Two instrumented reports meet one diff.
 DEL-01-05,PKG-01,M,An uncompilable variant or an empty run can be mistaken for good tests.,"Separate missed, caught, invalid, timed-out and unsupported cases.",One local comparison at the changed expressions.
-DEL-01-06,PKG-01,S,A visible label can conceal the wrong path.,Observe the command arguments as well as the screen.,One existing picker and transport path.
+DEL-01-06,PKG-01,S,A visible label can conceal the wrong path.,Observe the command arguments as well as the screen.,One entry and its existing picker path.
 DEL-01-07,PKG-01,M,A focused route could silently weaken the required check.,Compare selected and existing steps on the same diffs and keep the current minimum.,One integration of independently tested commands.
 DEL-01-08,PKG-01,M,A refusal for an unrelated reason gives false confidence.,For each case name the intended control and rerun without it in isolation.,Bounded suite using each existing control as a black box.
 DEL-01-09,PKG-01,S,A successful query can omit a dependency.,Include one deliberately unstated reliance and a failing query.,One change and its consumer.
@@ -12,11 +12,11 @@ DEL-02-01,PKG-02,M,A common reader could teach both checks the same mistake.,Kee
 DEL-02-02,PKG-02,M,A folder name may mask wrong contents.,"Use disposable roots, including a failed replacement.",One resource selection and staging contract.
 DEL-02-03,PKG-02,M,A replay may bypass a native failure before the webview mounts.,Test native launch with unavailable supplier separately from the component.,One macOS startup and shutdown boundary.
 DEL-02-04,PKG-02,M,Local builds can conceal missing release inputs.,"Tie every observation to the actual identity, tested revision and supplier.","One integrated qualification, using earlier examinations."
-DEL-03-01,PKG-03,M,Hiding setup may look like cancelling a supplier operation.,Observe the actual request and distinguish dismissal from cancellation.,One existing React entry and supplier setup lifecycle.
+DEL-03-01,PKG-03,M,Hiding setup may look like cancelling a supplier operation.,Observe the actual request and distinguish dismissal from cancellation.,One React entry and supplier setup lifecycle.
 DEL-03-02,PKG-03,M,Restored history can hide a completed edit or missed event.,Inspect file effects and the addressed thread separately.,One caller with multiple recorded states.
 DEL-03-03,PKG-03,S,Parent and delegate can look interchangeable.,Challenge the target with a different active thread.,Two kinds of related thread at the same caller.
 DEL-03-04,PKG-03,M,A matching path can be mistaken for immutable instructions.,Compare what was sent in a controlled exchange with what history returns.,One method crossing the App and Engine boundary.
-DEL-03-05,PKG-03,S,Recorded sessions can miss browser or installation failures.,Keep simulated coverage separate from personally witnessed behaviour.,One real supplier journey per offered harness.
+DEL-03-05,PKG-03,M,Recorded sessions can miss browser or installation failures.,Keep simulated coverage separate from personally witnessed behaviour.,One supplier journey repeated per harness plus a restart comparison.
 DEL-03-06,PKG-03,S,A draft may be visible too early.,"List both roots before and after refusal, acceptance and a fresh thread.",One project workflow beside a supplied edition.
 DEL-04-01,PKG-04,M,A changed selection may silently retarget a proposal.,"Test a changed basis, missing subject, repeated selection and unavailable authority.",One in-memory decision exercised by two small callers.
 DEL-04-02,PKG-04,M,A panel under sign-in or a replacement on error loses the work.,"Exercise empty profile, setup failure, refusal and return in the same job.",One local interaction alongside agent setup.

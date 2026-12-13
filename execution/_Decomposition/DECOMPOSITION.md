@@ -285,66 +285,78 @@ the distribution team checks the edition that travelled.
 
 ## Deliverables
 
-[Deliverables.csv](Deliverables.csv) gives descriptions, responsible
-roles, anticipated artifacts, coverage, objectives, context and phase
-hints. [ScopeLedger.csv](ScopeLedger.csv) gives the reverse mapping.
-[ContextBudgetQA.csv](ContextBudgetQA.csv) gives each assignment's
-risk and how to bound it. Roles describe work to assign. A trial with
-another person depends on their choice to participate.
+[Deliverables.csv](Deliverables.csv) gives descriptions, roles, types,
+artifacts, coverage, objectives, context and phase hints.
+[ScopeLedger.csv](ScopeLedger.csv) gives the reverse mapping.
+[ContextBudgetQA.csv](ContextBudgetQA.csv) gives each assignment's risk
+and how to bound it. Roles describe work to assign. Independent use
+depends on the person's willingness to participate.
 
-Each deliverable owns the result in its description. A test of existing
-behaviour can reveal missing work. Preserve that finding and route it to
-the owner of the operation. A passing substitute cannot close a missing
-outcome. Any needed changes to shared work must be reconciled before they
-land. The trial artifacts in PKG-05 through PKG-08 stay outside the
-shipped product. A result may be useful in its own right without
-becoming a distributed App feature.
+A test of existing behaviour can reveal missing work. Keep the finding
+open and take it to the owner of the operation. A passing substitute
+cannot close the missing outcome. Trial artifacts in PKG-05 through
+PKG-08 stay outside the shipped product. A person can use and extend
+them without agreeing to support a new product.
 
 ### Order of work
 
-The phase hints give one feasible sequence. Within a band, parallel
-work requires separate writes and satisfied needs. A later band may
-begin when its actual inputs and the ordering treatments below permit.
-A higher number alone never makes a live sign-in or a voluntary trial a
-condition for unrelated work.
+The numbers in PhaseHint give a feasible sequence. They are planning
+hints. A later band can start when the inputs it actually needs are
+ready and the treatments in Allocation permit. An unresolved outside
+decision holds the affected claim. It need not delay an independent
+experiment. Setup records the actual consumer needs.
 
-- **0 and 1 · Existing work.** Start with the current checkout, including
-  its real picker, build graph and checks. Establish ownership and hygiene,
-  the caller exercise, the pairing and staging checks, and the independent
-  invitation. Use those inputs to select checks, measure changed lines and
-  test whether meaningful faults are caught.
-- **2 and 3 · Verification before reliance.** Integrate the controls on
-  the approved CI paths, exercise them against counterexamples, and
-  demonstrate how a change returns to its scope. Retain independent review.
-  A new required check waits for owner permission. H1 describes the limit.
-- **4 to 6 · Direct use.** Isolate native failure and exercise a working
-  alternative through independent callers. Separate the agent view's
-  lifetime, then put the direct comparison beside it. The first App
-  interaction for the owner is DEL-04-02. The current desktop and
-  saved-file experiments remain available throughout.
-- **7 to 9 · Other uses.** Examine the selected exchange and the limits
-  of two simulated routes. Try the relationship, translation and means
-  of making a change. Use project records for a separate correction.
-  Exercise actual sign-in only when its owner is present. A controlled
-  product handoff comes after the instrument can be varied.
-- **10 and 11 · Independent consequences.** Try an unforeseen receiving
-  use, classification after experience and the separate release exercise
-  when there is a candidate. Draw conclusions only for evidence actually
-  obtained. The release exercise qualifies a specific candidate, never
-  the private experiments.
+- **0 and 1 · Exercise the existing product.** Account for the build
+  units, provenance, staging and ordinary source rules. Run the caller
+  exercise and prepare a neutral invitation. The first result a person
+  can inspect is an actual workflow choice at the client. Use these
+  baselines for routing, changed-line checks and mutation comparisons.
+- **2 and 3 · Establish verification.** Integrate the local commands,
+  exercise the hosted paths within the approved rules, and try a
+  correction against the local scope. After that reconciliation and
+  wiring, check the integrated controls against known bad cases.
+  Establish these foundations before dependent implementation. Keep
+  every PR under review. H1 governs any new required check.
+- **4 and 5 · Separate two problems.** Observe the existing native
+  launch on its own. In parallel try working alternatives in an
+  isolated package with two callers. Use both results to distinguish
+  a supplier failure from failure of the agent view or the App.
+- **6 and 7 · Put a change in someone's hands.** DEL-04-02 is the
+  first directly usable App experiment. It follows the agent view
+  change. DEL-04-03 then exercises deliberate transfer and return.
+  A first comparison on ordinary files or independent preparation of
+  a project example can proceed without that exchange.
+- **8 and 9 · Use the changed workspace.** After the view changes,
+  exercise delegation and dispatch before checking recovery and reuse.
+  Follow the decision into a project and try a rival instrument.
+  The controlled handoff follows the changed instrument and route
+  examinations. The open encounter uses the study build and can use a
+  recorded example separately. A real agent claim waits for live evidence.
+- **10 to 12 · Check what travelled.** A preserved interaction can be
+  demonstrated before anyone chooses an unforeseen purpose. Examine
+  the latter separately. After experience with the instruments, try
+  classification and then independent comparison and simulation.
+  Synthesize the available returns last. Repeat real supplier and release
+  checks on the qualifying build under B2 and H3, separately from trials.
+
+The order leaves room to learn early. The owner can use an ordinary file
+before the first code change. The opt-in App interaction waits for local
+verification, the native readiness check, the isolated comparison and
+the agent view boundary. A live multi-harness result and an independent
+second practice are later, separate questions.
 
 ### Work by package
 
 | PackageID | Contributions in this domain |
 | --- | --- |
 | PKG-01 | DEL-01-01 Account for the code · DEL-01-02 Check changed source · DEL-01-03 Select checks and scrutiny · DEL-01-04 Exercise changed product lines · DEL-01-05 Challenge the tests · DEL-01-06 Trace one real workflow choice · DEL-01-07 Run the checks where they count · DEL-01-08 Check the verification system itself · DEL-01-09 Keep a change answerable to its scope |
-| PKG-02 | DEL-02-01 Identify the paired Engine consumers · DEL-02-02 Verify what enters the bundle · DEL-02-03 Start the host when the supplier is unavailable · DEL-02-04 Qualify the actual Mac build |
+| PKG-02 | DEL-02-01 Identify the paired Engine consumers · DEL-02-02 Verify what enters the bundle · DEL-02-03 Observe native launch without a supplier · DEL-02-04 Qualify the actual Mac build |
 | PKG-03 | DEL-03-01 Enter agent work deliberately · DEL-03-02 Direct and recover the intended turn · DEL-03-03 Identify delegated work · DEL-03-04 Carry the selected workflow · DEL-03-05 Witness first use and return · DEL-03-06 Develop a project method |
 | PKG-04 | DEL-04-01 Try a change on a separate copy · DEL-04-02 Keep direct work usable · DEL-04-03 Invite a contribution without moving the target · DEL-04-04 Examine the limits of a live request |
 | PKG-05 | DEL-05-01 Work on a relationship · DEL-05-02 Translate without losing the act · DEL-05-03 Develop the means of trying · DEL-05-04 Preserve a chosen interaction · DEL-05-05 Let the recipient originate the next use |
 | PKG-06 | DEL-06-01 Reopen the terms of a decision · DEL-06-02 Trace the basis and the return · DEL-06-03 Verify where a correction stopped |
 | PKG-07 | DEL-07-01 Develop a distinction by example · DEL-07-02 Compare with a fresh query · DEL-07-03 Rehearse a continuing use |
-| PKG-08 | DEL-08-01 Arrange independent first encounters · DEL-08-02 Observe direct discovery · DEL-08-03 Decide what App contributed |
+| PKG-08 | DEL-08-01 Arrange independent first encounters · DEL-08-02 Observe direct discovery · DEL-08-03 Establish what App contributed |
 
 ## Product Structure
 
@@ -365,52 +377,75 @@ does not reverse it.
 | MOD-02 | Supplied methods | Publish the selected Library edition and its methods. | Method content, roles, tools and catalogue maintenance. | PKG-02 | none | Resource files and separately invoked tools | external | yes | External · library.json | 3.8.0 in the desktop. Authoring uses 3.11.0. |
 | MOD-03 | Desktop runtime | Provide the window, webview, IPC, resources and system integration. | Tauri, WebKit and native plugin implementations. | PKG-02 | none | macOS and webview | external | yes | External · Tauri and plugins | Versions from the paired dependency locks. |
 | MOD-04 | Engine | Mediate agent work and supply the adapter and composable interface. | Process protocol, event reconciliation, thread routing and client bindings. | PKG-02 | MOD-01, MOD-02, MOD-03 | Native and webview | external | yes | External · Engine pin | One versioned public boundary. Reads methods by convention, without a Library build dependency. |
-| MOD-05 | Working alternatives | Keep the original, a proposal and the current working copy distinguishable as a person changes their mind. | Which change still concerns the indicated subject and what survives refusal or interruption. | PKG-04 | none | In-memory TypeScript | proposed | yes | Target · work/ | Separate compilation. No supplier, file, React or native calls. |
-| MOD-06 | Desktop workspace | Compose direct work with the optional agent view. | Layout, attention, the choice of what to show or offer and the lifetime of views. | PKG-04 | MOD-02, MOD-03, MOD-04, MOD-05 | React in webview | exists | yes | src/ except test inputs | Current agent entry exists. The dependency on MOD-05 begins with the experiment. |
-| MOD-07 | Native host | Start and stop the desktop under its actual application identity and allowed operations. | Platform paths, configuration, registered plugins and bootstrap of the selected build. | PKG-02 | MOD-01, MOD-02, MOD-03, MOD-04, MOD-06 | Rust on macOS | exists | yes | src-tauri/src/ | Tauri packages the compiled frontend. IPC names and types come from MOD-04. |
+| MOD-05 | Working alternatives | Keep the original, a proposal and the current working copy distinguishable as a person changes their mind. | Which change still concerns the indicated subject and what survives refusal or interruption. | PKG-04 | none | In-memory TypeScript | proposed | yes | Target · work/ excluding tests | Private local package. No runtime dependencies or direct I/O. |
+| MOD-06 | Desktop workspace | Compose direct work with the optional agent view. | Layout, attention, the choice of what to show or offer and the lifetime of views. | PKG-04 | MOD-02, MOD-03, MOD-04, MOD-05 | React in webview | exists | yes | Desktop web entry at ./ including index.html and src/ only, excluding tests | Current agent entry exists. The dependency on MOD-05 begins with the experiment. |
+| MOD-07 | Native host | Start and stop the desktop under its actual application identity and allowed operations. | Platform paths, configuration, registered plugins and bootstrap of the selected build. | PKG-02 | MOD-01, MOD-02, MOD-03, MOD-04, MOD-06 | Rust on macOS | exists | yes | src-tauri/src/, src-tauri/icons/ and licenses/ | Tauri packages the compiled frontend. IPC names and types come from MOD-04. |
 
 ### Why these boundaries
 
-- MOD-04 exposes one versioned family across the adapter and UI. A single
-  Engine pin keeps them together. MOD-07 supplies configuration and
-  packages the result of MOD-06. The UI calls the public Engine client
-  and platform services. It has no private dependency on Rust internals.
-  There is no known departure from the proposed one-way order.
-- MOD-05 holds one consequential choice, whether an alternative still
-  concerns the intended material and what is preserved when it is set
-  aside. Callers supply their observations and ask to compare, decline
-  or keep separately. Neither caller implements those transitions. A
-  separate TypeScript compilation can reject a dependency back into the
-  view. The experiment needs no new compiler or shared persistence model.
-- MOD-06 knows the person's focus and presents the choice. It cannot
-  infer consent from that focus. MOD-07 controls native reach. All
-  external effects remain with the receiving operation. The experiment
-  writes only its own transient copies. A change to a program, a
-  protected write or a later live route has to be examined at its owner.
-- Every listed root presently carries a consequential change path,
-  including selection and disclosure, startup, pins, or preservation of
-  work. Conservative flags trade routing precision for simplicity.
-  Review remains universal. The owner may reconsider the flags as
-  the actual locations settle.
+- **One Engine revision.** MOD-04 supplies one versioned family across
+  the adapter and UI. MOD-06 imports it and, in the study, MOD-05.
+  Its MOD-02 edge is the convention linking featured names to supplied
+  methods. Its MOD-03 edge is the webview runtime reached through the
+  Engine client. Check the latter two conventions at integration. Neither is a direct
+  npm import by the desktop. React and its DOM renderer are locked dependencies of
+  the existing UI build. The App proposes no separate framework API.
+- **One decision about the work.** MOD-05 owns the comparison and
+  refusal rules, including when an earlier selection is no longer
+  applicable. It returns a checked offer or a reason to pause. An agent
+  exchange requires a chosen destination. Direct work alone needs none.
+  Never treat the current focus as consent. MOD-06 provides observations,
+  displays the result and takes the person's decision. It does not
+  perform the same check again. Other callers use the same rule.
+- **One native boundary.** MOD-07 packages the result of MOD-06 and
+  chooses which native operations are admitted. MOD-03 supplies the
+  platform APIs. MOD-04 owns the commands and any supplier retry
+  mechanism. No private Rust API is needed from the webview. PKG-04 owns
+  the meaning and reach of App operations. Adding an App tool or a new
+  native command would also change MOD-07 under PKG-02 stewardship and
+  require new allocation and the applicable OQ-02 and OQ-03 decisions.
+- **Separate construction from permission to ship.** Use an explicitly
+  selected experimental frontend build. The ordinary build excludes the
+  study entry, trial controls and trial package code. Check emitted modules,
+  including lazy chunks, then the actual release input. A hidden button
+  would be insufficient. The trial uses manually supplied material in
+  memory. To use a saved copy a person brings selected content themselves.
+  There is no new filesystem grant, automatic message, persistent scratchpad
+  or executable import. Qualifying a product with no direct instruments
+  records that absence. It cannot establish that a study surface is ready
+  for distribution.
+- **One-way order.** Use a private local package under `work/` with a
+  narrow export and no runtime dependencies. Check the compiled file set
+  and build the package in isolation without parent dependencies or
+  ambient browser or Node types. A separate tsconfig inside the desktop
+  alone still allows imports from installed parent packages. The check
+  uses the compiler and package metadata. It needs no custom source parser.
+  There is no known departure from the proposed dependency order.
 
-**Outside the product roots.** Count integration tests, fixtures, helper
-scripts, build inputs including `build.rs`, manifests, lockfiles, project
-records, CI, docs and other non-shipped files explicitly outside. In
-`src/` this includes `*.test.ts`, `*.test.tsx` and `test-setup.ts`.
-Inline tests in Rust remain in their containing product file. Assign
-`index.html` to the webview entry and the shipped icons, notices and
-resource layout to the native distribution through their interfaces.
-Classify dependencies and generated or staged outputs by the actual
-package and build manifests. Do not count downloaded trees as tracked
-source. Setup keeps proposed locations separate from live ones until
-the corresponding code lands.
+**Ownership at setup.** The desktop package root owns its HTML entry and
+`src/` under MOD-06, with `work/` reserved for MOD-05. Count inline Rust
+tests with their containing source. Exclude dedicated test files
+(`*.test.ts`, `*.test.tsx`, `test-setup.ts`), fixtures, scripts,
+manifests, locks, build configuration and `build.rs`, native capabilities,
+generated permissions, CI, project records and other non-shipped inputs
+explicitly from product code. Route them with what they affect.
+The native source, shipped icons and notices belong to MOD-07.
+Count staged and generated resources through their manifests without
+treating downloads as tracked code. Keep planned roots out of live counts
+until introduced. The first live count must include their actual files.
 
-The safety scan and the desktop pin tests currently parse revisions in
-two places. DEL-02-01 retires the duplicate parsing in the same change,
-retaining independent comparison with Git and actual package contents.
-While both exist, present identical valid and mismatched manifests to
-both and compare their decisions. Recorded fixtures, a simulation and
-a static handoff are comparison evidence, never second product implementations.
+**One implementation.** DEL-02-01 replaces duplicate pin parsing in the
+safety scan and desktop tests in the same change. Compare decisions on
+identical valid and mismatched inputs before removing the old reading.
+Keep independent checks of Git and installed contents. A recorded
+fixture, a simulation or a frozen handoff is comparison evidence.
+None may become a second production path.
+
+For the first review period all seven module roots are marked consequential.
+These proposed flags intentionally refer every product change. They add
+no permission to skip review. Exercise the ordinary-root contrast on
+fixtures. Before any narrowing, map affected interfaces mechanically and
+test the proposed live configuration again.
 
 ## Interface Register
 
@@ -420,31 +455,34 @@ relative to `apps/desktop/` unless noted. “Engine pin” means
 Associated paths identify changes to examine with the contract. The
 external workflows, supplier data and application exports remain under
 their own rules. The experiments consume ordinary files. They publish
-no new App storage format. No receiver gains rights by holding a copy.
+no new App storage format. The UI package owns local settings and theme
+storage behind its public functions (IF-10). App does not independently
+read its keys or the supplier's private files. No receiver gains rights by holding a copy.
 
 | InterfaceID | ProviderModuleID | Kind | Offers | MustHold | DefinedBy | ChangeRule | Standing | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| IF-01 | MOD-01 | command line | Codex executable and version | Use the selected target, package entry and verified team. Tests use a scratch home. | codex.json | in step | exists | Routed with: scripts/codex.mjs, src-tauri/build.rs, scripts/bundle-check.mjs, licenses/codex/ |
+| IF-01 | MOD-01 | command line | Codex executable and version | Use the selected target, package entry and verified team. Tests use a scratch home. | OpenAI rust-v0.171.0 macOS arm64 package | in step | exists | Routed with: codex.json, scripts/codex.mjs, src-tauri/build.rs, scripts/bundle-check.mjs, licenses/codex/ |
 | IF-02 | MOD-01 | process | Codex app-server over standard streams | The configured supplier interprets turns, access settings and requests. Engine handles the wire protocol. | OpenAI rust-v0.171.0 app-server protocol | in step | exists | Paired with Engine. Do not extend supplier authority. |
-| IF-03 | MOD-01 | stored format | Supplier account and conversation history | Credentials and history stay supplier-owned. Missing streamed text may remain missing. | OpenAI Codex 0.171.0 | in step | exists | Access through Engine only. No App reader of the private layout. |
-| IF-04 | MOD-02 | cross-repository | Bundled Library tree and licence | One selected edition, whole, with executable bits, names and required resources preserved. | library.json | in step | exists | Routed with: scripts/library.mjs, src-tauri/build.rs, src-tauri/tauri.conf.json, scripts/bundle-check.mjs |
+| IF-03 | MOD-01 | process | Supplier sign-in and resumed conversation history | Credentials and history stay supplier-owned. Missing streamed text may remain missing. | OpenAI Codex 0.171.0 | in step | exists | Access through Engine only. No App reader of the private layout. |
+| IF-04 | MOD-02 | cross-repository | Bundled Library tree and licence | One selected edition, whole, with executable bits, names and required resources preserved. | Library 3.8.0 release definition | in step | exists | Routed with: library.json, src/workflows.ts, scripts/library.mjs, src-tauri/build.rs, src-tauri/tauri.conf.json, scripts/bundle-check.mjs |
 | IF-05 | MOD-02 | command line | Queries over project records when invoked by practitioners | Use the selected tool revision on the stated project basis. Unknown or failed reads confer no assurance. | Library 3.8.0 tools/deliverables/README.md | in step | exists | Outside the running UI. Rehearsals name the edition actually invoked. |
 | IF-06 | MOD-03 | process | Native window and webview bridge | Only registered commands and allowed webview resources are available. Distinguish the browser test transport. | Tauri 2.12.7 runtime API | in step | exists | Routed with: src-tauri/Cargo.lock, src-tauri/tauri.conf.json |
-| IF-07 | MOD-03 | process | Dialogs, notifications and URL opening | Remain within the enabled operations for the main window. Respect a declined request. | src-tauri/capabilities/default.json | in step | exists | Routed with: src-tauri/src/lib.rs, src-tauri/Cargo.lock, package-lock.json |
-| IF-08 | MOD-04 | cross-repository | Rust adapter, configuration and lifecycle | The registered adapter, native types and interface package come from one revision. The App admits only operations it supplies. | Engine pin crates/tauri/src/lib.rs | in step | exists | Routed with: src-tauri/Cargo.toml, src-tauri/Cargo.lock, package.json, package-lock.json, src-tauri/src/ |
+| IF-07 | MOD-03 | process | Dialog, notification and opener plugin APIs | Expose only the operations the host enables. Return refusal to the caller. | Tauri 2.12.7 plugin ACL specification | in step | exists | Dialog 2.8.4, notification 2.8.1, opener 2.7.3. Routed with: src-tauri/Cargo.lock, package-lock.json and plugin registration. |
+| IF-08 | MOD-04 | cross-repository | Rust adapter, configuration and lifecycle | Use one Engine revision. Configure state roots per application identity. Only explicitly supplied App operations can be admitted. | Engine pin crates/tauri/src/lib.rs | in step | exists | Routed with: src-tauri/Cargo.toml, src-tauri/Cargo.lock, package.json, package-lock.json, src-tauri/src/ |
 | IF-09 | MOD-04 | process | Typed commands, events, marks and answers | Command names, bindings, request identities and event sequence agree across the bridge. Check effects after a gap. | Engine pin crates/engine/src/api.rs | in step | exists | Routed with: Engine pins, adapter command list, generated UI bindings and App integration tests. |
 | IF-10 | MOD-04 | cross-repository | UI exports, Tauri client, testing entry, styles and fonts | Use public exports at the same pin, ship the font licence and keep replay separate from real traffic. | Engine pin packages/ui/package.json | in step | exists | Routed with: package.json, package-lock.json, scripts/bundle-check.mjs, src-tauri/tauri.conf.json |
 | IF-11 | MOD-04 | extension point | Standard layout, panel and item views | Installation of a view adds no authority. First use can precede any panel. | Engine pin packages/ui/src/ui/StandardLayout.tsx | in step | exists | Existing extension. No proposed additions rely on a new registration scheme. |
 | IF-12 | MOD-04 | stored format | Project and configured workflow roots with WORKFLOW.md | Read the selected source and path in its project. A new read may differ. History by path cannot certify the earlier instructions. | Engine pin crates/engine/src/workflows.rs | in step | exists | Routed with: src/workflows.ts, src-tauri/src/lib.rs and integration tests. |
-| IF-13 | MOD-04 | stored format | Project selection and return through Engine state | Use the configured state directory and supplier history. Return only what remains available. | Engine pin crates/engine/src/projects.rs | in step | exists | Private disk layout. Use the client for state and thread reads. |
-| IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Carry original subject, basis, intended use, new observation and outcome apart. Unknown, refused and applied differ. Never retarget silently or authorize an external write. | DEL-04-01 | free | proposed | Two callers exercise the decision before integration. No shared document format. |
-| IF-15 | MOD-06 | in-process | Mount, hide and resume agent work | The App owns view lifetime. Hiding does not signal Stop, cancellation, acceptance or loss of direct work. | DEL-03-01 | free | proposed | The direct interaction need not wait for supplier availability. |
-| IF-16 | MOD-06 | process | Compiled webview entry and local assets | Load the intended frontend with local assets and the permitted connection policy. Browser fixtures cannot establish native behaviour. | index.html | in step | exists | Routed with: src/main.tsx, vite.config.ts, src-tauri/tauri.conf.json |
-| IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Name the material, destination and source limits. Offer only the chosen part. Require a fresh choice if ambiguous and allow refusal after an intervening edit. | DEL-04-03 | free | proposed | Explicit transfer by the person. No live endpoint or implicit dispatch. |
-| IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Read the selected edition and harness roots. Keep development state apart from release state. No sign-in by an agent. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, codex.json and desktop guide. |
-| IF-19 | MOD-07 | process | Host admission and shutdown | Register only the chosen adapter and plugins. Scope access to the admitted operation and keep the host usable on supplier failure. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/capabilities/default.json, src-tauri/tauri.conf.json and dependency pins. Failure behaviour needs examination. |
+| IF-13 | MOD-04 | cross-repository | Projects, thread reads and current selection through the public client | Read through snapshots, events and the client. Never infer an earlier result from a fresh read or read private state by location. | Engine pin packages/ui/src/engine/client.ts | in step | exists | Routed with: src/main.tsx and the paired Engine pins. Private storage stays inside Engine. |
+| IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | DEL-04-01 | free | proposed | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. |
+| IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | DEL-03-01 | free | proposed | The direct interaction need not wait for supplier availability. |
+| IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, vite.config.ts, src-tauri/tauri.conf.json |
+| IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Present only the part chosen through IF-14, with its limits and IF-15 destination. Present uncertainty and refusal from IF-14 unchanged. No independent targeting rule in the view. | DEL-04-03 | free | proposed | Manual copying only. No file access, live endpoint or implicit dispatch. |
+| IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Select the edition and harness roots, keeping application data directories distinct by build identity. No agent signs in. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, codex.json and desktop guide. |
+| IF-19 | MOD-07 | process | Host admission and shutdown | Register only the chosen adapter and plugins. Use IF-22 for host grants. No added App tools or custom commands. Distinguish connection failure from host failure. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/capabilities/default.json, src-tauri/tauri.conf.json and dependency pins. Failure behaviour needs examination. |
 | IF-20 | MOD-07 | stored format | Installed resource layout, icons and notices | The bundle carries the intended edition, verified supplier resources and licences. Match identity and Apple silicon target to the build. | src-tauri/tauri.conf.json | in step | exists | Routed with: library.json, codex.json, src-tauri/build.rs, scripts/, licenses/, src-tauri/icons/ and THIRD_PARTY_NOTICES.md at repository root. |
-| IF-21 | MOD-07 | stored format | Release identity overlay | Keep the release name, identifier and version intentional. Preserve the separate development identity. | src-tauri/tauri.release.conf.json | in step | exists | Routed with: src-tauri/tauri.conf.json, package.json, src-tauri/Cargo.toml and identity tests. |
+| IF-21 | MOD-07 | stored format | Release identity overlay | Keep release identity distinct from development. Reject an experimental bundle even if its name and version look right. | src-tauri/tauri.release.conf.json | in step | exists | Routed with: src-tauri/tauri.conf.json, package.json, src-tauri/Cargo.toml and identity tests. |
+| IF-22 | MOD-07 | process | Application grants to the main window | Apply the App capability allowlist independently of what the plugins support. A new host operation requires owner review. | src-tauri/capabilities/default.json | in step | exists | Routed with: src-tauri/src/lib.rs, src-tauri/tauri.conf.json and generated permission inputs if present. |
 
 ## Allocation
 
@@ -467,7 +505,7 @@ remain consequential.
 | DEL-01-09 | none | Entry guidance and a worked reconciliation with a regression check |
 | DEL-02-01 | none | Shared pin reader, independent sample checks and dependency comparison |
 | DEL-02-02 | none | Resource fixtures, staging comparisons and recovery tests |
-| DEL-02-03 | changes MOD-07 | Native launch handling, configuration checks and failure cases |
+| DEL-02-03 | none | Native readiness witness, configuration checks and failure cases |
 | DEL-02-04 | none | Release comparison and witnessed control exercises |
 | DEL-03-01 | defines MOD-06 (IF-15), changes MOD-06 | Agent view lifecycle and recorded startup tests |
 | DEL-03-02 | none | Recorded turn, file and relaunch comparisons |
@@ -475,7 +513,7 @@ remain consequential.
 | DEL-03-04 | none | Picker exercise, local supplier stand-in and history comparison |
 | DEL-03-05 | none | Per-harness observation at a specific build with private evidence kept local |
 | DEL-03-06 | none | Worked project method, disposable folder and discovery regression |
-| DEL-04-01 | defines MOD-05 (IF-14), adds MOD-05 | Typed working-copy operations and two distinct caller examples |
+| DEL-04-01 | defines MOD-05 (IF-14), adds MOD-05 | Dependency-free local package, typed comparison operations and two caller tests |
 | DEL-04-02 | changes MOD-06 | Development-only direct interaction, component and startup exercises |
 | DEL-04-03 | defines MOD-06 (IF-17), changes MOD-06 | Local selection and comparison controls with recorded replies |
 | DEL-04-04 | none | Two simulated routes, refusal cases and a decision brief for OQ-02 and OQ-03 |
@@ -497,54 +535,83 @@ remain consequential.
 ### Contention and work outside the product
 
 MOD-06 is the only contended module. Three deliverables from two packages
-change the same composition and entry. PKG-04 stewards the result. Use
-the following order. The integration owner reruns the workflow path and
-existing App startup and thread cases at each change, then the direct
-cases as soon as they exist. Check the published view lifetime and
-selection conditions even where another package writes the change.
+change the same entry and interaction. PKG-04 stewards the result and
+examines the agent team's change against IF-15. Keep the existing client
+route usable at each step.
 
 - MOD-06 order: DEL-03-01 > DEL-04-02 > DEL-04-03.
 
-The following treatments cover the common files. A declared order is
-an input for the later deliverable's needs at setup. Keep independent
-fixtures in their own files wherever possible.
+A declared sequence supplies a need to record between adjoining
+deliverables at setup. The following shared inputs require coordination.
 
-- **Authored verification scripts.** The revision comparison is shared
-  between the safety scan and tests. The router consumes its result.
-  Routing and the integrated workflows change separately.
+- **Authored checks.** DEL-02-01 owns the revision comparison. Its
+  fixtures are separate from the staging examples in DEL-02-02.
   Pin and check wiring order: DEL-02-01 > DEL-01-03 > DEL-01-07.
-- **Hosted configuration.** One integrator edits the actual CI and
-  main-failure handling after the individual commands are demonstrated.
-  The permanent cases are then run against those paths. CI order: DEL-01-07 > DEL-01-08.
-- **Build and dependency inputs.** If needed, serialize coverage and
-  mutation dependencies and the new compilation root before any view
-  depends on it. Manifest order: DEL-01-04 > DEL-01-05 > DEL-04-01.
-  Changes to TypeScript inclusion and the UI entry follow the compilation
-  root. Frontend build order: DEL-04-01 > DEL-03-01 > DEL-04-02.
-- **Generated inputs.** For shared manifests above, regenerate the
-  corresponding lock with its tool at the integrated state. Check the
-  resolved sources, pin parity and content again. Preserve HTTPS. Never
-  hand-merge a generated file. Engine supplies its bindings. A supplier
-  change must recheck App consumers before using the new contract.
-- **Captured evidence.** Keep Engine recordings at the pin. Synthetic
-  variations derive from them without changing the recording. One
-  acquisition is a reference change and reopens dependent comparisons.
-  Place other cases under their own deliverable. The trial lead gives
-  each participant a separate copy and keeps the expected result out of
-  the invitation.
-- **Public instructions and test data.** DEL-01-09 reconciles the
-  project entry. DEL-01-07 owns CI operating guidance and DEL-02-04 owns
-  release observations. Keep their outputs distinct. If two changes must
-  touch the same guide, the integration owner takes the earlier result
-  before the later edit. Never replace a governing record with a trial.
+- **Hosted configuration.** One integrator edits the workflows after
+  the individual commands work. DEL-01-08 exercises the actual wiring.
+  CI order: DEL-01-07 > DEL-01-08.
+- **Build and dependency inputs.** Serialize any coverage and mutation
+  dependencies with the new compilation root.
+  Manifest order: DEL-01-04 > DEL-01-05 > DEL-04-01.
+  Frontend build order: DEL-04-01 > DEL-03-01 > DEL-04-02 > DEL-04-03.
+- **Generated inputs.** Regenerate locks from integrated manifests with
+  their own tools. Recheck HTTPS, sources and content. Never hand-merge
+  generated files. Engine supplies bindings. If #437 lands, route
+  `src-tauri/permissions/` with IF-19 and IF-22 and compare
+  `engine.toml` to the pinned generator output, capability reference
+  and both command lists.
+- **Captured data.** Keep the supplier recordings at the pin. The
+  current UI exports twelve recordings, including assignment, subagent,
+  interruption and workflow cases. Decline, expiry, restart and subagent
+  Stop lack their own complete recordings here. Use explicitly labelled
+  variations of Engine data to check client behaviour or seek new exports
+  from Engine for supplier claims. Replacing a recording reopens affected
+  comparisons. Keep other fixtures in their own files.
+- **Project entry.** DEL-01-09 owns entry guidance on reconciliation.
+  DEL-01-07 owns CI operating notes. DEL-02-04 owns qualification evidence.
+  If one guide has to carry more than one change, integrate the operating
+  notes first, then reconcile entry, then place qualification results.
 
-Any later change to an input reopens the affected results, including the
-route selection, boundary and mutation controls for the changed build
-graph. Repeat earlier checks on the combined revision. Changes to
-`tauri.conf.json`, selected pins, notices and identity need paired checks
-of scripts, tests, permissions and actual bundle inputs. Coordinate any
-overlapping high-consequence work with #437 under the existing landing
-rules. No dependency migration or removal is assumed here.
+### Checks carried across changes
+
+1. When DEL-04-01 introduces `work/`, promote the root and defining
+   interface path into the live map in the same PR. Repeat DEL-01-01,
+   DEL-01-02, DEL-01-03, DEL-01-04, DEL-01-05 and DEL-01-08 with a
+   real file in that root. Require ownership, coverage, mutation and
+   routing controls to see it. Rebuild production and check exclusion.
+   If existing gates need prior repair, land the transitional check
+   first, exercising both layouts without reducing coverage.
+2. On every MOD-06 change the App integrator repeats DEL-01-06,
+   DEL-02-03 and the existing App checks. Repeat the direct cases once
+   available, and compare both builds. After the last planned change,
+   establish the new results for DEL-03-02, DEL-03-03 and DEL-03-04.
+   Repeat them on any subsequent relevant change. Repeat the witnessed
+   DEL-03-05 result on the actual qualifying build before DEL-02-04
+   can rely on it. A new pin, bootstrap or identity reopens those results.
+3. A change in MOD-05 repeats both caller examples and all existing
+   direct and handoff comparisons that depend on it. Recheck native
+   reach, resource layout, CI paths and installed effects on the
+   integrated revision after any external input changes. Follow the
+   existing landing rules for overlapping high-consequence work.
+
+### Taking a different Engine revision
+
+The current build offers a single bundled Codex with model, reasoning and
+access settings. It has no managed installer or per-thread harness field.
+A single available option cannot demonstrate choosing between harnesses.
+Keep the current evidence for the paths it actually exercises. There is
+no pin change in this decomposition.
+
+If the owner takes #437 or another suitable revision, first reconcile
+the actual host rules, resources, bindings, tests, workflow roots, locks
+and build order against that change. Recheck MOD-01, MOD-04, MOD-06 and
+MOD-07, update the affected contracts under the applicable authority, and
+repeat the pin, staging, routing, startup, client and release comparisons
+before relying on the new result. Do not test for a removed bundled
+supplier as if it still shipped. Keep the previous path supported until
+its replacement is qualified or an interruption is expressly accepted.
+Without a capable approved build, the relevant desktop claims remain
+open under B2. No fresh supplier implementation belongs to App.
 
 ## Examination and Integrated Path
 
@@ -564,9 +631,12 @@ first reply belongs to DEL-03-05.
 relationship between two accounts, invite an agent with an explicit
 selection and inspect the reply beside the current work. Change the
 original before declining the proposal. Check that the newer edit and
-the intended conversation survive. Continue without the agent. Compare
-what the preserved control does on a new case with what the next person
-can invent after taking just part of the work away.
+the intended conversation survive. Continue without the agent.
+
+**DEL-05-04 and then DEL-05-05 carry the comparison beyond App.**
+First exercise a preserved control on a new case. Only then compare the
+result with what another person could originate from part of the work.
+A return to the original job can disclose an error in the test itself.
 
 The path describes use. The work order above follows what each check
 needs. There is **no coupled core**. The caller can be exercised with
@@ -585,28 +655,28 @@ an earlier result.
 
 | DeliverableID | Expected examination and observation | Cheap to repeat |
 | --- | --- | --- |
-| DEL-01-01 | From a complete checkout classify every path once. Reject an orphan, a duplicate, a backwards edge and a partial move with omitted files. Keep absent proposals out of the live count. | Yes |
+| DEL-01-01 | From a complete checkout classify every path once. Reject an orphan, a duplicate, a backwards edge and a partial move with omitted files. Exercise a synthetic future root and a forbidden external import. Keep absent proposals out of the live count. | Yes |
 | DEL-01-02 | Exercise permitted annotations and literal examples. Reject bare deferrals, unreasoned suppressions, disabled code and review narration. Flag any added suppression or exception for review. | Yes |
 | DEL-01-03 | Try a document read by code, a moved input and each review class. Require the affected checks and the right reason. Remove a step justification and require rejection. Uncertain input takes full checks and review. | Yes |
-| DEL-01-04 | With an executed and an untouched changed line in each language, report the exact miss. Refuse an absent or stale required report, unmapped changed product source or silently empty selection. | Yes |
-| DEL-01-05 | Use a known caught change and an intentionally missed one on each side. Remove or restore the decisive assertion and observe a different verdict. Require an explicit disposition of untested changes. | Yes |
-| DEL-01-06 | Check the featured and project choices before typing. Read without sending, pick the project method and verify one send with the intended project and path. Change only the chosen source and require a different path. Keep any simulated step explicit. | Yes |
+| DEL-01-04 | With an executed and an untouched changed line in each language, report the exact miss. Reject a stale or missing report, an unmapped source or silently empty selection. Probe the actual installed provider before relying on it. | Yes |
+| DEL-01-05 | Use a known caught change and a surviving change in each language. Remove or restore the decisive assertion and observe a different verdict. Report skipped or unsupported changes explicitly. Include an empty startup and a missing featured list. | No · H1 |
+| DEL-01-06 | Fail on a missing startup call in browser mode. Check featured and project choices before typing. Read without sending, pick the project method and verify one send with the intended project and path. Change only the chosen source and require a different path. Keep any simulated step explicit. | Yes |
 | DEL-01-07 | Rehearse each route, a failed main and a repair on local fixtures. Check actual approved hosted jobs at a commit. Require every PR to retain review and only repairs to proceed on a failing main. | No · H1 |
-| DEL-01-08 | Pass clean controls. Detect a boundary breach, missing coverage, broken user path or binding, hygiene and warrant errors, an ineffective test and each routing trigger. Each case must lose its intended protection when that control is disabled in a copy. | Yes |
+| DEL-01-08 | Pass clean controls. Detect a boundary breach, missing coverage, broken user path or binding, hygiene and warrant errors, an ineffective test and each routing trigger. Disable one control at a time. Verify the intended rejection disappears. Exercise ordinary versus consequential roots on fixtures while every live root remains flagged. | No · H1 |
 | DEL-01-09 | In a fresh reading follow a changed path and declared consumer, find the missing dependency by examination, distinguish query failure from no match and verify the corrected scope and test together. | Yes |
 | DEL-02-01 | Perturb each input separately, including a second conflicting entry. Check both callers, installed files against Git, and the paired command names. Report any unexplained archive mismatch separately. | Yes |
 | DEL-02-02 | Compare a known good and a modified tree, wrong architecture and incomplete staging. Verify the previous good edition remains usable. Compare resource destinations with both build identities. | Yes |
-| DEL-02-03 | In a scratch profile simulate connection delay and failure. Witness actual window readiness and shutdown. An empty native entry must fail. Verify no turn begins and the plugin can still serve an available supplier. Verify actual native startup separately. | No · H2 |
-| DEL-02-04 | Run the staged build and bundle check on Apple silicon. Compare identities, licence and resource bytes, repeat the first reply for each offered harness and exercise every shipped direct instrument without setup. Record unsupported or untried acts. | No · H3 |
-| DEL-03-01 | Use recorded states to exercise first use, cancel, retry, expiry and startup failure. Exercise the actual entry with an isolated neighbour. Check the commands, one store per session and preservation of the neighbour. Repeat actual supplier handoff in DEL-03-05. | Yes |
-| DEL-03-02 | Choose an offered harness and settings, send with an attachment and mention, fork where offered, answer, decline and stop distinct requests. Reopen and compare target, association and actual effects. Include a gap in the record. | Yes |
+| DEL-02-03 | In separate isolated launches compare a missing and an available supplier. Observe native window readiness, connection outcome and shutdown. An empty entry must fail. At this point a visible agent error is admissible. Repeat on the integrated direct build. | No · H2 |
+| DEL-02-04 | Run the staged build and bundle check on Apple silicon. Check identity, licences, resources, experiment exclusion and each harness under B2 and H3. Inventory shipped direct instruments. If empty, report no applicable surface. Exercise each actual one without setup. | No · H3 |
+| DEL-03-01 | Exercise first use, cancellation, retry, expiry and failure with recorded and labelled simulated states. Check active versus chosen project and thread during a switch, a missing destination, one store per session and preservation of an adjacent control. A live handoff is a separate examination. | Yes |
+| DEL-03-02 | Check Codex settings, attachment, mention, fork, answer, refusal, Stop and return after a gap. Compare target and file effects independently. Exercise choice across harnesses on an eligible build under B2. | Yes |
 | DEL-03-03 | Distinguish the assigner and sender from a subagent parent. Open and follow each, trace one approval and verify Stop reaches the intended work only. Retain limits on unsupported acts. | Yes |
 | DEL-03-04 | Repeat DEL-01-06 and change the selected file between preview and send. Inspect the instructions at a local stand-in and the path in history. Remove the file and retain its namesake. Check no silent substitution. | Yes |
-| DEL-03-05 | On an eligible Mac the owner initiates any needed install, cancels sign-in, retries, adds a folder and receives a reply. Reopen the thread and renew after expiry. Check the harness association without collecting credentials. | No · H3 |
+| DEL-03-05 | Witness installation when needed, cancellation, retry, project addition, first reply, expiry and renewal. Create threads with different harnesses and settings, then relaunch and verify associations. Keep missing cases open under B2. | No · H3 |
 | DEL-03-06 | Show a correction, inspect a variation, decline it, then retain a chosen version. Confirm the draft stayed out, a new thread finds the accepted method and the supplied edition is unchanged. Use recorded turns for the routine check. | Yes |
-| DEL-04-01 | Use a single item and an ordered pair. Move focus and edit the original before deciding. Require the old proposal to remain separate, preserve the newer edit and expose a missing basis. No source write or authority follows. | Yes |
-| DEL-04-02 | Begin with two accounts in a scratch copy. Rearrange, try a revision and recover the previous view without a store. Open agent setup and cancel it. Verify the work remains editable and no gesture initiated a turn or a preference. | Yes |
-| DEL-04-03 | Change both the filter and active thread. Show which selection was offered, distinguish an inference, inspect what crossed and decline the returned proposal after another edit. A missing destination needs a fresh choice. Retest direct use, restart and the three panels. | Yes |
+| DEL-04-01 | Exercise IF-14 on one item and an ordered pair. Change the subject, basis, destination and provenance separately. Reject retargeting and preserve intervening work. Exercise the new package in isolation and repeat the activation checks in Allocation. | Yes |
+| DEL-04-02 | In the study build, enter two accounts by hand. Rearrange, vary and recover a view without Engine UI startup. Cancel agent setup. Check continued editing, no implicit turn or preference, and exclusion from production. | Yes |
+| DEL-04-03 | Change both filter and thread. Use IF-14 and IF-15 to expose a mismatch. Inspect the selected material, decline the reply after an edit and try a missing destination. Repeat direct use, restart and release exclusion. | Yes |
 | DEL-04-04 | Exercise a closed source, wrong caller, revoked access, concurrent edit and lost reply. Separate inspection from execution and unresolved effects from refusal. Where no atomic check exists, require copy or proposal only. Compare replacement against the same cases. | Yes |
 | DEL-05-01 | Use the direct comparison and ordinary files. Withdraw just one relation, preserve both source accounts and trace the changed choice. Contrast changed terms, a newly discovered limit and missing evidence. | Yes |
 | DEL-05-02 | Translate a workflow into a working calculation and vary it. Verify instance and rule changes diverge on the next case. In a paired review test what each reader could see before answering. | Yes |
@@ -620,7 +690,7 @@ an earlier result.
 | DEL-07-02 | Compare what each participant found and missed and the burden of investigating false leads. Trace one disputed finding back to an allowed source and try another grouping. | No · H4 |
 | DEL-07-03 | Keeping a correction alone starts nothing. In a separately invoked simulation withhold a source, contest and correct a finding, then stop before the next arrival. Inspect both the shared finding and the classifier. | Yes |
 | DEL-08-01 | Have a fresh reader identify what a participant can decline and what cannot be learned by replay. Check equal evidence, time, authority and agent availability. Remove one condition and require the comparison claim to narrow. | Yes |
-| DEL-08-02 | Observe the next action after a change of mind, refusal or interruption. Compare reconstruction and continuing work, then distinguish an unprompted discovery from replay. Keep voluntary departure separate from inability to proceed. | No · H4 |
+| DEL-08-02 | Use the study build. Observe an open encounter separately from a replay with a recorded suggestion or an ordinary file. Distinguish free departure from inability to proceed. A live agent claim needs its own witness. | No · H4 |
 | DEL-08-03 | Follow a consequential change into the owning program. Challenge one positive claim with an ordinary route, an unexercised step and a displaced burden. Distinguish the person’s gain, the arrangement and the contribution of App. | Yes |
 
 ### Objective checks
@@ -628,15 +698,15 @@ an earlier result.
 | ObjectiveID | Carrier | What would establish the outcome |
 | --- | --- | --- |
 | OBJ-001 | DEL-03-05 | Take each offered harness alone through the real first reply and cancellation, return after expiry, and carry the evidence to candidate qualification. |
-| OBJ-002 | DEL-03-02 | Direct a turn to one thread among several, then verify the delegated targets from DEL-03-03 and the effects surviving Stop and relaunch. |
+| OBJ-002 | DEL-03-05 | Combine DEL-03-02 and DEL-03-03 with the actual harness and restart comparison. Keep unexercised choices open under B2. |
 | OBJ-003 | DEL-03-06 | Repeat the same-name and same-path exchange from DEL-03-04 around acceptance and refusal. Inspect the fresh thread and the unchanged supplied edition. |
-| OBJ-004 | DEL-08-02 | Compare what the person can initiate and continue alone, after agent setup fails or is abandoned, and when no work is retained. |
+| OBJ-004 | DEL-08-02 | Use DEL-04-02 and DEL-04-03. Compare starting alone, continuing through abandoned setup and discarding without a required record. Distinguish replay from an actual agent. |
 | OBJ-005 | DEL-05-02 | Reuse the relationship from DEL-05-01 after a hidden premise changes. Translate it and exercise the second use for the distinction at risk. |
 | OBJ-006 | DEL-06-03 | Follow a corrected assumption in both directions. Demonstrate a discrepancy between the governing record and the action before resolving it. |
 | OBJ-007 | DEL-05-05 | Judge a preserved interaction on new material from DEL-05-04 separately from an unbriefed purpose, a changed means and any further teaching encounter. |
-| OBJ-008 | DEL-07-02 | Compare the classification with an independent query, including unknown coverage and a miss by both. Keep ongoing claims separate under DEL-07-03. |
-| OBJ-009 | DEL-04-04 | Change subject, authority and revision independently. Check the actual copy paths, onward access from DEL-05-04 and simulated limits separately. |
-| OBJ-010 | DEL-08-03 | Challenge an apparent benefit with comparable means, evidence of reliance and the burden on another party. Keep negative results visible. |
+| OBJ-008 | DEL-07-02 | Compare the classification with an independent query, including unknown coverage and a miss by both. This conclusion covers the fixed collection only. |
+| OBJ-009 | DEL-05-04 | Change subject, authority and revision independently. Compare the copy paths in DEL-04-03, simulated limits in DEL-04-04 and onward access in the handoff separately. |
+| OBJ-010 | DEL-08-03 | Use the completed returns, including DEL-07-02 and DEL-07-03 where available. Challenge an apparent benefit with comparable means and the burden on another party. Keep negative results visible. |
 | OBJ-011 | DEL-02-04 | Match the intended build and its staged bytes, check the supplier path and exercise the controls shipped on the supported Mac. |
 | OBJ-012 | DEL-01-08 | Demonstrate clean and deliberately incorrect changes on the integrated checks and verify the reconciliation exercise in DEL-01-09 before opening dependent work. |
 
@@ -649,11 +719,14 @@ above. They do not qualify future controls.
 | Boundary | Observed | Unresolved and consequence |
 | --- | --- | --- |
 | Engine and desktop | The 19 pinned command names agree on both sides. Engine's recorded workflow data, a synthetic same-name method and a recorded-state variant exercised the actual App picker. Reading sent nothing. Sending carried the selected path. | This alone cannot establish which text later ran. Check a changed file at dispatch separately. #437 would change the pair in use. |
-| First launch | The standard panel was unreachable at first use. An isolated direct control beside the App root remained usable across setup and simulated connection failure. The pinned [adapter](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/tauri/src/lib.rs#L125-L136) starts connection independently. | A missing supplier in a packaged host, OS shutdown and a full browser exchange remain unverified. Direct use does not promise that no supplier process starts. See H2 and H3. |
-| Compilation | TypeScript 7.0.2 accepted a separate pure project and rejected an import of a sibling UI source with TS6059 and TS6307. Cargo 1.100.1 reported the native package through metadata. | A source-root constraint alone cannot police all external imports. Check the resolved package and file sets as well. Try the production bundle before relying on the new build order. |
-| Coverage and test sensitivity | In a disposable copy with Vitest and its V8 provider 5.1.1, 34 existing tests passed but no statement in the frontend entry ran. Removing the layout failed existing tests. Removing featured names passed them and failed the added picker probe. | The provider was supplied separately. Verify the pinned, clean CI install, the mapping of unimported files and changed-line cost before enabling checks. |
-| Rust | Local LLVM coverage produced source lines for the Rust build and library. Cargo Mutants 27.1.0 applied three changes at two selected lines in an isolated copy. Both Library selection changes were caught. Replacing native startup with an empty body passed the two current Rust tests. | Include a native readiness observation that would fail on the empty entry. Neither installed controls nor closed-loop mutation enforcement are proven. Full changed-work cost on a hosted Mac is open under H1. |
+| First launch | The standard panel was unreachable at first use. With Tauri 2.12.7 in mock mode the pinned native adapter reported the missing supplier. The mock window still responded after refusal and could be closed. An isolated direct control beside the App root remained usable across setup and simulated connection failure. The pinned [adapter](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/tauri/src/lib.rs#L125-L136) starts connection independently. | A missing supplier in a packaged host, OS shutdown and a full browser exchange remain unverified. Direct use does not promise that no supplier process starts. See H2 and H3. |
+| Compilation | TypeScript 7.0.2 accepted a separate pure project and rejected an import of a sibling UI source with TS6059 and TS6307. Cargo 1.100.1 reported the native package through metadata. | A nested private package still imported React through its parent. A clean isolated compile rejected that import. Check the resolved file set again when the real unit is present. |
+| Study and release | On Vite 8.3.8 a local package and trial entry appeared only in the opt-in build. The production chunks contained neither study module nor the marker. | This was a disposable build comparison. Check the actual application bundle again under IF-16 and IF-21. |
+| Coverage and test sensitivity | In a disposable copy with Vitest and its V8 provider 5.1.1, 34 existing tests passed but no statement in the frontend entry ran. A separate scripted-browser check using the entry passed, then failed when boot was omitted. Removing the layout failed existing tests. Removing featured names passed them and failed the added picker probe. | An isolated package install could not resolve its dependency on ast-v8-to-istanbul. An existing matching provider supplied the probe. Verify the pinned, clean CI install, the mapping of unimported files and changed-line cost before enabling checks. |
+| Rust | Local LLVM coverage produced source lines for the Rust build and library. Cargo Mutants 27.1.0 applied three changes at two selected lines in an isolated copy. Both Library selection changes were caught. Replacing native startup with an empty body passed the two current Rust tests. | Include a native readiness observation that would fail on the empty entry. The run took about two minutes. The test of installed controls is still open. Full changed-work cost on a hosted Mac is open under H1. |
 | Distribution | On the current pin the installed UI matched all 127 expected Git files. Repacking with npm 11.10.0 and regenerating the entry independently gave the same digest, different from the recorded one. | Check the archive and toolchain separately from file identity before relying on it. Do not carry that conclusion to a new pin. See B1. |
+| File ownership | A trial of the root rules accounted for all 48 files at the basis. It first missed the generated permission file on #437. Including generated permission inputs accounted for all 45 files there. The file matches the proposed pin and its 27 UI commands. | Re-examine IF-01 through IF-03, IF-07 through IF-13 and the host contracts on adoption. The candidate changes the shipped supplier, command set and lifecycle. |
+| Project queries | On the same synthetic Git project, Library 3.8.0 and 3.11.0 returned identical declared relationships. An undeclared use was absent. Both marked a removed source unknown and rejected a malformed need. | Query output alone cannot show actual reliance. Recheck against the decision and the receiving use. |
 | Ordinary files and outside owners | On saved examples a working and a frozen control agreed until the requested day changed. In a local browser test two onward offers withheld different material. | Source programs' live identities, selection and edit guarantees, and durability on another person's system are unknown. No live connection, executable import, learning gain or ongoing service is a premise of the proposed order. |
 
 Use the supported Library query on a complete checkout of the stated
@@ -682,26 +755,28 @@ objectives.
 | PKG-07 | 10 | 0 | 1 | 3 |
 | PKG-08 | 7 | 0 | 0 | 3 |
 
-The envelopes are 11 S, 26 M, 0 L and 0 XL. Each of the 7 modules
-has one steward and each of the 21 interfaces has one definer.
+The envelopes are 10 S, 27 M, 0 L and 0 XL. Each of the 7 modules
+has one steward and each of the 22 interfaces has one definer.
 MOD-05 is the only new module. Its builder is DEL-04-01.
 MOD-06 has three changes from two packages, DEL-03-01, DEL-04-02 and
 DEL-04-03, serialized in Allocation. No contention is left untreated.
 There are no unassigned roles, undefined examinations or proposed
-dependency departures. A defined examination can still be costly.
+dependency departures. There are 8 open product choices, 4 cost or access issues
+covering 9 examinations, and 2 build or supplier issues.
 
 ## Open issues
 
-These are choices for the decomposition. No issue tracker changes follow.
+The proposed treatments keep work moving wherever the missing evidence is unnecessary.
 
 | Kind | Items and treatment proposed for the owner |
 | --- | --- |
 | Product decisions · 8 | OQ-01 through OQ-08 remain open as SOW-109 through SOW-116. Permit the bounded comparisons. Reserve commitments about handoff support, live exchange, execution, the catalogue, direct surfaces, project facilities, standing classification and authoring support for their named owners. |
-| Cost and access · H1 | DEL-01-07 needs approved hosted wiring and measured cost. Develop locally against the actual configuration first. Keep the current required check and independent review. Run focused mutation locally and on pushes to main if too slow for PRs. Owner approval is separate for any required check or rules change. |
-| Cost and access · H2 | DEL-02-03 needs a native failure exercise on the supported Mac. Keep an offline component comparison for frequent use. If native startup cannot reach a usable window, revisit the host boundary before relying on the direct route. |
-| Cost and access · H3 | DEL-03-05 and DEL-02-04 require the owner's real sign-in and candidate resources. Carry this work at qualification and retain a separate result for each offered harness. A missing witness leaves it unverified. |
+| Cost and access · H1 | DEL-01-05, DEL-01-07 and DEL-01-08 need measured cost or approved hosted wiring. Develop locally against the actual configuration first. Keep the current required check and independent review. Run focused mutation locally and on pushes to main if too slow for PRs. Owner approval is separate for any required check or rules change. |
+| Cost and access · H2 | DEL-02-03 needs a native failure exercise on the supported Mac. Keep an offline component comparison for frequent use. Require native window readiness before attributing a failure to the agent view. If this fails, revisit the host before relying on direct use. |
+| Cost and access · H3 | DEL-03-05 and DEL-02-04 require the owner's real sign-in and candidate resources. Carry this work at qualification and retain a separate result for each offered harness. A missing witness leaves that case unverified. |
 | Cost and access · H4 | DEL-08-02, DEL-05-05 and DEL-07-02 need independent participants and permitted material. Use fresh people for discovery and ordinary replays for comparison. A lack of participants leaves the human result open. |
-| Build evidence · B1 | The current npm archive discrepancy remains unexplained. DEL-02-01 checks the chosen revision and packaging process. If #437 lands, revisit the affected contracts, resources, tooling and observations before proceeding against the changed baseline. |
+| Build evidence · B1 | The current npm archive discrepancy remains unexplained. Verify a reproducible coverage provider under DEL-01-04 before treating a report as decisive. DEL-02-01 checks the chosen revision and packaging process. If #437 lands, revisit the affected contracts, resources, tooling and observations before proceeding against the changed baseline. |
+| Supplier capability · B2 | Keep the current single-harness baseline for separable work. Hold installation where required, multiple harness selection, corresponding settings and restoration in SOW-020, SOW-025 and SOW-027 until verified against an approved capable build. DEL-03-01 and DEL-03-02 cannot establish those cases here. Keep DEL-03-05, affected release conclusions and OBJ-001 and OBJ-002 open in the meantime. The owner decides #437 separately. |
 
 ### Decision log
 
@@ -713,12 +788,22 @@ These are choices for the decomposition. No issue tracker changes follow.
   the view that proposes it. Delay shared infrastructure until an actual
   case requires that other owner.
 - **D-08.** Give the verification work its own accountable home and
-  use the existing desktop as its first subject. The conservative
-  consequence flags and measured-cost treatment do not activate any
-  exception to independent review.
+  use the existing desktop as its first subject. Keep all seven
+  module roots under consequential review for now. Only fixtures
+  exercise the alternative, and no exception to review is activated.
 - **D-09.** Keep classification later. First gain experience of the
   activities and distinctions it might help someone notice. A successful
   simulation cannot authorize continuing work or distribution.
+
+
+- **D-10.** Use the opt-in study build and manually selected copies in
+  memory. Keep study code out of production, including the release
+  bundle. Use that study build for DEL-08-02. Shipping an editor or
+  adding native file access requires a separate decision.
+- **D-11.** Choose a private, dependency-free package with an isolated
+  compilation check for working alternatives. Keeping it inside the
+  main compilation alone would allow accidental imports of UI code.
+  Reconsider the boundary if the first two callers do not justify it.
 
 ## Companion inventory
 
