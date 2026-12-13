@@ -1,191 +1,348 @@
 # Chirality App product requirements
 
-## 1. What the App is for
+## 1. Purpose
 
-The Chirality App is a general-purpose scratchpad for working with an agent.
+Chirality App is a general-purpose scratchpad where a person and an agent
+can develop the work, the way they do it and the instruments they use.
 
-A person can start with a question, a sketch, an example of good work or
-something that went wrong. They can show the agent what they mean, try what
-the agent makes and change their mind about what they need. Sometimes the
-result is an answer. Sometimes they leave with a way of answering a whole
-class of questions, perhaps in software they had no idea they needed.
+A person can begin with a question. As they learn enough to act, they may
+discover a different problem worth solving, a better way to proceed or a
+piece of software worth making. They should be able to pursue that discovery
+while the work that gave rise to it is still in front of them.
 
-Workflow is the first instrument in the scratchpad. A workflow is a method
-the person can read, use with an agent and revise in the course of work.
-A spreadsheet, a drawing, a 3D model and a working interface give the person
-other ways to express and test an intention. A discovery in any one of them
-can change what the others ought to say or do. The person can rearrange
-a table without changing a calculation, or show by example that the
-calculation itself needs to change.
+The App should be useful to the person finding their way into an unfamiliar
+subject, to an experienced practitioner reconsidering an established method
+and to someone who inherits the result. Each can decide what to examine,
+what to try and what is worth keeping. An inquiry that changes a decision
+and leaves no new software behind can serve its purpose.
 
-The person decides what is worth keeping. A useful inquiry can end with
-every experimental view discarded.
+### How much space should we leave?
 
-## 2. How something acquires an identity
+Consider an engineer asked to estimate the footprint of an unfamiliar
+processing unit. The first conversation is about what the unit does.
+The engineer and agent work through the process described in the project's
+design basis until the engineer can explain why each part is there.
 
-Suppose a lead is trying to finish a job earlier. A workflow asks who is
-available. The lead points at an empty afternoon in a workbook and rejects
-the agent's proposed allocation. “She's the only one who can check the work
-coming in from the other two projects.”
+Now they can ask which equipment the unit needs and how large it might be.
+They develop sizing criteria and calculations, drawing some inputs from
+the design basis and estimating others from context. They put the work
+in a spreadsheet where the engineer can inspect and vary the criteria.
 
-The agent shows the lead what would go unchecked under each alternative.
-The lead corrects one interval. It was set aside for review, even though
-nobody had booked it. Together they try a comparison that lets the lead
-move work around and see which reviews would lose cover. They revise the
-workflow to ask who could take those reviews.
+The engineer wants to see what happens at a different capacity. Together
+they make the sheet draw the equipment arrangement. Change the throughput
+or include an optional piece of equipment and the layout changes immediately.
+The formulas now do a job the engineer can exercise repeatedly without
+another agent turn. **The workbook is working software.** Nobody had to
+think of commissioning a layout generator to begin the inquiry.
 
-Four questions bear on the same change.
+The same inputs can produce the same drawing every time, even when a
+clearance rests on a guess. A colleague deciding how much land to reserve
+needs to know which dimensions they can count on and what could change
+the answer.
 
-| Perspective | What the lead and agent work out |
-| --- | --- |
-| Ontology | Time available to produce work and time reserved to examine it are different claims on the same hours. |
-| Epistemology | An empty calendar entry alone cannot establish availability. Which commitments and qualifications support this allocation? |
-| Praxeology | Try a reassignment and follow its effects through the work awaiting review. |
-| Axiology | How much is an earlier finish worth if it puts the examination of other work at risk? |
+Now imagine using that workbook to lay out an entire facility. Put two
+units side by side. Each footprint includes room to remove equipment for
+maintenance. Could they share that space? That depends in part on whether
+both units ever need it at once. A relationship between operating practices
+now bears on the shape of the facility. The two footprints alone cannot
+settle the question.
 
-The lead can teach this distinction by rejecting a single example. The App
-must allow such knowledge to remain implicit. A gesture gives the agent
-grounds to try an interpretation. It does not, by itself, establish a rule
-for the next job. The lead might gladly move the same work tomorrow if
-another qualified reviewer becomes available.
+This illustration describes a possibility for the App. The engineering
+method, equipment and calculation belong to the undertaking. A person
+should be able to begin just as readily with a piece of writing or a
+disagreement about how to do something.
 
-The example illustrates the product direction. The general App knows
-nothing in advance about staffing, qualifications or engineering projects.
+## 2. What the person can develop
 
-## 3. Who supplies what
+Workflow is the first instrument. It lets a person express a method, use
+it with an agent, see where it falls short and change how they work next
+time. The same freedom should extend to the other instruments they use,
+including software they once considered finished.
 
-- **The App** brings the person's projects, conversations, workflows and
-  chosen instruments together. It determines what the person can point to,
-  try, inspect and retain in this workspace.
-- **The Engine** connects applications to agent harnesses. The App uses its
-  API and composes its interface parts. The intended home for reusable
-  scratchpad interactions and optional connections to other programs is the
-  Engine. As harnesses acquire these abilities, the Engine can change how
-  it supplies them. The App depends only on capabilities actually available.
-- **The Library** supplies reusable methods. People can develop their own
-  methods in a project without changing the bundled edition.
-- **The program responsible for the work** controls its live state, edits,
-  calculation and recovery. A domain application defines its own objects,
-  permitted operations and what must remain true across changes of view.
-  An EPC project structure, for example, belongs in an application or
-  workflow that needs one.
-- **Chirality Root** directs improvement of the program as a whole. A person
-  can use the App for a single undertaking independently of that activity.
+### Relationships are work in their own right
 
-## 4. The working App
+A person can have good reason to treat two things as one for one purpose
+and keep them distinct for another. The layout may show one shared space.
+The maintenance plan still has two separate demands on it. The person
+should be able to select and develop the relationship itself. They might
+sketch an overlap, try a rule for when it is usable, challenge that rule
+with an example, or leave it as a question for the operator.
 
-The desktop starts with projects and threads, a conversation and a side
-panel for the workflow, changes and previews. These are requirements for
-using that workspace, including where the implementation may fall short.
-The [desktop guide](../apps/desktop/README.md) describes the build at this
-revision. The requirements below do not certify that a build passes them.
+The relationship can matter even when the people who own the drawings and
+the operating plan use different names, categories and software. They can
+develop the correspondence without either adopting the other's whole
+account. Sometimes maintaining that correspondence is itself the software
+undertaking.
 
-**REQ-01 · Start work.** On a Mac with Apple silicon, a person starting
-with a clean profile can get a supported harness running, sign in through
-its supplier, choose a project folder and complete a first turn from the
-App. Where installation is necessary the person can initiate it in the App.
-They can cancel an unfinished sign-in and try again. If a session expires,
-they can return to supplier sign-in from their project. Credentials stay with
-the supplier. Exercise the packaged application from first launch through
-the first reply, including cancellation, for each offered harness with the
-others absent. Repeat from an open project after sign-in expires. A replay
-can check the controls. The person must exercise the actual supplier handoff.
+### Coherence through use
 
-**REQ-02 · Direct the work.** The person can find the project and thread,
-work in the conversation and inspect changes alongside it. Questions and
-approval requests reach the person for an answer. They can stop a turn,
-examine what took effect and resume supported work after relaunch. The App
-uses the harness's access controls and history through the Engine. Try an
-edit, decline another, interrupt a third and compare the actual files with
-what the person can establish on return. Stopping a turn does not undo an
-edit. Missing history must not be presented as evidence that nothing changed.
+Four perspectives guide the design and examination of the App. They bear
+on a single gesture as much as on a complete application.
+
+| Perspective | What the person and agent might discover | What to ask of the App |
+| --- | --- | --- |
+| Ontology | Space occupied by equipment and space required to use it have different boundaries. | Can the person draw, combine and reopen those boundaries for different purposes? |
+| Epistemology | A dimension came from a supplier drawing. Another was inferred from a similar unit. | Can someone examine the grounds of each and find which conclusions rely on the inference? |
+| Praxeology | Moving a component makes removal possible only if another unit is idle. | Can the person try the removal sequence and change the layout in response? |
+| Axiology | The engineer rejects the smallest arrangement to preserve independent access. | Can the person show what matters through that choice and examine alternatives that preserve it? |
+
+A practitioner may recognize a loss before they can name what was valuable.
+The App should let an example, a correction or a refusal guide the next
+attempt. The agent can offer an interpretation and demonstrate where it
+makes a difference. The practitioner can leave the meaning open. No one
+has to complete four fields or state a general rule.
+
+## 3. The App's responsibilities
+
+The App owns the workspace. It gives people ways to bring work together,
+direct an agent, point things out to one another, try an alternative and
+take something useful away. The things they bring may have identities of
+their own in other programs. The App is also a place to work out what a
+new thing is.
+
+- The [Chirality Engine](https://github.com/sgttomas/chirality-engine/blob/0e08a6cd6b8ffda677c50d4229aad2d2f5307334/docs/PRD.md#2-what-an-application-gets-from-engine)
+  makes agent harnesses available to the App, exposes App operations to
+  agents and supplies reusable interactions. The App uses the Engine API
+  and takes unmet needs for shared capabilities to Engine. The App decides
+  which operations it offers, what they may reach and how a person can
+  inspect their effects.
+- The Chirality Library supplies reusable methods. A project can develop
+  its own variation while preserving the supplied edition.
+- The program that owns a workbook, model or other work determines what
+  its objects mean, which changes it can accept and what it can recover.
+  The App has that responsibility for work it owns.
+- The aim across domain applications is for each to carry the capacity to
+  develop and reconsider its own instruments. Each defines its primitives,
+  valid operations and invariants. They can share Engine capabilities
+  without embedding the general App or adopting a common model.
+- Chirality Root directs improvement across the Chirality program. The
+  person using the App decides what this particular undertaking is for.
+
+A spreadsheet may be the result delivered to one person, an instrument
+used by another and a representation of a third person's design. These
+roles can overlap and change. They need no common file format or fixed
+hierarchy.
+
+## 4. Desktop requirements
+
+The [desktop guide](../apps/desktop/README.md) describes the build in this
+repository. The three-panel workspace brings together projects and threads,
+conversation and a side panel for workflows, changes and previews. These
+requirements apply to that experience. They state what to check, including
+where a build may fall short.
+
+**REQ-01 · Start work.** On a Mac with Apple silicon, a person with a fresh
+profile can get a supported harness running, sign in through its supplier,
+add a project folder and complete a turn. Where installation is needed,
+they can initiate it in the App. They can cancel sign-in, retry and renew
+an expired login from an open project. Credentials stay with the supplier.
+Exercise the packaged App through the first reply with each offered harness
+alone. Include cancellation and a return after expiry. A person must try
+the actual browser handoff to establish that it works.
+
+**REQ-02 · Direct the work.** The person can select the project and thread,
+choose available model, reasoning and access settings, attach material,
+refer to threads and fork a conversation where supported. They can answer
+questions and approval requests, inspect file changes and previews, stop a
+turn and return to supported work after relaunch. The App uses the harness's
+access controls and history through Engine. Try an edit, decline another
+and interrupt a third. Compare the files with what the person can establish
+on return. Stopping a turn does not undo an edit. Gaps in history leave
+the effects of work to be checked.
 
 **REQ-03 · Use a workflow.** The person can find a Library or project
-workflow, distinguish its source, read its instructions and choose it for
-a message. They can see which workflow the message carried. Try two methods
-with the same name from different sources, change the project method and
-check the next selection and the instructions that reach the agent.
+workflow, distinguish its source, read its instructions, choose it for
+a message and see which workflow the message carried. Try two methods
+with the same name. Replace the chosen method at the same path and check
+which instructions reach the agent next time.
+History can identify the earlier choice by path. A current file alone
+cannot establish what the earlier message supplied.
 
-**REQ-04 · Develop a method.** Through conversation and ordinary project
-files the person can try a variation, inspect it before making it reusable
-and keep the chosen version as a project workflow. Check that an unaccepted
-draft stays out of discovery, that an existing method survives a declined
-revision and that the person can use the retained method in a new thread.
-These activities must work with the three-panel interface alone.
+**REQ-04 · Develop a method.** Starting in conversation, the person can
+show the agent a correction, try a variation and inspect it before keeping
+it as a project workflow. Check that the draft stays outside discovery
+until accepted, that declining a revision leaves the previous method intact
+and that a new thread can use the retained version. This must be possible
+with the three-panel interface and project files alone.
 
-## 5. Directions to examine through use
+## 5. Product intentions
 
-These proposals describe what would count as a useful extension. They
-carry no release assignment or promise of support for a particular editor,
-format or future harness. Try them in order where practical.
+These proposed outcomes concern standard sessions. The identifiers below
+belong to the App. The [Engine's intentions](https://github.com/sgttomas/chirality-engine/blob/0e08a6cd6b8ffda677c50d4229aad2d2f5307334/docs/PRD.md#product-intentions)
+inform what the App can ask of Engine. No live connection, channel for
+questions from another program or runtime for new software is assumed.
 
-### EXP-01 · Develop the work and the method together
+### INT-01 · Express an intention in the work
 
-Start with ordinary files. Let the lead use a workflow to produce a workbook
-comparison, correct it in the sheet, revise the method and use that revision
-to change the calculation. Keep the original result available. On a day
-with no review commitments, unbooked hours and hours available for
-production might coincide. Add a review commitment. Can the lead still
-answer both questions after rearranging the sheet?
+Let a person show something they cannot yet describe. They might point to
+a passage, edit a cell, arrange objects in two or three dimensions, draw a
+connection or move an event in time. Let the agent respond in a form the
+person can manipulate in turn. A useful response may be a new question
+or an unexpected alternative.
 
-Give a colleague the chosen workbook revisions and workflow, without the
-original chat. On a different job, preferably with another harness, can they
-explain the comparison, find the substitute reviewer exception and return a
-change the lead can examine? A handoff carries the work the person chose to
-share. It confers no access, account or live session on the recipient.
+Use familiar applications and ordinary files wherever they serve. A person
+might work in independently arranged windows, within one instrument or
+through conversation alone. Where supported, they can start an exchange
+from the instrument itself and examine the answer there. Preserve both
+the intended work and the intended conversation when attention shifts.
 
-### EXP-02 · Work together in an open instrument
+### INT-02 · Compose at different scales
 
-Let the person arrange familiar, independently usable windows apart from the
-conversation, including across displays. Prefer an existing program when it
-can do the work. The person and agent should both be able to inspect, point,
-edit and see the effect through the operations the program permits.
+Let the person develop a relationship as readily as either thing it relates.
+They can try it provisionally, contest it, give it conditions and investigate
+what would follow if it held. Some relationships call for a calculation.
+Others call for someone's judgment. Either can participate in further work.
 
-Open two views of one workbook with unsaved changes. Select a range in one,
-refer to it in a message and switch focus. The agent must still refer to the
-original range in the intended view. Following later selections requires
-the person's choice.
-Focus grants no permission. The person controls which work to share with
-the agent. Test a second workbook outside that grant and verify that the
-connection refuses it. The agent can direct attention back to the
-affected cells without changing their values.
+A **primitive** is something the person can use as one part of a larger
+composition. The engineer can take the generator for one unit, use several
+instances to arrange a facility and develop the rule for sharing space
+between them. That rule can itself become a part the engineer can use
+elsewhere. At each scale, let the person ask what they can rely on without
+reopening the part, then reopen it when a new use exposes a hidden
+dependency.
 
-Change a contributing cell while a proposal is open. On detecting a change
-to its basis, recalculate or set the proposal aside. If the view disappears,
-never substitute a saved file or another window silently. If the program
-cannot protect the relevant inputs through the write, offer a proposal or
-separate copy where a protected edit is needed. Rejecting a proposal must
-preserve intervening manual work. Interrupt an operation and check the
-affected document before retrying an uncertain change.
+### INT-03 · Vary the terms of the inquiry
 
-### EXP-03 · Invent an instrument during the work
+Let a person change what counts as one thing, which alternatives count as
+different and what makes one preferable. They can try the consequences
+before adopting the change. Let them ask what an agent treated as immaterial,
+examine a discarded possibility and reopen the question that generated the
+alternatives. When a person can examine only a fraction of what an agent
+can produce, the agent's way of grouping and discarding possibilities must
+itself be open to examination and change.
 
-Give the lead a case that the available operations cannot answer. The agent
-can compose existing parts and develop the missing calculation and control.
-The lead can try it immediately in the same workspace, change the treatment
-of overlapping reviews and see which decisions change. The new software
-gets no additional authority by virtue of having been generated. Exposing
-a control cannot bypass the owning program's rules for changing its work.
-Test a previous case, the new case and one with missing qualifications. A credible
-result exposes what cannot be decided from the available evidence.
+### INT-04 · Translate between forms
 
-Check whether the lead can keep, reopen, modify or discard the instrument
-independently of adopting its recommendation. Keeping it for personal use
-settles neither its suitability for a firm nor whether to rely on the result
-for a particular decision.
+Let someone express a relationship in a different form and examine what
+survived. A rule described in a workflow can become a formula. A calculation
+can generate a drawing. Moving an object in that drawing might suggest a
+change to the rule. The person can decide whether the move applies just
+here or changes how future layouts are made.
 
-### What would justify further development?
+Preserve differences that matter to each use. For instance, exporting
+every answer from an independent review can lose the method that kept
+other answers out of sight until each reviewer had responded. Try the next
+review to establish whether the method travelled.
 
-Compare these trials with the person's usual tools and agent conversation.
-Look for a consequential question they could now investigate, an assumption
-they caught or a better alternative they could act on. Account for effort
-spent correcting the agent or reconstructing the basis of a result. If the
-existing tools serve the purpose as well, retain that route.
+### INT-05 · Develop software in both directions
 
-## 6. Decisions still open
+Let the person and agent compose the parts an application offers, write
+missing calculations or controls and try a custom interface in the same
+workspace. For example, the engineer could move the units on a plan while
+trying different maintenance sequences. The agent could build a control to
+show when both units need the same space. The engineer can keep the plan,
+the control and the method independently. An instrument can become a part
+of another one or grow into a separately maintained application.
 
-| Ref | Decision and evidence needed | Who decides and when |
+Let them also start with an established operation, bring it back into a
+form they can understand and change, and try a rival alongside it. Distinguish
+observed behaviour, documented grounds, inferred intent and what remains
+unknown. They can take a warranted revision back into the software under
+its owner's authority. Where someone relied on an earlier result, keep
+its basis distinguishable from later alternatives to the extent the evidence
+allows. Reopening a method cannot reverse a disclosure or a commitment
+already made.
+
+### Conditions on these interactions
+
+- Keep what the person indicated, what the agent inferred and what anyone
+  may do distinct. The App and the owning program enforce the limits on
+  operations they admit. A selection, a generated control and a retained
+  instrument confer no additional authority.
+- Offer only the parts of an interaction that the harness, the connection
+  and the owning program can support here. If only a saved copy is available,
+  say so before acting on a request about live work. A change of focus
+  cannot choose another target. Following later selections is a separate
+  choice.
+- A person can examine a proposal without applying it. Declining it leaves
+  intervening edits intact. Accepting it later requires current authority
+  and a fresh check of the work. If the program cannot enforce the necessary
+  conditions at the moment of the edit, offer a proposal or separate copy.
+  After interruption, distinguish what took effect, what was refused and
+  what is still unknown before retrying.
+- The App decides where new software it hosts may run. Preserve the owning
+  application's rules through every offered route. Limit claims of control
+  to the paths actually covered. A new harness or a colleague must establish
+  access afresh. When a harness gains a capability, use it to replace an
+  existing interaction where it preserves what the person relies on. A
+  way to read a live selection need not also supply highlighting or editing.
+
+## 6. What to learn through use
+
+These are proposed trials. They can change order or end when the question
+is answered. No particular editor, integration or release is implied.
+
+### EXP-01 · Can someone else take the work further?
+
+Give a practitioner a design basis and a question about the space a unit
+needs. Leave the form of the answer open. If they develop a useful method,
+have them pass on what they choose through ordinary project files. A second
+practitioner gets a different capacity and a changed equipment option,
+access to a supported harness and no original conversation.
+
+Can they find the method, tell a supplied dimension from an assumption,
+challenge one relationship and return a variation the first person can
+use? Let the first person adopt a new question while keeping the old
+calculation. Can they recognize where that calculation no longer answers
+the question? Change a workflow at the same path. Can they still tell what
+produced the earlier result or recognize what can no longer be established?
+Exercise INT-01, INT-02 and INT-04.
+
+### EXP-02 · Can a person show the agent what they mean?
+
+In an instrument with two views and unsaved work, point to three filtered
+rows and ask to check “these” again. Change the filter membership. The
+original rows, the rows matching the filter now and other rows like the
+examples may all differ. Can the agent show the difference and let the
+person choose or leave it open? Try directing attention back without
+changing data.
+
+Switch threads, close the source and withdraw access in separate trials.
+Where the question can originate outside the App, check that it reaches
+only the chosen, authorized destination. Change a contributing value before
+accepting an edit. Inspect the work after a lost connection and try a
+different route to the same operation. Can the person tell which guarantees
+remain? Exercise INT-01, INT-03 and the conditions in §5.
+
+### EXP-03 · Can the instrument itself become the work?
+
+Start from an existing layout operation. Give a practitioner a second unit
+and a reason to question whether the two footprints can simply be added.
+Let them develop a way to investigate it. Try a case where access can be
+shared, one where simultaneous access matters and one where the operating
+conditions are unknown. Can the practitioner change the rule through an
+example, exercise it and see which decisions it affects?
+
+Reopen the revised instrument in a fresh workspace with narrower access.
+Try the old case again. Can a colleague distinguish the two methods,
+recover the earlier answer where supported and revise the new behaviour
+without disturbing the original? Try a change through both the original
+and the new controls. Check the effects in the owning program, including
+whether it refused an action outside the colleague's authority. Identify
+where existing formulas suffice, where new software helps and where the
+decision still needs a person.
+Exercise INT-02, INT-03, INT-04 and INT-05.
+
+### Would the App change what someone can undertake?
+
+Compare with familiar software and an equally capable agent, with the same
+information, authority and freedom to write software. Examine what the
+person discovered, which alternatives they could investigate and what it
+cost them in attention to challenge or correct the agent. Include a case
+where the best outcome is to reconsider the assignment. For example, ask
+which part of a proposed expansion would be worth having if the rest never
+went ahead. Did the way the agent grouped alternatives hide that possibility?
+
+Check the actual changes and retained work in the programs that own them.
+A convincing new interface can still embody the wrong relationship. If
+the ordinary route serves as well, keep it and reconsider what the App
+needs to supply.
+
+## 7. Open decisions
+
+| Ref | What would settle it | Decision and timing |
 | --- | --- | --- |
-| OQ-01 | Which file operations preserve the user's formulas, formatting and other material content? Reopen representative copies in the originating program and examine losses. | App owner before claiming format support in EXP-01. |
-| OQ-02 | Which program can expose the intended live view, selection, calculation state and change guarantees? Test one connection with the two-window case, including failure and recovery. | App owner selects the first integration with the Engine team before committing to live edits in EXP-02. |
-| OQ-03 | Where can newly written software run, what can it reach and what must travel with it to remain usable? Examine actual access paths and reopen it in a fresh workspace. | App owner with the Engine team before running generated instruments against live work in EXP-03. |
+| OQ-01 | What must accompany a result so another person can use it and recognize its limits? In EXP-01, reopen the files in the originating program, change the method and check for lost formulas, qualifications and history. | App owner with the receiving practitioner before promising a repeatable handoff or format support. |
+| OQ-02 | Which live operations and incoming requests can the App offer responsibly? In EXP-02 test source, destination, revocation, late acceptance, competing edits and recovery against the guarantees each route actually provides. | App and Engine owners before enabling the corresponding interaction. |
+| OQ-03 | Where can a new instrument run and what can it reach? In EXP-03 examine its dependencies, all access paths and what happens when the original environment is gone. | The host owner before permitting execution against live work. |
+| OQ-04 | Which forms of expression and rules of composition have lasting value across undertakings? Try a relationship in a second setting where a previously adequate simplification fails. Examine what each person must be able to reopen. | App owner with participating practitioners before fixing a catalog of primitives or proposing a shared implementation to Engine. |

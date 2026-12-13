@@ -1,12 +1,11 @@
 # Chirality App
 
-The Chirality App: the place to use the Chirality Library's workflows with an
-agent, through a plain interface for workflows. It is built on the Chirality
-engine (`sgttomas/chirality-engine`), which supplies the agent, conversations,
-workflows and the person's part in them through one typed Rust API.
+The Chirality App is a general-purpose scratchpad for working with an
+agent. Workflow is its first instrument. You can start with a method from
+the Chirality Library and develop your own as you work.
 
-The [App product requirements](docs/PRD.md) describe the general-purpose
-scratchpad, what Workflow provides today and what remains to be tried.
+The [product requirements](docs/PRD.md) describe the desktop experience
+and the capabilities we want to explore with the Chirality Engine.
 
 ## What this repository holds
 
