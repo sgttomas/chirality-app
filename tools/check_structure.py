@@ -142,6 +142,17 @@ def check_resources(config, overlay):
             == config["build"]["frontendDist"], "Check release frontend override")
 
 
+def check_licence_inputs(root, owners, resources):
+    for source, destination in resources.items():
+        if not destination.startswith("licenses/"):
+            continue
+        relative = Path("apps/desktop") / source.removeprefix("../")
+        path = root / relative
+        require(path.is_file() and not path.is_symlink(), f"Missing regular licence input: {relative}")
+        if source.startswith("../licenses/"):
+            require(owners.get(relative.as_posix()) == HOST, f"Unowned licence input: {relative}")
+
+
 def check_host(owners):
     metadata = json.loads(output(NATIVE, "cargo", "metadata", "--offline", "--locked",
                                  "--no-deps", "--format-version", "1"))
@@ -163,6 +174,7 @@ def check_host(owners):
     require((NATIVE / config["build"]["frontendDist"]).resolve() == DESKTOP / "dist",
             "Native host must package the desktop output")
     check_resources(config, json.loads((NATIVE / "tauri.release.conf.json").read_text()))
+    check_licence_inputs(ROOT, owners, config["bundle"]["resources"])
     for icon in config["bundle"]["icon"]:
         require(owners.get((NATIVE / icon).relative_to(ROOT).as_posix()) == HOST, f"Unowned icon: {icon}")
 

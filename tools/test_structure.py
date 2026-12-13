@@ -57,6 +57,27 @@ class Structure(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "release frontend"):
             layout.check_resources(config, {"build": {"frontendDist": "../study"}})
 
+    def test_licence_inputs(self):
+        resources = json.loads((layout.NATIVE / "tauri.conf.json").read_text())["bundle"]["resources"]
+        sources = ["apps/desktop/licenses/codex/LICENSE", "apps/desktop/licenses/codex/NOTICE"]
+        owners = {name: layout.HOST for name in sources}
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inputs = [*sources, "apps/desktop/node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt"]
+            for name in inputs:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).touch()
+            layout.check_licence_inputs(root, owners, resources)
+            for name in inputs:
+                with self.subTest(missing=name):
+                    (root / name).unlink()
+                    with self.assertRaisesRegex(ValueError, "Missing regular licence input"):
+                        layout.check_licence_inputs(root, owners, resources)
+                    (root / name).touch()
+            for name in sources:
+                with self.subTest(untracked=name), self.assertRaisesRegex(ValueError, "Unowned licence input"):
+                    layout.check_licence_inputs(root, {k: v for k, v in owners.items() if k != name}, resources)
+
     def test_host_inputs(self):
         files = layout.output(layout.ROOT, "git", "ls-files", "-z").split("\0")
         owners = layout.inventory(filter(None, files))
