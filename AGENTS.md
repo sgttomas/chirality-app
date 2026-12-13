@@ -7,16 +7,27 @@ metadata:
 ---
 # Working in chirality-app
 
-This repository is the Chirality App, built on the Chirality engine
-(`sgttomas/chirality-engine`). Read `README.md`, then the engine's `SPEC.md`
-and `AGENTS.md`: the engine is the agent; this app is a plain interface for
-using workflows with it.
+Chirality App is a general-purpose scratchpad. Workflow is its first
+instrument. Read `README.md` and `docs/PRD.md` for the App's purpose,
+responsibilities and the distinction between desktop requirements and
+product intentions.
+
+The App owns the workspace and decides which operations to offer and what
+they may affect. Chirality Engine makes agent harnesses available to
+applications, exposes application operations to agents and supplies
+reusable interactions. Other applications can use Engine independently
+and define their own operations and rules.
+
+For the implementation, read the Engine specification and `AGENTS.md` in
+`sgttomas/chirality-engine` at the revision pinned in
+`apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`.
+Use `docs/PRD.md` where present and `SPEC.md` on earlier revisions.
 
 The app is in `apps/desktop`. The earlier v4 code and its governance documents
 are retired and no longer on `main`; they are kept at the tags
 `app-v4/reference-main` and `app-v4/reference-interface`. What v4 learned
-about Codex is in the engine's `SPEC.md`, and most of the rest is what not to
-do (the engine's Non-goals list it).
+about Codex is in the Engine specification. See its Non-goals for the
+design choices to avoid.
 
 ## How the work is organised
 
@@ -105,8 +116,8 @@ hold or required check, and does not replace independent review.
 
 ## How to work
 
-- Use the engine only through its API; what the app needs that the engine
-  does not offer goes to the engine.
+- Use Engine only through its API. Take unmet needs for shared agent
+  capabilities to Engine. Keep workspace and instrument design in App.
 - Workflows come from the Chirality Library. The edition the app bundles now
   is tag `library-v3.8.0`, commit `535a3b299f499eb42656f482530d97f18b4eafb2`;
   changing it is a deliberate change.

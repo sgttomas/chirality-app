@@ -1,6 +1,7 @@
 # The Chirality App
 
-The plain application on the Chirality engine: projects and their threads on
+The [App](../../docs/PRD.md) uses Chirality Engine for its agent workspace.
+The desktop shows projects and their threads on
 the left, the conversation in the centre (a composer with attachments, `@`
 thread mentions, the workflow picker, model, reasoning and access), the side
 panel on the right (the thread's changes as diffs, the workflow in use, a
