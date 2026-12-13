@@ -111,8 +111,11 @@ the agreement could identify a missing piece of work.
 
 ### Coherence through use
 
-Four perspectives guide the design and examination of the App. They bear
-on a single gesture as much as on a complete application.
+Help people bring what they express across instruments into a coherent
+account of the work. Two accounts can differ for good reasons. Let the
+person discover which difference matters, for what purpose and to whom.
+Four perspectives guide that inquiry at the scale of a gesture or an
+entire application.
 
 | Perspective | What the person and agent might discover | What to ask of the App |
 | --- | --- | --- |
@@ -165,6 +168,16 @@ used by another and a representation of a third person's design. These
 roles can overlap and change. They need no common file format or fixed
 hierarchy.
 
+### Scope of this undertaking
+
+Keep supplier history with the supplier and project commitments in the
+project's own records. The App excludes a second conversation store, a
+general ledger of relationships or project status, tracking workflow
+stages or staleness, and a permission system layered over the harness.
+An operation can still check a particular revision with the program that
+owns it. Keep the interface free of unsolicited commentary and status
+counters the person has to interpret.
+
 ## 4. Desktop requirements
 
 The [desktop guide](../apps/desktop/README.md) describes the build in this
@@ -174,8 +187,8 @@ changes and previews. They state what to check when working with an agent,
 including where a build may fall short. The wider freedom to work directly
 in the scratchpad is a product intention (§5).
 
-**REQ-01 · Start work.** On a Mac with Apple silicon, a person with a fresh
-profile can get a supported harness running, sign in through its supplier,
+**REQ-01 · Start work with an agent.** On a Mac with Apple silicon, a person
+with a fresh profile can get a harness running, sign in through its supplier,
 add a project folder and complete a turn. Where installation is needed,
 they can initiate it in the App. They can cancel sign-in, retry and renew
 an expired login from an open project. Credentials stay with the supplier.
@@ -183,15 +196,26 @@ Exercise the packaged App through the first reply with each offered harness
 alone. Include cancellation and a return after expiry. A person must try
 the actual browser handoff to establish that it works.
 
-**REQ-02 · Direct the work.** The person can select the project and thread,
-choose available model, reasoning and access settings, attach material,
-refer to threads and fork a conversation where supported. They can answer
-questions and approval requests, inspect file changes and previews, stop a
-turn and return to supported work after relaunch. The App uses the harness's
-access controls and history through Engine. Try an edit, decline another
-and interrupt a third. Compare the files with what the person can establish
-on return. Stopping a turn does not undo an edit. Gaps in history leave
-the effects of work to be checked.
+**REQ-02 · Direct the work.** The person chooses a project and, for each
+new thread, a harness from those offered. They can return to an existing
+thread, choose available model, reasoning and access settings, attach
+material, mention threads and fork a conversation where supported.
+They can answer questions and approval requests, inspect changes and
+previews, stop a turn and return to their work after relaunch. The App
+uses the harness's access controls and history through Engine.
+
+An assigned thread identifies the assigning thread. The person can tell
+their own messages from a brief, message or report sent by another thread.
+Show subagents with the thread that started them. For both assigned
+threads and subagents, let the person open the work, follow it, answer
+approval requests and stop it wherever the harness supports those acts.
+
+Try an edit, decline another and interrupt a third. Compare the files with
+what the person can establish on return. Stopping a turn does not undo an
+edit. Gaps in history leave the effects of work to be checked. Exercise
+an assignment and a subagent approval. Check the origin of each message,
+which request received the answer, which work stopped and which harness
+each thread still uses after restart.
 
 **REQ-03 · Use a workflow.** The person can find a Library or project
 workflow, distinguish its source, read its instructions, choose it for
@@ -205,8 +229,9 @@ cannot establish what the earlier message supplied.
 show the agent a correction, try a variation and inspect it before keeping
 it as a project workflow. Check that the draft stays outside discovery
 until accepted, that declining a revision leaves the previous method intact
-and that a new thread can use the retained version. This must be possible
-with the three-panel interface and project files alone.
+and that a new thread can use the retained version. Check that the bundled
+Library stays unchanged. This must be possible with the three-panel
+interface and project files alone.
 
 ## 5. Product intentions
 
@@ -379,16 +404,20 @@ to the original work to see what changed in use and what remains unresolved.
 - The App decides where new software it hosts may run. Preserve the owning
   application's rules through every offered route. Limit claims of control
   to the paths actually covered. A new harness or a colleague must establish
-  access afresh. When a harness gains a capability, use it to replace an
-  existing interaction where it preserves what the person relies on. A
-  way to read a live selection need not also supply highlighting or editing.
+  access afresh. Before replacing a shared interaction, the App and Engine
+  owners establish that the alternative preserves what the person relies
+  on for the intended use. Reading a live selection, highlighting it and
+  editing it can each come from a different source.
 
 ## 6. What to learn through use
 
 These are proposed trials. They can change order or end when the question
 is answered. No particular editor, integration or release is implied.
-These observations are for evaluating the App. Ordinary use requires
-no report or score of what someone learned.
+Begin with familiar tools and ordinary project files. Identify
+which steps require a live connection or a place to run new software before
+claiming to have tried them. Use synthetic or authorized material and keep
+private records out of public examples. Ordinary use requires no report or
+score of what someone learned.
 
 ### EXP-01 · Can someone else take the work further?
 
@@ -409,6 +438,11 @@ Let the first person adopt a new question while keeping the old
 calculation. Can they recognize where that calculation no longer answers
 the question? Change a workflow at the same path. Can they still tell what
 produced the earlier result or recognize what can no longer be established?
+
+Translate a review procedure into a workbook. Each reviewer should see
+the shared evidence and prepare an answer before seeing the others'
+answers. Exercise the translated procedure with new material. Check
+what each person can actually see before submitting an answer.
 Exercise INT-01, INT-02 and INT-04.
 
 ### EXP-02 · Can a person show the agent what they mean?
@@ -422,8 +456,9 @@ changing data.
 
 Switch threads, close the source and withdraw access in separate trials.
 Where the question can originate outside the App, check that it reaches
-only the chosen, authorized destination. Change a contributing value before
-accepting an edit. Inspect the work after a lost connection and try a
+only the chosen, authorized destination and that an unapproved caller
+cannot start a turn. Change a contributing value after the turn ends and
+before accepting an edit. Inspect the work after a lost connection and try a
 different route to the same operation. Can the person tell which guarantees
 remain? Leave an agent exchange unfinished and keep working directly.
 Check what the App actually shares as the person changes the agent's
@@ -462,6 +497,12 @@ and the new controls. Check the effects in the owning program, including
 whether it refused an action outside the colleague's authority. Identify
 where existing formulas suffice, where new software helps and where the
 decision still needs a person.
+
+In a separate trial, reopen one established generator. Which part of the
+clearance rule can the practitioner observe, which part is documented and
+which part can they only infer? Try a rival rule alongside it. Carry an
+authorized change into a working copy of the software and exercise both
+versions again. Check which rule each drawing actually used.
 Exercise INT-02, INT-03, INT-04 and INT-05.
 
 ### EXP-04 · Did the correction reach the person relying on it?
@@ -479,6 +520,13 @@ where the correction stopped, identify the decision still at risk and
 check the layout again after the change reaches it? Give both routes in
 the comparison below the same project records and Library queries. This
 tests what the App adds to an already useful organization of work.
+
+Start in the other direction with a change to the generator's product
+requirements. Can the team identify affected scopes and uses, including
+any the decomposition missed? Where work was assigned, follow a bounded
+investigation back to its assigner, the integration of the result and
+any choice still with the owner. Check that the person can distinguish
+what was proposed, what was decided and what reached the layout.
 
 In a variation, every planned intervention fits. Two unplanned outages
 coincide. Each superintendent must restore production, and each expects
@@ -501,8 +549,9 @@ drop an idea. What were they able to do next? What got in the way? They
 might show the difference by rearranging the material again. If they
 invite an agent, can they take up part of its suggestion, contradict it
 on the next occasion and carry on alone? Check whether a one-off choice
-has silently become a rule. Can they end the inquiry without having to
-save a product or adopt a method? Exercise INT-01 and INT-03.
+has silently become an App setting or workflow instruction. A supplier's
+private memory may be unobservable. Can they end the inquiry without
+having to save a product or adopt a method? Exercise INT-01 and INT-03.
 
 ### Would the App change what someone can undertake?
 
@@ -528,10 +577,18 @@ reconsider what the App needs to supply.
 
 ## 7. Open decisions
 
+For work shared with Engine, use its
+[open questions](https://github.com/sgttomas/chirality-engine/blob/0e08a6cd6b8ffda677c50d4229aad2d2f5307334/docs/PRD.md#what-remains-open)
+on continuity (OQ-006), live control and incoming requests (OQ-007,
+OQ-010 and OQ-011), execution (OQ-008), substitution (OQ-009) and
+connections (OQ-012). The App decisions below concern what people can
+rely on in this workspace.
+
 | Ref | What would settle it | Decision and timing |
 | --- | --- | --- |
 | OQ-01 | What must accompany a result so another person can use it and recognize its limits? In EXP-01, reopen the files in the originating program, change the method and check for lost formulas, qualifications and history. | App owner with the receiving practitioner before promising a repeatable handoff or format support. |
 | OQ-02 | Which live operations and incoming requests can the App offer responsibly? In EXP-02 test source, destination, revocation, late acceptance, competing edits and recovery against the guarantees each route actually provides. | App and Engine owners before enabling the corresponding interaction. |
-| OQ-03 | Where can a new instrument run and what can it reach? In EXP-03 examine its dependencies, all access paths and what happens when the original environment is gone. | The host owner before permitting execution against live work. |
+| OQ-03 | Where can a new instrument run and what can it reach? In EXP-03 examine its dependencies, all access paths and what happens when the original environment is gone. | App owner for execution in the App, with the owner of any connected program for operations there, before permitting execution against live work. |
 | OQ-04 | Which forms of expression and rules of composition have lasting value across undertakings? Try a relationship in a second setting where a previously adequate simplification fails. Examine what each person must be able to reopen. | App owner with participating practitioners before fixing a catalog of primitives or proposing a shared implementation to Engine. |
 | OQ-05 | Which forms of direct work should the App provide itself? In EXP-05 examine what people can pursue alone, where a familiar instrument suffices and what changes if they invite an agent. | App owner with participants before committing to a new editing surface or requiring a harness for an activity. |
+| OQ-06 | What, if anything, should the App add to project files, Library queries and Engine conversations? In EXP-04 compare how people follow a finding across scopes, assignments and returns. For a relationship spanning projects, establish who maintains it and where its history belongs. | App owner with the participating projects before committing to dedicated navigation, storage or controls for project work. |
