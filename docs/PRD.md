@@ -71,6 +71,20 @@ it with an agent, see where it falls short and change how they work next
 time. The same freedom should extend to the other instruments they use,
 including software they once considered finished.
 
+### Classifier · What should we learn to notice?
+
+Alongside Workflow, the App proposes **Classifier** as a primitive
+scratchpad. In Workflow a person develops a way of doing something.
+In Classifier they develop a way of recognizing something, even when
+they can only show what they mean.
+
+The photographer sets out several pairs of pictures and a near miss.
+Every photograph shows a hand. In the chosen pairs, a gesture in one
+picture seems to continue in the other. Swap the pictures left to right
+and the effect can disappear. The photographer is teaching a distinction
+about a relationship. They can try it across a collection, discover a
+pairing that surprises them and reconsider what they were looking for.
+
 ### Relationships are work in their own right
 
 A person can have good reason to treat two things as one for one purpose
@@ -388,6 +402,28 @@ Carry an authorized correction to the material that governs the work.
 Use the project's own records without requiring a second register. Return
 to the original work to see what changed in use and what remains unresolved.
 
+### INT-07 · Develop and exercise a classifier
+
+Let the person arrange examples and counterexamples, leave cases undecided
+and try a distinction on other material they are authorized to examine.
+They can begin on their own (INT-01). A rule, a query, a learned model
+or an agent might extend their reach. Let them also start with an
+unexpected grouping and discover a distinction nobody thought to ask for.
+
+Let them inspect a finding alongside its sources, compare classifiers
+that disagree and examine cases both passed over.
+They can correct one case or revise the distinction and try it again.
+Keep classifications separate from the source material. As long as its
+owner makes that material available, a person can bypass the existing
+classifications and put a new question to the original work.
+
+The person can discard the classifier, keep it as an instrument or use
+its findings in a workflow or another classifier. With separate authority,
+a classifier could participate as an agent, bringing new cases to someone's
+attention for investigation. A match alone establishes neither cause nor
+permission to act. Keeping a classifier grants no authority to monitor
+future work, share examples or use corrections for training.
+
 ### Conditions on these interactions
 
 - Keep what the person indicated, what the agent inferred and what anyone
@@ -567,6 +603,26 @@ has silently become an App setting or workflow instruction. A supplier's
 private memory may be unobservable. Can they end the inquiry without
 having to save a product or adopt a method? Exercise INT-01 and INT-03.
 
+### EXP-06 · Which earlier decisions deserve another look?
+
+Give a practitioner examples of work set aside while a team waited for
+information. A new method now lets the team explore layouts using
+preliminary dimensions. Can the practitioner develop a classifier that
+finds earlier decisions this might change, even where people used
+different terms?
+
+Try it on unseen cases. One team lacked a calculation method. Another
+needed the client's permission. Withhold the reason in a third case.
+Can the practitioner challenge a plausible match, leave a case unresolved
+and refine the classifier without losing the earlier comparison? Ask a
+second classifier the same question using evidence of who could authorize
+a start. Where the two disagree, what would settle the question?
+
+Compare with an ad hoc query and the same opportunity to use an agent.
+Inspect a sample of cases that neither route selected. What did each
+help someone notice, what did it hide and how much of the recipient's
+attention went to false leads? Exercise INT-01, INT-03 and INT-07.
+
 ### Would the App change what someone can undertake?
 
 Ask three questions separately. What did the person or group find
@@ -606,3 +662,4 @@ rely on in this workspace.
 | OQ-04 | Which forms of expression and rules of composition have lasting value across undertakings? Try a relationship in a second setting where a previously adequate simplification fails. Examine what each person must be able to reopen. | App owner with participating practitioners before fixing a catalog of primitives or proposing a shared implementation to Engine. |
 | OQ-05 | Which forms of direct work should the App provide itself? In EXP-05 examine what people can pursue alone, where a familiar instrument suffices and what changes if they invite an agent. INT-01 applies to every direct instrument chosen. | App owner with participants before committing to a new editing surface. |
 | OQ-06 | What, if anything, should the App add to project files, Library queries and Engine conversations? In EXP-04 compare how people follow a finding across scopes, assignments and returns. For a relationship spanning projects, establish who maintains it and where its history belongs. | App owner with the participating projects before committing to dedicated navigation, storage or controls for project work. |
+| OQ-07 | When is a classifier worth keeping in use on new material? Use EXP-06 to examine missed cases, false leads and the cost of investigating them. Establish who can question a finding, correct it or stop the work. | App owner with the people responsible for the sources and intended use before offering ongoing classification or distributing findings. |
