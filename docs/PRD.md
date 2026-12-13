@@ -193,6 +193,12 @@ They can try it provisionally, contest it, give it conditions and investigate
 what would follow if it held. Some relationships call for a calculation.
 Others call for someone's judgment. Either can participate in further work.
 
+A relationship can have its own history, scope of use and maintainer even
+as the things it connects evolve independently. Let the person change or
+withdraw the relationship alone and trace which decisions depended on it.
+Can they tell when its conditions changed, when they learned of a limit
+that already applied and what the available evidence leaves open?
+
 A **primitive** is something the person can use as one part of a larger
 composition. The engineer can take the generator for one unit, use several
 instances to arrange a facility and develop the rule for sharing space
@@ -209,7 +215,9 @@ before adopting the change. Let them ask what an agent treated as immaterial,
 examine a discarded possibility and reopen the question that generated the
 alternatives. When a person can examine only a fraction of what an agent
 can produce, the agent's way of grouping and discarding possibilities must
-itself be open to examination and change.
+itself be open to examination and change. Distinguish recorded choices
+from a later reconstruction. Where the record is silent, leave open what
+the agent considered or excluded.
 
 ### INT-04 · Translate between forms
 
@@ -306,16 +314,32 @@ remain? Exercise INT-01, INT-03 and the conditions in §5.
 
 ### EXP-03 · Can the instrument itself become the work?
 
-Start from an existing layout operation. Give a practitioner a second unit
-and a reason to question whether the two footprints can simply be added.
-Let them develop a way to investigate it. Try a case where access can be
-shared, one where simultaneous access matters and one where the operating
-conditions are unknown. Can the practitioner change the rule through an
-example, exercise it and see which decisions it affects?
+Give a practitioner the ordinary project files for one case and ask,
+“What would you recommend for the next outage, and why?” Let them discover
+what matters and choose how to investigate it. Keep the following comparison
+out of the brief.
 
-Reopen the revised instrument in a fresh workspace with narrower access.
-Try the old case again. Can a colleague distinguish the two methods,
-recover the earlier answer where supported and revise the new behaviour
+Across cases keep both layout generators, the footprints and the corridor
+unchanged. The original decision to provide one corridor assumed the units
+could take turns using it for maintenance throughout the facility's life.
+Operations now requires independent access to both units at any time.
+
+- In one case a standing agreement allowed staggered maintenance until
+  the requirement changed. The earlier decision may still have been sound.
+- In another the agreement covered only one outage. Finding that limit
+  today calls the original decision into question.
+- In a third the earlier record is missing. Both accounts remain possible.
+
+The same recommendation for the next outage could fit all three cases.
+Can the practitioner establish what the evidence supports in their case,
+identify which decisions warrant another look and try a different
+arrangement without changing either generator? Can they vary or withdraw
+the rule for sharing space while keeping the earlier basis intelligible?
+
+If they develop an instrument, let a colleague try it in another setting
+without the original conversation. Return to the first case in a fresh
+workspace with narrower access. Can the colleague explain what changed,
+recover the earlier answer where supported and revise the instrument
 without disturbing the original? Try a change through both the original
 and the new controls. Check the effects in the owning program, including
 whether it refused an action outside the colleague's authority. Identify
@@ -332,6 +356,8 @@ cost them in attention to challenge or correct the agent. Include a case
 where the best outcome is to reconsider the assignment. For example, ask
 which part of a proposed expansion would be worth having if the rest never
 went ahead. Did the way the agent grouped alternatives hide that possibility?
+Check what the work actually records before attributing an omission to the
+agent. Can the person tell a later explanation from a recorded choice?
 
 Check the actual changes and retained work in the programs that own them.
 A convincing new interface can still embody the wrong relationship. If
