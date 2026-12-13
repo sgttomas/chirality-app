@@ -16,7 +16,7 @@ crate-type = ["rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-chirality-engine-tauri = { git = "https://github.com/sgttomas/chirality-engine.git", rev = "badf129ce8881acba6096ae51b7ba658c5ffe597" }
+chirality-engine-tauri = { git = "https://github.com/sgttomas/chirality-engine.git", rev = "c453129dd3ef078bbe10ebc1a93c69133d566558" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"

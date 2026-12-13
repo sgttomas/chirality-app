@@ -2,7 +2,7 @@
 // Claude Code and Antigravity sessions.
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createEngineClient, describeError, Store } from "@chirality/engine-ui";
 import { codexAccount, engineData, mount, ReplayTransport, settle, testHost } from "@chirality/engine-ui/testing";
@@ -42,6 +42,54 @@ describe("the Chirality App", () => {
     await mount(new ReplayTransport(engineData("text_turn")).client, <App />);
     expect(screen.getByRole("heading", { name: "Chirality" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+
+  describe.each([
+    ["claudeCode", "Claude Code"],
+    ["antigravity", "Antigravity"],
+  ] as const)("%s without Codex", (harness, name) => {
+    const list = () => within(screen.getByRole("list", { name: "Harnesses" }));
+    const click = (name: string) => userEvent.click(list().getByRole("button", { name }));
+
+    it("offers sign-in after installation and allows cancellation and retry on first use", async () => {
+      const engine = new ReplayTransport(engineData(`${harness}_lifecycle`));
+      const invoke = vi.spyOn(engine, "invoke");
+      await mount(engine.client, <App />);
+      await click(`Install ${name}`);
+      expect(invoke).toHaveBeenCalledWith("install_harness", { harness });
+      const ready = await act(async () => engine.play((e) => e.type === "harness" && e.state.install.state === "ready"));
+      if (ready?.type !== "harness") throw new Error("Missing completed installation");
+      expect(engine.calls).not.toContain("sign_in");
+      await click(`Sign in to ${name}`);
+      expect(invoke).toHaveBeenCalledWith("sign_in", { harness });
+      await act(async () => void engine.play((e) => e.type === "harness" && e.state.account.state === "browserSignIn"));
+      expect(screen.getByRole("status")).toHaveTextContent(/browser/i);
+      await click(`Cancel ${name} sign-in`);
+      expect(invoke).toHaveBeenCalledWith("cancel_sign_in", { harness });
+      // The recording follows success. Replay the pre-login state to model cancellation.
+      act(() => engine.emit(ready));
+      await click(`Sign in to ${name}`);
+      expect(engine.calls.filter((call) => call === "sign_in")).toHaveLength(2);
+      expect(screen.getByRole("button", { name: "Install Codex" })).toBeEnabled();
+    });
+
+    it("can sign in again from Harnesses after reopening a project", async () => {
+      const engine = new ReplayTransport({ ...engineData(`${harness}_restart`), options: engineData(harness).options });
+      const invoke = vi.spyOn(engine, "invoke");
+      await mount(engine.client, <App />);
+      await userEvent.click(screen.getByRole("button", { name: /^Harnesses/ }));
+      await click(`Sign in to ${name}`);
+      await act(async () => void engine.play((e) => e.type === "harness" && e.state.account.state === "browserSignIn"));
+      expect(list().getByRole("button", { name: `Cancel ${name} sign-in` })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+      await act(async () => void engine.play((e) => e.type === "harness" && e.state.account.state === "signedIn"));
+      await settle();
+      expect(screen.queryByRole("button", { name: /sign out/i })).toBeNull();
+      await click(`Sign in again to ${name}`);
+      expect(invoke).toHaveBeenCalledWith("sign_in", { harness });
+      expect(engine.calls.filter((call) => call === "sign_in")).toHaveLength(2);
+      expect(engine.sent).toEqual([]);
+    });
   });
 
   it("shows the navigator, the conversation and the side panel with the thread's change", async () => {
