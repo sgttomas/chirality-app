@@ -1,6 +1,6 @@
 # Chirality App · Software decomposition
 
-**Working surface · Group 2 proposal · 13 December 2026**
+**Working surface · Group 3 · 13 December 2026**
 
 The first thing a person should be able to try is a change of mind. Put
 two accounts of the same matter side by side. Try joining them for one
@@ -9,25 +9,30 @@ you discard the proposal, keep your own edit and continue without an
 agent? Can the same encounter become something a colleague can develop
 quite differently?
 
-I propose a small experiment in the App and a much wider freedom in the
-work people can make with it. The App would keep the subject of a change
-and the current work distinct. Ordinary programs, project files and the
-agent can supply the rest until use exposes a specific loss. No new
-editor, generated-code runtime or live connection is selected here.
+The first experiment is deliberately small. Its purpose is to give people
+room to develop their own instruments. The App should distinguish the
+subject of a proposed change from the work as it stands now. Ordinary
+programs, project files and the agent can supply the rest until use
+exposes a specific loss. No new editor, generated-code runtime or live
+connection is selected here.
 
 - [Packages](#packages) divide the work into eight domains with 37
   [deliverables](#deliverables). Verification begins on today's desktop.
 - [Product Structure](#product-structure), the [Interface Register](#interface-register)
   and [Allocation](#allocation) show where changes land and what must hold.
 - [Examination and Integrated Path](#examination-and-integrated-path)
-  gives the proposed checks, including the first direct use.
-- [Open issues](#open-issues) identifies the choices and costs for this decision.
+  gives the checks, including the first direct use.
+- [Open issues](#open-issues) identifies what still needs evidence or a decision.
 
 Group 1 is confirmed at [`df45e9a5906e31e68d440b63d9a24e80ae61e954`](https://github.com/sgttomas/chirality-app/tree/df45e9a5906e31e68d440b63d9a24e80ae61e954/execution/_Decomposition)
 in [PR #441](https://github.com/sgttomas/chirality-app/pull/441). Its scope
 statements, sources, classifications, objectives and vocabulary stand.
-Group 2 proposes assignments and an order of work. Group 3 will examine
-the whole result independently after the owner decides group 2.
+The owner confirmed group 2 in full at [`56070bd6e1ce7b5fb4c66ad6e6180f1f166b85e3`](https://github.com/sgttomas/chirality-app/tree/56070bd6e1ce7b5fb4c66ad6e6180f1f166b85e3/execution/_Decomposition),
+including the four recommendations. Keep the current Engine baseline for
+separable work. Keep the study out of production. Isolate the rules for
+working alternatives in a dependency-free package. Retain independent
+review across all seven modules. These decisions leave the product
+questions and the separate decision on #437 with their owners.
 
 ## Basis
 
@@ -38,15 +43,15 @@ the whole result independently after the owner decides group 2.
 | Extent | All seven sections, no annexes or portions withheld. Section 3 limits this undertaking. Section 4 states desktop requirements. Section 5 gives intentions and conditions, §6 proposed trials and §7 open decisions. Their standing is unchanged. |
 | Shared conditions | Preserve App and supplier authority, direct entry without an agent for every App-provided direct instrument, the supplied Library and existing work. Execution is subject to OQ-03. The App and Engine owners jointly decide before replacing a shared interaction. |
 | Method | [`software-decomp`](https://github.com/sgttomas/chirality-library/tree/ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f/workflows/software-decomp) · `kind=workflow`, `source=bundled`, `sourceRootId=chirality-root`, `name=software-decomp`, role `WORKING_ITEMS`. Selected Library `library-v3.11.0` at `ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f` for this work. App continues to ship the edition in [library.json](../../apps/desktop/library.json). |
-| Work record | `execution/_Decomposition/`. The pull request records each human decision at the corresponding examined commit. The owner confirmed group 1 at [df45e9a59](https://github.com/sgttomas/chirality-app/commit/df45e9a5906e31e68d440b63d9a24e80ae61e954). The later assignments below are proposals. |
+| Work record | `execution/_Decomposition/`. The pull request records each human decision at the corresponding examined commit. See [the checkpoint record](https://github.com/sgttomas/chirality-app/pull/441) for the two confirmations and the final disposition. |
 
 ### Additional direction and sources
 
 The owner commissioned decomposition of the rebuilt App, setup from the
 accepted result and early development of the verification environment.
 Keep independent review in force. Treat existing implementation as evidence
-of the starting point. The confirmed scope now grounds the proposed division of work and product
-structure. A separate audit and final decision follow group 2.
+of the starting point. The owner confirmed the division of work and
+product structure against the group 1 scope.
 
 The [scope ledger](ScopeLedger.csv) cites sources by line number at the
 revisions above. For instance, `P:293-296 INT-01` points to the direct
@@ -73,7 +78,7 @@ Each row of [ScopeLedger.csv](ScopeLedger.csv) is one scope item. Read its
 status together with its stated action.
 
 - **IN** covers the desktop requirements, binding limits, the work of
-  developing and examining the intentions, and the proposed engineering
+  developing and examining the intentions, and the agreed engineering
   foundations. Where the action is to investigate, the result may be a
   decision to keep an ordinary tool. No specific integration, trial
   participant, capability in a supplier or release is presumed.
@@ -123,13 +128,12 @@ draws on P:59-64, 144-148 and 569-599.
 
 **135 items.** 117 IN, 10 OUT and 8 TBD. All 117 IN items have a source
 and an objective. A TBD row names the objective its resolution would
-affect. Every row has one proposed home. Only IN rows map to deliverables.
+affect. Every row has one accountable home. Only IN rows map to deliverables.
 
 ## Objectives
 
 The ledger maps each item to a primary objective. These are outcomes to
-test, including questions the undertaking must be able to answer. The proposed
-checks and their carriers are in Examination and Integrated Path.
+test, including questions the undertaking must be able to answer. See [Examination and Integrated Path](#examination-and-integrated-path) for their checks and carriers.
 
 | ObjectiveID | Statement | Notes |
 | --- | --- | --- |
@@ -169,7 +173,7 @@ checks and their carriers are in Examination and Integrated Path.
 
 ## Structure signals and dependencies to carry forward
 
-These are constraints and observations for the next decision. A file,
+These constraints and observations inform setup. A file,
 an existing package and a user-visible capability can have different
 boundaries. Paths below refer to the App basis, relative to
 [`apps/desktop/`](../../apps/desktop/) unless indicated. The observations
@@ -177,15 +181,29 @@ supply no extra product scope.
 
 ### What the work depends on
 
-| Use | Needed input or decision | Source and limit |
+These are inputs to check with the responsible consumer when writing
+local scopes and needs. The ledger links each use to the accepted text.
+The examples identify when an input matters. They neither commit its
+provider nor exhaust the needs to be established at setup.
+
+| Use and consumer | Needed input or decision | Source and limit |
 | --- | --- | --- |
-| Direct work | A way into the work that still functions when no supplier is available. | P:293-301, 643-647. [main.tsx](../../apps/desktop/src/main.tsx) starts the Engine store. [App.tsx](../../apps/desktop/src/App.tsx) renders the standard layout inside its provider. [At this pin](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/packages/ui/src/ui/StandardLayout.tsx#L30-L55) first use precedes the side panel. A tab alone would be unreachable. There is no selected direct editor. |
-| Starting and directing agent work | The offered harness, supplier account flow, capabilities, project, thread, request and actual outcomes. | P:232-260. The App configures [the native adapter](../../apps/desktop/src-tauri/src/lib.rs). Engine owns the typed calls, generated bindings, events and supplier translation. Its [Tauri startup](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/tauri/src/lib.rs#L75-L99) requires a connection for commands. The pinned Codex app-server runs as a separate process. Supplier history may be incomplete. |
-| Developing a workflow | The selected workflow root and project folder, method contents at use, and the person's choice to make a draft discoverable. | P:262-276. [workflows.ts](../../apps/desktop/src/workflows.ts) selects featured names. [Engine discovery](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/engine/src/workflows.rs#L12-L56) reads configured roots and `.chirality/workflows` under the project. [Preparation](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/engine/src/turns.rs#L156-L162) and [history](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/engine/src/mapping.rs#L71-L79) can establish different things. |
-| Trying a change and keeping the job alive | The actual subject, current authority, evidence of revision and the owning program's guarantees at the time of action. | P:178-200, 483-510. The webview uses Tauri IPC. App selects [capabilities](../../apps/desktop/src-tauri/capabilities/default.json) and [content policy](../../apps/desktop/src-tauri/tauri.conf.json). The present configuration supplies no App tools to the agent. [Preview](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/packages/ui/src/ui/RightPanel.tsx#L140-L150) renders Markdown or text. OQ-02 and OQ-03 remain open. |
-| Continuing elsewhere or teaching | A chosen offer, the recipient's own access, a new use and a way to observe which interactions still work. | P:397-409, 699-748. No common model, file format or runtime is specified. A recipient can learn from a demonstration even if the working control failed to travel. |
-| Following a correction or a classification | Where available, the governing project records, their revisions, declared needs, assignments or permitted examples and actual coverage. | P:411-481. A missing record, unavailable comparison or unread case leaves a limit. The PRD assigns no common service to hold cross-project history or distribute findings. |
-| Packaging and verification | Matching external revisions, selected resources, licences, platform, build identity and the means of replaying a meaningful check. | [Desktop guide](../../apps/desktop/README.md), [build inputs](../../apps/desktop/src-tauri/build.rs), [release identity](../../apps/desktop/src-tauri/tauri.release.conf.json) and [bundle checks](../../apps/desktop/scripts/bundle-check.mjs). A frontend build alone omits the native bundle and live handoff. |
+| **Direct work.** DEL-02-03 checks the host. DEL-04-02 and DEL-08-02 exercise the study. | A way into the work that still functions when no supplier is available. | P:293-301, 643-647. [main.tsx](../../apps/desktop/src/main.tsx) starts the Engine store. [App.tsx](../../apps/desktop/src/App.tsx) renders the standard layout inside its provider. [At this pin](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/packages/ui/src/ui/StandardLayout.tsx#L30-L55) first use precedes the side panel. A tab alone would be unreachable. There is no selected direct editor. |
+| **Starting and directing agent work.** DEL-03-01 handles entry. DEL-03-02 and DEL-03-03 check the targets. DEL-03-05 needs the live witness. | The offered harness, supplier account flow, capabilities, project, thread, request and actual outcomes. | P:232-260. The App configures [the native adapter](../../apps/desktop/src-tauri/src/lib.rs). Engine owns the typed calls, generated bindings, events and supplier translation. Its [Tauri startup](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/tauri/src/lib.rs#L75-L99) requires a connection for commands. The pinned Codex app-server runs as a separate process. Supplier history may be incomplete. |
+| **Developing a workflow.** DEL-01-06 checks the chosen path, DEL-03-04 the supplied text and DEL-03-06 the retained method. | The selected workflow root and project folder, method contents at use, and the person's choice to make a draft discoverable. | P:262-276. [workflows.ts](../../apps/desktop/src/workflows.ts) selects featured names. [Engine discovery](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/engine/src/workflows.rs#L12-L56) reads configured roots and `.chirality/workflows` under the project. [Preparation](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/engine/src/turns.rs#L156-L162) and [history](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/crates/engine/src/mapping.rs#L71-L79) can establish different things. |
+| **Trying a change and keeping the job alive.** DEL-04-01 compares the subject and basis. DEL-04-03 checks the destination at handoff. DEL-04-04 examines the limits of each route. | The actual subject, current authority, evidence of revision and the owning program's guarantees at the time of action. | P:178-200, 483-510. The webview uses Tauri IPC. App selects [capabilities](../../apps/desktop/src-tauri/capabilities/default.json) and [content policy](../../apps/desktop/src-tauri/tauri.conf.json). The present configuration supplies no App tools to the agent. [Preview](https://github.com/sgttomas/chirality-engine/blob/3c044f2bf11b642311bef577eda82c4abae3b5a7/packages/ui/src/ui/RightPanel.tsx#L140-L150) renders Markdown or text. OQ-02 and OQ-03 remain open. |
+| **Continuing elsewhere or teaching.** DEL-05-04 checks preservation. DEL-05-05 needs an independent use under H4. | A chosen offer, the recipient's own access, a new use and a way to observe which interactions still work. | P:397-409, 699-748. No common model, file format or runtime is specified. A recipient can learn from a demonstration even if the working control failed to travel. |
+| **Following a correction or a classification.** DEL-06-02 needs the governing revision and DEL-06-03 the actual receiving result. DEL-07-01 needs permitted cases and DEL-07-02 the independent comparison. | Where available, the governing project records, their revisions, declared needs, assignments or permitted examples and actual coverage. | P:411-481. A missing record, unavailable comparison or unread case leaves a limit. The PRD assigns no common service to hold cross-project history or distribute findings. |
+| **Packaging and verification.** DEL-02-01 checks source identity, DEL-02-02 the staged tree and DEL-02-04 the release candidate. | Matching external revisions, selected resources, licences, platform, build identity and the means of replaying a meaningful check. | [Desktop guide](../../apps/desktop/README.md), [build inputs](../../apps/desktop/src-tauri/build.rs), [release identity](../../apps/desktop/src-tauri/tauri.release.conf.json) and [bundle checks](../../apps/desktop/scripts/bundle-check.mjs). A frontend build alone omits the native bundle and live handoff. |
+
+For the verification environment, DEL-01-01 needs the accepted structure
+and current build inputs when assigning paths (E:36-45). DEL-01-03 needs
+the actual check readers and triggers when routing a diff (E:91-109,
+208-227). DEL-01-04 and DEL-01-05 need usable source reports and tests
+for the changed code (E:110-119, B1). DEL-01-07 and DEL-01-08 need the
+actual approved configuration to examine hosted behaviour (E:124-155,
+H1). The evidence from a trial concerns only the selected material and
+people who choose to participate (P:514-520, 755-773, H4).
 
 ### Current relationships that could constrain the division of work
 
@@ -248,11 +266,12 @@ include safety, and on code changes typechecking and builds. The
 The App also requires evidence by use and independent review. These
 controls remain in force.
 
-SOW-123 through SOW-135 propose the additional work and its constraints
-under OBJ-012. The proposed order puts verification ahead of the work that relies on it. A choice to run focused checks locally,
-on a PR or on main depends on what they establish and their measured cost.
+SOW-123 through SOW-135 specify the verification work under OBJ-012.
+Establish the checks before the work that relies on them. Choosing
+whether to run focused checks locally, on a PR or on main depends on
+what they establish and their measured cost.
 Keep the controls specific to App's real build and user paths. No change
-to required checks or review authority follows from this proposal.
+to required checks or review authority follows from this decomposition.
 
 ## Decisions carried from group 1
 
@@ -261,7 +280,7 @@ to required checks or review authority follows from this proposal.
 | D-01 · Basis | Start from the whole amended PRD. Keep the desktop requirements, intentions, comparisons and conditions at their stated strength. Use the rebuilt desktop as the starting implementation. |
 | D-02 · First inquiry | Begin with ordinary material where it serves. Preserve a route for direct work even when an agent furnishes the environment. Compare a product handoff with independent further creation. |
 | D-03 · Open product choices | SOW-109 through SOW-116 correspond to OQ-01 through OQ-08. The ledger carries the decision owners and timing. For shared work retain the [Engine questions referenced by App](../../docs/PRD.md#7-open-decisions), including the joint replacement decision. |
-| D-04 · Enabling work | The owner authorized establishing the development environment. The scope and objectives are confirmed. Selection, boundaries and order of specific contributions are proposed below. Retain independent review even as automation improves. |
+| D-04 · Enabling work | The owner authorized establishing the development environment. The scope and objectives are confirmed. Group 2 confirmed the contributions, boundaries and order below. Retain independent review even as automation improves. |
 | D-05 · Applicability | Use the selected 3.11.0 methods for this undertaking. Keep the App's separately selected runtime inputs unchanged. Revisit affected decisions if a source changes. |
 
 ## Packages
@@ -363,7 +382,10 @@ second practice are later, separate questions.
 Use the full form. The desktop crosses native, webview, process and
 repository boundaries. Independent work can change the same surface.
 Rows are in dependency order. Existing and external parts describe the
-basis. The division, stewardship, target and consequence flags are proposed.
+basis. Group 2 confirmed the division, stewardship, target and consequence
+flags. A row marked `accepted` describes an agreed part or contract yet to
+be built. A row marked `exists` identifies an existing boundary, without
+claiming that every condition has been verified.
 
 Paths are relative to [apps/desktop](../../apps/desktop/). External owners
 answer for their implementations. Stewardship there concerns which version
@@ -377,7 +399,7 @@ does not reverse it.
 | MOD-02 | Supplied methods | Publish the selected Library edition and its methods. | Method content, roles, tools and catalogue maintenance. | PKG-02 | none | Resource files and separately invoked tools | external | yes | External · library.json | 3.8.0 in the desktop. Authoring uses 3.11.0. |
 | MOD-03 | Desktop runtime | Provide the window, webview, IPC, resources and system integration. | Tauri, WebKit and native plugin implementations. | PKG-02 | none | macOS and webview | external | yes | External · Tauri and plugins | Versions from the paired dependency locks. |
 | MOD-04 | Engine | Mediate agent work and supply the adapter and composable interface. | Process protocol, event reconciliation, thread routing and client bindings. | PKG-02 | MOD-01, MOD-02, MOD-03 | Native and webview | external | yes | External · Engine pin | One versioned public boundary. Reads methods by convention, without a Library build dependency. |
-| MOD-05 | Working alternatives | Keep the original, a proposal and the current working copy distinguishable as a person changes their mind. | Which change still concerns the indicated subject and what survives refusal or interruption. | PKG-04 | none | In-memory TypeScript | proposed | yes | Target · work/ excluding tests | Private local package. No runtime dependencies or direct I/O. |
+| MOD-05 | Working alternatives | Keep the original, a proposal and the current working copy distinguishable as a person changes their mind. | Which change still concerns the indicated subject and what survives refusal or interruption. | PKG-04 | none | In-memory TypeScript | accepted | yes | Target · work/ excluding tests | Private local package. No runtime dependencies or direct I/O. |
 | MOD-06 | Desktop workspace | Compose direct work with the optional agent view. | Layout, attention, the choice of what to show or offer and the lifetime of views. | PKG-04 | MOD-02, MOD-03, MOD-04, MOD-05 | React in webview | exists | yes | Desktop web entry at ./ including index.html and src/ only, excluding tests | Current agent entry exists. The dependency on MOD-05 begins with the experiment. |
 | MOD-07 | Native host | Start and stop the desktop under its actual application identity and allowed operations. | Platform paths, configuration, registered plugins and bootstrap of the selected build. | PKG-02 | MOD-01, MOD-02, MOD-03, MOD-04, MOD-06 | Rust on macOS | exists | yes | src-tauri/src/, src-tauri/icons/ and licenses/ | Tauri packages the compiled frontend. IPC names and types come from MOD-04. |
 
@@ -389,7 +411,7 @@ does not reverse it.
   methods. Its MOD-03 edge is the webview runtime reached through the
   Engine client. Check the latter two conventions at integration. Neither is a direct
   npm import by the desktop. React and its DOM renderer are locked dependencies of
-  the existing UI build. The App proposes no separate framework API.
+  the existing UI build. App has no separate framework API.
 - **One decision about the work.** MOD-05 owns the comparison and
   refusal rules, including when an earlier selection is no longer
   applicable. It returns a checked offer or a reason to pause. An agent
@@ -420,7 +442,7 @@ does not reverse it.
   ambient browser or Node types. A separate tsconfig inside the desktop
   alone still allows imports from installed parent packages. The check
   uses the compiler and package metadata. It needs no custom source parser.
-  There is no known departure from the proposed dependency order.
+  There is no known departure from this dependency order.
 
 **Ownership at setup.** The desktop package root owns its HTML entry and
 `src/` under MOD-06, with `work/` reserved for MOD-05. Count inline Rust
@@ -442,7 +464,7 @@ fixture, a simulation or a frozen handoff is comparison evidence.
 None may become a second production path.
 
 For the first review period all seven module roots are marked consequential.
-These proposed flags intentionally refer every product change. They add
+These flags intentionally refer every product change for review. They add
 no permission to skip review. Exercise the ordinary-root contrast on
 fixtures. Before any narrowing, map affected interfaces mechanically and
 test the proposed live configuration again.
@@ -474,10 +496,10 @@ read its keys or the supplier's private files. No receiver gains rights by holdi
 | IF-11 | MOD-04 | extension point | Standard layout, panel and item views | Installation of a view adds no authority. First use can precede any panel. | Engine pin packages/ui/src/ui/StandardLayout.tsx | in step | exists | Existing extension. No proposed additions rely on a new registration scheme. |
 | IF-12 | MOD-04 | stored format | Project and configured workflow roots with WORKFLOW.md | Read the selected source and path in its project. A new read may differ. History by path cannot certify the earlier instructions. | Engine pin crates/engine/src/workflows.rs | in step | exists | Routed with: src/workflows.ts, src-tauri/src/lib.rs and integration tests. |
 | IF-13 | MOD-04 | cross-repository | Projects, thread reads and current selection through the public client | Read through snapshots, events and the client. Never infer an earlier result from a fresh read or read private state by location. | Engine pin packages/ui/src/engine/client.ts | in step | exists | Routed with: src/main.tsx and the paired Engine pins. Private storage stays inside Engine. |
-| IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | DEL-04-01 | free | proposed | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. |
-| IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | DEL-03-01 | free | proposed | The direct interaction need not wait for supplier availability. |
+| IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | DEL-04-01 | free | accepted | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. |
+| IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | DEL-03-01 | free | accepted | The direct interaction need not wait for supplier availability. |
 | IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, vite.config.ts, src-tauri/tauri.conf.json |
-| IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Present only the part chosen through IF-14, with its limits and IF-15 destination. Present uncertainty and refusal from IF-14 unchanged. No independent targeting rule in the view. | DEL-04-03 | free | proposed | Manual copying only. No file access, live endpoint or implicit dispatch. |
+| IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Present only the part chosen through IF-14, with its limits and IF-15 destination. Present uncertainty and refusal from IF-14 unchanged. No independent targeting rule in the view. | DEL-04-03 | free | accepted | Manual copying only. No file access, live endpoint or implicit dispatch. |
 | IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Select the edition and harness roots, keeping application data directories distinct by build identity. No agent signs in. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, codex.json and desktop guide. |
 | IF-19 | MOD-07 | process | Host admission and shutdown | Register only the chosen adapter and plugins. Use IF-22 for host grants. No added App tools or custom commands. Distinguish connection failure from host failure. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/capabilities/default.json, src-tauri/tauri.conf.json and dependency pins. Failure behaviour needs examination. |
 | IF-20 | MOD-07 | stored format | Installed resource layout, icons and notices | The bundle carries the intended edition, verified supplier resources and licences. Match identity and Apple silicon target to the build. | src-tauri/tauri.conf.json | in step | exists | Routed with: library.json, codex.json, src-tauri/build.rs, scripts/, licenses/, src-tauri/icons/ and THIRD_PARTY_NOTICES.md at repository root. |
@@ -649,7 +671,7 @@ comparison reopens the affected work.
 
 “Yes” means a useful examination can run repeatedly on local material.
 It cannot qualify a different deployment or an unobserved act. “No”
-names the cost or dependency to decide below. The integration owner
+names the cost or dependency carried below. The integration owner
 carries the affected checks forward whenever a later change can alter
 an earlier result.
 
@@ -710,7 +732,7 @@ an earlier result.
 | OBJ-011 | DEL-02-04 | Match the intended build and its staged bytes, check the supplier path and exercise the controls shipped on the supported Mac. |
 | OBJ-012 | DEL-01-08 | Demonstrate clean and deliberately incorrect changes on the integrated checks and verify the reconciliation exercise in DEL-01-09 before opening dependent work. |
 
-## What the proposal relies on
+## What the work relies on
 
 Tried at the named App basis on Apple silicon, using isolated working
 copies and a scratch home. These observations select the comparisons
@@ -737,7 +759,7 @@ owners and conditions in the ledger.
 
 ## Coverage and telemetry
 
-**Group 2 proposal · 13 December 2026.** All 135 scope items have one
+**Group 3 · 13 December 2026.** All 135 scope items have one
 accountable package. Each of the 117 IN rows maps to at least one
 deliverable in its home. The 10 OUT and 8 TBD rows have no production
 mapping. There are 8 packages, 37 deliverables and 12 mapped objectives.
@@ -760,15 +782,15 @@ has one steward and each of the 22 interfaces has one definer.
 MOD-05 is the only new module. Its builder is DEL-04-01.
 MOD-06 has three changes from two packages, DEL-03-01, DEL-04-02 and
 DEL-04-03, serialized in Allocation. No contention is left untreated.
-There are no unassigned roles, undefined examinations or proposed
+There are no unassigned roles, undefined examinations or recorded
 dependency departures. There are 8 open product choices, 4 cost or access issues
 covering 9 examinations, and 2 build or supplier issues.
 
 ## Open issues
 
-The proposed treatments keep work moving wherever the missing evidence is unnecessary.
+Group 2 confirmed how to handle these open issues. Proceed with independent work and keep the affected claims open until the evidence or decision is available.
 
-| Kind | Items and treatment proposed for the owner |
+| Kind | Items and agreed treatment |
 | --- | --- |
 | Product decisions · 8 | OQ-01 through OQ-08 remain open as SOW-109 through SOW-116. Permit the bounded comparisons. Reserve commitments about handoff support, live exchange, execution, the catalogue, direct surfaces, project facilities, standing classification and authoring support for their named owners. |
 | Cost and access · H1 | DEL-01-05, DEL-01-07 and DEL-01-08 need measured cost or approved hosted wiring. Develop locally against the actual configuration first. Keep the current required check and independent review. Run focused mutation locally and on pushes to main if too slow for PRs. Owner approval is separate for any required check or rules change. |
@@ -780,7 +802,7 @@ The proposed treatments keep work moving wherever the missing evidence is unnece
 
 ### Decision log
 
-- **D-06.** Propose the comparison of working alternatives as the first
+- **D-06.** Use the comparison of working alternatives as the first
   reversible experiment. A relationship can be varied without changing
   either original. Committing to a direct editing surface remains OQ-05.
 - **D-07.** Preserve the current agent interaction and exercise it before
@@ -794,8 +816,6 @@ The proposed treatments keep work moving wherever the missing evidence is unnece
 - **D-09.** Keep classification later. First gain experience of the
   activities and distinctions it might help someone notice. A successful
   simulation cannot authorize continuing work or distribution.
-
-
 - **D-10.** Use the opt-in study build and manually selected copies in
   memory. Keep study code out of production, including the release
   bundle. Use that study build for DEL-08-02. Shipping an editor or
@@ -814,8 +834,18 @@ The proposed treatments keep work moving wherever the missing evidence is unnece
 | [Deliverables.csv](Deliverables.csv) | Authoritative companion register | Work, roles, types, artifacts, reverse coverage, envelope and phase hints. |
 | [ContextBudgetQA.csv](ContextBudgetQA.csv) | Authoritative companion register | Risk and treatment for each context envelope. |
 
-**Checkpoint group 2.** Confirm or revise the proposed work, product
-structure, order, coverage, examinations and treatment of open issues.
-The independent final audit follows that decision. Setup carries the
-accepted structure and the actual local needs forward after final
-acceptance and integration.
+## Handoff to project setup
+
+Use the group 3 decision in [PR #441](https://github.com/sgttomas/chirality-app/pull/441)
+and the merge commit whose decomposition matches the audited files.
+Until both exist, this document supplies no accepted setup basis.
+
+Carry the Product Structure, Interface Register and Allocation into
+`execution/PRODUCT_STRUCTURE.md` as structure. Keep unbuilt locations
+apart from the live map. Preserve the examinations, their carriers,
+the integrated path and the holds above. Use the confirmed scope and
+the actual implementation to author each selected `ScopeOfWork.md`.
+Then record the consumer's needs in its `deliverable.yaml`, including
+the [shared change sequences](#contention-and-work-outside-the-product).
+Preserve distinct uses, the occasion for each input, its source and
+any unresolved binding. Check suitability at the point of use.
