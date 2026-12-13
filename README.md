@@ -27,7 +27,7 @@ on their own, with others and with agents.
 
 | Repository | What it is |
 | --- | --- |
-| `sgttomas/chirality-engine` | The engine every Chirality application builds on |
+| `sgttomas/chirality-engine` | Connects applications to agent harnesses and makes their operations available to agents |
 | `sgttomas/chirality-library` | The workflows and roles the app offers |
 
 ## Acknowledgements and third-party notices
