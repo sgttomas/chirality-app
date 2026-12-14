@@ -9,6 +9,8 @@ const { createBuilder, createIdResolver, parseSync, Visitor } = fromDesktop("vit
 const { JSDOM } = fromDesktop("jsdom");
 
 const entry = "src/main.tsx";
+const study = "src/study/";
+const style = study + "scratchpad.css";
 const engine = "@chirality/engine-ui";
 const publicImports = new Set([
   "react", "react-dom/client", engine, engine + "/tauri",
@@ -65,6 +67,10 @@ async function check(files) {
   for (const file of files) {
     if (file === "index.html") continue;
     const importer = join(root, file);
+    if (file === style) {
+      if (/@import\b|url\s*\(/i.test(readFileSync(importer, "utf8"))) throw new Error("Unexpected study CSS input");
+      continue;
+    }
     for (const specifier of requests(file, readFileSync(importer, "utf8"))) {
       const fail = () => { throw new Error(file + ": outside the workspace boundary: " + specifier); };
       const local = specifier.startsWith("./") || specifier.startsWith("../") || specifier.startsWith("/");
@@ -74,7 +80,9 @@ async function check(files) {
       if (!resolved) fail();
       const actual = realpathSync(resolved);
       if (local) {
-        if (!files.has(relative(root, actual))) fail();
+        const target = relative(root, actual);
+        if (file.startsWith(study) && target === "work/src/index.ts") continue;
+        if (!files.has(target) || (target.startsWith(study) && !file.startsWith(study))) fail();
       } else if (actual !== realpathSync(fromDesktop.resolve(specifier))) {
         fail();
       }

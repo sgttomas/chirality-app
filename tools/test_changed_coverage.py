@@ -109,6 +109,20 @@ class ChangedCoverage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "population"):
             coverage.assess(diff, coverage.selection(diff), [])
 
+    def test_study_source_and_one_non_executable_stylesheet(self):
+        entry = "apps/desktop/src/study/main.tsx"
+        self.write(entry, "boot();\n")
+        self.write(coverage.STUDY_STYLE, ".study { margin: 0 }\n")
+        self.commit()
+        diff = Comparison.read(self.root, "HEAD^")
+        self.assertEqual(coverage.selection(diff), {entry: {1}})
+        with self.assertRaisesRegex(ValueError, "population"):
+            coverage.assess(diff, coverage.selection(diff), [])
+        self.write("apps/desktop/src/study/other.css", ".other { margin: 0 }\n")
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "Unclassified desktop source"):
+            coverage.selection(Comparison.read(self.root, "HEAD^"))
+
     def test_removal_whole_file_mixed_and_document_only(self):
         folder = self.root / "tools"
         folder.mkdir()

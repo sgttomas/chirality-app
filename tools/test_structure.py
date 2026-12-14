@@ -35,7 +35,7 @@ class Structure(unittest.TestCase):
             layout.live_dependencies(self.text.replace("| none | In-memory TypeScript", "| MOD-04 | In-memory TypeScript"))
         for invalid in ("MOD-07", "MOD-06", "MOD-99"):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "missing or later"):
-                layout.live_dependencies(self.text.replace("| MOD-02, MOD-03, MOD-04 | React", f"| {invalid} | React"))
+                layout.live_dependencies(self.text.replace("| MOD-02, MOD-03, MOD-04, MOD-05 | React", f"| {invalid} | React"))
         with self.assertRaisesRegex(ValueError, "locations"):
             layout.live_dependencies(self.text.replace("src-tauri/src/", "src-tauri/new/"))
 
@@ -179,10 +179,15 @@ class WebImports(unittest.TestCase):
         shutil.copytree(layout.DESKTOP / "work", cls.desktop / "work")
         (cls.desktop / "scripts").mkdir()
         shutil.copy(layout.DESKTOP / "scripts/library.mjs", cls.desktop / "scripts/library.mjs")
+        shutil.copy(layout.DESKTOP / "scripts/check-study.mjs", cls.desktop / "scripts/check-study.mjs")
+        (cls.desktop / "src-tauri").mkdir()
+        for name in ["tauri.conf.json", "tauri.release.conf.json"]:
+            shutil.copy(layout.NATIVE / name, cls.desktop / "src-tauri" / name)
         cls.source = cls.desktop / "src/App.tsx"
         cls.original = cls.source.read_text()
         cls.files = json.dumps(["index.html", "src/main.tsx", "src/workflows.ts", "src/App.tsx",
-                                "src/agent.ts", "src/connect.ts"])
+                                "src/agent.ts", "src/connect.ts", "src/study/main.tsx", "src/study/Study.tsx",
+                                "src/study/Scratchpad.tsx", "src/study/scratchpad.css"])
 
     def run_check(self):
         return subprocess.run(["node", self.command], input=self.files, cwd=self.desktop,
@@ -193,6 +198,7 @@ class WebImports(unittest.TestCase):
         clean = self.run_check()
         self.assertEqual(clean.returncode, 0, clean.stderr)
         for name in ["./test-setup", "./App.test", "../vite.config", "../scripts/library.mjs",
+                     "./study/Study", "./study/scratchpad.css", "../work/src/index",
                      "vitest", "vite", "@chirality/engine-ui/testing", "@chirality/engine-ui/fake", "@tauri-apps/api/core",
                      "@tauri-apps/plugin-dialog"]:
             with self.subTest(specifier=name):
@@ -219,6 +225,23 @@ class WebImports(unittest.TestCase):
         finally:
             entry.write_text(html)
 
+    def test_study_inputs(self):
+        for file, addition, cause in [
+            ("Study.tsx", 'import "../../work/tests/alternatives.test";', "outside the workspace"),
+            ("Study.tsx", 'import "@chirality/engine-ui/fake";', "outside the workspace"),
+            ("scratchpad.css", '@import "./other.css";', "Unexpected study CSS input"),
+            ("scratchpad.css", 'h1 { background: url(image.png) }', "Unexpected study CSS input"),
+        ]:
+            source = self.desktop / "src/study" / file
+            old = source.read_text()
+            try:
+                source.write_text(addition + "\n" + old)
+                result = self.run_check()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(cause, result.stderr)
+            finally:
+                source.write_text(old)
+
     def test_production_excludes_work_including_lazy_chunks(self):
         def build():
             return subprocess.run(["npm", "run", "build"], cwd=self.desktop, capture_output=True, text=True)
@@ -236,6 +259,36 @@ class WebImports(unittest.TestCase):
                     self.assertIn("Working alternatives entered production", attempt.stderr + attempt.stdout)
         finally:
             self.source.write_text(self.original)
+
+    def test_study_entry_and_production_rebuild(self):
+        def comparison():
+            result = subprocess.run(["npm", "run", "check:study"], cwd=self.desktop, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = [json.loads(row) for row in result.stdout.splitlines() if row.startswith("{")]
+            self.assertEqual([r["mode"] for r in rows], ["production", "study", "production"])
+            self.assertEqual(rows[0], rows[2])
+
+        self.source.write_text(self.original)
+        comparison()
+        extra = self.desktop / "src/study/later.ts"
+        extra.write_text('export const later = "trial only";')
+        try:
+            for statement in ['export const later = () => import("./study/later");',
+                              'void import("./study/later").then(m => console.log(m.later));',
+                              'import "./study/scratchpad.css";']:
+                with self.subTest(imported=statement):
+                    self.source.write_text(self.original + "\n" + statement + "\n")
+                    result = subprocess.run(["npm", "run", "build"], cwd=self.desktop, capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Study input entered production", result.stderr + result.stdout)
+            result = subprocess.run(["npm", "run", "build:study", "--", "--outDir", "dist"],
+                                    cwd=self.desktop, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Use a separate study output", result.stderr + result.stdout)
+        finally:
+            extra.unlink()
+            self.source.write_text(self.original)
+        comparison()
 
 
 if __name__ == "__main__":

@@ -45,6 +45,16 @@ code_paths:
   - apps/desktop/scripts/resources.mjs
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/src-tauri/tauri.release.conf.json
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/vite.config.ts
+  - apps/desktop/package.json
+  - apps/desktop/scripts/check-study.mjs
 checks:
   - apps/desktop/src/pin.test.ts
   - tools/test_engine_identity.py
@@ -55,3 +65,7 @@ checks:
   - apps/desktop/scripts/observe-window.mjs
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs

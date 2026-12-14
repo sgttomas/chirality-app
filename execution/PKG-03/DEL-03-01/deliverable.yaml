@@ -45,6 +45,13 @@ code_paths:
   - tools/test_native_window.py
   - apps/desktop/scripts/observe-window.mjs
   - tools/check_web.mjs
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -56,3 +63,6 @@ checks:
   - tools/test_structure.py
   - apps/desktop/src/project-entry.test.tsx
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx

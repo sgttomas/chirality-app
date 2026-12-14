@@ -1,0 +1,220 @@
+.study {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--ground);
+}
+
+.study-header, .study-brand, .study-header nav, .study-header button,
+.spread-heading, .spread button, .alternative header, .alternative h2,
+.account-label, .variation-actions {
+  display: flex;
+  align-items: center;
+}
+
+.study-header {
+  justify-content: space-between;
+  padding: 0 28px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.study-brand {
+  color: var(--brand-ink);
+  font: 600 19px/1.1 var(--font-display);
+  gap: 10px;
+  letter-spacing: -0.025em;
+}
+
+.study-brand svg { color: var(--accent); }
+.study-header nav { gap: 10px; }
+.study-header button {
+  height: 54px;
+  padding: 0 12px;
+  gap: 7px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+}
+
+.study-header button[aria-pressed="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+.study-header button:focus-visible { outline-offset: -5px; }
+.study-header .icon, .spread .icon { width: 16px; height: 16px; }
+
+.scratchpad { overflow: auto; }
+.scratchpad[hidden] { display: none; }
+.spread {
+  width: min(1120px, 88%);
+  margin: 0 auto;
+  padding: clamp(26px, 6vh, 68px) 0 70px;
+}
+
+.spread button { gap: 7px; padding: 8px 14px; }
+.spread input, .spread textarea { caret-color: var(--accent); }
+.spread h1, .spread h2, .spread p, .spread blockquote { margin: 0; }
+
+.spread-heading, .alternative header { justify-content: space-between; gap: 12px; }
+.spread-heading { margin-bottom: 22px; }
+.spread h1 {
+  font: 400 clamp(27px, 2.65vw, 36px)/1.25 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.accounts, .snapshot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.accounts {
+  border: 1px solid var(--rule-strong);
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 2px 3px #241a0e05;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(20px, 2.4vw, 34px);
+}
+.account + .account, .snapshot blockquote + blockquote { border-left: 1px solid var(--rule); }
+.account:focus-within { box-shadow: inset 0 2px var(--accent); }
+.account-label {
+  color: var(--ink-soft);
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.account-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 25px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px 7px 3px 3px;
+  font: 500 12px/1 var(--font-mono);
+  color: var(--accent-ink);
+}
+
+.spread textarea {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+}
+.account textarea {
+  min-height: 140px;
+  height: clamp(150px, 28vh, 410px);
+  font: 400 clamp(17px, 1.4vw, 20px)/1.65 var(--font-display);
+}
+.account textarea::placeholder { font-size: 0.94em; }
+.account:focus-within .account-letter { border-color: var(--accent); }
+.spread:has(.alternative) .account textarea { height: 16vh; min-height: 112px; }
+
+.connection {
+  width: 50%;
+  height: 46px;
+  margin: 0 auto;
+  position: relative;
+  color: var(--accent);
+}
+.connection::before, .connection::after, .connection span {
+  content: "";
+  position: absolute;
+  left: 50%;
+}
+.connection::before {
+  inset: 0 0 50%;
+  border: solid var(--rule-strong);
+  border-width: 0 1px 1px;
+  border-radius: 0 0 12px 12px;
+}
+.connection::after { top: 50%; bottom: 0; border-left: 1px solid var(--rule-strong); }
+.connection span {
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-45%, -55%) rotate(45deg);
+  background: var(--ground);
+  border: 1px solid currentColor;
+  z-index: 1;
+}
+
+.relationship {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  column-gap: 24px;
+  row-gap: 6px;
+  padding: 20px 26px;
+  border-radius: 10px;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+}
+.relationship label { font-weight: 500; }
+.relationship button.primary { grid-column: 2; grid-row: 1/3; }
+.relation-input { display: flex; align-items: start; gap: 6px; }
+.relationship:focus-within, .alternative textarea:focus { border-color: var(--accent); }
+.relationship textarea, .alternative textarea { min-height: 44px; font: 400 16px/1.5 var(--font-body); }
+.relation-input button.quiet { padding: 4px; }
+
+.alternative {
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  margin-top: 20px;
+  padding: 22px 26px;
+}
+.alternative h2 { gap: 7px; font: 400 20px/1.3 var(--font-display); }
+.alternative h2 .icon { color: var(--sage-ink); }
+.alternative [role="status"] { font-size: 12.5px; color: var(--accent-ink); }
+.snapshot { margin: 20px 0; }
+.snapshot blockquote { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
+.snapshot blockquote:first-child { padding-right: 20px; }
+.snapshot blockquote:last-child { padding-left: 20px; }
+.snapshot p {
+  font: 400 16px/1.6 var(--font-display);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 20vh;
+  overflow: auto;
+}
+.alternative textarea {
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 12px 14px;
+  min-height: 70px;
+  scroll-margin-block: 200px;
+}
+.variation-actions { gap: 10px; margin-top: 16px; }
+.variation-actions .quiet { margin-right: auto; }
+
+@media (max-width: 700px) {
+  .study-header { padding: 0 12px; }
+  .study-header button { padding: 0 7px; }
+  .study-header nav { gap: 2px; }
+  .study-brand { font-size: 16px; gap: 6px; }
+  .study-brand svg { width: 20px; }
+  .spread { width: calc(100% - 28px); padding-top: 22px; }
+  .spread h1 { font-size: 23px; }
+  .spread-heading { margin-bottom: 14px; }
+  .spread button { padding: 7px 9px; }
+  .accounts, .snapshot, .relationship { grid-template-columns: minmax(0, 1fr); }
+  .account { padding: 16px; gap: 10px; }
+  .account + .account, .snapshot blockquote + blockquote { border-left: 0; border-top: 1px solid var(--rule); }
+  .account textarea { height: 16vh; min-height: 96px; }
+  .connection { height: 26px; }
+  .relationship, .alternative { padding: 16px; }
+  .relationship button.primary { grid-column: 1; grid-row: auto; justify-self: end; margin-top: 6px; }
+  .snapshot blockquote:first-child { padding: 0 0 12px; }
+  .snapshot blockquote:last-child { padding: 12px 0 0; }
+  .variation-actions { flex-wrap: wrap; }
+}

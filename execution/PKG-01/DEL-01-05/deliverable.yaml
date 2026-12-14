@@ -40,6 +40,13 @@ code_paths:
   - apps/desktop/work/tests/alternatives.test.ts
   - apps/desktop/scripts/check-alternatives.mjs
   - apps/desktop/scripts/check-alternatives.test.mjs
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
@@ -55,3 +62,6 @@ checks:
   - apps/desktop/scripts/check-alternatives.mjs
   - apps/desktop/scripts/check-alternatives.test.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
