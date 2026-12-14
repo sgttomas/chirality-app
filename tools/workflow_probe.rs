@@ -1,5 +1,8 @@
 //! A test client for the desktop's locked Engine. Only the disposable caller can reach it over stdio.
-use chirality_engine::{Access, Engine, EngineConfig, EngineError, Event, Message, ProjectId, ThreadId, TurnSettings, TurnState, WorkflowId};
+use chirality_engine::{
+    Access, Engine, EngineConfig, EngineError, Event, Message, ProjectId, ThreadId, TurnSettings,
+    TurnState, WorkflowId,
+};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -30,14 +33,17 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
             let id = engine.start_thread(&project(), message, settings).await?;
             tokio::time::timeout(Duration::from_secs(40), async {
                 loop {
-                    if let Event::TurnEnded { thread, state, .. } = events.recv().await.unwrap().event
+                    if let Event::TurnEnded { thread, state, .. } =
+                        events.recv().await.unwrap().event
                         && thread == id
                     {
                         assert_eq!(state, TurnState::Completed);
                         break;
                     }
                 }
-            }).await.expect("No response from the local substitute");
+            })
+            .await
+            .expect("No response from the local substitute");
             Ok(json!(id))
         }
         _ => panic!("Unexpected command {name}"),
@@ -78,7 +84,12 @@ async fn main() {
     reply(json!({"ready": true}));
     for input in io::stdin().lock().lines() {
         let request: Value = serde_json::from_str(&input.unwrap()).unwrap();
-        let outcome = dispatch(&engine, request["command"].as_str().unwrap(), &request["args"]).await;
+        let outcome = dispatch(
+            &engine,
+            request["command"].as_str().unwrap(),
+            &request["args"],
+        )
+        .await;
         reply(match outcome {
             Ok(value) => json!({"value": value}),
             Err(error) => json!({"error": error}),

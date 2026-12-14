@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 from tempfile import TemporaryDirectory
 import tomllib
@@ -56,6 +57,20 @@ serde_json = "={locked("serde_json")}"
     return binary
 
 
+def compare(env):
+    command = [DESKTOP / "node_modules/.bin/vitest", "run", "--config", "scripts/receipt.config.mjs"]
+    with subprocess.Popen(command, cwd=DESKTOP, env=env, start_new_session=True) as process:
+        try:
+            require(process.wait(timeout=210) == 0, "Local workflow receipt comparison failed")
+        except (Exception, KeyboardInterrupt):
+            # Include the comparison host and supplier if the test worker timed out or exited early.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            raise
+
+
 def run(inputs):
     head = clean_head(ROOT)
     subprocess.run(["node", "scripts/resource-check.mjs", "--staged", inputs], cwd=DESKTOP, check=True)
@@ -66,8 +81,21 @@ def run(inputs):
         binary = compile_probe(root)
         env = {**os.environ, "CODEX_HOME": str(root / "codex-home"), "RECEIPT_BIN": binary,
                "RECEIPT_ROOT": str(root), "RECEIPT_INPUTS": str(inputs)}
-        subprocess.run([DESKTOP / "node_modules/.bin/vitest", "run", "--config", "scripts/receipt.config.mjs"],
-                       cwd=DESKTOP, env=env, check=True)
+        try:
+            compare(env)
+        finally:
+            subprocess.run(["node", "scripts/resource-check.mjs", "--staged", inputs], cwd=DESKTOP, check=True)
+        observations = json.loads((root / "observations.json").read_text())
+        library = json.loads((DESKTOP / "library.json").read_text())["tag"]
+        expected = [
+            ("Project", "Project", "same", 1), (library, "Project", "changed", 1),
+            ("Project", library, "same", 1), (library, library, "same", 1),
+            (library, "Project", "deleted", 0),
+        ]
+        actual = [(row["first"], row["source"], row["change"], row["receipts"]) for row in observations]
+        require(actual == expected, "Incomplete or wrong receipt observations")
+        for row in observations:
+            print(json.dumps(row))
     require(clean_head(ROOT) == head, "Source changed during comparison")
     print(f"Verified local workflow receipt at {head}")
 

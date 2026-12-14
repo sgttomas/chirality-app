@@ -86,21 +86,24 @@ async function start(port, library) {
     // Remount from public reads for each trial. No event fixture supplies the body at dispatch.
     listen: async () => () => {},
   });
-  expect(await receive()).toEqual({ ready: true });
-  const snapshot = await engine.snapshot();
-  expect(snapshot.codex).toMatchObject({ state: "ready", version: expect.stringContaining(supplier.version) });
-  expect(snapshot.account.state).not.toBe("signedIn");
-  expect(snapshot.projects).toHaveLength(1);
-  const project = snapshot.projects[0];
-  expect(project.path).toBe(join(root, "project"));
-  return {
-    engine, project, sends, result: () => last,
-    order: first => { reverse = first === "Project"; },
-    async stop() {
-      child.stdin.end();
-      expect(await stopped).toEqual([0, null]);
-    },
-  };
+  async function stop() {
+    child.stdin.end();
+    expect(await stopped).toEqual([0, null]);
+  }
+  try {
+    expect(await receive()).toEqual({ ready: true });
+    const snapshot = await engine.snapshot();
+    expect(snapshot.codex).toMatchObject({ state: "ready", version: expect.stringContaining(supplier.version) });
+    expect(snapshot.account.state).not.toBe("signedIn");
+    expect(snapshot.projects).toHaveLength(1);
+    const project = snapshot.projects[0];
+    expect(project.path).toBe(join(root, "project"));
+    return { engine, project, sends, result: () => last, stop, order: first => { reverse = first === "Project"; } };
+  } catch (error) {
+    child.stdin.end();
+    await stopped;
+    throw error;
+  }
 }
 
 async function mount(client, study, thread) {
@@ -133,6 +136,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
   const reference = read(supplied);
   const projectBody = version => "---\nname: " + name + "\ndescription: Synthetic local method\n---\n# Check access\n\n" + version + "\n";
   const requests = [];
+  const observations = [];
   const receiver = localReceiver(requests);
   receiver.listen(0, "127.0.0.1");
   await once(receiver, "listening");
@@ -198,7 +202,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
         }
       }
       expect(read(supplied)).toBe(reference);
-      console.log(JSON.stringify({ first, source, change, receipts: requests.length - count }));
+      observations.push({ first, source, change, receipts: requests.length - count });
       ui.unmount();
     }
     await client.stop();
@@ -207,16 +211,55 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     client = await start(port, library);
     const history = await client.engine.readThread(saved);
     const messages = history.turns.flatMap(turn => turn.items.map(item => item.body));
-    expect(messages.find(item => item.kind === "userMessage").workflow).toBe(own);
+    const earlier = messages.find(item => item.kind === "userMessage");
+    expect(earlier.workflow).toBe(own);
+    expect(earlier.text).toBe("Local receipt 1");
+    expect(JSON.stringify(earlier)).not.toContain("Use the new operating terms.");
     const returned = await mount(client, true, saved);
     const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
     expect(await panel.findByText("Later instructions after restart.", {}, timeout)).toBeVisible();
     expect(panel.getByText(own)).toBeVisible();
+    expect(panel.queryByText("Use the new operating terms.")).toBeNull();
+    returned.unmount();
+    // A deleted project method can still have a retained path. Its namesake must not replace it.
+    unlinkSync(own);
+    const methods = await client.engine.workflows(client.project.id);
+    expect(methods.filter(method => method.name === name).map(method => method.id)).toEqual([supplied]);
+    await expect(client.engine.readWorkflow(client.project.id, own)).rejects.toMatchObject({ kind: "notFound" });
+    const missing = await mount(client, false, saved);
+    const prior = within(screen.getByRole("main"));
+    expect(await prior.findByText(earlier.text, { selector: ".msg-user-text" }, timeout)).toBeVisible();
+    expect(prior.getByText(name, { selector: ".chip--workflow" })).toBeVisible();
+    const emptyPanel = () => within(screen.getByRole("complementary", { name: "Side panel" }));
+    expect(emptyPanel().getByText("No workflow in this thread")).toBeVisible();
+    expect(emptyPanel().queryByText(supplied)).toBeNull();
+    missing.unmount();
+
+    // Labelled gap in a copy of the public read. Leave the real supplier history untouched.
+    writeFileSync(own, projectBody("Another version that cannot establish the earlier choice."));
+    const live = client.engine;
+    const gap = { ...live, readThread: async id => {
+      const view = await live.readThread(id);
+      for (const turn of view.turns) {
+        for (const item of turn.items) if (item.body.kind === "userMessage") item.body.workflow = null;
+      }
+      return view;
+    } };
+    const omitted = await mount({ engine: gap }, true, saved);
+    expect(await within(screen.getByRole("main")).findByText(earlier.text, { selector: ".msg-user-text" }, timeout)).toBeVisible();
+    expect(screen.getByRole("main").querySelector(".chip--workflow")).toBeNull();
+    expect(emptyPanel().getByText("No workflow in this thread")).toBeVisible();
+    expect(emptyPanel().queryByRole("heading")).toBeNull();
+    omitted.unmount();
     expect(requests).toHaveLength(4);
     expect(read(supplied)).toBe(reference);
-    returned.unmount();
+    expect(client.sends).toHaveLength(0);
   } finally {
-    if (client) await client.stop();
-    receiver.close();
+    try {
+      if (client) await client.stop();
+    } finally {
+      receiver.close();
+    }
   }
+  writeFileSync(join(root, "observations.json"), JSON.stringify(observations), { flag: "wx" });
 });
