@@ -40,6 +40,7 @@ code_paths:
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.test.tsx
   - apps/desktop/README.md
   - THIRD_PARTY_NOTICES.md
   - tools/check_structure.py

@@ -124,16 +124,28 @@ describe("resource commands", { timeout: 20_000 }, () => {
     const expected = selected();
     expect(verifyLibrary(base, expected)).toContain("14 featured workflows");
     expect(verifyLibrary(join(installed, "library"), lib)).toContain("16 featured workflows");
+    const next = "library-v4.0.1";
+    renameSync(tree, join(base, next));
+    try {
+      expect(() => verifyLibrary(base, { ...expected, tag: next })).toThrow(/project-setup-retained/);
+    } finally {
+      renameSync(join(base, next), tree);
+    }
     for (const name of retired) {
       // Even a re-counted tree must resolve both methods for the current edition.
       const legacy = join(installed, library);
       replace(join(legacy, "workflows", name), absent, () => verifyLibrary(join(installed, "library"),
         { ...lib, files: inventory(legacy).size, digest: treeDigest(legacy) }), new RegExp(name));
-      put(join(tree, method(name)), body(name));
+      put(join(tree, method(name)), body("other"));
       expect(() => verifyLibrary(base, selected())).toThrow(/retired/i);
       rmSync(join(tree, "workflows", name), { recursive: true });
-      put(join(tree, method("analysis-binding")), body(`"${name}"`));
-      expect(() => verifyLibrary(base, selected())).toThrow(/retired/i);
+      for (const header of [
+        body(`"${name}"`), body(name + "\u0085"), body(name).replace("---", "---\u0085"),
+        body("analysis-binding\nname: '" + name + "'"),
+      ]) {
+        put(join(tree, method("analysis-binding")), header);
+        expect(() => verifyLibrary(base, selected()), JSON.stringify(header)).toThrow(/retired/i);
+      }
       put(join(tree, method("analysis-binding")), body("analysis-binding"));
     }
     for (const name of featuredWorkflows.filter(item => !retired.includes(item))) {
@@ -148,6 +160,16 @@ describe("resource commands", { timeout: 20_000 }, () => {
     replace(join(tree, "tools/validation/validate_enum.py"), path => put(path, "import sys\nsys.exit(0)\n"),
       () => verifyLibrary(base, selected()), /Library enum check failed for GUESS/);
     expect(verifyLibrary(base, expected)).toContain("14 featured workflows");
+  });
+
+  it("rejects a different effective featured name even if the first name matches", () => {
+    const dir = join(installed, library);
+    const chosen = join(dir, "workflows/software-prd/WORKFLOW.md");
+    const verify = () => verifyLibrary(join(installed, "library"), { ...lib, digest: treeDigest(dir) });
+    for (const text of ["---\nname: software-prd\nname: another\n---", "---\nname: another\n---\nname: software-prd",
+      "# No front matter\nname: software-prd"]) {
+      replace(chosen, path => put(path, text), verify, /wrong featured workflow/);
+    }
   });
 
   it("exercises each stager against an independent extraction, including rejected replacements", () => {
