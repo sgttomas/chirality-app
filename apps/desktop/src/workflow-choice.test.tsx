@@ -90,6 +90,7 @@ for (const suppliedFirst of [true, false]) {
       const { command, args } = transport.sent[0]!;
       expect(command).toBe("start_thread");
       expect(args.project).toBe("project-1");
+      expect(args.harness).toBe("codex");
       expect(args.message).toMatchObject({ workflow: choice.path, text: "Try this method" });
       if (!args.message || typeof args.message !== "object" || !("workflow" in args.message)) {
         throw new Error("Missing workflow in the outgoing message");

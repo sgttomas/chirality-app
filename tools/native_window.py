@@ -58,9 +58,9 @@ def check_registration(source, capability, config, overlay):
             "Reconcile native startup, plugins and the registered Engine commands")
     setup = source.split("#[cfg(test)]", 1)[0]
     for field in ["tools: None,", "external: Vec::new(),", "None => app.path().app_data_dir()?,",
-                  "harnesses: harnesses_from(|name| std::env::var_os(name)),",
+                  "config_from(app, app.path().resource_dir(), |name| std::env::var_os(name))", "harnesses: harnesses_from(get),",
                   'managed_dir: non_empty_path(&get, "CHIRALITY_HARNESSES_DIR"),',
-                  'None => library(&resources.join("library")),']:
+                  'None => library(&resources?.join("library")),']:
         require(setup.count(field) == 1, f"Review native Engine configuration for {field}")
 
 

@@ -35,17 +35,24 @@ fn harnesses_from(get: impl Fn(&str) -> Option<OsString>) -> HarnessesConfig {
 /// state folder; `CHIRALITY_WORKFLOW_ROOTS` (a `:`-separated list) replaces
 /// the bundled Library edition.
 fn config<R: Runtime>(app: &AppHandle<R>) -> Result<EngineConfig, Box<dyn std::error::Error>> {
-    let resources = app.path().resource_dir()?;
-    let state_dir = match non_empty_path(&|name| std::env::var_os(name), "CHIRALITY_STATE_DIR") {
+    config_from(app, app.path().resource_dir(), |name| std::env::var_os(name))
+}
+
+fn config_from<R: Runtime>(
+    app: &AppHandle<R>,
+    resources: tauri::Result<PathBuf>,
+    get: impl Fn(&str) -> Option<OsString>,
+) -> Result<EngineConfig, Box<dyn std::error::Error>> {
+    let state_dir = match non_empty_path(&get, "CHIRALITY_STATE_DIR") {
         Some(dir) => dir,
         None => app.path().app_data_dir()?,
     };
-    let workflow_roots = match std::env::var_os("CHIRALITY_WORKFLOW_ROOTS") {
+    let workflow_roots = match get("CHIRALITY_WORKFLOW_ROOTS") {
         Some(roots) => std::env::split_paths(&roots).collect(),
-        None => library(&resources.join("library")),
+        None => library(&resources?.join("library")),
     };
     Ok(EngineConfig {
-        harnesses: harnesses_from(|name| std::env::var_os(name)),
+        harnesses: harnesses_from(get),
         state_dir,
         workflow_roots,
         tools: None,
@@ -125,6 +132,45 @@ mod tests {
     }
 
     #[test]
+    fn native_setup_keeps_project_state_separate_from_installs_and_workflow_roots() {
+        use tauri::Manager;
+        let app = tauri::test::mock_app();
+        let handle = app.handle();
+        // The test executable can run without a macOS Contents/Resources directory.
+        let resolved = handle.path().resource_dir();
+        let actual = super::config(handle);
+        assert_eq!(actual.is_ok(), resolved.is_ok() || std::env::var_os("CHIRALITY_WORKFLOW_ROOTS").is_some());
+        assert!(super::config_from(handle, Err(tauri::Error::UnknownPath), |_| None).is_err());
+
+        let resources = std::env::temp_dir().join(format!("chirality-roots-{}", std::process::id()));
+        let workflows = resources.join("library").join(super::EDITION).join("workflows");
+        std::fs::create_dir_all(&workflows).unwrap();
+        let defaults = super::config_from(handle, Ok(resources.clone()), |_| None).unwrap();
+        assert_eq!(defaults.state_dir, handle.path().app_data_dir().unwrap());
+        assert_eq!(defaults.workflow_roots, vec![workflows]);
+        assert!(defaults.tools.is_none() && defaults.external.is_empty());
+        std::fs::remove_dir_all(resources).unwrap();
+        assert!(defaults.harnesses.managed_dir.is_none() && defaults.harnesses.each.is_empty());
+
+        let vars = HashMap::from([
+            ("CHIRALITY_STATE_DIR", "/scratch/threads"),
+            ("CHIRALITY_HARNESSES_DIR", "/scratch/installs"),
+            ("CHIRALITY_CLAUDE_BIN", "/scratch/cli"),
+        ]);
+        let roots = [PathBuf::from("/scratch/first root"), PathBuf::from("/scratch/second")];
+        let custom = super::config_from(handle, Err(tauri::Error::UnknownPath), |name| match name {
+            "CHIRALITY_WORKFLOW_ROOTS" => Some(std::env::join_paths(&roots).unwrap()),
+            _ => vars.get(name).map(OsString::from),
+        }).unwrap();
+        assert_eq!(custom.state_dir, PathBuf::from("/scratch/threads"));
+        assert_eq!(custom.workflow_roots, roots);
+        assert_eq!(custom.harnesses.managed_dir, Some(PathBuf::from("/scratch/installs")));
+        assert_eq!(custom.harnesses.each.len(), 1);
+        assert_eq!(custom.harnesses.get(Harness::ClaudeCode).path_override, Some(PathBuf::from("/scratch/cli")));
+        assert!(custom.tools.is_none() && custom.external.is_empty());
+    }
+
+    #[test]
     fn empty_managed_profile_reports_all_three_harnesses_as_managed_and_not_installed() {
         use chirality_engine_tauri::chirality_engine::{EngineConfig, HarnessesConfig, InstallState};
 
@@ -150,14 +196,8 @@ mod tests {
 
         tauri::async_runtime::block_on(async move {
             let engine = chirality_engine_tauri::chirality_engine::new(config).expect("engine starts");
-            let mut snapshot = engine.snapshot();
-            for _ in 0..50 {
-                if snapshot.harnesses.iter().all(|h| !matches!(h.install, InstallState::Checking)) {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_millis(20));
-                snapshot = engine.snapshot();
-            }
+            // An empty managed folder needs no asynchronous version probe.
+            let snapshot = engine.snapshot();
             assert_eq!(snapshot.harnesses.len(), 3);
             for harness in Harness::ALL {
                 let state = snapshot.harnesses.iter().find(|h| h.harness == harness).expect("harness listed");

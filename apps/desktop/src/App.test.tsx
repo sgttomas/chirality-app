@@ -152,6 +152,57 @@ describe("the Chirality App", () => {
     expect(screen.getByText("estimate")).toBeInTheDocument();
   });
 
+  it.each([
+    ["claudeCode", "Claude Code"],
+    ["antigravity", "Antigravity"],
+  ] as const)("sends the chosen %s model and reopens the same thread with Codex available", async (harness, label) => {
+    const data = engineData(harness);
+    // Combine two recorded installations and start with the other harness selected.
+    const codex = engineData("text_turn").before.harnesses.find(h => h.harness === "codex")!;
+    const replay = new ReplayTransport(data, s => ({
+      ...s, harnesses: s.harnesses.map(h => h.harness === "codex" ? codex : h),
+    }));
+    const project = data.before.projects[0]!.id;
+    const user = userEvent.setup({ delay: null });
+    const session = new AgentSession(async () => ({ engine: replay.client, host: testHost, project }));
+    const ui = render(<AgentView session={session} visible />);
+    const picker = await screen.findByTitle("Harness");
+    await user.click(picker);
+    await user.click(screen.getByRole("option", { name: "Codex" }));
+    // Switching harnesses remounts the composer.
+    expect(screen.getByTitle("Harness")).toHaveTextContent("Codex");
+    await user.click(screen.getByTitle("Harness"));
+    await user.click(screen.getByRole("option", { name: label }));
+    const options = data.configuredOptions!;
+    const model = data.options!.find(o => o.id === "model")!;
+    const id = options.find(o => o.id === model.id)!.current;
+    const choice = model.choices.find(c => c.id === id)!;
+    await user.click(await screen.findByTitle(model.label));
+    await user.click(screen.getByRole("option", { name: choice.label }));
+    expect(replay.optionReads.at(-1)).toMatchObject({ project, harness, thread: null, settings: { values: { model: id } } });
+    await user.type(screen.getByRole("textbox"), "Compare the two layouts");
+    expect(replay.sent).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    await settle();
+    const values = Object.fromEntries(options.map(o => [o.id, o.current]));
+    expect(replay.sent).toMatchObject([{ command: "start_thread", args: {
+      project, harness, message: { text: "Compare the two layouts" }, settings: { access: "unknown", values },
+    } }]);
+    const thread = data.after.threads[0]!.id;
+    expect(session.current()).toEqual({ project, thread });
+    ui.unmount();
+    const restored = new ReplayTransport(data, () => data.after);
+    restored.play();
+    const reopened = new AgentSession(async () => ({ engine: restored.client, host: testHost, thread }));
+    render(<AgentView session={reopened} visible />);
+    await settle();
+    expect(reopened.current()).toEqual({ project, thread });
+    expect(restored.optionReads.at(-1)).toMatchObject({ project, harness, thread });
+    expect(screen.getByTitle(model.label)).toHaveTextContent(choice.label);
+    expect(screen.queryByTitle("Harness")).toBeNull();
+    expect(restored.sent).toEqual([]);
+  });
+
   it("runs and forks a Claude Code thread without Codex installed", async () => {
     const { engine, store } = await open("claudeCode_fork", new ReplayTransport(engineData("claudeCode_fork")));
     // Replay both turns before the recorded fork event.
