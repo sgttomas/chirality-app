@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const structure = "execution/PRODUCT_STRUCTURE.md";
+const accessCase = "docs/examples/maintenance-access/case.json";
 const app = "apps/desktop/";
 const pins = ["package.json", "package-lock.json", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
 const native = ["src-tauri/src/", "src-tauri/icons/", "licenses/"];
@@ -27,7 +28,7 @@ export const readers = {
   caller: [app + "index.html", app + "src/", app + "library.json", app + "scripts/workflow-choice.mjs",
     app + "scripts/workflow-choice.test.mjs", app + "scripts/library.mjs", app + "vite.config.ts",
     app + "tsconfig.json", ...pins.map((p) => app + p)],
-  controls: [".github/", "tools/", "execution/", "AGENTS.md", "THIRD_PARTY_NOTICES.md", app],
+  controls: [".github/", "tools/", "execution/", "AGENTS.md", "THIRD_PARTY_NOTICES.md", accessCase, app],
 };
 
 export const moduleInputs = {
@@ -45,7 +46,9 @@ const companions = {
   "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/"],
   "IF-12": ["src/", "src-tauri/tests/"],
   "IF-13": pins,
-  "IF-14": ["work/"],
+  "IF-14": ["work/", "src/study/"],
+  "IF-15": ["src/study/"],
+  "IF-16": ["src/study/", "work/", "scripts/observe-window.mjs", "scripts/check-study.mjs"],
   "IF-18": ["README.md"],
   "IF-19": pins,
   "IF-21": ["src/pin.test.ts"],
@@ -91,7 +94,7 @@ export function reviewFor(files, interfaces, changed = new Map(), roots = module
     const local = path.startsWith(app) ? path.slice(app.length) : "";
     const which = Object.keys(readers).filter((name) => matches(path, readers[name]));
     if (which.length) readersOf[path] = which;
-    if (test.test(path) || path.startsWith(".github/") || path.startsWith("tools/") || local.startsWith("scripts/")
+    if (test.test(path) || path === accessCase || path.startsWith(".github/") || path.startsWith("tools/") || local.startsWith("scripts/")
         || matches(local, [...pins, ...tauri, "src/test-setup.ts", "tsconfig.json", "vite.config.ts", "src-tauri/build.rs",
           "work/package.json", "work/tsconfig.json"])
         || local.endsWith(".rs") || /(?:^|\/)(?:\.?eslint|\.?ruff|\.?clippy|vitest\.config|\.?prettier)/.test(path)) {

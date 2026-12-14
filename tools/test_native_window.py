@@ -77,6 +77,17 @@ class NativeWindow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "survived host exit"):
             witness.check_shutdown([os.getpid()])
 
+    def test_both_edits_and_absence_of_effects(self):
+        for event in [
+            {"stage": "before", "first": "challenge", "second": "Companion", "fresh": True},
+            {"stage": "after", "first": "challenge", "second": "Companion revised", "unchanged": True},
+            {"stage": "idle", "threads": 0, "projects": 0, "requests": 0},
+        ]:
+            witness.check_work(event, "challenge")
+            for key in event.keys() - {"stage"}:
+                with self.subTest(stage=event["stage"], key=key), self.assertRaises(ValueError):
+                    witness.check_work({**event, key: "different"}, "challenge")
+
     def test_timeout_names_the_last_operation_and_progress_does_not_grant_readiness(self):
         messages = queue.Queue()
         response = queue.Queue()

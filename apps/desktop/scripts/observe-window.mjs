@@ -13,6 +13,48 @@ const report = async (event) => {
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 const progress = (operation) => report({ stage: "progress", operation });
 
+const storage = () => JSON.stringify([localStorage, sessionStorage]);
+const button = (name) => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === name);
+
+async function edit(field, value) {
+  if (!field?.getClientRects().length || field.readOnly || field.disabled) throw Error("Unavailable study field");
+  field.focus();
+  if (document.activeElement !== field) throw Error("Study field did not take focus");
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  await frame();
+  if (field.value !== value) throw Error("Study edit was lost");
+}
+
+async function firstEdit(challenge) {
+  await progress("first study edit");
+  const a = document.querySelector('textarea[aria-label="Account A"]');
+  const b = document.querySelector('textarea[aria-label="Account B"]');
+  if (a?.value !== "" || b?.value !== "" || button("Sign in")) throw Error("Wrong study entry");
+  const before = storage();
+  await edit(a, challenge);
+  await edit(b, "Companion");
+  button("Reverse order").click();
+  await frame();
+  if (document.querySelector(".accounts textarea") !== b) throw Error("Accounts did not change places");
+  await report({ stage: "before", first: a.value, second: b.value, fresh: before === "[{},{}]" });
+  button("Agent").click();
+  await frame();
+  return async () => {
+    await progress("return to the scratchpad");
+    button("Scratchpad").click();
+    await frame();
+    if (document.querySelector('textarea[aria-label="Account A"]') !== a || a.value !== challenge || b.value !== "Companion") {
+      throw Error("Returning from setup lost work");
+    }
+    await edit(b, b.value + " revised");
+    button("Reverse order").click();
+    await frame();
+    if (document.querySelector(".accounts textarea") !== a) throw Error("Could not recover original order");
+    await report({ stage: "after", first: a.value, second: b.value, unchanged: storage() === before });
+  };
+}
+
 async function refused(operation, expected) {
   try {
     await operation();
@@ -54,11 +96,12 @@ async function observe() {
   const destination = await refused(() => openUrl("chirality-invalid-fixture://no-destination"), /not allowed to open URL/i);
   await report({ stage: "grants", permission, destination });
 
+  const returnToWork = input.study && await firstEdit(request.challenge);
   await progress("supplier snapshot");
   let waiting = false;
   while (performance.now() < deadline) {
     const view = document.querySelector("main.first-use");
-    const setup = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Sign in");
+    const setup = button("Sign in");
     const failed = document.querySelector(".first-use-error, .first-use [role=alert]");
     const { codex } = await tauriEngine.snapshot().catch((error) => {
       if (error?.kind !== "codexUnavailable") throw error;
@@ -76,6 +119,16 @@ async function observe() {
         await frame();
         await report({ stage: "connected", connection: "failed", enabled: Boolean(setup && !setup.disabled),
           failureVisible: Boolean(failed.textContent.trim()), visible: await win.isVisible() });
+        if (returnToWork) await returnToWork();
+        return;
+      }
+      if (returnToWork) {
+        await report({ stage: "connected", connection: codex.state, version: codex.version,
+          enabled: !setup.disabled, failureVisible: Boolean(failed), visible: await win.isVisible() });
+        await returnToWork();
+        const snapshot = await tauriEngine.snapshot();
+        await report({ stage: "idle", projects: snapshot.projects.length,
+          threads: snapshot.threads.length, requests: snapshot.pending.length });
         return;
       }
       await progress("initial project list");

@@ -38,6 +38,12 @@ code_paths:
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/codex.json
   - apps/desktop/README.md
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/scripts/bundle-check.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

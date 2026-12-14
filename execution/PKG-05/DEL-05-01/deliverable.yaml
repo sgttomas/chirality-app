@@ -18,3 +18,25 @@ code_paths:
   - docs/PRD.md
   - apps/desktop/work/*
   - apps/desktop/src/App.tsx
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - docs/examples/maintenance-access/README.md
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - apps/desktop/README.md
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/classify-changes.mjs
+  - apps/desktop/src/study/contribution.test.tsx
+checks:
+  - apps/desktop/src/study/study.test.tsx
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - .github/scripts/routing.test.mjs
+  - apps/desktop/src/study/contribution.test.tsx
