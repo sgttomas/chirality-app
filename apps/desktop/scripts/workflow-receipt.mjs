@@ -226,12 +226,17 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     const methods = await client.engine.workflows(client.project.id);
     expect(methods.filter(method => method.name === name).map(method => method.id)).toEqual([supplied]);
     await expect(client.engine.readWorkflow(client.project.id, own)).rejects.toMatchObject({ kind: "notFound" });
+    const afterRemoval = await client.engine.readThread(saved);
+    expect(afterRemoval.turns.flatMap(turn => turn.items).find(item => item.body.kind === "userMessage").body)
+      .toEqual(earlier);
     const missing = await mount(client, false, saved);
     const prior = within(screen.getByRole("main"));
     expect(await prior.findByText(earlier.text, { selector: ".msg-user-text" }, timeout)).toBeVisible();
-    expect(prior.getByText(name, { selector: ".chip--workflow" })).toBeVisible();
+    const recorded = await prior.findByRole("button", { name: "Recorded workflow · " + name }, timeout);
+    expect(recorded).toHaveAttribute("title", own);
     const emptyPanel = () => within(screen.getByRole("complementary", { name: "Side panel" }));
-    expect(emptyPanel().getByText("No workflow in this thread")).toBeVisible();
+    expect(emptyPanel().getByText("Workflow unavailable")).toBeVisible();
+    expect(emptyPanel().getByText(own)).toBeVisible();
     expect(emptyPanel().queryByText(supplied)).toBeNull();
     missing.unmount();
 

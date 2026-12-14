@@ -60,3 +60,59 @@ for (const mode of ["ordinary", "study"]) {
     });
   }
 }
+
+// Recorded return with the project method removed and a supplied namesake still listed.
+// The local receipt comparison repeats the deletion on disk with the real supplier.
+for (const attachments of [true, false]) {
+  it("retains the recorded path after deletion with attachments " + attachments, async () => {
+    const data = engineData("workflow_turn");
+    const old = data.workflows[0]!;
+    const recorded = data.reads[0]!.view;
+    const first = recorded.turns[0]!.items[0]!;
+    if (first.body.kind !== "userMessage") throw Error("Expected a workflow message");
+    expect(first.body.workflow).toBe(old.path);
+    if (!attachments) first.body.attachments = [];
+    data.workflows = [{ ...old, id: path, source, path, summary: "Library method" }];
+    data.instructions[path] = "Library instructions";
+    // A later message has no choice. It must not hide the earlier recorded path.
+    recorded.turns.push({ id: "later", items: [{ ...first, id: "later-message",
+      body: { ...first.body, text: "Another question", workflow: null, attachments: [] } }], state: { state: "completed" } });
+    const replay = new ReplayTransport(data, () => ({
+      ...data.after, account: { state: "signedIn", email: null, plan: null },
+    }));
+    replay.play();
+    const read = vi.spyOn(replay.client, "readWorkflow");
+    const session = new AgentSession(async () => ({
+      engine: replay.client, host: testHost, thread: recorded.summary.id, panel: "workflow",
+    }));
+    const u = userEvent.setup({ delay: null });
+    render(<Study session={session} />);
+    await u.click(screen.getByRole("button", { name: "Agent" }));
+    const main = within(await screen.findByRole("main"));
+    const button = await main.findByRole("button", { name: "Recorded workflow · estimate" });
+    const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
+    expect(button).toHaveAttribute("title", old.path);
+    expect(panel.getByText(old.path)).toBeVisible();
+    expect(panel.getByRole("heading", { name: "Workflow unavailable" })).toBeVisible();
+    expect(panel.queryByText(path)).toBeNull();
+    expect(main.getByText("Another question")).toBeVisible();
+    if (attachments) {
+      expect(main.getByText("scope.md")).toBeVisible();
+      expect(main.getByText("sketch.png")).toBeVisible();
+    }
+    expect(read).not.toHaveBeenCalled();
+    await u.click(main.getByRole("button", { name: /Workflow/ }));
+    const picker = within(screen.getByRole("group", { name: "Workflow" }));
+    await u.type(picker.getByRole("searchbox"), "estimate");
+    await u.click(picker.getByRole("button", { name: "Read estimate (" + edition.tag + ")" }));
+    expect(await panel.findByText("Library instructions")).toBeVisible();
+    expect(panel.getByText(path)).toBeVisible();
+    await u.click(button);
+    expect(panel.getByText(old.path)).toBeVisible();
+    expect(panel.queryByText(path)).toBeNull();
+    expect(panel.queryByText("Library instructions")).toBeNull();
+    expect(read.mock.calls).toEqual([[recorded.summary.project, path]]);
+    expect(replay.sent).toEqual([]);
+    expect(first.body.workflow).toBe(old.path);
+  });
+}
