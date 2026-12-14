@@ -40,6 +40,7 @@ code_paths:
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.test.tsx
   - apps/desktop/README.md
   - THIRD_PARTY_NOTICES.md
   - tools/check_structure.py
@@ -57,6 +58,7 @@ code_paths:
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
 checks:
+  - apps/desktop/src/App.test.tsx
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/scripts/bundle-check.mjs

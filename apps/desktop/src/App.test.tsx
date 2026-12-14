@@ -25,6 +25,42 @@ async function open(name: string) {
 
 beforeEach(() => localStorage.clear());
 
+// Synthetic Library listings over the recorded picker. Project methods keep their own names.
+for (const tag of ["library-v3.8.0", "library-v4.0.0"]) {
+  it("features the supplied methods available in " + tag + " and keeps project review separate", async () => {
+    const common = [
+      "create-workflow", "prepare-sources-and-dbm", "project-decomp", "project-setup", "reconciliation",
+      "reverse-engineer-software", "scope-change", "software-decomp", "software-prd", "audit-scope-closure",
+      "bounded-reconciliation", "define-work", "dependency-extract", "scope-of-work",
+    ];
+    const featured = tag === "library-v3.8.0" ? [...common, "project-setup-retained", "review"] : common;
+    const engine = signedIn("workflow_turn");
+    const source = "/supplied/" + tag + "/workflows";
+    const project = "/work/run/project/.chirality/workflows/review/WORKFLOW.md";
+    engine.data.workflows = [...featured, "unfeatured-example"].map(name => {
+      const path = source + "/" + name + "/WORKFLOW.md";
+      return { name, id: path, path, source, summary: "Supplied" };
+    });
+    engine.data.workflows.push({ name: "review", path: project, id: project, source: "project", summary: "Local" });
+    engine.data.instructions[project] = "# My review";
+    const user = userEvent.setup({ delay: null });
+    await mount(engine.client, <App />);
+    await act(async () => void engine.play(e => e.type === "projects"));
+    await user.click(screen.getByRole("button", { name: "New thread in project" }));
+    await user.click(await screen.findByRole("button", { name: /Workflow/ }));
+    const picker = within(screen.getByRole("group", { name: "Workflow" }));
+    const reads = () => picker.getAllByRole("button", { name: /^Read / }).map(b => b.getAttribute("aria-label"));
+    expect(reads()).toEqual([...featured.map(name => `Read ${name} (${tag})`), "Read review (Project)"]);
+    await user.type(picker.getByRole("searchbox"), "review");
+    expect(reads()).toEqual(tag === "library-v3.8.0"
+      ? ["Read review (library-v3.8.0)", "Read review (Project)"] : ["Read review (Project)"]);
+    await user.click(picker.getByRole("button", { name: "Read review (Project)" }));
+    expect(await screen.findByText(project)).toBeVisible();
+    expect(await screen.findByText("My review")).toBeVisible();
+    expect(engine.sent).toHaveLength(0);
+  });
+}
+
 describe("the Chirality App", () => {
   it("starts with first use while signed out", async () => {
     await mount(new ReplayTransport(engineData("text_turn")).client, <App />);

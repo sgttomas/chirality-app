@@ -102,6 +102,76 @@ function cli(script, ...args) {
 }
 
 describe("resource commands", { timeout: 20_000 }, () => {
+  it("checks both selected catalogues without borrowing a featured method from a preserved copy", () => {
+    const active = [
+      "analysis-binding", "audit-scope-closure", "bounded-reconciliation", "compare-library-derivations",
+      "construct-local-work-graph", "create-workflow", "data-app-build", "data-app-spec", "define-work",
+      "dependency-extract", "domain-knowledge-intake", "prepare-sources-and-dbm", "project-decomp",
+      "project-setup", "reconciliation", "reflect-on-work", "reverse-engineer-software", "scope-change",
+      "scope-of-work", "software-decomp", "software-prd",
+    ];
+    const retired = ["project-setup-retained", "review"];
+    const base = join(root, "projection");
+    const tag = "library-v4.0.0";
+    const tree = join(base, tag);
+    const method = (name) => `workflows/${name}/WORKFLOW.md`;
+    const body = (name) => `---\nname: ${name}\n---\n# Synthetic method\n`;
+    put(join(tree, "LICENSE.md"), "Example");
+    put(join(tree, "tools/validation/validate_enum.py"), readFileSync(join(installed, library, "tools/validation/validate_enum.py")));
+    for (const name of active) put(join(tree, method(name)), body(name));
+    put(join(tree, "preserved", method("scope-of-work")), body("scope-of-work"));
+    const selected = () => ({ tag, files: inventory(tree).size, digest: treeDigest(tree) });
+    const expected = selected();
+    expect(verifyLibrary(base, expected)).toContain("14 featured workflows");
+    expect(verifyLibrary(join(installed, "library"), lib)).toContain("16 featured workflows");
+    const next = "library-v4.0.1";
+    renameSync(tree, join(base, next));
+    try {
+      expect(() => verifyLibrary(base, { ...expected, tag: next })).toThrow(/project-setup-retained/);
+    } finally {
+      renameSync(join(base, next), tree);
+    }
+    for (const name of retired) {
+      // Even a re-counted tree must resolve both methods for the current edition.
+      const legacy = join(installed, library);
+      replace(join(legacy, "workflows", name), absent, () => verifyLibrary(join(installed, "library"),
+        { ...lib, files: inventory(legacy).size, digest: treeDigest(legacy) }), new RegExp(name));
+      put(join(tree, method(name)), body("other"));
+      expect(() => verifyLibrary(base, selected())).toThrow(/retired/i);
+      rmSync(join(tree, "workflows", name), { recursive: true });
+      for (const header of [
+        body(`"${name}"`), body(name + "\u0085"), body(name).replace("---", "---\u0085"),
+        body("analysis-binding\nname: '" + name + "'"),
+      ]) {
+        put(join(tree, method("analysis-binding")), header);
+        expect(() => verifyLibrary(base, selected()), JSON.stringify(header)).toThrow(/retired/i);
+      }
+      put(join(tree, method("analysis-binding")), body("analysis-binding"));
+    }
+    for (const name of featuredWorkflows.filter(item => !retired.includes(item))) {
+      const dir = join(tree, "workflows", name);
+      rmSync(dir, { recursive: true });
+      expect(() => verifyLibrary(base, selected())).toThrow(new RegExp(name));
+      put(join(tree, method(name)), body(name));
+    }
+    put(join(tree, method("analysis-binding")), "changed");
+    expect(() => verifyLibrary(base, expected)).toThrow(/files, digest/);
+    put(join(tree, method("analysis-binding")), body("analysis-binding"));
+    replace(join(tree, "tools/validation/validate_enum.py"), path => put(path, "import sys\nsys.exit(0)\n"),
+      () => verifyLibrary(base, selected()), /Library enum check failed for GUESS/);
+    expect(verifyLibrary(base, expected)).toContain("14 featured workflows");
+  });
+
+  it("rejects a different effective featured name even if the first name matches", () => {
+    const dir = join(installed, library);
+    const chosen = join(dir, "workflows/software-prd/WORKFLOW.md");
+    const verify = () => verifyLibrary(join(installed, "library"), { ...lib, digest: treeDigest(dir) });
+    for (const text of ["---\nname: software-prd\nname: another\n---", "---\nname: another\n---\nname: software-prd",
+      "# No front matter\nname: software-prd"]) {
+      replace(chosen, path => put(path, text), verify, /wrong featured workflow/);
+    }
+  });
+
   it("exercises each stager against an independent extraction, including rejected replacements", () => {
     const run = cli("resource-check.mjs", "--archives", join(root, lib.archive.name), join(root, supplier.archive.name));
     expect(run.status, run.stderr).toBe(0);
