@@ -30,4 +30,5 @@ code_paths:
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/contribution.test.tsx

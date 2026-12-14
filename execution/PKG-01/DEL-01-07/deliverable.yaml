@@ -98,6 +98,7 @@ code_paths:
   - apps/desktop/src/agent.ts
   - apps/desktop/src/connect.ts
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/main.tsx
   - apps/desktop/src/study/Study.tsx
   - apps/desktop/src/study/Scratchpad.tsx
@@ -110,6 +111,9 @@ code_paths:
   - docs/examples/maintenance-access/case.json
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
   - apps/desktop/src/study/Contribution.tsx
   - apps/desktop/src/study/Reply.tsx
   - apps/desktop/src/study/passages.ts
@@ -139,10 +143,12 @@ checks:
   - tools/test_native_window.py
   - apps/desktop/scripts/resources.test.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/entry.test.tsx
   - apps/desktop/src/study/study.test.tsx
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
   - tools/test_structure.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
   - apps/desktop/src/study/contribution.test.tsx

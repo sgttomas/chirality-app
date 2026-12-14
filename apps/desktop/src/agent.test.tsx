@@ -260,6 +260,7 @@ it("can unmount during simulated sign-in without cancelling it", async () => {
 it("detaches the old store when a mounted view takes a new session", async () => {
   const previous = new ReplayTransport(engineData("text_turn"));
   const replacement = new ReplayTransport(engineData("text_turn"), signedIn);
+  const nextSnapshot = vi.spyOn(replacement.client, "snapshot");
   const detach = vi.fn();
   const attach = vi.fn(async () => detach);
   const first = new AgentSession(async () => ({
@@ -272,7 +273,8 @@ it("detaches the old store when a mounted view takes a new session", async () =>
   expect(await screen.findByRole("button", { name: "Choose folder" })).toBeEnabled();
   expect(detach).toHaveBeenCalledTimes(1);
   expect(first.state().phase).toBe("idle");
-  expect(storeOf(next).engine).toBe(replacement.client);
+  expect(nextSnapshot).toHaveBeenCalledTimes(1);
+  expect(storeOf(next).get().model!.snapshot.account).toEqual(account);
   view.unmount();
   await settle();
   expect(next.state().phase).toBe("idle");
@@ -333,6 +335,7 @@ for (const point of ["connect", "snapshot", "read", "rejection"]) {
     const data = engineData("text_turn");
     const previous = new ReplayTransport(data, signedIn);
     const next = new ReplayTransport(engineData("text_turn"));
+    const nextSnapshot = vi.spyOn(next.client, "snapshot");
     const wait = pending<void>();
     const stop = vi.fn();
     const subscribe = vi.fn(async () => stop);
@@ -363,7 +366,8 @@ for (const point of ["connect", "snapshot", "read", "rejection"]) {
     render(<AgentView session={session} visible />);
     await settle();
     const current = storeOf(session);
-    expect(current.engine).toBe(next.client);
+    expect(nextSnapshot).toHaveBeenCalledTimes(1);
+    expect(current.get().model!.snapshot.account.state).toBe("signedOut");
     if (point === "rejection") wait.reject(new Error("Previous session failed"));
     else wait.resolve();
     await settle();

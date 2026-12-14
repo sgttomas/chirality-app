@@ -74,11 +74,31 @@ which sharing relies and the group responsible for it. A drawing that
 still fits cannot supply either fact.
 
 The [case](case.json) is the editable source for regeneration.
+
+## Exercise the calculation
+
+With openpyxl 3.1.5 already available, run the following from the App
+root. The optional comparison uses HyperFormula 3.1.0 in a separate
+development package. Neither the library nor its dependencies enter
+the App build. This is a local comparison, separate from the hosted
+desktop tests.
+
+```sh
+npm ci --prefix tools/maintenance --ignore-scripts
+npm test --prefix tools/maintenance
+```
+
+The check generates and reopens a temporary workbook. It recalculates
+the actual formulas against the table above for all three earlier
+records, varies the rack width and restores the original values. It
+also plants three wrong formulas that agree at startup. Each must fail
+when the arrangement changes.
+
 To check the original case, let the spreadsheet recalculate and save a
 copy with the original selections and dimensions. Run
 `python3 tools/maintenance_access.py --verify /tmp/maintenance-access.xlsx`
-on that copy. This checks the reference records and formulas as well
-as the calculated dimensions. A flat export with identical numbers
+on that copy with the same tools. This checks the reference records,
+formulas and every saved formula result. A flat export with identical numbers
 or a workbook without calculated results cannot pass.
 
 The [recorded comparison](../../../apps/desktop/src/study/maintenance.test.tsx)

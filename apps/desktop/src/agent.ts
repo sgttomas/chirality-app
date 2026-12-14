@@ -1,4 +1,4 @@
-import { describeError, Store, type EngineClient, type Host, type PanelTab, type ProjectId, type ThreadId } from "@chirality/engine-ui";
+import { describeError, noticeFor, Store, type EngineClient, type Host, type PanelTab, type ProjectId, type ThreadId } from "@chirality/engine-ui";
 
 export type Start = {
   engine: EngineClient;
@@ -29,6 +29,8 @@ export class AgentSession {
   private selection: Selection = null;
   private readonly listeners = new Set<() => void>();
   private attached = 0;
+  private visible = 0;
+  private unread: ThreadId | null = null;
   private entry?: { store: Store; start: Start };
   private unsubscribe?: () => void;
 
@@ -49,6 +51,33 @@ export class AgentSession {
     for (const notify of this.listeners) notify();
   }
 
+  /** The Engine store keeps following a selected thread even when the panels are hidden. */
+  private client(engine: EngineClient): EngineClient {
+    const markRead = async (id: ThreadId) => {
+      if (this.visible) await engine.markRead(id);
+      else this.unread = id;
+    };
+    return new Proxy(engine, {
+      get(target, key) {
+        if (key === "markRead") return markRead;
+        const value = Reflect.get(target, key);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+  }
+
+  present = () => {
+    this.visible++;
+    const id = this.unread;
+    this.unread = null;
+    if (id && this.selection?.thread === id) {
+      const { store } = this.entry!;
+      const thread = store.get().model!.snapshot.threads.find(t => t.id === id);
+      if (thread?.unread) void store.engine.markRead(id).catch(() => undefined);
+    }
+    return () => { this.visible--; };
+  };
+
   /** Let React reattach during its initial effect check before releasing the last view. */
   attach = () => {
     this.attached++;
@@ -58,6 +87,7 @@ export class AgentSession {
         this.unsubscribe = undefined;
         this.entry?.store.dispose();
         this.entry = undefined;
+        this.unread = null;
         this.publish({ phase: "idle" });
       }
     });
@@ -71,7 +101,7 @@ export class AgentSession {
       if (!this.entry) {
         const start = await this.connect();
         if (this.state() !== attempt) return;
-        this.entry = { store: new Store(start.engine, start.host), start };
+        this.entry = { store: new Store(this.client(start.engine), start.host), start };
       }
       const { store, start } = this.entry;
       await store.start();
@@ -80,7 +110,16 @@ export class AgentSession {
       else if (start.project) store.selectProject(start.project);
       if (this.state() !== attempt) return;
       const ready: View = { phase: "ready", store, panel: start.panel };
-      this.unsubscribe = store.subscribe(() => this.publish(ready));
+      const stopSelection = store.subscribe(() => this.publish(ready));
+      const stopNotices = store.onEvent((event, before) => {
+        if (this.visible) return;
+        const notice = noticeFor(event, before, false);
+        if (notice) void store.host.notify(notice.title, notice.body);
+      });
+      this.unsubscribe = () => {
+        stopSelection();
+        stopNotices();
+      };
       this.publish(ready);
     } catch (error) {
       if (this.state() !== attempt) return;

@@ -40,8 +40,12 @@ code_paths:
   - docs/examples/maintenance-access/case.json
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
 checks:
   - apps/desktop/work/tests/alternatives.test.ts
   - apps/desktop/src/study/study.test.tsx
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs

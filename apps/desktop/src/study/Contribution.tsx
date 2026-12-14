@@ -170,7 +170,7 @@ export function Contribution(props: Props) {
   return (
     <div className="contribution">
       <button className="quiet" aria-expanded={!!expanded} onClick={() => expand(!expanded)}>
-        <Icon name={expanded ? "chevronDown" : "chevronRight"} /> {shared.length ? "Contributions" : "Prepare for Agent"}
+        <Icon name="chevronRight" /> {shared.length ? "Contributions" : "Prepare for Agent"}
       </button>
       {expanded !== null && <div hidden={!expanded} className="contribution-content">
         {preparing ? <Prepare {...props} onShared={entry => {

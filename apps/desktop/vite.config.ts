@@ -41,6 +41,10 @@ function ordinaryDesktop(): Plugin {
       for (const file of Object.values(bundle)) {
         const inputs = file.type === "chunk" ? Object.keys(file.modules) : file.originalFileNames;
         inputs.forEach(checkInput);
+        if (file.type === "asset" && file.fileName.endsWith(".css")) {
+          const css = typeof file.source === "string" ? file.source : new TextDecoder().decode(file.source);
+          if (css.includes(".scratchpad")) this.error("Study input entered production: " + file.fileName);
+        }
       }
     },
   };

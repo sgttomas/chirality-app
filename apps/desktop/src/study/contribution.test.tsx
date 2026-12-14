@@ -66,7 +66,10 @@ function pick() {
 
 it("permits inspection with no chosen conversation or store and preserves the indicated subset", () => {
   const { session, connect } = open();
+  expect(button("Prepare for Agent")).toHaveAttribute("aria-expanded", "false");
   click("Prepare for Agent");
+  expect(button("Prepare for Agent")).toHaveAttribute("aria-expanded", "true");
+  expect(text("Note to include")).toHaveAttribute("spellcheck", "false");
   expect(button("Leave open")).toBeDisabled();
   const wanted = screen.getByRole("checkbox", { name: /A3/ });
   fireEvent.click(wanted);
@@ -251,6 +254,8 @@ it("manually carries only the chosen operating term into the recorded thread, th
   await u.click(button("Scratchpad"));
   click("I shared this copy");
   expect(screen.getByLabelText("Shared passages").textContent).toBe(copied);
+  expect(text("Reply")).toHaveAttribute("spellcheck", "false");
+  expect(screen.getByText("Record to keep separately · Basis D-18")).toBeVisible();
   write("Account B", "Intervening edit");
   write("Reply", recorded);
   click("Decline reply");
@@ -295,7 +300,7 @@ it("keeps a lost response unknown, keeps a reply separately and does not let a n
   expect(screen.queryByLabelText(copyLabel)).toBeNull();
   expect(pending()).toHaveTextContent(common[0]);
   expect(pending()).not.toHaveTextContent(east);
-  expect(screen.getByText(/Review log 4/)).toBeVisible();
+  expect(screen.getByText("Record to keep separately · Review log 4")).toBeVisible();
   expect(text("Record to keep separately")).toHaveValue("");
   expect(replay.sent).toEqual([]);
   unmount();
