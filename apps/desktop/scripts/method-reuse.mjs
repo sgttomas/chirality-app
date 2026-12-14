@@ -222,7 +222,7 @@ async function dispatch(context, current, expected, supplied, stage) {
     expect(choices[0]).toHaveAccessibleName("Read reconciliation (" + first + ")");
     await click(picker.getByRole("button", { name: "Read reconciliation (" + edition.tag + ")" }));
     expect(await side().findByText(supplied, {}, timeout)).toBeVisible();
-    expect(await side().findByText(/coordinates this undertaking and assigns bounded contributions/, {}, timeout)).toBeVisible();
+    expect(await side().findByText("Reconcile a whole undertaking", {}, timeout)).toBeVisible();
     await click(picker.getByRole("button", { name: "Read reconciliation (Project)" }));
     const heading = expected === previous ? "Check the drawing" : "Revisit an operating assumption";
     expect(await side().findByText(heading, {}, timeout)).toBeVisible();

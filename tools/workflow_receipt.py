@@ -90,7 +90,7 @@ def run(inputs):
         library = json.loads((DESKTOP / "library.json").read_text())["tag"]
         methods = list((inputs / "library" / library / "workflows").glob("*/WORKFLOW.md"))
         require(methods and report["methodsChecked"] == len(methods), "Incomplete Library listing")
-        print(f"Verified {len(methods)} supplied names and paths through the public client.")
+        print(f"Verified {len(methods)} supplied names, paths, summaries and document bytes through the public client.")
         expected = [
             ("Project", "Project", "same", 1), (library, "Project", "changed", 1),
             ("Project", library, "same", 1), (library, library, "same", 1),

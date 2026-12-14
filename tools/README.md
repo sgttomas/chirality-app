@@ -67,10 +67,11 @@ public client through a private process. The pinned Codex executable
 uses a new home, read-only turns and a scripted receiver on loopback.
 No account or external model is used.
 
-The comparison checks the supplied catalogue through Engine, including
-the paths, and challenges discovery on disposable project copies. It
-reads both methods named `software-prd`, reverses their listing order,
-then compares the received instructions against the selected file.
+The comparison checks the active catalogue against the supplied index.
+It opens each method through Engine and compares its path, summary and
+full text with the supplied files. It challenges discovery on disposable
+project copies, reads both methods named `software-prd`, reverses their listing
+order and compares the received instructions against the selected file.
 Replacing a project method must change the next receipt. Removing it
 must yield none. After restart the path, a later file at that path,
 its removal and a simulated omission of the path are separate cases.

@@ -7,13 +7,19 @@ thread mentions, the workflow picker, model, reasoning and access), the side
 panel on the right (the thread's changes as diffs, the workflow in use, a
 preview of a changed file), and first use (sign in, add a project folder,
 start). Workflows come from the bundled Library edition and the project's own
-`.chirality/workflows`. The app bundles the edition `library.json` names, whole
-as released (its source archive extracted: the workflows, the tools and files
-they run, its licence), and no other; the engine is given its `workflows`.
-`npm run library` stages it from the archive or its extracted folder, as real
-files (refusing links), and checks every file against `library.json`'s digest
-of the whole tree before swapping it in. The fonts' licence (SIL OFL, with the
-IBM Plex copyright notices) is bundled under `licenses/`.
+`.chirality/workflows`. The app bundles the complete
+[Library 4.0.0 release](https://github.com/sgttomas/chirality-library/releases/tag/library-v4.0.0)
+named in `library.json`. Engine searches its 21 active methods under
+`workflows/`. The picker features 14 of them. The preserved methods under
+`preserved/workflows/` travel with the edition and stay outside discovery.
+Project methods such as `review` remain available from the project.
+
+Use the release asset below or point `CHIRALITY_LIBRARY` at the extracted
+`chirality-library-4.0.0` directory containing `LICENSE.md`. The stager
+checks the archive size, SHA-256 and enclosing directory when given the
+archive. For either input it rejects links and checks all paths, contents
+and owner execute bits before replacing the staged edition. The fonts'
+licence (SIL OFL, with the IBM Plex copyright notices) is bundled under `licenses/`.
 
 The app bundles the Codex `codex.json` names (0.171.0, OpenAI's release
 package for Apple Silicon), whole with its layout, notices and licences, and
@@ -38,7 +44,7 @@ it replaces Chirality 3 in place.
 
 ```sh
 npm ci
-CHIRALITY_LIBRARY=<chirality-library-3.8.0-source.tar, or its extracted folder> npm run library   # once
+CHIRALITY_LIBRARY="/path/to/chirality-library-4.0.0-source.tar.gz" npm run library   # once
 CHIRALITY_CODEX=<codex-package-aarch64-apple-darwin.tar.gz, or its extracted folder> npm run codex   # once
 npm run typecheck && npm test
 (cd src-tauri && cargo test)

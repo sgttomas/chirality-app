@@ -151,7 +151,19 @@ async function compareDiscovery(client, library, own, body) {
   const list = () => client.engine.workflows(client.project.id);
   const active = readdirSync(library).filter(entry => existsSync(join(library, entry, "WORKFLOW.md")));
   expect(active).toContain(name);
-  checkCatalogue(await list(), library, library, active);
+  const index = JSON.parse(read(join(library, "index.json")));
+  expect(index.schema).toBe("chirality-method-index/v1");
+  expect(index.methods.map(method => method.name).sort()).toEqual(active.sort());
+  const supplied = (await list()).filter(method => method.source !== "project");
+  expect(supplied).toHaveLength(active.length);
+  checkCatalogue(supplied, library, library, active);
+  for (const workflow of supplied) {
+    const entry = index.methods.find(method => method.name === workflow.name);
+    expect(workflow.summary).toBe(entry.description);
+    const opened = await client.engine.readWorkflow(client.project.id, workflow.id);
+    expect(opened.workflow).toEqual(workflow);
+    expect(Buffer.from(opened.body)).toEqual(readFileSync(workflow.path));
+  }
   // Exercise both failure shapes against the actual reader on disposable project files.
   const directory = join(root, "project/.chirality/workflows");
   const check = methods => checkCatalogue(methods, "project", directory, [name]);

@@ -76,6 +76,37 @@ describe("staging the Library edition", () => {
     expect(() => stage(archive, library, { ...meta, archive: { ...meta.archive, sha256: "0".repeat(64) } })).toThrow(/is not edition source\.tar/);
   });
 
+  it("unwraps exactly the pinned archive directory and keeps the prior tree on failure", () => {
+    const { source, archive, library, meta } = edition();
+    const parent = join(root, "release");
+    const name = "chirality-library-4.0.0";
+    const folder = join(parent, name);
+    cpSync(source, folder, { recursive: true });
+    function packed() {
+      execFileSync("tar", ["-czf", archive, "-C", parent, "."], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
+      const bytes = readFileSync(archive);
+      return { ...meta, archive: { ...meta.archive, root: name, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") } };
+    }
+    const pin = packed();
+    stage(archive, library, pin);
+    expect(checkStaged(library, pin)).toBeNull();
+    expect(readFileSync(join(library, pin.tag, "LICENSE.md"), "utf8")).toBe("Licence\n");
+    stage(folder, library, pin);
+    const reject = (candidate, reason) => {
+      expect(() => stage(archive, library, candidate)).toThrow(reason);
+      expect(checkStaged(library, pin)).toBeNull();
+    };
+    reject({ ...pin, archive: { ...pin.archive, size: pin.archive.size + 1 } }, /is not edition source/);
+    reject({ ...pin, archive: { ...pin.archive, root: "other" } }, /archive root/);
+    const extra = join(parent, "extra");
+    mkdirSync(extra);
+    reject(packed(), /archive root/);
+    rmSync(extra, { recursive: true });
+    rmSync(folder, { recursive: true });
+    symlinkSync(source, folder);
+    reject(packed(), /archive root/);
+  });
+
   it("refuses a source that is a link, and a link inside it", () => {
     const { source, library, meta } = edition();
     symlinkSync(join(source, "workflows/scope/WORKFLOW.md"), join(source, "workflows/estimate-snapshot/LINK.md"));
