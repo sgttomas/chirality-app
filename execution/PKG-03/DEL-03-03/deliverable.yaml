@@ -26,3 +26,5 @@ code_paths:
   - apps/desktop/index.html
 checks:
   - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

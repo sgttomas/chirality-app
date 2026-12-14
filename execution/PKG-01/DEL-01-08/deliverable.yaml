@@ -90,6 +90,10 @@ code_paths:
   - tools/observe_window.swift
   - tools/test_native_window.py
   - apps/desktop/scripts/observe-window.mjs
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -132,3 +136,5 @@ checks:
   - apps/desktop/scripts/resources.test.mjs
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

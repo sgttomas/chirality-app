@@ -30,5 +30,11 @@ code_paths:
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/src-tauri/tauri.conf.json
   - apps/desktop/src/App.tsx
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
 checks:
   - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

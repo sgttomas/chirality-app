@@ -57,3 +57,5 @@ checks:
   - apps/desktop/scripts/observe-window.mjs
   - apps/desktop/scripts/resource-check.mjs
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

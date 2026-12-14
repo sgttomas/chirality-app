@@ -56,3 +56,5 @@ checks:
   - tools/test_harness.py
   - tools/test_control_trials.py
   - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

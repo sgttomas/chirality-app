@@ -104,3 +104,5 @@ checks:
   - apps/desktop/scripts/resources.test.mjs
   - tools/native_window.py
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
