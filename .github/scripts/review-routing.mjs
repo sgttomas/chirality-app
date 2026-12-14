@@ -92,7 +92,8 @@ export function reviewFor(files, interfaces, changed = new Map(), roots = module
     const which = Object.keys(readers).filter((name) => matches(path, readers[name]));
     if (which.length) readersOf[path] = which;
     if (test.test(path) || path.startsWith(".github/") || path.startsWith("tools/") || local.startsWith("scripts/")
-        || matches(local, [...pins, ...tauri, "src/test-setup.ts", "tsconfig.json", "vite.config.ts", "src-tauri/build.rs"])
+        || matches(local, [...pins, ...tauri, "src/test-setup.ts", "tsconfig.json", "vite.config.ts", "src-tauri/build.rs",
+          "work/package.json", "work/tsconfig.json"])
         || local.endsWith(".rs") || /(?:^|\/)(?:\.?eslint|\.?ruff|\.?clippy|vitest\.config|\.?prettier)/.test(path)) {
       reasons.checks.push({ path, cause: "check, fixture, configuration or embedded test" });
     }

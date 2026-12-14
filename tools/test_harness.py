@@ -264,19 +264,47 @@ class Checks(unittest.TestCase):
                 harness.check_cases([case for case in methods if case != name])
 
     def test_registered_suites(self):
-        node, python = harness.registered_controls(ROOT)
+        node, python, desktop = harness.registered_controls(ROOT)
         self.assertIn("test_hygiene", python)
         self.assertIn(".github/scripts/routing.test.mjs", node)
         self.assertIn(".github/scripts/nightly.test.mjs", node)
+        self.assertIn("scripts/check-alternatives.test.mjs", desktop)
+        self.assertIn("work/tests/alternatives.test.ts", desktop)
         location = ROOT / "execution/PKG-01/DEL-01-08/deliverable.yaml"
         record = location.read_text()
-        for path in ("tools/test_hygiene.py", ".github/scripts/nightly.test.mjs"):
+        for path in ("tools/test_hygiene.py", ".github/scripts/nightly.test.mjs",
+                     "apps/desktop/scripts/check-alternatives.test.mjs", "apps/desktop/work/tests/alternatives.test.ts"):
             before, checks = record.split("\nchecks:\n")
             changed = before + "\nchecks:\n" + checks.replace("  - " + path + "\n", "")
             self.assertNotEqual(record, changed)
             with self.subTest(missing=path), patch.object(Path, "read_text", return_value=changed), \
                     self.assertRaisesRegex(ValueError, "suite registration"):
                 harness.registered_controls(ROOT)
+
+    def test_omitted_or_ineffective_desktop_controls(self):
+        _, _, tests = harness.registered_controls(ROOT)
+        cases = [{"name": str(harness.DESKTOP / path), "assertionResults": [{"status": "passed"}]} for path in tests]
+        harness.check_desktop_results({"testResults": cases}, tests, harness.DESKTOP)
+        for row in cases:
+            with self.subTest(missing=row["name"]), self.assertRaisesRegex(ValueError, "differ from registration"):
+                harness.check_desktop_results({"testResults": [c for c in cases if c != row]}, tests, harness.DESKTOP)
+        for faulty in [[], [{"status": "pending"}], [{"status": "failed"}]]:
+            with self.subTest(fault=faulty), self.assertRaisesRegex(ValueError, "Empty, skipped or failed"):
+                harness.check_desktop_results({"testResults": [{**cases[0], "assertionResults": faulty}]},
+                                              tests, harness.DESKTOP)
+
+    def test_desktop_control_failure_stops_the_route(self):
+        registered = harness.registered_controls(ROOT)
+        node = subprocess.CompletedProcess([], 0, stdout="# pass 8\n")
+        with patch.object(harness, "registered_controls", return_value=registered), \
+                patch.object(harness.subprocess, "run", return_value=node), \
+                patch.object(harness, "desktop_controls", side_effect=ValueError("desktop failed")) as desktop, \
+                patch.object(unittest.TextTestRunner, "run") as remaining, \
+                patch("sys.stdout", new_callable=io.StringIO):
+            with self.assertRaisesRegex(ValueError, "desktop failed"):
+                harness.run_controls()
+            desktop.assert_called_once_with(harness.DESKTOP, registered[2])
+            remaining.assert_not_called()
 
 
 if __name__ == "__main__":
