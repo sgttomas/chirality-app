@@ -128,6 +128,9 @@ code_paths:
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
   - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
   - tools/test_outage_packet.py
   - .github/workflows/checks.yml
@@ -171,3 +174,5 @@ checks:
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
   - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

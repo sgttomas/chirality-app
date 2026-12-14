@@ -54,6 +54,8 @@ code_paths:
   - apps/desktop/src/history.tsx
   - apps/desktop/src/study/addressing.test.tsx
   - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
@@ -76,3 +78,5 @@ checks:
   - apps/desktop/src/study/contribution.test.tsx
   - apps/desktop/src/study/addressing.test.tsx
   - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

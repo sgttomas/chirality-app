@@ -62,7 +62,19 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
             let settings: TurnSettings = serde_json::from_value(args["settings"].clone()).unwrap();
             assert_eq!(settings.access, Access::ReadOnly);
             assert!(message.threads.is_empty() && message.attachments.is_empty());
-            if message.workflow.is_none() {
+            if message.workflow.is_none() && message.text.starts_with("Local draft trial\n") {
+                let draft = std::fs::read_to_string(
+                    "project/.chirality/workflow-drafts/reconciliation/WORKFLOW.md",
+                )
+                .unwrap();
+                assert_eq!(
+                    message.text,
+                    format!(
+                        "Local draft trial\nCan crews needing 2.4 m and 3.0 m work together in 3.0 m?\n\n{}",
+                        draft.trim_end()
+                    )
+                );
+            } else if message.workflow.is_none() {
                 assert!(matches!(
                     message.text.as_str(),
                     "Local file declined" | "Local file allowed" | "Local file stopped"
@@ -70,8 +82,9 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
                 return Ok(json!(
                     engine.start_thread(&project(), message, settings).await?
                 ));
+            } else {
+                assert!(message.text.starts_with("Local receipt "));
             }
-            assert!(message.text.starts_with("Local receipt "));
             let mut events = engine.subscribe();
             let id = engine.start_thread(&project(), message, settings).await?;
             tokio::time::timeout(Duration::from_secs(40), async {

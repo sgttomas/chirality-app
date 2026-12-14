@@ -53,6 +53,9 @@ code_paths:
   - execution/PRODUCT_STRUCTURE.md
   - .github/scripts/review-routing.mjs
   - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
@@ -70,3 +73,5 @@ checks:
   - apps/desktop/scripts/receipt.config.mjs
   - .github/scripts/routing.test.mjs
   - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

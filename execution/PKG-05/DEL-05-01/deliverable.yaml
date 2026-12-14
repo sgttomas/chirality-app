@@ -36,6 +36,14 @@ code_paths:
   - .github/scripts/review-routing.mjs
   - .github/scripts/classify-changes.mjs
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
 checks:
   - tools/outage_packet.py
   - tools/test_outage_packet.py
@@ -45,3 +53,10 @@ checks:
   - tools/maintenance/compare.mjs
   - .github/scripts/routing.test.mjs
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs

@@ -219,6 +219,42 @@ a turn leaves completed edits in place.
 The [return and receipt checks](../../tools/README.md#conversation-and-workflow-comparisons)
 exercise these cases on recorded threads and a local substitute.
 
+### Try a correction before keeping it
+
+Start with a permitted project copy. Tell the agent what you would
+change about a method. For instance, a drawing may show enough space
+without showing when the crews are allowed to use it. Ask for a draft
+in an ordinary project folder outside the workflow roots. In the
+standard setup, `.chirality/workflow-drafts/` is outside discovery.
+Check any configured roots first.
+
+While an edit is waiting, open **Changes** in the side panel. Under
+**Proposed changes** you can read the original patch text, including
+lines the shorter formatted view may omit. Check the path and the
+whole proposal before deciding. **Preview** reads
+the file on disk. A declined proposal can still appear in history.
+
+To try a draft once, copy its reviewed instructions into an ordinary
+message with a small example. Check what you are sharing and the
+thread's access before sending. No workflow selection is needed.
+You can stop with that draft. Decline an unwanted replacement and check
+the earlier version in a fresh thread. If you want to keep a revision,
+review the full draft and any accompanying files first. Keep a separate
+copy of the previous version outside discovery. Choose a distinct
+name for a new method. Authorize replacement separately if you intend
+to revise an existing project method.
+
+The desktop lists project packages at
+`.chirality/workflows/<name>/WORKFLOW.md`. After an approved change,
+open a new thread, choose **Workflow** and read the **Project** entry
+before using it. A Library method can have the same name. Check the
+path and text. If the new version is missing, inspect the project file
+and the chosen folder before trying again.
+
+The [worked draft](../../docs/examples/maintenance-access/reconciliation/WORKFLOW.md)
+shares a name with a supplied method for this comparison. It is a
+single file outside both active roots. It is not installed.
+
 ## Checking the Engine pin
 
 Run `python3 tools/engine_pins.py` at the repository root before npm

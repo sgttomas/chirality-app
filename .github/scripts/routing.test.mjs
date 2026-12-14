@@ -76,9 +76,12 @@ test("documentation, non-code readers and scripts select their actual routes", (
   assert.equal(route([desktop + "src/main.test.tsx"]).coverage, false);
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
   for (const [file, expected] of [
-    ["tools/workflow_probe.rs", ["IF-09", "IF-12", "IF-13"]],
-    ["tools/workflow_receipt.py", ["IF-09", "IF-12", "IF-13"]],
-    [desktop + "scripts/workflow-receipt.mjs", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+    ["docs/examples/maintenance-access/reconciliation/WORKFLOW.md", ["IF-12"]],
+    [desktop + "scripts/method-reuse.mjs", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+    [desktop + "scripts/method-reuse.test.mjs", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+    ["tools/workflow_probe.rs", ["IF-03", "IF-09", "IF-12", "IF-13"]],
+    ["tools/workflow_receipt.py", ["IF-03", "IF-09", "IF-12", "IF-13"]],
+    [desktop + "scripts/workflow-receipt.mjs", ["IF-03", "IF-09", "IF-11", "IF-12", "IF-13"]],
     [desktop + "scripts/patch-receipt.mjs", ["IF-03", "IF-09", "IF-11", "IF-13"]],
     [desktop + "scripts/receipt.config.mjs", ["IF-12"]],
     [desktop + "scripts/return.test.mjs", ["IF-09", "IF-11", "IF-13"]],
@@ -87,6 +90,10 @@ test("documentation, non-code readers and scripts select their actual routes", (
   ]) {
     const result = route([file]);
     assert.ok(result.code && result.controls && !result.native);
+    if (file.endsWith("WORKFLOW.md")) {
+      assert.ok(result.review.reasons.authority.some(reason => reason.path === file));
+      assert.ok(result.review.reasons.checks.some(reason => reason.path === file));
+    }
     assert.equal(result.coverage, file.endsWith("/history.tsx"));
     assert.deepEqual(result.review.uncertainty, []);
     for (const id of expected) {

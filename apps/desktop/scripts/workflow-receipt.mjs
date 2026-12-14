@@ -16,6 +16,7 @@ import { Study } from "../src/study/Study";
 import edition from "../library.json";
 import supplier from "../codex.json";
 import { comparePatches, compareReopened, patchRequest } from "./patch-receipt.mjs";
+import { exerciseMethod } from "./method-reuse.mjs";
 
 const { RECEIPT_ROOT: root, RECEIPT_BIN: binary, RECEIPT_INPUTS: inputs } = process.env;
 const name = "software-prd";
@@ -37,8 +38,11 @@ function localReceiver(requests, results) {
     requests.push({ lines, project });
     const id = "receipt_" + requests.length;
     const patch = patchRequest(body, lines, results);
+    const response = lines.some(line => line?.startsWith("Local draft trial\n"))
+      ? "For simultaneous work the two strips need 5.4 m. Check what the crews agreed to."
+      : "Local response " + requests.length;
     const item = patch ?? { type: "message", id: "msg_" + id, role: "assistant",
-      content: [{ type: "output_text", text: "Local response " + requests.length, annotations: [] }] };
+      content: [{ type: "output_text", text: response, annotations: [] }] };
     res.writeHead(200, { "Content-Type": "text/event-stream", Connection: "close", "Cache-Control": "no-store" });
     const emit = (type, event) => res.write("event: " + type + "\ndata: " + JSON.stringify({ type, ...event }) + "\n\n");
     emit("response.created", { response: { id } });
@@ -168,12 +172,12 @@ async function compareDiscovery(client, library, own, body) {
   return active.length;
 }
 
-function verifyRequest({ lines, project }, prompt, path, body, excluded) {
+function verifyRequest({ lines, project }, prompt, path, body, excluded, method = name) {
   expect(project).toBe(true);
   const selected = lines.filter(line => line?.startsWith("<workflow>"));
   expect(lines.filter(line => line === prompt)).toHaveLength(1);
   expect(lines.join("\n")).not.toContain(excluded.trim());
-  expect(selected).toEqual(["<workflow>\n<name>" + name + "</name>\n<path>" + path + "</path>\n" + body.trimEnd() + "\n</workflow>"]);
+  expect(selected).toEqual(["<workflow>\n<name>" + method + "</name>\n<path>" + path + "</path>\n" + body.trimEnd() + "\n</workflow>"]);
 }
 
 it("compares preview, receipt and restored history on the pinned supplier", { timeout: 180_000 }, async () => {
@@ -195,6 +199,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
   let saved;
   let methodsChecked;
   let patches;
+  let reuse;
   try {
     client = await start(port, library);
     methodsChecked = await compareDiscovery(client, library, own, projectBody("Discovery control."));
@@ -320,6 +325,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     client = null;
     client = await start(port, library);
     patches = await compareReopened(client, edits, mount);
+    reuse = await exerciseMethod({ client, requests, library, mount, verifyRequest });
   } finally {
     try {
       if (client) await client.stop();
@@ -328,5 +334,5 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
       receiver.closeAllConnections();
     }
   }
-  writeFileSync(join(root, "observations.json"), JSON.stringify({ methodsChecked, observations, patches }), { flag: "wx" });
+  writeFileSync(join(root, "observations.json"), JSON.stringify({ methodsChecked, observations, patches, reuse }), { flag: "wx" });
 });
