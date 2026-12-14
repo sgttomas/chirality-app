@@ -49,9 +49,16 @@ code_paths:
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/capabilities/default.json
   - init-prompt.md
+  - tools/changes.py
+  - tools/source_hygiene.py
+  - tools/source_tokens.mjs
+  - tools/test_hygiene.py
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
   - .github/scripts/classify-changes.mjs
   - .github/scripts/safety-scan.mjs
   - tools/check_web.mjs
+  - tools/source_hygiene.py
+  - tools/source_tokens.mjs
+  - tools/test_hygiene.py

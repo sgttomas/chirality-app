@@ -32,6 +32,7 @@ code_paths:
   - apps/desktop/src/*
   - apps/desktop/src-tauri/src/*
   - apps/desktop/work/*
+  - tools/changes.py
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
