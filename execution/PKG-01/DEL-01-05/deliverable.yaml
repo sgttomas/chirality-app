@@ -37,6 +37,9 @@ code_paths:
   - tools/changed_coverage.py
   - tools/check_structure.py
   - tools/test_control_trials.py
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
@@ -48,3 +51,6 @@ checks:
   - tools/web_variants.mjs
   - tools/test_changed_mutations.py
   - tools/test_control_trials.py
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs

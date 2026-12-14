@@ -45,6 +45,7 @@ const companions = {
   "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/"],
   "IF-12": ["src/", "src-tauri/tests/"],
   "IF-13": pins,
+  "IF-14": ["work/"],
   "IF-18": ["README.md"],
   "IF-19": pins,
   "IF-21": ["src/pin.test.ts"],
@@ -69,7 +70,7 @@ export function readStructure(root) {
     if (fields.length !== 9 || interfaces.has(id)) throw new Error("Reconcile interface " + id);
     const local = [...(companions[id] ?? [])];
     if (fields[5].startsWith("Engine pin ")) local.push(...pins);
-    if (/^(?:src-tauri\/|src\/|index\.html)/.test(fields[5])) local.push(fields[5]);
+    if (/^(?:src-tauri\/|src\/|work\/|index\.html)/.test(fields[5])) local.push(fields[5]);
     const notes = fields[8].split("Routed with:")[1] ?? "";
     for (const input of notes.matchAll(/(?:^|\s)((?:[\w-]+\/)*[\w-]+(?:\/|\.[\w.-]*\w))(?=[.,\s]|$)/g)) {
       local.push(input[1]);
@@ -91,7 +92,8 @@ export function reviewFor(files, interfaces, changed = new Map(), roots = module
     const which = Object.keys(readers).filter((name) => matches(path, readers[name]));
     if (which.length) readersOf[path] = which;
     if (test.test(path) || path.startsWith(".github/") || path.startsWith("tools/") || local.startsWith("scripts/")
-        || matches(local, [...pins, ...tauri, "src/test-setup.ts", "tsconfig.json", "vite.config.ts", "src-tauri/build.rs"])
+        || matches(local, [...pins, ...tauri, "src/test-setup.ts", "tsconfig.json", "vite.config.ts", "src-tauri/build.rs",
+          "work/package.json", "work/tsconfig.json"])
         || local.endsWith(".rs") || /(?:^|\/)(?:\.?eslint|\.?ruff|\.?clippy|vitest\.config|\.?prettier)/.test(path)) {
       reasons.checks.push({ path, cause: "check, fixture, configuration or embedded test" });
     }

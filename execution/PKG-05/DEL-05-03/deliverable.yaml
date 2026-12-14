@@ -29,3 +29,8 @@ code_paths:
   - docs/PRD.md
   - apps/desktop/work/*
   - apps/desktop/src/App.tsx
+  - apps/desktop/work/src/index.ts
+  - apps/desktop/work/package.json
+  - apps/desktop/work/tsconfig.json
+checks:
+  - apps/desktop/work/tests/alternatives.test.ts

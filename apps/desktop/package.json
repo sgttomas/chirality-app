@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "node scripts/check-alternatives.mjs && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "library": "node scripts/library.mjs",
     "codex": "node scripts/codex.mjs",

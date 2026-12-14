@@ -98,6 +98,7 @@ checks:
   - apps/desktop/src/pin.test.ts
   - apps/desktop/src/App.test.tsx
   - tools/verify_engine.py
+  - tools/test_structure.py
   - apps/desktop/scripts/resources.mjs
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/scripts/resources.test.mjs

@@ -10,10 +10,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "apps/desktop"
 NATIVE = DESKTOP / "src-tauri"
+WORK = "MOD-05"
 WEB = "MOD-06"
 HOST = "MOD-07"
 OUTSIDE = "outside"
 ROOTS = {
+    WORK: "apps/desktop/work/src/",
     WEB: "apps/desktop/ (index.html and src/ only, excluding dedicated tests and test setup)",
     HOST: "apps/desktop/src-tauri/src/, apps/desktop/src-tauri/icons/, apps/desktop/licenses/",
 }
@@ -35,6 +37,11 @@ def dispositions(path):
     name = path.removeprefix("apps/desktop/")
     if name == "index.html":
         yield WEB
+    if name.startswith("work/src/") and name.endswith(".ts") and not name.endswith((".d.ts", ".test.ts")):
+        yield WORK
+    if name in ("work/package.json", "work/tsconfig.json") or (
+            name.startswith("work/tests/") and name.endswith(".test.ts")):
+        yield OUTSIDE
     if name.startswith("src/"):
         test = name.endswith((".test.ts", ".test.tsx")) or name == "src/test-setup.ts"
         yield OUTSIDE if test else WEB
@@ -54,7 +61,7 @@ def inventory(paths, classify=dispositions):
         choices = list(classify(path))
         require(len(choices) == 1, f"{path} has {len(choices)} dispositions: {choices}")
         result[path] = choices[0]
-    for unit in (WEB, HOST):
+    for unit in (WEB, HOST, WORK):
         require(unit in result.values(), f"{unit} has no tracked product inputs")
     return result
 
@@ -69,15 +76,15 @@ def live_dependencies(text):
         require(len(fields) == 11, f"Unrecognized module row: {row}")
         unit, dependencies, standing = fields[0], fields[5], fields[7]
         require(unit not in edges, f"Repeated live unit {unit}")
-        expected = "exists" if unit in (WEB, HOST) else "external"
+        expected = "exists" if unit in ROOTS else "external"
         require(standing == expected, f"Update ownership for {unit} ({standing})")
         if unit in ROOTS:
             require(fields[9] == ROOTS[unit], f"Reconcile {unit} locations with the build inventory")
         providers = set() if dependencies == "none" else set(dependencies.split(", "))
         require(providers <= edges.keys(), f"{unit} depends on a missing or later unit: {providers - edges.keys()}")
         edges[unit] = providers
-    require(set(edges) == {WEB, HOST, "MOD-01", "MOD-02", "MOD-03", "MOD-04"}, "Reconcile the live module set")
-    for unit in ("MOD-01", "MOD-02", "MOD-03"):
+    require(set(edges) == {WORK, WEB, HOST, "MOD-01", "MOD-02", "MOD-03", "MOD-04"}, "Reconcile the live module set")
+    for unit in ("MOD-01", "MOD-02", "MOD-03", WORK):
         require(not edges[unit], f"Unexpected dependency for {unit}")
     require(edges["MOD-04"] == {"MOD-01", "MOD-02", "MOD-03"},
             "Reconcile Engine dependencies with the supplier, Library and platform")
@@ -118,7 +125,8 @@ def check_web(owners):
         if unit == WEB and path != "apps/desktop/index.html":
             require(path.endswith((".ts", ".tsx")), f"Unclassified desktop source: {path}")
             sources[path] = WEB
-        if unit == OUTSIDE and (path.startswith("apps/desktop/src/") or path == "apps/desktop/vite.config.ts"):
+        if unit == OUTSIDE and (path.startswith(("apps/desktop/src/", "apps/desktop/work/tests/"))
+                                or path == "apps/desktop/vite.config.ts"):
             require((ROOT / path).resolve() in resolved, f"Missing TypeScript test or configuration: {path}")
     measured = set()
     for file in resolved:
@@ -127,7 +135,8 @@ def check_web(owners):
         path = file.relative_to(ROOT).as_posix()
         require(path in owners, f"Untracked TypeScript input: {path}")
         if file.suffix in {".ts", ".tsx", ".js", ".mjs", ".jsx"}:
-            require(file.is_relative_to(DESKTOP / "src") or file == DESKTOP / "vite.config.ts",
+            require(file.is_relative_to(DESKTOP / "src") or file.is_relative_to(DESKTOP / "work")
+                    or file == DESKTOP / "vite.config.ts",
                     f"Unexpected TypeScript input: {path}")
         require(owners[path] != HOST, f"Workspace imports a native input: {path}")
         if owners[path] == WEB:
@@ -137,6 +146,19 @@ def check_web(owners):
     require(set(package["dependencies"]) == {"react", "react-dom", "@chirality/engine-ui"},
             "Reconcile workspace runtime dependencies with the live structure")
     require(owners.get("apps/desktop/index.html") == WEB, "Missing web entry")
+
+
+def check_work(owners):
+    manifest = json.loads((DESKTOP / "package.json").read_text())
+    expected = "node scripts/check-alternatives.mjs && tsc --noEmit -p tsconfig.json"
+    require(manifest["scripts"]["typecheck"] == expected, "Include isolated alternatives in desktop typecheck")
+    files = {name: WORK for name, owner in owners.items() if owner == WORK}
+    resolved = compiler_inputs(DESKTOP / "work")
+    measured = {p.relative_to(ROOT).as_posix() for p in resolved if not p.is_relative_to(DESKTOP / "node_modules")}
+    check_units(files, {WORK: measured}, {WORK})
+    require("apps/desktop/work/src/index.ts" in files, "Missing alternatives contract")
+    require(any(p.startswith("apps/desktop/work/tests/") for p in owners), "Missing alternatives callers")
+    subprocess.run(["node", "scripts/check-alternatives.mjs"], cwd=DESKTOP, check=True)
 
 
 def check_imports(owners):
@@ -207,6 +229,7 @@ def main():
     paths = output(ROOT, "git", "ls-files", "-z").split("\0")
     owners = inventory(filter(None, paths))
     edges = live_dependencies((ROOT / "execution/PRODUCT_STRUCTURE.md").read_text())
+    check_work(owners)
     check_web(owners)
     check_imports(owners)
     check_host(owners)

@@ -74,6 +74,12 @@ code_paths:
   - apps/desktop/src/main.tsx
   - apps/desktop/src/workflows.ts
   - apps/desktop/src/App.tsx
+  - apps/desktop/work/src/index.ts
+  - apps/desktop/work/package.json
+  - apps/desktop/work/tsconfig.json
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
   - apps/desktop/scripts/codex.mjs
   - apps/desktop/scripts/library.mjs
   - apps/desktop/scripts/resources.mjs
@@ -103,5 +109,8 @@ checks:
   - tools/harness.py
   - tools/test_harness.py
   - tools/test_control_trials.py
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
   - tools/test_native_window.py
   - apps/desktop/scripts/resources.test.mjs
