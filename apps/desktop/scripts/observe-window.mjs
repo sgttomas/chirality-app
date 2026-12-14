@@ -71,16 +71,18 @@ async function observe() {
           failureVisible: Boolean(failed.textContent.trim()), visible: await win.isVisible() });
         return;
       }
-      if ((await tauriEngine.snapshot()).projects.length !== 0) throw new Error("Non-isolated host");
-      await tauriEngine.addProject(input.project);
-      const project = (await tauriEngine.snapshot()).projects.find((item) => item.path === input.project);
+      const before = (await tauriEngine.snapshot()).projects.map(item => item.path);
+      if (!input.reopen && before.length === 0) await tauriEngine.addProject(input.project);
+      const projects = (await tauriEngine.snapshot()).projects;
+      const project = projects.find((item) => item.path === input.project);
       if (!project) throw new Error("Missing scratch project");
       const workflows = await tauriEngine.workflows(project.id);
       const roots = [...new Set(workflows.map((workflow) => workflow.source))];
       await frame();
       await report({ stage: "connected", connection: codex.state, version: codex.version,
         enabled: Boolean(setup && !setup.disabled), failureVisible: Boolean(failed && failed.textContent.trim()),
-        visible: await win.isVisible(), roots, methods: workflows.map((workflow) => workflow.name) });
+        visible: await win.isVisible(), before, after: projects.map(item => item.path),
+        roots, methods: workflows.map((workflow) => workflow.name) });
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 75));

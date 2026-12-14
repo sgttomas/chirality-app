@@ -75,6 +75,17 @@ class NativeWindow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "survived host exit"):
             witness.check_shutdown([os.getpid()])
 
+    def test_each_identity_reopens_its_own_project(self):
+        for own, other in (("/release", "/dev"), ("/dev", "/release")):
+            for reopen in (False, True):
+                event = {"before": [own] if reopen else [], "after": [own]}
+                witness.check_projects(event, Path(own), reopen)
+                for wrong in ([], [own], [other], [own, other]):
+                    for field in ("before", "after"):
+                        if wrong != event[field]:
+                            with self.subTest(field=field, wrong=wrong, own=own), self.assertRaises(ValueError):
+                                witness.check_projects({**event, field: wrong}, Path(own), reopen)
+
 
 if __name__ == "__main__":
     unittest.main()

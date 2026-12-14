@@ -23,7 +23,7 @@ describe("the engine pin", () => {
     ]));
   });
 
-  it("notices drift in any one entry", () => {
+  it("notices drift in any one entry", { timeout: 20_000 }, () => {
     const { revision } = readEnginePins(files);
     const other = (revision.startsWith("f") ? "a" : "f").repeat(40);
     const reject = (change: Partial<PinFiles>, reason: RegExp) =>

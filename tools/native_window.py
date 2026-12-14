@@ -78,8 +78,9 @@ def output(*args, cwd=ROOT, env=None):
 
 def credential_free(home):
     codex = home / "codex-home"
-    codex.mkdir(parents=True)
-    (codex / "config.toml").write_text("[analytics]\nenabled = false\n")
+    if not codex.exists():
+        codex.mkdir(parents=True)
+        (codex / "config.toml").write_text("[analytics]\nenabled = false\n")
     return {"HOME": str(home), "CFFIXED_USER_HOME": str(home), "CODEX_HOME": str(codex),
             "TMPDIR": str(home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
             "HTTP_PROXY": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9",
@@ -169,7 +170,14 @@ def check_window(event, config, home, resources):
     require(Path(event["resources"]).resolve() == resources, "Unexpected resource path")
 
 
-def observe(process, inspector, messages, config, home, resources, available, other, workflow_root, version, timeout):
+def check_projects(event, project, reopen):
+    expected = [str(project)]
+    require(event["before"] == (expected if reopen else []), "Unexpected projects at startup for this identity")
+    require(event["after"] == expected, "Missing or unrelated project after opening this identity")
+
+
+def observe(process, inspector, messages, config, home, resources, available, other, workflow_root, version, timeout,
+            project, reopen):
     challenge = secrets.token_hex(16)
     stages = ["window", "responsive", "grants", "connected"]
     waiting_for_other = other
@@ -206,6 +214,7 @@ def observe(process, inspector, messages, config, home, resources, available, ot
                 require(event["connection"] == ("ready" if available else "failed"), "Unexpected connection result")
                 if available:
                     require(version in event["version"], "Unexpected supplier version")
+                    check_projects(event, project, reopen)
                     require(event["roots"] == [str(workflow_root)], "Unexpected workflow roots")
                     require("software-prd" in event["methods"], "No software-prd method")
                 require(subprocess.run([inspector, str(process.pid), "visible"]).returncode == 0,
@@ -240,10 +249,14 @@ def check_shutdown(pids):
 
 
 def launch(binary, inspector, script, directory, config, resources, *, available, other, override, timeout,
-           dist=DESKTOP / "dist"):
-    home = directory / "home"
-    project = directory / "input"
-    project.mkdir(parents=True)
+           dist=DESKTOP / "dist", shared_home=None, previous=None):
+    directory.mkdir(parents=True)
+    home = shared_home or directory / "home"
+    project = previous or directory / "input"
+    if previous is None:
+        project.mkdir()
+    else:
+        require(project.is_dir() and home.is_dir(), "Missing prior project or home")
     env = credential_free(home)
     pin = read(DESKTOP / "codex.json")
     supplier = resources / "codex" / pin["tag"]
@@ -260,14 +273,15 @@ def launch(binary, inspector, script, directory, config, resources, *, available
         workflows = overridden
     if not available:
         env["CHIRALITY_CODEX_BIN"] = str(directory / "absent")
-    options = {"project": str(project), "absent": str(directory / "absent"), "id": secrets.token_hex(16)}
+    options = {"project": str(project), "absent": str(directory / "absent"), "id": secrets.token_hex(16),
+               "reopen": previous is not None}
     with pages(dist, script, options, config) as messages:
         with (directory / "host.log").open("w") as log:
             process = subprocess.Popen([binary], env=env, cwd=directory, start_new_session=True,
                                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             try:
                 observe(process, inspector, messages, config, home, resources, available, other, workflows,
-                        pin["version"], timeout)
+                        pin["version"], timeout, project, previous is not None)
                 pids = children(process.pid)
                 require(len(pids) == int(available), "Unexpected supplier process population")
                 if available:
@@ -283,7 +297,11 @@ def launch(binary, inspector, script, directory, config, resources, *, available
                     except subprocess.TimeoutExpired:
                         os.killpg(process.pid, signal.SIGKILL)
                         process.wait(timeout=10)
+    if shared_home:
+        require((home / "Library/Application Support" / config["identifier"]).is_dir(),
+                "Missing application data directory for this identity")
     return {"identity": config["identifier"], "supplier": "ready" if available else "unavailable",
+            "profile": ("reopened" if previous else "first use") if shared_home else "isolated",
             "roots": ("override" if override else "default") if available else "not reachable",
             "other_window": other, "shutdown": "clean", "binary_sha256": sha256(binary.read_bytes()).hexdigest()}
 
@@ -362,6 +380,8 @@ def main():
             subprocess.run(["cp", "-cR", args.inputs / name, resources / name], check=True)
         subprocess.run(["node", "scripts/resource-check.mjs", "--staged", resources], cwd=DESKTOP, check=True)
         config = read(NATIVE / "tauri.conf.json")
+        shared = folder / "shared"
+        identities = []
         for other in (True, False):
             effective = {**config, **(read(NATIVE / "tauri.release.conf.json") if other else {})}
             shutil.copy2(build(target, config, other), binary)
@@ -369,9 +389,24 @@ def main():
                 print("Launching", effective["identifier"], "available" if available else "missing",
                       "override" if override else "default", file=sys.stderr, flush=True)
                 directory = folder / f"window-{other}-{available}-{override}"
+                profile = shared if available and not override else None
                 result = launch(binary, inspector, script, directory, effective, resources,
-                                available=available, other=other, override=override, timeout=args.timeout)
+                                available=available, other=other, override=override, timeout=args.timeout,
+                                shared_home=profile)
                 print(json.dumps({"head": head, **result}), flush=True)
+                if profile:
+                    saved = folder / effective["identifier"]
+                    shutil.copy2(binary, saved)
+                    identities.append((saved, effective, other, directory / "input"))
+        # Reopen each identity after the other has written to the same Mac home.
+        # Only public snapshots establish which project came back.
+        require(len(identities) == 2 and identities[0][3] != identities[1][3], "Need distinct projects")
+        for saved, effective, other, project in identities:
+            shutil.copy2(saved, binary)
+            result = launch(binary, inspector, script, folder / f"return-{other}", effective, resources,
+                            available=True, other=other, override=False, timeout=args.timeout,
+                            shared_home=shared, previous=project)
+            print(json.dumps({"head": head, **result}), flush=True)
         if args.contrasts:
             contrasts(folder, binary, inspector, script, config, resources)
         require(clean_head(ROOT) == head, "The native checkout changed during the exercise")

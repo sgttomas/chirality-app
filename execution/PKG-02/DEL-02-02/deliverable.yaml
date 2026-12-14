@@ -47,6 +47,8 @@ code_paths:
   - apps/desktop/scripts/resources.mjs
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/scripts/resources.test.mjs
+  - execution/PRODUCT_STRUCTURE.md
+  - .github/scripts/routing.test.mjs
 checks:
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
@@ -57,3 +59,4 @@ checks:
   - apps/desktop/scripts/resources.mjs
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/scripts/resources.test.mjs
+  - .github/scripts/routing.test.mjs
