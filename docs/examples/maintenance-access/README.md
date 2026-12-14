@@ -77,7 +77,9 @@ The [case](case.json) is the editable source for regeneration.
 To check the original case, let the spreadsheet recalculate and save a
 copy with the original selections and dimensions. Run
 `python3 tools/maintenance_access.py --verify /tmp/maintenance-access.xlsx`
-on that copy. A workbook without calculated results cannot pass.
+on that copy. This checks the reference records and formulas as well
+as the calculated dimensions. A flat export with identical numbers
+or a workbook without calculated results cannot pass.
 
 The [recorded comparison](../../../apps/desktop/src/study/maintenance.test.tsx)
 uses synthetic passages and ordinary arithmetic. It cannot establish

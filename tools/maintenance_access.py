@@ -290,16 +290,25 @@ def verify_recalculated(path):
         "Widths": {"L21": 16.4, "L22": 14, "L23": 17.6, "L24": 18.6},
         "Inputs": {"F7": 6, "F8": 5, "H7": 2.4, "H8": 3, "L7": 54, "L8": 45},
     }
-    with path.open("rb") as source:
-        book = load_workbook(source, data_only=True)
+    example = build(read_case())
+    reference = load_workbook(path)
+    for sheet in example:
+        for row in sheet:
+            for cell in row:
+                if cell.value is None:
+                    continue
+                observed = reference[sheet.title][cell.coordinate].value
+                if observed != cell.value and not (cell.value == "" and observed is None):
+                    raise ValueError(f"Changed reference or formula at {sheet.title}!{cell.coordinate}")
+    book = load_workbook(path, data_only=True)
     for sheet, cells in expected.items():
         for cell, value in cells.items():
             observed = book[sheet][cell].value
-            if isinstance(observed, (int, float)):
+            if type(observed) in (int, float):
                 observed = round(observed, 6)
-            if observed != value:
+            if type(observed) is bool or observed != value:
                 raise ValueError(f"Expected {value} at {sheet}!{cell}, found {observed!r}. Check the inputs and recalculate.")
-    print("Original access widths, both allocations, margins and source footprints agree.")
+    print("Original records, formulas, access widths, allocations, margins and source footprints agree.")
 
 
 def main():
