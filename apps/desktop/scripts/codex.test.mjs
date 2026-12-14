@@ -3,17 +3,20 @@
 // signed by its team; anything else refused, and nothing staged from it.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { checkCodex, checkTarget, stageCodex, team } from "./codex.mjs";
-import { digest, files } from "./library.mjs";
+import { digest, files, recover } from "./library.mjs";
 
 let root;
-afterEach(() => root && rmSync(root, { recursive: true, force: true }));
+const roots = [];
+afterEach(() => {
+  for (const directory of roots.splice(0)) rmSync(directory, { recursive: true, force: true });
+});
 
 const signedBy = (name) => () => name;
 
@@ -22,6 +25,7 @@ const signedBy = (name) => () => name;
  * its codex.json. */
 function release({ version = "0.0.1", target = "aarch64-apple-darwin" } = {}) {
   root = mkdtempSync(join(tmpdir(), "codex test "));
+  roots.push(root);
   const source = join(root, "extracted package");
   const manifest = { layoutVersion: 1, version, target, variant: "codex", entrypoint: "bin/codex", execServer: "bin/codex-exec-server", resourcesDir: "codex-resources", pathDir: "codex-path" };
   for (const [path, text, mode] of [
@@ -110,6 +114,30 @@ describe("staging the pinned Codex", () => {
     expect(checkCodex(dir, pin, signedBy("TESTTEAM"))).toMatch(/is not codex-0\.0\.1-aarch64-apple-darwin/);
     chmodSync(join(source, "codex-path/rg"), 0o645);
     expect(() => stageCodex(source, dir, pin, signedBy("TESTTEAM"))).toThrow(/is not codex-0\.0\.1-aarch64-apple-darwin/);
+  });
+
+  it.each([["layoutVersion", 2], ["entrypoint", "bin/other"]])("rejects a changed %s before replacement", (key, value) => {
+    const { source, archive, dir, pin } = release();
+    const signer = signedBy(pin.team);
+    stageCodex(archive, dir, pin, signer);
+    const manifest = join(source, "codex-package.json");
+    writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest)), [key]: value }));
+    expect(() => stageCodex(source, dir, pin, signer)).toThrow(/is not laid out/);
+    expect(checkCodex(dir, pin, signer)).toBeNull();
+  });
+
+  it("recovers the verified package over the empty tag created by the native build", () => {
+    const { source, dir, pin } = release();
+    const signer = signedBy(pin.team);
+    stageCodex(source, dir, pin, signer);
+    const work = join(dir, "..", ".codex-staging-stopped");
+    mkdirSync(work);
+    renameSync(dir, join(work, "previous"));
+    mkdirSync(join(dir, pin.tag), { recursive: true });
+    expect(checkCodex(dir, pin, signer)).toMatch(/empty folder/);
+    recover(dir, source, pin);
+    expect(checkCodex(dir, pin, signer)).toBeNull();
+    expect(existsSync(work)).toBe(false);
   });
 
   it("is bundled for the package's target only", () => {

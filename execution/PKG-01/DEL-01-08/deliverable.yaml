@@ -72,6 +72,18 @@ code_paths:
   - apps/desktop/src/main.tsx
   - apps/desktop/src/workflows.ts
   - apps/desktop/src/App.tsx
+  - apps/desktop/scripts/codex.mjs
+  - apps/desktop/scripts/library.mjs
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/scripts/bundle-check.mjs
+  - apps/desktop/scripts/library.test.mjs
+  - apps/desktop/scripts/codex.test.mjs
+  - tools/native_window.py
+  - tools/observe_window.swift
+  - tools/test_native_window.py
+  - apps/desktop/scripts/observe-window.mjs
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -105,3 +117,5 @@ checks:
   - tools/test_control_trials.py
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
+  - tools/test_native_window.py
+  - apps/desktop/scripts/resources.test.mjs

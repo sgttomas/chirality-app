@@ -82,8 +82,21 @@ code_paths:
   - apps/desktop/work/*
   - tools/verify_engine.py
   - tools/engine_commands.py
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/scripts/library.test.mjs
+  - apps/desktop/scripts/codex.test.mjs
+  - tools/native_window.py
+  - tools/observe_window.swift
+  - tools/test_native_window.py
+  - apps/desktop/scripts/observe-window.mjs
 checks:
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts
   - apps/desktop/src/App.test.tsx
   - tools/verify_engine.py
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/scripts/resources.test.mjs
+  - tools/native_window.py

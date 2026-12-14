@@ -33,9 +33,14 @@ code_paths:
   - apps/desktop/index.html
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
+  - apps/desktop/scripts/codex.mjs
+  - apps/desktop/scripts/library.mjs
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
+  - apps/desktop/scripts/resource-check.mjs
