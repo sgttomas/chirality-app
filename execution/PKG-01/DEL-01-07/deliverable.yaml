@@ -59,6 +59,9 @@ code_paths:
   - tools/engine_pins.d.mts
   - apps/desktop/src/pin.test.ts
   - tools/test_engine_pins.py
+  - tools/changes.py
+  - tools/source_tokens.mjs
+  - tools/web_variants.mjs
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml

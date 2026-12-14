@@ -47,7 +47,9 @@ python3 tools/changed_mutations.py --base origin/main
 Coverage runs fresh tests for the affected languages. It compares the
 changed sources with V8's original TypeScript locations and LLVM's
 native regions and line records. Review `outside_execution_map` for
-non-executable lines and possible mapping gaps. A missing source,
+non-executable lines and possible mapping gaps. The web report includes
+untaken branches. The native comparison follows LLVM's line counts,
+so a covered Rust line can still contain an untested branch. A missing source,
 incomplete map or stale input cannot establish coverage. Use
 `--all-lines` for a diagnostic of existing gaps, including native startup.
 For the separate request and history check, see

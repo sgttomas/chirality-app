@@ -229,7 +229,7 @@ def collect(diff: Comparison, selected, *, web_tests=()):
     reports = []
     with TemporaryDirectory(prefix="app-coverage-") as tmp:
         folder = Path(tmp)
-        env = {**os.environ, "CODEX_HOME": str(folder / "home"), "CARGO_INCREMENTAL": "0"}
+        env = {**os.environ, "CODEX_HOME": str(folder / "home"), "CARGO_INCREMENTAL": "0", "CARGO_NET_OFFLINE": "true"}
         for kind in ("web", "rust"):
             wanted = {name for name in selected if sources[name] == kind}
             if not wanted:

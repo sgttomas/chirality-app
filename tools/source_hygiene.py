@@ -56,7 +56,9 @@ def python_tokens(text):
             func = node.func
             if getattr(func, "attr", getattr(func, "id", "")) in {"skip", "skipIf", "skipUnless", "skipTest", "xfail"}:
                 yield dict(kind="test-skip", line=node.lineno, end=node.end_lineno)
-        if isinstance(node, ast.Attribute) and node.attr in {"skip", "skipif", "xfail"}:
+        if isinstance(node, ast.Attribute) and node.attr in {"skip", "skipif", "xfail", "expectedFailure"}:
+            yield dict(kind="test-skip", line=node.lineno, end=node.end_lineno)
+        if isinstance(node, ast.Name) and node.id == "expectedFailure":
             yield dict(kind="test-skip", line=node.lineno, end=node.end_lineno)
 
 
@@ -121,9 +123,9 @@ def inspect(sources: dict[str, str], *, exclusions=EXCLUSIONS):
 def scrutiny(diff: Comparison, findings):
     reasons = set()
     for change in diff.changes:
-        if change.path in {"tools/source_hygiene.py", "tools/source_tokens.mjs"}:
+        if change.path in {"tools/source_hygiene.py", "tools/source_tokens.mjs", "tools/changes.py"}:
             reasons.add((change.path, "hygiene policy or exclusions"))
-        if TEST_NAME.search(change.path) or (change.path.endswith(".rs") and change.removed):
+        if TEST_NAME.search(change.path) or change.path.endswith(".rs"):
             reasons.add((change.path, "test or potential embedded check changed"))
         for finding in findings:
             if finding.path == change.path:
