@@ -98,15 +98,16 @@ export async function fileReview({ client, mount }, { path, before, after, promp
     await click(question.getByRole("button", { name: allow ? "Allow" : "Decline" }));
     expect(replay.answers).toEqual([{ request: "1:0", answer: { kind: allow ? "allow" : "decline" } }]);
     if (!allow) {
-      // Do not replay the recorded success for a refusal.
-      await act(async () => void replay.play(e => e.type === "resolved"));
-      expect(read(path)).toBe(before);
-      expect(previews).toEqual([]);
-      return;
+      // The pinned supplier can still return the completed diff on refusal.
+      // Stop before the recording's success message and check the earlier file independently.
+      await act(async () => void replay.play(e => e.type === "item" && e.item.body.kind === "fileChange" && e.item.done));
+    } else {
+      await act(async () => void replay.play());
     }
-    await act(async () => void replay.play());
-    expect(read(path)).toBe(after);
+    const actual = allow ? after : before;
+    expect(read(path)).toBe(actual);
     await click(main().getByRole("button", { name: /WORKFLOW.md/ }));
+    expect(side().getByText("Recorded patches · outcome unverified")).toBeVisible();
     const diff = side().getByRole("table");
     const added = [...diff.querySelectorAll(".diff-add .diff-text")].map(el => el.textContent);
     expect(added).toEqual(after.trimEnd().split("\n"));
@@ -115,8 +116,9 @@ export async function fileReview({ client, mount }, { path, before, after, promp
       expect(removed).toEqual(before.trimEnd().split("\n"));
     }
     await click(side().getByRole("button", { name: "Preview" }));
-    expect(await side().findByText("Revisit an operating assumption", {}, timeout)).toBeVisible();
-    expect(previews).toEqual([{ projectId: project.id, requested: path, value: after }]);
+    const heading = actual.match(/^# (.+)$/m)[1];
+    expect(await side().findByRole("heading", { name: heading }, timeout)).toBeVisible();
+    expect(previews).toEqual([{ projectId: project.id, requested: path, value: actual }]);
   } finally {
     ui.unmount();
   }
