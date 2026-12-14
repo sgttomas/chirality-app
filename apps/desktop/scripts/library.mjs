@@ -174,6 +174,15 @@ export function stage(source, library, edition, inspect = () => null) {
       root = join(work, "extracted");
       mkdirSync(root);
       execFileSync("tar", ["-xf", archive, "-C", root]);
+      // The Library release encloses its files in one named directory. Flat archives stay flat.
+      const wrapper = edition.archive.root;
+      if (wrapper !== undefined) {
+        const entries = readdirSync(root, { withFileTypes: true });
+        if (entries.length !== 1 || entries[0].name !== wrapper || !entries[0].isDirectory()) {
+          throw new Error(`Expected a single archive root directory named ${wrapper}`);
+        }
+        root = join(root, wrapper);
+      }
     }
     const problem = reason(() => inspect(root) ?? checkTree(root, edition, finder));
     if (problem) throw new Error(problem);

@@ -16,8 +16,8 @@ import { recover, stage } from "./library.mjs";
 import { checkLicences, checkMappings, edition, pin, verifyCodex, verifyLibrary, verifyResources } from "./resources.mjs";
 
 const usage = `Usage from apps/desktop:
-  node scripts/resource-check.mjs --library <Library.tar>
-  node scripts/resource-check.mjs --archives <Library.tar> <Codex.tar.gz>
+  node scripts/resource-check.mjs --library <Library.tar.gz>
+  node scripts/resource-check.mjs --archives <Library.tar.gz> <Codex.tar.gz>
   node scripts/resource-check.mjs --staged <src-tauri directory>
   npm run check-bundle -- <assembled.app>`;
 
@@ -118,18 +118,25 @@ function trial(input, group, selection, stager, exercise) {
   const work = mkdtempSync(join(tmpdir(), "chirality-resources-"));
   try {
     const archive = join(work, "input");
-    const source = join(work, "extracted");
+    const extracted = join(work, "extracted");
     const staged = join(work, group);
     assert.ok(lstatSync(input).isFile(), `Expected a regular archive for ${selection.tag}`);
     copyFileSync(input, archive);
     // The private copy is also the independent extraction's source.
     const size = lstatSync(archive).size;
     const sha256 = createHash("sha256").update(readFileSync(archive)).digest("hex");
-    if (group === "codex") assert.equal(size, selection.archive.size, `Wrong size for ${selection.archive.name}`);
+    assert.equal(size, selection.archive.size, `Wrong size for ${selection.archive.name}`);
     assert.equal(sha256, selection.archive.sha256, `Wrong SHA-256 for ${selection.archive.name}`);
     stager(archive, staged, selection);
-    mkdirSync(source);
-    execFileSync("tar", ["-xf", archive, "-C", source]);
+    mkdirSync(extracted);
+    execFileSync("tar", ["-xf", archive, "-C", extracted]);
+    let source = extracted;
+    if (group === "library") {
+      const wrapper = selection.archive.root;
+      assert.deepEqual(readdirSync(extracted), [wrapper], "Unexpected Library archive layout");
+      source = join(extracted, wrapper);
+      assert.ok(lstatSync(source).isDirectory(), "Expected a Library directory");
+    }
     const reference = inventory(source);
     assert.equal(reference.size, selection.files);
     console.log(`${selection.archive.name} (${size} bytes, SHA-256 ${sha256})`);

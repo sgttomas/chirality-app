@@ -42,18 +42,28 @@ function treeDigest(tree) {
 }
 
 function fixture(group, selection, entries) {
-  const tree = join(root, `${group}-source`);
+  const container = join(root, `${group}-source`);
+  const tree = join(container, selection.archive.root ?? "");
   for (const [path, content, mode] of entries) put(join(tree, path), content, mode);
   const archive = join(root, selection.archive.name);
-  execFileSync("tar", [group === "codex" ? "-czf" : "-cf", archive, "-C", tree, "."], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
+  execFileSync("tar", ["-czf", archive, "-C", container, "."], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
   const bytes = readFileSync(archive);
   const meta = {
-    ...selection, archive: { name: selection.archive.name, sha256: sha(bytes), size: bytes.length },
+    ...selection, archive: { ...selection.archive, sha256: sha(bytes), size: bytes.length },
     files: entries.length, digest: treeDigest(tree),
   };
   put(join(source, `${group}.json`), JSON.stringify(meta));
   return meta;
 }
+
+const active = [
+  "analysis-binding", "audit-scope-closure", "bounded-reconciliation", "compare-library-derivations",
+  "construct-local-work-graph", "create-workflow", "data-app-build", "data-app-spec", "define-work",
+  "dependency-extract", "domain-knowledge-intake", "prepare-sources-and-dbm", "project-decomp",
+  "project-setup", "reconciliation", "reflect-on-work", "reverse-engineer-software", "scope-change",
+  "scope-of-work", "software-decomp", "software-prd",
+];
+const retired = ["project-setup-retained", "review"];
 
 let lib;
 let supplier;
@@ -66,7 +76,7 @@ beforeAll(() => {
   lib = fixture("library", edition, [
     ["LICENSE.md", "Library licence"],
     ["tools/validation/validate_enum.py", "import sys\nsys.exit(0 if sys.argv[1:] == ['BASIS_OF_ESTIMATE', 'QUOTE'] else 1)\n", 0o755],
-    ...featuredWorkflows.map((name) => [`workflows/${name}/WORKFLOW.md`, `---\nname: ${name}\n---\n# Example\n`]),
+    ...active.map((name) => [`workflows/${name}/WORKFLOW.md`, `---\nname: ${name}\n---\n# Example\n`]),
   ]);
   const { version, target, entrypoint, layoutVersion } = pin;
   supplier = fixture("codex", { ...pin, team: "FIXTURE" }, [
@@ -103,14 +113,6 @@ function cli(script, ...args) {
 
 describe("resource commands", { timeout: 20_000 }, () => {
   it("checks both selected catalogues without borrowing a featured method from a preserved copy", () => {
-    const active = [
-      "analysis-binding", "audit-scope-closure", "bounded-reconciliation", "compare-library-derivations",
-      "construct-local-work-graph", "create-workflow", "data-app-build", "data-app-spec", "define-work",
-      "dependency-extract", "domain-knowledge-intake", "prepare-sources-and-dbm", "project-decomp",
-      "project-setup", "reconciliation", "reflect-on-work", "reverse-engineer-software", "scope-change",
-      "scope-of-work", "software-decomp", "software-prd",
-    ];
-    const retired = ["project-setup-retained", "review"];
     const base = join(root, "projection");
     const tag = "library-v4.0.0";
     const tree = join(base, tag);
@@ -123,7 +125,14 @@ describe("resource commands", { timeout: 20_000 }, () => {
     const selected = () => ({ tag, files: inventory(tree).size, digest: treeDigest(tree) });
     const expected = selected();
     expect(verifyLibrary(base, expected)).toContain("14 featured workflows");
-    expect(verifyLibrary(join(installed, "library"), lib)).toContain("16 featured workflows");
+    expect(verifyLibrary(join(installed, "library"), lib)).toContain("14 featured workflows");
+    const legacyTag = "library-v3.8.0";
+    const prior = join(root, "prior");
+    const legacy = join(prior, legacyTag);
+    cpSync(tree, legacy, { recursive: true });
+    for (const name of retired) put(join(legacy, method(name)), body(name));
+    const priorSelection = () => ({ tag: legacyTag, files: inventory(legacy).size, digest: treeDigest(legacy) });
+    expect(verifyLibrary(prior, priorSelection())).toContain("16 featured workflows");
     const next = "library-v4.0.1";
     renameSync(tree, join(base, next));
     try {
@@ -132,10 +141,8 @@ describe("resource commands", { timeout: 20_000 }, () => {
       renameSync(join(base, next), tree);
     }
     for (const name of retired) {
-      // Even a re-counted tree must resolve both methods for the current edition.
-      const legacy = join(installed, library);
-      replace(join(legacy, "workflows", name), absent, () => verifyLibrary(join(installed, "library"),
-        { ...lib, files: inventory(legacy).size, digest: treeDigest(legacy) }), new RegExp(name));
+      // Library 3.8.0 still requires the methods that 4.0.0 retired.
+      replace(join(legacy, "workflows", name), absent, () => verifyLibrary(prior, priorSelection()), new RegExp(name));
       put(join(tree, method(name)), body("other"));
       expect(() => verifyLibrary(base, selected())).toThrow(/retired/i);
       rmSync(join(tree, "workflows", name), { recursive: true });
