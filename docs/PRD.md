@@ -246,6 +246,13 @@ They can answer questions and approval requests, inspect changes and
 previews, stop a turn and return to their work after relaunch. The App
 uses the harness's access controls and history through Engine.
 
+A person upgrading the App must be able to find and continue conversations
+created in the App from the Engine 0.5.0 adoption onward. With the same
+App and supplier profiles and the supplier history still available, each
+conversation keeps its project, harness, supported settings and earlier
+exchanges. This includes people who skip a version. Importing conversations
+from before that adoption or from other clients is outside this requirement.
+
 An assigned thread identifies the assigning thread. The person can tell
 their own messages from a brief, message or report sent by another thread.
 Show subagents with the thread that started them. For both assigned

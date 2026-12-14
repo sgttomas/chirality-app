@@ -115,6 +115,45 @@ client and temporary files. The separate local command is needed to
 observe actual discovery and receipt. Neither exercise registers a
 method for a person or establishes a live agent's response to it.
 
+## Conversation upgrades
+
+Before an Engine upgrade, compare the App's earlier and candidate pins.
+Use a clean checkout with Git history, a populated offline Cargo cache for
+both revisions, Node 24 and approved local executables. Set
+`CHIRALITY_TEST_CODEX`, `CHIRALITY_TEST_CLAUDE` and `CHIRALITY_TEST_AGY`
+to their absolute paths. Use the App commit or tag immediately before the
+upgrade for `PREVIOUS_APP`. Repeat `--previous` for other starting versions.
+
+```sh
+python3 tools/conversation_upgrade.py --previous "$PREVIOUS_APP"
+```
+
+The command always includes the first App main commit with Engine 0.5.0
+(`c0ebd5b2f`). It compares the development and release identifiers and
+checks the native startup declarations at both revisions before launching
+any supplier. It builds separate clients of Engine's public API from each
+App pin and lock. Equal pins give a restart comparison only. Record the App
+and Engine revisions and observed harness versions.
+
+Each supplier gets a disposable profile and a local scripted model. Start
+two conversations per harness with different facts in the same project.
+A fresh App profile must neither list nor open them. In the original App
+state, the candidate must restore all six IDs, their harnesses, settings
+and messages. Codex must offer a model and reasoning level distinguishable
+from its defaults. Reopen the threads in reverse order. Each receiver must
+see its own earlier question and reply followed by the new question. All
+twelve turns must reopen again. A missing revision, executable or cache
+leaves the comparison open.
+
+This local command holds the supplier executables fixed. Checking the
+declared configuration cannot establish which profiles the installed App
+actually uses. Before integrating changes to App identity, state location
+or harness configuration, test the in-place upgrade on the packaged builds
+with the owner under [DEL-03-05](../execution/PKG-03/DEL-03-05/ScopeOfWork.md).
+Repeat on the release candidate, including any supplier update and a
+skipped App version when available. Use isolated profiles and keep the
+evidence private.
+
 ## Changed product source
 
 These commands use the merge base with HEAD. For a main push use

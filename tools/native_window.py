@@ -59,7 +59,10 @@ def check_registration(source, capability, config, overlay):
     setup = source.split("#[cfg(test)]", 1)[0]
     for field in ["tools: None,", "external: Vec::new(),", "None => app.path().app_data_dir()?,",
                   "config_from(app, app.path().resource_dir(), |name| std::env::var_os(name))", "harnesses: harnesses_from(get),",
+                  'let state_dir = match non_empty_path(&get, "CHIRALITY_STATE_DIR") {',
                   'managed_dir: non_empty_path(&get, "CHIRALITY_HARNESSES_DIR"),',
+                  '(Harness::Codex, "CHIRALITY_CODEX_BIN"),', '(Harness::ClaudeCode, "CHIRALITY_CLAUDE_BIN"),',
+                  '(Harness::Antigravity, "CHIRALITY_AGY_BIN"),',
                   'None => library(&resources?.join("library")),']:
         require(setup.count(field) == 1, f"Review native Engine configuration for {field}")
 

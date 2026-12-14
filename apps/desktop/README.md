@@ -34,7 +34,14 @@ Engine v0.5.0 uses a new thread index. Threads from the earlier index
 and root conversations created by another Codex client do not appear in
 the new list. The upgrade leaves supplier transcripts on disk. Keep the
 [previous App release](https://github.com/sgttomas/chirality-app/releases/tag/v4.1.0)
-available for earlier work. Use an isolated state folder to test the upgrade.
+available for earlier work.
+
+From this version on, an upgrade must reopen and continue App conversations.
+Keep the same App data and supplier profiles. Engine locates the threads
+and each supplier keeps its transcripts. A new App data folder starts with
+an empty list, even with the same project and supplier. Development and
+release builds have separate App data. Use disposable profiles for the
+[upgrade comparison](../../tools/README.md#conversation-upgrades).
 
 It is built from the engine's parts (`sgttomas/chirality-engine`): the crate
 `chirality-engine-tauri` and the package `@chirality/engine-ui`, both at one

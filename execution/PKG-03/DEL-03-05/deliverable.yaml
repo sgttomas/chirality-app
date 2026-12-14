@@ -7,7 +7,7 @@ needs:
     evidence: execution/PKG-03/DEL-03-01/ScopeOfWork.md::AC-001
   - from: DEL-03-02
     condition: The project, settings and per-thread cases identify the associations to verify after
-      a real restart.
+      a real restart and in-place upgrade from the same profiles.
     evidence: execution/PKG-03/DEL-03-02/ScopeOfWork.md::AC-001
   - from: DEL-03-02
     condition: File effects and history gaps supply separate comparisons for the return to existing
@@ -31,6 +31,15 @@ needs:
       to work. A scripted expiry tests only the client.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-03
 code_paths:
+  - tools/native_window.py
+  - tools/test_native_window.py
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
+  - tools/README.md
+  - tools/engine_pins.py
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
   - apps/desktop/src-tauri/Cargo.lock
   - apps/desktop/src-tauri/Cargo.toml
   - apps/desktop/src-tauri/capabilities/default.json
@@ -59,6 +68,11 @@ code_paths:
   - apps/desktop/scripts/method-reuse.test.mjs
   - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
+  - tools/native_window.py
+  - tools/test_native_window.py
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
   - apps/desktop/src/App.test.tsx
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/agent.test.tsx

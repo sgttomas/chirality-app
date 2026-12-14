@@ -31,7 +31,7 @@ needs:
       from a successful fresh login.
     evidence: execution/PKG-03/DEL-03-05/ScopeOfWork.md::AC-002
   - from: DEL-03-05
-    condition: Per-thread harness and settings restoration must be witnessed on a capable approved build.
+    condition: Per-thread history, harness and settings must survive restart and upgrade on a capable approved build.
       B2 stays open where choice is unavailable.
     evidence: execution/PKG-03/DEL-03-05/ScopeOfWork.md::AC-003
   - from: DEL-03-06
@@ -58,6 +58,12 @@ needs:
       comparison are required. Qualification confers no publication authority.
     evidence: execution/_Decomposition/DECOMPOSITION.md::H3
 code_paths:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
+  - tools/README.md
+  - tools/engine_pins.py
+  - tools/workflow_receipt.py
   - apps/desktop/scripts/safety-scan.test.mjs
   - apps/desktop/src-tauri/permissions/engine.toml
   - apps/desktop/README.md
@@ -107,6 +113,11 @@ code_paths:
   - apps/desktop/scripts/method-reuse.mjs
   - apps/desktop/scripts/method-reuse.test.mjs
 checks:
+  - tools/test_native_window.py
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
+  - tools/workflow_receipt.py
   - apps/desktop/scripts/safety-scan.test.mjs
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts

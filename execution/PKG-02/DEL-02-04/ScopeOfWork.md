@@ -27,7 +27,7 @@ The unit under examination is the specific assembled candidate. Inventory every 
 
 - **REQ-001** — Tie the candidate, its tested revision and the witnessed behaviour together. An unavailable release input or required witness leaves the corresponding result open under H3 or B2.
 - **AC-001** — Effective release name, version, identifier, target, resources, notices and runtime roots match the selected release. Development state and grants stay separate. The study is absent.
-- **AC-002** — Each offered harness alone supports the packaged first-use journey and return. Identity and settings survive restart across harnesses on an approved capable build.
+- **AC-002** — Each offered harness alone supports the packaged first-use journey and return. Identity and settings survive restart across harnesses on an approved capable build. Upgrading in place preserves access to App conversations from the Engine 0.5.0 adoption onward.
 - **AC-003** — The installed three-panel controls direct the intended work.
 - **AC-004** — Every shipped direct instrument permits fresh use without setup, cancellation and continued editing. An empty inventory establishes no direct capability.
 
@@ -36,7 +36,7 @@ The unit under examination is the specific assembled candidate. Inventory every 
 Run the staged app build and bundle check on the actual candidate. Inspect the effective release overlay and installed result independently. Requalify affected paths on a changed pin, identity, bootstrap or build. Keep private material local.
 
 - **VER-001** — Comparison with a named reference. Compare signed candidate metadata, installed tree and observed state roots with the release definition and DEL-02-01 and DEL-02-02 comparisons. Try development identity under the release name, swapped resources and a hidden study chunk. Verify all are detected, including assets loaded lazily. Include the working package, direct entry and the final handoff controls from DEL-04-03 when checking the production inventory.
-- **VER-002** — Judgment by the owner operating the candidate. Repeat DEL-03-05 through real cancellation, retry, expiry, project addition and first reply. Compare per-thread associations with actual supplier history on return. Keep installation and cross-harness cases open when unavailable. Reject a result from another build or replay.
+- **VER-002** — Judgment by the owner operating the candidate. Repeat DEL-03-05 through real cancellation, retry, expiry, project addition and first reply. Repeat the in-place upgrade in DEL-03-05 VER-003. Record the starting and candidate versions, including any harness update. Compare per-thread associations with actual supplier history on return. Keep installation and cross-harness cases open when unavailable. Reject a result from another build or replay.
 - **VER-003** — Judgment by the release integrator. Walk each shipped control against a list derived from PRD §4 and the candidate feature set, including workflow choice and revision, changes, previews, attachments, mentions, delegation, approvals and Stop where applicable. Compare addressed requests and file effects. Account for unavailable controls individually.
 - **VER-004** — Judgment by the release integrator. Cross-check the inventory against shipped entries, then use each on a fresh profile with no harness or account. Try an edit, abandon setup and continue. Flag any study-only control or login dependency.
 

@@ -1,6 +1,7 @@
 """Routine native configuration and witness comparisons, separate from the Mac launch."""
 
 import copy
+import json
 import os
 from pathlib import Path
 import queue
@@ -8,6 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
+import conversation_upgrade as upgrade
 import native_window as witness
 
 
@@ -38,6 +40,35 @@ class NativeWindow(unittest.TestCase):
         without_start = self.host.split("pub fn run() {")[0] + "pub fn run() {\n}\n"
         with self.assertRaisesRegex(ValueError, "startup"):
             witness.check_registration(without_start, self.grants, self.config, self.overlay)
+
+    def test_upgrade_rejects_a_relocated_app_before_launching_suppliers(self):
+        # Give the comparison committed inputs on both sides without needing full CI history.
+        files = {
+            "src/lib.rs": self.host,
+            "capabilities/default.json": json.dumps(self.grants),
+            "tauri.conf.json": json.dumps(self.config),
+            "tauri.release.conf.json": json.dumps(self.overlay),
+        }
+        for path, before, after, reason in [
+            ("src/lib.rs", "app_data_dir()?", 'app_data_dir()?.join("relocated")', "app_data_dir"),
+            ("src/lib.rs", "CHIRALITY_STATE_DIR", "NEW_STATE_DIR", "CHIRALITY_STATE_DIR"),
+            ("src/lib.rs", "CHIRALITY_CODEX_BIN", "CHIRALITY_AGY_BIN", "CHIRALITY_CODEX_BIN"),
+            ("tauri.conf.json", self.config["identifier"], "app.development.relocated", "identifiers"),
+            ("tauri.release.conf.json", self.overlay["identifier"], "app.release.relocated", "identifiers"),
+        ]:
+            def read(root, command, *args):
+                if command == "merge-base":
+                    return ""
+                self.assertEqual(command, "show")
+                ref, name = args[0].split(":apps/desktop/src-tauri/")
+                original = files[name]
+                return original.replace(before, after) if ref == "candidate" and name == path else original
+            with (self.subTest(item=before), patch.object(upgrade, "clean_head", return_value="candidate"),
+                  patch.object(upgrade, "commit", side_effect=lambda root, ref: ref),
+                  patch.object(upgrade, "git", side_effect=read), patch.object(upgrade, "client") as build):
+                with self.assertRaisesRegex(ValueError, reason):
+                    upgrade.run(["earlier"])
+                build.assert_not_called()
 
     def test_managed_install_and_independent_harnesses(self):
         for case in [*witness.HARNESSES, "empty", "missing"]:
