@@ -50,6 +50,9 @@ code_paths:
   - tools/workflow_probe.rs
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -67,3 +70,5 @@ checks:
   - tools/workflow_probe.rs
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

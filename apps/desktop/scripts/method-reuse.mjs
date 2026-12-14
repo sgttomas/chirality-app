@@ -2,16 +2,15 @@
 // exact proposed edit on Allow. Discovery, file previews and dispatch use the public Engine.
 import { createHash } from "node:crypto";
 import {
-  copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
+  cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect } from "vitest";
 import { engineData, ReplayTransport } from "@chirality/engine-ui/testing";
 import edition from "../library.json";
 
-const sample = fileURLToPath(new URL("../../../docs/examples/maintenance-access/reconciliation/WORKFLOW.md", import.meta.url));
+const sample = join(process.cwd(), "../../docs/examples/maintenance-access/reconciliation/WORKFLOW.md");
 const method = "reconciliation";
 const previous = "---\nname: reconciliation\ndescription: Check a layout.\n---\n# Check the drawing\n\nCompare widths on the drawing.\n";
 const read = path => readFileSync(path, "utf8");
@@ -21,7 +20,7 @@ const side = () => within(screen.getByRole("complementary", { name: "Side panel"
 const click = async target => { await act(async () => { fireEvent.click(target); }); };
 const timeout = { timeout: 15_000 };
 
-function snapshot(root) {
+export function snapshot(root) {
   const tree = new Map();
   for (const entry of readdirSync(root, { recursive: true }).sort()) {
     const path = join(root, entry);
@@ -43,7 +42,7 @@ function patch(before, after) {
     ...next.map(line => "+" + line), ""].join("\n");
 }
 
-async function fileReview({ client, mount }, { path, before, after, prompt, allow }) {
+export async function fileReview({ client, mount }, { path, before, after, prompt, allow }) {
   const project = client.project;
   const file = { path, diff: patch(before, after) };
   const recording = engineData("file_change");
@@ -75,6 +74,9 @@ async function fileReview({ client, mount }, { path, before, after, prompt, allo
     async answer(request, answer) {
       await replay.client.answer(request, answer);
       if (request !== "1:0" || answer.kind !== "allow") return;
+      const pending = recording.events.find(e => e.type === "pending" && e.request.id === request);
+      expect(pending.request.request.files).toEqual([{ path, diff: patch(before, after) }]);
+      if (!path.startsWith(project.path + "/.chirality/")) throw Error("Unexpected temporary target");
       if (before !== null) expect(read(path)).toBe(before);
       writeFileSync(path, after, { flag: before === null ? "wx" : "w" });
     },
@@ -201,24 +203,29 @@ export async function exerciseMethod(context) {
   await fileReview(context, { ...amendment, allow: false });
   expect(snapshot(active)).toEqual(original);
   expect(await list()).toEqual(initial);
+  verifySource();
   const first = await dispatch(context, current, previous, supplied, "after refusal");
   expect(snapshot(active)).toEqual(original);
   verifySource();
   steps.push("refused and used prior");
 
-  const saved = join(client.project.path, "earlier-method.txt");
-  copyFileSync(current, saved);
-  expect(read(saved)).toBe(previous);
+  const saved = join(client.project.path, "prior-version", method);
+  const prior = snapshot(folder);
+  cpSync(folder, saved, { recursive: true, force: false, errorOnExist: true });
+  expect(snapshot(saved)).toEqual(prior);
+  expect(read(join(saved, "WORKFLOW.md"))).toBe(previous);
   await fileReview(context, { ...amendment, allow: true });
   const retained = new Map(original);
   retained.set(relative(active, current), { ...original.get(relative(active, current)), digest: sha(revision) });
   expect(snapshot(active)).toEqual(retained);
   expect(await list()).toEqual(initial);
+  verifySource();
   const second = await dispatch(context, current, revision, supplied, "after retention");
   expect(second).not.toBe(first);
   expect(snapshot(active)).toEqual(retained);
   expect(read(proposal)).toBe(revision);
-  expect(read(saved)).toBe(previous);
+  expect(snapshot(saved)).toEqual(prior);
+  expect(await list()).toEqual(initial);
   verifySource();
   steps.push("retained and used revision");
   return steps;

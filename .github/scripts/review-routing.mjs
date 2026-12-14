@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 const structure = "execution/PRODUCT_STRUCTURE.md";
 const accessCase = "docs/examples/maintenance-access/case.json";
+const methodExample = "docs/examples/maintenance-access/reconciliation/WORKFLOW.md";
 const app = "apps/desktop/";
 const pins = ["package.json", "package-lock.json", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
 const native = ["src-tauri/src/", "src-tauri/icons/", "licenses/"];
@@ -28,7 +29,7 @@ export const readers = {
   caller: [app + "index.html", app + "src/", app + "library.json", app + "scripts/workflow-choice.mjs",
     app + "scripts/workflow-choice.test.mjs", app + "scripts/library.mjs", app + "vite.config.ts",
     app + "tsconfig.json", ...pins.map((p) => app + p)],
-  controls: [".github/", "tools/", "execution/", "AGENTS.md", "THIRD_PARTY_NOTICES.md", accessCase, app],
+  controls: [".github/", "tools/", "execution/", "AGENTS.md", "THIRD_PARTY_NOTICES.md", accessCase, methodExample, app],
 };
 
 export const moduleInputs = {
@@ -44,8 +45,10 @@ export const moduleInputs = {
 const companions = {
   "IF-07": ["src-tauri/src/lib.rs"],
   "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/", "scripts/return.test.mjs",
-    "tools/workflow_probe.rs", "tools/workflow_receipt.py", "scripts/workflow-receipt.mjs"],
-  "IF-12": ["src/", "src-tauri/tests/"],
+    "tools/workflow_probe.rs", "tools/workflow_receipt.py", "scripts/workflow-receipt.mjs",
+    "scripts/method-reuse.mjs", "scripts/method-reuse.test.mjs"],
+  "IF-11": ["scripts/method-reuse.mjs", "scripts/method-reuse.test.mjs"],
+  "IF-12": ["src/", "src-tauri/tests/", "scripts/method-reuse.mjs", "scripts/method-reuse.test.mjs"],
   "IF-13": pins,
   "IF-14": ["work/", "src/study/"],
   "IF-15": ["src/study/"],
@@ -80,6 +83,7 @@ export function readStructure(root) {
       local.push(input[1]);
     }
     const paths = local.map((p) => p === "THIRD_PARTY_NOTICES.md" || p.startsWith("tools/") ? p : app + p);
+    if (id === "IF-12") paths.push(methodExample);
     interfaces.set(id, paths);
   }
   if (modules.size !== Object.keys(moduleInputs).length || interfaces.size !== 22) {
@@ -95,7 +99,7 @@ export function reviewFor(files, interfaces, changed = new Map(), roots = module
     const local = path.startsWith(app) ? path.slice(app.length) : "";
     const which = Object.keys(readers).filter((name) => matches(path, readers[name]));
     if (which.length) readersOf[path] = which;
-    if (test.test(path) || path === accessCase || path.startsWith(".github/") || path.startsWith("tools/") || local.startsWith("scripts/")
+    if (test.test(path) || path === accessCase || path === methodExample || path.startsWith(".github/") || path.startsWith("tools/") || local.startsWith("scripts/")
         || matches(local, [...pins, ...tauri, "src/test-setup.ts", "tsconfig.json", "vite.config.ts", "src-tauri/build.rs",
           "work/package.json", "work/tsconfig.json"])
         || local.endsWith(".rs") || /(?:^|\/)(?:\.?eslint|\.?ruff|\.?clippy|vitest\.config|\.?prettier)/.test(path)) {
@@ -120,7 +124,7 @@ export function reviewFor(files, interfaces, changed = new Map(), roots = module
     for (const [id, inputs] of Object.entries(roots)) {
       if (matches(local, inputs)) reasons.consequential.push({ path, cause: id });
     }
-    if (["AGENTS.md", "CLAUDE.md", "init-prompt.md", "docs/PRD.md"].includes(path)
+    if (["AGENTS.md", "CLAUDE.md", "init-prompt.md", "docs/PRD.md", methodExample].includes(path)
         || /(?:^|\/)(?:AGENTS\.md|CLAUDE\.md|agents\/|workflows\/|\.agents\/|CODEOWNERS)/.test(path)
         || path.startsWith("execution/_Decomposition/")) {
       reasons.authority.push({ path, cause: "standing instructions, workflow or ownership" });

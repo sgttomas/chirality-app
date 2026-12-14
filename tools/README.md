@@ -77,6 +77,23 @@ its removal and a simulated omission of the path are separate cases.
 The caller and receiver are outside the application and the hosted
 test run.
 
+The same command then exercises a project method named
+`reconciliation`. It starts from a synthetic earlier version beside
+the supplied namesake. Engine's recorded `file_change` is adapted to
+the proposed files. A local stand-in applies the indicated change in
+the disposable project on **Allow**. The actual Engine reads the file
+for preview and lists the methods. The draft stays outside discovery.
+Refusal must leave the complete project workflow tree unchanged. A
+fresh thread then sends the prior method. After a simulated acceptance,
+another thread sends the reviewed revision at the same path. The
+loopback receiver checks both bodies. The supplied tree is compared
+before and after each branch.
+
+The hosted comparison in `scripts/method-reuse.test.mjs` uses a recorded
+client and temporary files. The separate local command is needed to
+observe actual discovery and receipt. Neither exercise registers a
+method for a person or establishes a live agent's response to it.
+
 ## Changed product source
 
 These commands use the merge base with HEAD. For a main push use

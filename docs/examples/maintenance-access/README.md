@@ -75,6 +75,16 @@ still fits cannot supply either fact.
 
 The [case](case.json) is the editable source for regeneration.
 
+## Carry the correction to another job
+
+The [single-file draft](reconciliation/WORKFLOW.md) asks for a check
+of the operating terms separately from the dimensions. It contains no
+case-specific answer. Try it on a different use of the same arrangement
+or with a record missing. The [desktop guide](../../../apps/desktop/README.md#try-a-correction-before-keeping-it)
+describes inspection, refusal and a separate choice to keep a method.
+This draft deliberately shares the name `reconciliation` with a Library
+entry. It has no effect on discovery here.
+
 ## Exercise the calculation
 
 With openpyxl 3.1.5 already available, run the following from the App

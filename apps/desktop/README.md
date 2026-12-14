@@ -213,6 +213,34 @@ read of the file. Stopping a turn leaves completed edits in place.
 The [return and receipt checks](../../tools/README.md#conversation-and-workflow-comparisons)
 exercise these cases on recorded threads and a local substitute.
 
+### Try a correction before keeping it
+
+Start with a permitted project copy. Tell the agent what you would
+change about a method. For instance, a drawing may show enough space
+without showing when the crews are allowed to use it. Ask for a draft
+in an ordinary project folder outside the workflow roots. In the
+standard setup, `.chirality/workflow-drafts/` is outside discovery.
+Check any configured roots first.
+
+Open the proposed file in **Changes** and **Preview**. You can stop
+with that file. Decline an unwanted replacement and check the earlier
+version in a fresh thread. If you want to keep a revision, review
+the full draft and any accompanying files first. Keep a separate
+copy of the previous version outside discovery. Choose a distinct
+name for a new method. Authorize replacement separately if you intend
+to revise an existing project method.
+
+The desktop lists project packages at
+`.chirality/workflows/<name>/WORKFLOW.md`. After an approved change,
+open a new thread, choose **Workflow** and read the **Project** entry
+before using it. A Library method can have the same name. Check the
+path and text. If the new version is missing, inspect the project file
+and the chosen folder before trying again.
+
+The [worked draft](../../docs/examples/maintenance-access/reconciliation/WORKFLOW.md)
+shares a name with a supplied method for this comparison. It is a
+single file outside both active roots. It is not installed.
+
 ## Checking the Engine pin
 
 Run `python3 tools/engine_pins.py` at the repository root before npm
