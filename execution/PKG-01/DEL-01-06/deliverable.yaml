@@ -42,3 +42,4 @@ checks:
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/scripts/workflow-choice.test.mjs
+  - apps/desktop/src/project-entry.test.tsx

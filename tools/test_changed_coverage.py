@@ -1,7 +1,9 @@
 import copy
 import json
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -91,9 +93,50 @@ class ChangedCoverage(unittest.TestCase):
         diff = Comparison.read(self.root, "HEAD^")
         self.assertEqual({c.status for c in diff.changes}, {"D", "A"})
         self.assertEqual(coverage.selection(diff), {"apps/desktop/src/next entry.ts": {1, 2}})
+        self.assertEqual(coverage.previous_lines(diff), {self.web: [1, 2]})
         self.assertEqual(hunk_lines("@@ -3,0 +4,2 @@\n@@ -10 +11,0 @@\n"), ({4, 5}, {10}))
         with self.assertRaises(ValueError):
             Comparison.read(self.root, "missing")
+
+    def test_removal_whole_file_mixed_and_document_only(self):
+        folder = self.root / "tools"
+        folder.mkdir()
+        for name in ("changed_coverage", "changed_mutations", "changes", "check_structure"):
+            shutil.copy(Path(__file__).with_name(name + ".py"), folder)
+        other = "apps/desktop/src/main.tsx"
+        self.write(other, "start();\nif (start.project) store.selectProject(start.project);\n")
+        self.commit()
+
+        def compare(status, removed):
+            for name in ("changed_coverage", "changed_mutations"):
+                with self.subTest(tool=name, expected=removed):
+                    result = subprocess.run([sys.executable, folder / (name + ".py"), "--base", "HEAD^"],
+                                            cwd=self.root, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, status, result.stderr or result.stdout)
+                    report = json.loads(result.stdout)
+                    self.assertEqual(report["removed_lines_for_review"], removed)
+                    self.assertEqual(report["result"], "removed product source needs review" if removed
+                                     else "no changed product lines")
+
+        self.write(other, "start();\n")
+        self.commit()
+        compare(2, {other: [2]})
+        (self.root / other).unlink()
+        self.commit()
+        compare(2, {other: [1]})
+        self.write("docs/example.md", "Describe the case")
+        self.commit()
+        compare(0, {})
+        self.write(self.web, "startAgain();\n")
+        self.write(self.native, "// revised source\n")
+        self.commit()
+        diff = Comparison.read(self.root, "HEAD^")
+        self.assertEqual(coverage.selection(diff), {self.web: {1}})
+        self.assertEqual(coverage.previous_lines(diff), {self.web: [1, 2], self.native: [2]})
+
+    def test_line_numbers_follow_git(self):
+        self.write(self.web, 'const title = "a\u2028b";\nstart();')
+        self.assertEqual(coverage.line_count(self.root / self.web), 2)
 
     def test_web_map(self):
         path = str(self.root / self.web)

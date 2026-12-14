@@ -13,7 +13,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from changes import Comparison, git, paths
-from check_structure import HOST, WEB, inventory, require
+from check_structure import HOST, WEB, dispositions, inventory, require
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,8 +38,28 @@ def product_sources(root: Path, ref: str) -> dict[str, str]:
 def selection(diff: Comparison, all_lines=False) -> dict[str, set[int]]:
     sources = product_sources(diff.root, diff.head)
     if all_lines:
-        return {p: set(range(1, len((diff.root / p).read_text().splitlines()) + 1)) for p in sorted(sources)}
+        return {p: set(range(1, line_count(diff.root / p) + 1)) for p in sorted(sources)}
     return {c.path: set(c.added) for c in diff.changes if c.path in sources and c.added}
+
+
+def line_count(file):
+    content = file.read_bytes()
+    return content.count(b"\n") + int(bool(content) and not content.endswith(b"\n"))
+
+
+def previous_lines(diff: Comparison):
+    """Old line numbers cannot receive execution credit from the new source."""
+    removed = {}
+    for change in diff.changes:
+        name = change.path
+        if not change.removed and change.status != "D":
+            continue
+        owners = set(dispositions(name))
+        web = WEB in owners and name.endswith((".ts", ".tsx"))
+        native = HOST in owners and name.startswith("apps/desktop/src-tauri/src/") and name.endswith(".rs")
+        if web or native:
+            removed[name] = sorted(change.removed)
+    return removed
 
 
 def unique(entries):
@@ -173,7 +193,7 @@ def assess(diff, selected, reports):
             destination = measured.setdefault(name, {})
             if destination:
                 require(destination.keys() == counts.keys(), f"Inconsistent source mapping for {name}")
-            length = len((diff.root / name).read_text().splitlines())
+            length = line_count(diff.root / name)
             for line, count in counts.items():
                 require(0 < line <= length, f"Unmapped line in {name}: {line}")
                 destination[line] = max(destination.get(line, 0), number(count, "hit count"))
@@ -251,12 +271,17 @@ def main():
     args = cli.parse_args()
     diff = Comparison.read(ROOT, args.base, merge_base=not args.direct)
     selected = selection(diff, args.all_lines)
+    removed = previous_lines(diff)
     rows = assess(diff, selected, collect(diff, selected))
     diff.confirm_head()
     print(json.dumps({"base": diff.base, "head": diff.head, "tree": git(ROOT, "rev-parse", "HEAD^{tree}").strip(),
                       "selection": "all" if args.all_lines else "diff", "files": rows,
-                      "result": "no changed product lines" if not rows else
+                      "removed_lines_for_review": removed,
+                      "result": "removed product source needs review" if removed and not rows else
+                      "no changed product lines" if not rows else
                       "uncovered" if any(r["uncovered"] for r in rows) else "covered"}, indent=2))
+    if removed and not rows:
+        return 2
     return int(any(r["uncovered"] for r in rows))
 
 

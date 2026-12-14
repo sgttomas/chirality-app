@@ -65,6 +65,18 @@ function comments(file, text) {
         if (["xit", "xdescribe", "xtest", "fit", "fdescribe"].includes(node.callee.name)) {
           add("test-skip", node.start, node.callee.end);
         }
+        const name = node.callee.name ?? node.callee.property?.name;
+        if (["test", "it", "describe", "suite"].includes(name)) {
+          for (const arg of node.arguments) {
+            if (arg.type !== "ObjectExpression") continue;
+            for (const prop of arg.properties) {
+              if (["skip", "todo", "only"].includes(prop.key?.name ?? prop.key?.value)
+                  && !(prop.value?.type === "Literal" && prop.value.value === false)) {
+                add("test-skip", prop.start, prop.end);
+              }
+            }
+          }
+        }
       },
     }).visit(parsed.program);
   }

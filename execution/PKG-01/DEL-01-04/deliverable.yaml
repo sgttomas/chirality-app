@@ -43,3 +43,4 @@ checks:
   - apps/desktop/src/entry.test.tsx
   - tools/changed_coverage.py
   - tools/test_changed_coverage.py
+  - apps/desktop/src/project-entry.test.tsx

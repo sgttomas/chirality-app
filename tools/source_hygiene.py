@@ -26,7 +26,7 @@ HISTORY = re.compile(
 )
 DISABLE = re.compile(
     r"(?:^|\s)(?:@ts-(?:ignore|expect-error|nocheck)|eslint-disable(?:-line|-next-line)?|"
-    r"(?:ruff:\s*)?noqa|type:\s*ignore|pyright:\s*ignore|pylint:\s*disable|pragma:\s*no cover|"
+    r"biome-ignore(?:-all|-start)?|(?:ruff:\s*)?noqa|type:\s*ignore|pyright:\s*ignore|pylint:\s*disable|pragma:\s*no cover|"
     r"(?:v8|istanbul|c8) ignore (?:file|next|start|if|else))\b", re.I,
 )
 STATEMENT = re.compile(
@@ -121,7 +121,7 @@ def inspect(sources: dict[str, str], *, exclusions=EXCLUSIONS):
 def scrutiny(diff: Comparison, findings):
     reasons = set()
     for change in diff.changes:
-        if change.path == "tools/source_hygiene.py":
+        if change.path in {"tools/source_hygiene.py", "tools/source_tokens.mjs"}:
             reasons.add((change.path, "hygiene policy or exclusions"))
         if TEST_NAME.search(change.path) or (change.path.endswith(".rs") and change.removed):
             reasons.add((change.path, "test or potential embedded check changed"))

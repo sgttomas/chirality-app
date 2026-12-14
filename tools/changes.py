@@ -42,7 +42,7 @@ class Change:
 
 def hunk_lines(diff: str) -> tuple[frozenset[int], frozenset[int]]:
     before, after = set(), set()
-    for line in diff.splitlines():
+    for line in diff.split("\n"):
         if not line.startswith("@@ "):
             continue
         match = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)
@@ -75,7 +75,8 @@ class Comparison:
         for status, name in zip(fields[::2], fields[1::2], strict=True):
             if status not in ("A", "M", "D", "T"):
                 raise ValueError(f"Unexpected change {status} in {name}")
-            diff = git(root, "--literal-pathspecs", "diff", *common, "-U0", prior, head, "--", name)
+            source = ("--text",) if name.endswith((".rs", ".ts", ".tsx")) else ()
+            diff = git(root, "--literal-pathspecs", "diff", *common, *source, "-U0", prior, head, "--", name)
             added, removed = hunk_lines(diff)
             result.append(Change(name, status, added, removed))
         return cls(root, prior, head, tuple(result))

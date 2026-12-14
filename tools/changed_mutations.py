@@ -16,7 +16,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 import time
 
-from changed_coverage import DESKTOP, NATIVE, ROOT, product_sources, selection
+from changed_coverage import DESKTOP, NATIVE, ROOT, previous_lines, product_sources, selection
 from changes import Comparison
 from check_structure import require
 
@@ -36,12 +36,12 @@ def variant(root, row, language, sources):
     path = (NATIVE / row["file"]).as_posix() if language == "rust" else row["file"]
     require(sources.get(path) == language, f"Unknown variant source: {path}")
     text = (root / path).read_bytes().decode()
-    lines = text.splitlines(keepends=True)
+    lines = text.split("\n")
 
     def offset(pos):
         line, column = pos["line"], pos["column"]
         require(1 <= line <= len(lines) and 1 <= column <= len(lines[line - 1].rstrip("\r\n")) + 1, f"Bad span in {path}")
-        return sum(map(len, lines[:line - 1])) + column - 1
+        return sum(len(row) + 1 for row in lines[:line - 1]) + column - 1
 
     first, last = row["span"]["start"], row["span"]["end"]
     start, end = offset(first), offset(last)
@@ -183,7 +183,8 @@ def exercise(diff, variants, timeout):
                 finally:
                     path.write_bytes(original)
                 results.append({"language": kind, "case": change.name, "path": change.path,
-                                "line": change.line, "result": "survived" if outcome == "passed" else outcome,
+                                "line": change.line, "last_line": change.last,
+                                "result": "survived" if outcome == "passed" else outcome,
                                 "failed_tests": tests, "seconds": round(time.monotonic() - started, 3)})
             restored, _ = trial(root, kind, env, timeout)
             require(restored == "passed", f"Restored {kind} control {restored}")
@@ -208,8 +209,12 @@ def main():
         covered = {i for v in variants if v.path == path for i in range(v.line, v.last + 1)}
         if lines - covered:
             unsupported[path] = sorted(lines - covered)
-    output = {"base": diff.base, "head": diff.head, "unsupported_lines": unsupported}
-    if not selected:
+    removed = previous_lines(diff)
+    output = {"base": diff.base, "head": diff.head, "unsupported_lines": unsupported,
+              "removed_lines_for_review": removed}
+    if removed and not selected:
+        output["result"] = "removed product source needs review"
+    elif not selected:
         output["result"] = "no changed product lines"
     elif args.list:
         output["planned"] = [asdict(v) for v in variants]
@@ -222,7 +227,7 @@ def main():
     bad = [row["result"] for row in output.get("runs", []) if row["result"] not in ("caught", "passed")]
     if "survived" in bad:
         return 1
-    return 2 if bad or (selected and not variants) else 0
+    return 2 if bad or ((selected or removed) and not variants) else 0
 
 
 if __name__ == "__main__":

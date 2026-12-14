@@ -4,12 +4,14 @@ Run from the App root on a clean, committed branch. Fetch the base first.
 Use a scratch Codex home. Keep reports outside the checkout. The desktop
 uses Node 24 (24.15 or newer for jsdom), `npm ci` in `apps/desktop` and a
 locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML. The
-project-entry test uses the separate Library checkout in
+project-entry test needs `LIBRARY_ROOT` exported as the absolute path to
+the separate Library checkout in
 [the project instructions](../AGENTS.md). Leave staged supplier and
 Library trees out of the checkout used for project queries.
 
 ```sh
 export CODEX_HOME="$(mktemp -d)"
+export LIBRARY_ROOT="${LIBRARY_ROOT:?Set the absolute path to the selected Library checkout}"
 (cd apps/desktop && npm ci && npm run typecheck && npm test && npm run build)
 (cd apps/desktop/src-tauri && cargo check --locked && cargo test --locked)
 python3 tools/check_structure.py
@@ -61,7 +63,17 @@ in seconds. Allow extra time for a cold native build.
 
 Both commands report the compared commits. Exit 1 identifies a miss or
 survivor. Exit 2 means a comparison was unavailable or inconclusive.
-An empty product diff is explicit. Listing variants gives no test
-verdict. Unsupported lines stay visible even when other variants ran.
+An invalid variant remains inconclusive even if valid variants were
+caught. Listing variants gives no test verdict. A whole-function
+replacement challenges the function as a unit. Inspect the reported
+span and any unsupported lines before drawing finer conclusions.
+
+Both commands report removed lines by their old path and line numbers
+for review. They cannot exercise absent code. With only removed product
+lines the result is inconclusive (exit 2). On mixed changes the measured
+result applies to the new lines. Check removed behavior against the
+caller and acceptance criteria separately. A documentation-only change
+reports no changed product lines.
+
 These are local checks. Hosted placement and independent review follow
 [the project's merge rules](../AGENTS.md#git-prs-and-merging).

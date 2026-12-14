@@ -44,6 +44,7 @@ class SourceHygiene(unittest.TestCase):
         examples = {
             "a.py": '# noqa: F401\na = 1  # type: ignore[arg-type] -- provider stubs omit this field\n',
             "a.ts": "// @ts-ignore\n// eslint-disable-next-line no-alert -- vendor declarations differ",
+            "b.ts": "// biome-ignore lint/style/noVar\n// biome-ignore lint/style/noVar -- embedded script targets older browsers",
             "a.rs": '#[allow(dead_code)]\n#[expect(unused, reason = "external plugin uses this")] fn call(){}',
             "b.rs": '#[cfg_attr(test, allow(unused))]\n#[allow(dead_code, reason = "macro entry point")] fn f(){}',
         }
@@ -54,10 +55,13 @@ class SourceHygiene(unittest.TestCase):
         ignored = inspect({
             "test_item.py": '@unittest.skip("needs a device")\ndef test_x(): pass',
             "test.ts": 'test.skip("needs a device", run);',
+            "test.mjs": 'test("case", { skip: true }, run);',
+            "tool.test.mjs": 'it("case", { "todo": true }, run);',
             "lib.rs": '#[test]\n#[ignore]\nfn skipped() {}',
         })
         self.assertEqual({r.path for r in ignored if r.review_only and r.rule == "test-skip"},
-                         {"lib.rs", "test.ts", "test_item.py"})
+                         {"lib.rs", "test.ts", "test_item.py", "test.mjs", "tool.test.mjs"})
+        self.assertEqual(inspect({"run.mjs": 'test("enabled", { skip: false }, run);'}), [])
 
     def test_explicit_fixtures_and_review(self):
         fixture = "fixtures/negative.ts"
@@ -67,7 +71,8 @@ class SourceHygiene(unittest.TestCase):
         self.assertEqual([item.path for item in result], ["moved.ts", "src/negative.ts"])
         self.assertEqual(inspect({fixture: issue})[0].rule, "deferral")
         edits = tuple(Change(f, "M", frozenset(), frozenset([1])) for f in
-                      ("tools/source_hygiene.py", "src/only.test.ts", "tools/test_example.py", "src/lib.rs"))
+                      ("tools/source_hygiene.py", "tools/source_tokens.mjs", "src/only.test.ts",
+                       "tools/test_example.py", "src/lib.rs"))
         diff = Comparison(Path("."), "a", "b", edits)
         self.assertEqual({p for p, _ in scrutiny(diff, [])}, {edit.path for edit in edits})
 
