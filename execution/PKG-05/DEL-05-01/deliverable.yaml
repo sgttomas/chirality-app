@@ -27,7 +27,9 @@ code_paths:
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
   - apps/desktop/README.md
+  - apps/desktop/src/study/contribution.test.tsx
 checks:
   - apps/desktop/src/study/study.test.tsx
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - apps/desktop/src/study/contribution.test.tsx

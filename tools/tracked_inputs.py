@@ -37,10 +37,15 @@ def check_inputs(root: Path):
     structure = (root / "execution/PRODUCT_STRUCTURE.md").read_text()
     graph = live_dependencies(structure)
     live = structure.split("## Interface Register\n", 1)[-1].split("\n## ", 1)[0]
-    contract = [line for line in live.splitlines() if line.startswith("| IF-14 | MOD-05 |")]
-    require(len(contract) == 1 and "| work/src/index.ts | free | exists |" in contract[0]
-            and owners.get("apps/desktop/work/src/index.ts") == WORK,
-            "Reconcile IF-14 with the tracked alternatives entry")
+    for contract, provider, entry in [
+        ("IF-14", WORK, "work/src/index.ts"),
+        ("IF-15", WEB, "src/agent.ts"),
+        ("IF-17", WEB, "src/study/Contribution.tsx"),
+    ]:
+        rows = [line for line in live.splitlines() if line.startswith(f"| {contract} | {provider} |")]
+        require(len(rows) == 1 and f"| {entry} | free | exists |" in rows[0]
+                and owners.get("apps/desktop/" + entry) == provider,
+                f"Reconcile {contract} with its tracked entry")
     check_workflow_links(root, structure)
     require(graph[WEB] == {"MOD-02", "MOD-03", "MOD-04", "MOD-05"}, "Unexpected desktop providers")
     require(graph[HOST] == {"MOD-01", "MOD-02", "MOD-03", "MOD-04", WEB}, "Unexpected native providers")

@@ -187,7 +187,8 @@ class WebImports(unittest.TestCase):
         cls.original = cls.source.read_text()
         cls.files = json.dumps(["index.html", "src/main.tsx", "src/workflows.ts", "src/App.tsx",
                                 "src/agent.ts", "src/connect.ts", "src/study/main.tsx", "src/study/Study.tsx",
-                                "src/study/Scratchpad.tsx", "src/study/scratchpad.css"])
+                                "src/study/Scratchpad.tsx", "src/study/scratchpad.css",
+                                "src/study/Contribution.tsx", "src/study/Reply.tsx", "src/study/passages.ts"])
 
     def run_check(self):
         return subprocess.run(["node", self.command], input=self.files, cwd=self.desktop,

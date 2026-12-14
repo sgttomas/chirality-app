@@ -110,6 +110,10 @@ code_paths:
   - docs/examples/maintenance-access/case.json
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/study/contribution.test.tsx
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
@@ -141,3 +145,4 @@ checks:
   - apps/desktop/scripts/check-study.mjs
   - tools/test_structure.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - apps/desktop/src/study/contribution.test.tsx

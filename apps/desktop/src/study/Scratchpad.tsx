@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "@chirality/engine-ui";
+import type { AgentSession } from "../agent";
+import { Contribution } from "./Contribution";
 import {
   compare, decline, keep, offer, propose, vary,
   type Basis, type Item, type Pair, type Proposal, type Subject,
@@ -66,7 +68,7 @@ function Kept({ original, remove }: { original: Pair; remove: () => void }) {
 
 type Copy = { id: number; value: Pair };
 
-export function Scratchpad() {
+export function Scratchpad({ session }: { session: AgentSession }) {
   const [pair, setPair] = useState(blank);
   const [revision, setRevision] = useState(0);
   const [draft, setDraft] = useState<Proposal | null>(null);
@@ -151,6 +153,7 @@ export function Scratchpad() {
       {copies.map(copy => (
         <Kept key={copy.id} original={copy.value} remove={() => setCopies(list => list.filter(item => item.id !== copy.id))} />
       ))}
+      <Contribution pair={pair} revision={revision} session={session} />
     </div>
   );
 }
