@@ -90,9 +90,10 @@ npm test --prefix tools/maintenance
 
 The check generates and reopens a temporary workbook. It recalculates
 the actual formulas against the table above for all three earlier
-records, varies the rack width and restores the original values. It
-also plants three wrong formulas that agree at startup. Each must fail
-when the arrangement changes.
+records and checks what both sheets say about OP-32. It varies the rack
+width, then makes Unit A’s strip the wider one at 4.0 m. The staggered
+pair now needs 15.0 m. It restores the original values and checks that
+seven wrong formulas that agree at startup fail at the expected step.
 
 To check the original case, let the spreadsheet recalculate and save a
 copy with the original selections and dimensions. Run
