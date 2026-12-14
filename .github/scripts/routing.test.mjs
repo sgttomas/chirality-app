@@ -75,6 +75,15 @@ test("documentation, non-code readers and scripts select their actual routes", (
   assert.equal(route([host]).native, true);
   assert.equal(route([desktop + "src/main.test.tsx"]).coverage, false);
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
+  for (const input of ["work/src/index.ts", "work/src/nested/unit.ts", "work/tests/alternatives.test.ts",
+    "work/package.json", "work/tsconfig.json"]) {
+    const result = route([desktop + input]);
+    assert.equal(result.coverage, input.startsWith("work/src/"), input);
+    assert.ok(result.code && result.controls && result.review.required);
+    assert.ok(result.review.reasons.interfaces.some((row) => row.cause === "IF-14"));
+    assert.ok(result.review.reasons.consequential.some((row) => row.cause === "MOD-05"));
+    assert.deepEqual(result.review.uncertainty, []);
+  }
 });
 
 test("five referrals are observable separately, with overlapping reasons and when removed", () => {

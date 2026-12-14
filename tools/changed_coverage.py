@@ -14,7 +14,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from changes import Comparison, git, paths
-from check_structure import HOST, WEB, dispositions, inventory, require
+from check_structure import HOST, WEB, WORK, dispositions, inventory, require
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def product_sources(root: Path, ref: str) -> dict[str, str]:
     owners = inventory(paths(root, ref))
     sources = {}
     for name, owner in owners.items():
-        if owner == WEB and name != "apps/desktop/index.html":
+        if owner in (WORK, WEB) and name != "apps/desktop/index.html":
             require(name.endswith((".ts", ".tsx")), f"Unclassified desktop source: {name}")
             sources[name] = "web"
         if owner == HOST and name.startswith("apps/desktop/src-tauri/src/"):
@@ -57,7 +57,7 @@ def previous_lines(diff: Comparison):
         if not change.removed and change.status != "D":
             continue
         owners = set(dispositions(name))
-        web = WEB in owners and name.endswith((".ts", ".tsx"))
+        web = bool({WEB, WORK} & owners) and name.endswith((".ts", ".tsx"))
         native = HOST in owners and name.startswith("apps/desktop/src-tauri/src/") and name.endswith(".rs")
         if web or native:
             removed[name] = sorted(change.removed)

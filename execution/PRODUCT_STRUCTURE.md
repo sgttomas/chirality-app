@@ -23,6 +23,7 @@ interfaces even where a change lands outside product code.
 | MOD-02 | Supplied methods | Publish the selected Library edition and its methods. | Method content, roles, tools and catalogue maintenance. | PKG-02 | none | Resource files and separately invoked tools | external | yes | External · library.json | 3.8.0 in the desktop. Authoring uses 3.11.0. |
 | MOD-03 | Desktop runtime | Provide the window, webview, IPC, resources and system integration. | Tauri, WebKit and native plugin implementations. | PKG-02 | none | macOS and webview | external | yes | External · Tauri and plugins | Versions from the paired dependency locks. |
 | MOD-04 | Engine | Mediate agent work and supply the adapter and composable interface. | Process protocol, event reconciliation, thread routing and client bindings. | PKG-02 | MOD-01, MOD-02, MOD-03 | Native and webview | external | yes | External · Engine pin | One versioned public boundary. Reads methods by convention, without a Library build dependency. |
+| MOD-05 | Working alternatives | Keep the original, a proposal and the current working copy distinguishable as a person changes their mind. | Which change still concerns the indicated subject and what survives refusal or interruption. | PKG-04 | none | In-memory TypeScript | exists | yes | apps/desktop/work/src/ | Private local package. No runtime dependencies or direct I/O. |
 | MOD-06 | Desktop workspace | Compose direct work with the optional agent view. | Layout, attention, the choice of what to show or offer and the lifetime of views. | PKG-04 | MOD-02, MOD-03, MOD-04 | React in webview | exists | yes | apps/desktop/ (index.html and src/ only, excluding dedicated tests and test setup) | Agent entry. The target section carries the study dependency. |
 | MOD-07 | Native host | Start and stop the desktop under its actual application identity and allowed operations. | Platform paths, configuration, registered plugins and bootstrap of the selected build. | PKG-02 | MOD-01, MOD-02, MOD-03, MOD-04, MOD-06 | Rust on macOS | exists | yes | apps/desktop/src-tauri/src/, apps/desktop/src-tauri/icons/, apps/desktop/licenses/ | Tauri packages the compiled frontend. IPC names and types come from MOD-04. |
 
@@ -32,6 +33,9 @@ From the repository root with desktop dependencies installed, run
 `python3 tools/check_structure.py` and `python3 tools/test_structure.py`.
 These local checks compare the tracked inventory, live dependency order,
 TypeScript membership, Cargo targets and configured bundle resources.
+The working alternatives compile in a temporary folder with only
+ECMAScript types. The ordinary build checks all emitted JavaScript
+chunks, including lazy imports, for working-alternatives sources.
 The web check uses Vite’s parser and resolver on App product files
 separately from tests and build configuration. It checks the local HTML
 entry and each direct import against the workspace and public packages.
@@ -51,7 +55,7 @@ disposition. An unrecognized path requires examination.
 | --- | --- |
 | Development and delivery | `.github/`, `tools/`, root `.gitignore` |
 | Instructions, notices and project records | `AGENTS.md`, `CLAUDE.md`, `init-prompt.md`, `README.md`, `LICENSE.md`, `THIRD_PARTY_NOTICES.md`, `docs/`, `execution/`, `apps/desktop/README.md` |
-| Desktop test and build inputs under `apps/desktop/` | `scripts/`, dedicated `src/**/*.test.ts`, `src/**/*.test.tsx` and `src/test-setup.ts`, including tests directly under `src/`. Also `tsconfig.json`, `vite.config.ts`, `package.json`, `package-lock.json`, `codex.json`, `library.json` |
+| Desktop test and build inputs under `apps/desktop/` | `scripts/`, dedicated `src/**/*.test.ts`, `src/**/*.test.tsx` and `src/test-setup.ts`, including tests directly under `src/`. Also `work/tests/*.test.ts`, `work/package.json`, `work/tsconfig.json`, `tsconfig.json`, `vite.config.ts`, `package.json`, `package-lock.json`, `codex.json`, `library.json` |
 | Native inputs under `apps/desktop/src-tauri/` | `.gitignore`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `tauri.conf.json`, `tauri.release.conf.json`, `capabilities/`, generated permission inputs under `permissions/` and separate integration tests under `tests/` when present |
 
 Route an input with everything that reads it, including documentation.
@@ -83,6 +87,7 @@ to be examined. Preserve the owning program’s rules through each route.
 | IF-11 | MOD-04 | extension point | Standard layout, panel and item views | Installation of a view adds no authority. First use can precede any panel. | Engine pin packages/ui/src/ui/StandardLayout.tsx | in step | exists | Existing extension. No proposed additions rely on a new registration scheme. |
 | IF-12 | MOD-04 | stored format | Project and configured workflow roots with WORKFLOW.md | Read the selected source and path in its project. A new read may differ. History by path cannot certify the earlier instructions. | Engine pin crates/engine/src/workflows.rs | in step | exists | Routed with: src/workflows.ts, src-tauri/src/lib.rs and integration tests. |
 | IF-13 | MOD-04 | cross-repository | Projects, thread reads and current selection through the public client | Read through snapshots, events and the client. Never infer an earlier result from a fresh read or read private state by location. | Engine pin packages/ui/src/engine/client.ts | in step | exists | Routed with: src/main.tsx and the paired Engine pins. Private storage stays inside Engine. |
+| IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | work/src/index.ts | free | exists | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. |
 | IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, vite.config.ts, src-tauri/tauri.conf.json |
 | IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Select the edition and harness roots, keeping application data directories distinct by build identity. No agent signs in. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, codex.json and desktop guide. |
 | IF-19 | MOD-07 | process | Host admission and shutdown | Register only the chosen adapter and plugins. Use IF-22 for host grants. No added App tools or custom commands. Distinguish connection failure from host failure. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/capabilities/default.json, src-tauri/tauri.conf.json and dependency pins. Failure behaviour needs examination. |
@@ -92,23 +97,16 @@ to be examined. Preserve the owning program’s rules through each route.
 
 ## Accepted target
 
-Keep these rows out of live file counts. DEL-04-01 introduces MOD-05
-and IF-14. DEL-03-01 supplies IF-15 and DEL-04-03 supplies IF-17 in
-the existing workspace. Move each row into its live table in the PR
-that creates its unit or contract. Retain its steward and invariants,
-bind the location or definer to the actual tracked root or contract,
-and name the other files that need checking. Insert MOD-05 before MOD-06 in dependency order.
-Add the edge from MOD-06 to MOD-05 with the first workspace use.
+DEL-03-01 supplies IF-15 and DEL-04-03 supplies IF-17 in the
+existing workspace. Move each row into its live table in the PR
+that creates its contract. Retain its steward and invariants, name
+the tracked definer and the other files that need checking. Add
+the edge from MOD-06 to MOD-05 with the first workspace use.
 The study stays out of production. A change to native selection or
 grants requires the host steward and renewed allocation.
 
-| ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MOD-05 | Working alternatives | Keep the original, a proposal and the current working copy distinguishable as a person changes their mind. | Which change still concerns the indicated subject and what survives refusal or interruption. | PKG-04 | none | In-memory TypeScript | accepted | yes | apps/desktop/work/ excluding tests | Private local package. No runtime dependencies or direct I/O. |
-
 | InterfaceID | ProviderModuleID | Kind | Offers | MustHold | DefinedBy | ChangeRule | Standing | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | DEL-04-01 | free | accepted | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. |
 | IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | DEL-03-01 | free | accepted | The direct interaction need not wait for supplier availability. |
 | IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Present only the part chosen through IF-14, with its limits and IF-15 destination. Present uncertainty and refusal from IF-14 unchanged. No independent targeting rule in the view. | DEL-04-03 | free | accepted | Manual copying only. No file access, live endpoint or implicit dispatch. |
 
@@ -243,8 +241,7 @@ deliverables at setup. The following shared inputs require coordination.
 
 ### Checks carried across changes
 
-1. When DEL-04-01 introduces `work/`, promote the root and defining
-   interface path into the live map in the same PR. Repeat DEL-01-01,
+1. The first `work/` file introduces MOD-05 and IF-14. Repeat DEL-01-01,
    DEL-01-02, DEL-01-03, DEL-01-04, DEL-01-05 and DEL-01-08 with a
    real file in that root. Require ownership, coverage, mutation and
    routing controls to see it. Rebuild production and check exclusion.

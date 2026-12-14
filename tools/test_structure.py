@@ -14,11 +14,14 @@ import check_structure as layout
 class Structure(unittest.TestCase):
     def setUp(self):
         self.text = (layout.ROOT / "execution/PRODUCT_STRUCTURE.md").read_text()
-        self.files = ["apps/desktop/src/main.tsx", "apps/desktop/src-tauri/src/lib.rs"]
+        self.files = ["apps/desktop/src/main.tsx", "apps/desktop/src-tauri/src/lib.rs", "apps/desktop/work/src/index.ts"]
 
     def test_inventory(self):
         paths = [*self.files, "apps/desktop/src/main.test.tsx", "apps/desktop/src-tauri/build.rs"]
-        self.assertEqual(list(layout.inventory(paths).values()), [layout.WEB, layout.HOST, layout.OUTSIDE, layout.OUTSIDE])
+        self.assertEqual(list(layout.inventory(paths).values()),
+                         [layout.WEB, layout.HOST, layout.WORK, layout.OUTSIDE, layout.OUTSIDE])
+        with self.assertRaisesRegex(ValueError, "MOD-05 has no tracked"):
+            layout.inventory(self.files[:-1])
         with self.assertRaisesRegex(ValueError, "0 dispositions"):
             layout.inventory([*paths, "apps/desktop/work/choice.ts"])
         with self.assertRaisesRegex(ValueError, "2 dispositions"):
@@ -27,8 +30,10 @@ class Structure(unittest.TestCase):
             layout.inventory(self.files[:1])
 
     def test_order(self):
-        self.assertNotIn("MOD-05", layout.live_dependencies(self.text))
-        for invalid in ("MOD-07", "MOD-05", "MOD-99"):
+        self.assertEqual(layout.live_dependencies(self.text)["MOD-05"], set())
+        with self.assertRaisesRegex(ValueError, "Unexpected dependency for MOD-05"):
+            layout.live_dependencies(self.text.replace("| none | In-memory TypeScript", "| MOD-04 | In-memory TypeScript"))
+        for invalid in ("MOD-07", "MOD-06", "MOD-99"):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "missing or later"):
                 layout.live_dependencies(self.text.replace("| MOD-02, MOD-03, MOD-04 | React", f"| {invalid} | React"))
         with self.assertRaisesRegex(ValueError, "locations"):
@@ -85,6 +90,15 @@ class Structure(unittest.TestCase):
         for path in ["apps/desktop/src-tauri/src/main.rs", "apps/desktop/src-tauri/icons/icon.png"]:
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Unowned"):
                 layout.check_host({**owners, path: layout.OUTSIDE})
+
+    def test_work_inputs(self):
+        files = layout.output(layout.ROOT, "git", "ls-files", "-z").split("\0")
+        owners = layout.inventory(filter(None, files))
+        layout.check_work(owners)
+        with self.assertRaisesRegex(ValueError, "Missing TypeScript input"):
+            layout.check_work({**owners, "apps/desktop/work/src/omitted.ts": layout.WORK})
+        self.assertEqual(owners["apps/desktop/work/tests/alternatives.test.ts"], layout.OUTSIDE)
+        self.assertEqual(owners["apps/desktop/work/src/index.ts"], layout.WORK)
 
     def test_move_with_warm_build_info(self):
         compiler = layout.DESKTOP / "node_modules/.bin/tsc"
