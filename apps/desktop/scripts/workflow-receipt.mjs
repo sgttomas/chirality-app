@@ -1,0 +1,222 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { zstdDecompressSync } from "node:zlib";
+import { createElement } from "react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+import { createEngineClient, remember } from "@chirality/engine-ui";
+import { testHost } from "@chirality/engine-ui/testing";
+import { AgentSession } from "../src/agent";
+import { AgentView } from "../src/App";
+import { Study } from "../src/study/Study";
+import edition from "../library.json";
+import supplier from "../codex.json";
+
+const { RECEIPT_ROOT: root, RECEIPT_BIN: binary, RECEIPT_INPUTS: inputs } = process.env;
+const name = "software-prd";
+const read = file => readFileSync(file, "utf8");
+const timeout = { timeout: 15_000 };
+
+function localReceiver(requests) {
+  const server = createServer(async (req, res) => {
+    if (req.method !== "POST" || !req.url.split("?")[0].endsWith("/responses")) {
+      res.writeHead(404).end();
+      return;
+    }
+    const chunks = [];
+    for await (const part of req) chunks.push(part);
+    const data = Buffer.concat(chunks);
+    const body = JSON.parse(req.headers["content-encoding"] === "zstd" ? zstdDecompressSync(data) : data);
+    requests.push(body.input.filter(item => item.role === "user").flatMap(item => item.content.map(piece => piece.text)));
+    const id = "receipt_" + requests.length;
+    const item = { type: "message", id: "msg_" + id, role: "assistant",
+      content: [{ type: "output_text", text: "Local response " + requests.length, annotations: [] }] };
+    res.writeHead(200, { "Content-Type": "text/event-stream", Connection: "close", "Cache-Control": "no-store" });
+    const emit = (type, event) => res.write("event: " + type + "\ndata: " + JSON.stringify({ type, ...event }) + "\n\n");
+    emit("response.created", { response: { id } });
+    emit("response.output_item.added", { output_index: 0, item });
+    emit("response.output_item.done", { output_index: 0, item });
+    const usage = { input_tokens: 1, input_tokens_details: { cached_tokens: 0 }, output_tokens: 1,
+      output_tokens_details: { reasoning_tokens: 0 }, total_tokens: 2 };
+    emit("response.completed", { response: { id, usage } });
+    res.end();
+  });
+  server.on("upgrade", (_, socket) => socket.end("HTTP/1.1 426 Upgrade Required\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+  return server;
+}
+
+async function start(port, library) {
+  const codex = join(inputs, "codex", supplier.tag, supplier.entrypoint);
+  const env = {
+    HOME: root, CFFIXED_USER_HOME: root, TMPDIR: root, CODEX_HOME: join(root, "codex-home"),
+    PATH: "/usr/bin:/bin:/usr/sbin:/sbin", NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost",
+  };
+  for (const key of ["ALL_PROXY", "HTTP_PROXY", "HTTPS_PROXY"]) env[key] = env[key.toLowerCase()] = "http://127.0.0.1:9";
+  const child = spawn(binary, [codex, library, String(port)], { cwd: root, env, stdio: ["pipe", "pipe", "inherit"] });
+  const stopped = once(child, "close");
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  async function receive() {
+    const line = await lines.next();
+    if (line.done) throw Error("Engine comparison ended before its reply");
+    return JSON.parse(line.value);
+  }
+  const sends = [];
+  let reverse = false;
+  let last;
+  async function invoke(command, args = {}) {
+    child.stdin.write(JSON.stringify({ command, args }) + "\n");
+    const result = await receive();
+    if (result.error) throw result.error;
+    if (command === "workflows" && reverse) result.value.reverse();
+    return result.value;
+  }
+  const engine = createEngineClient({
+    invoke(command, args) {
+      const result = invoke(command, args);
+      if (command === "start_thread") {
+        sends.push(structuredClone(args));
+        last = result;
+      }
+      return result;
+    },
+    // Remount from public reads for each trial. No event fixture supplies the body at dispatch.
+    listen: async () => () => {},
+  });
+  expect(await receive()).toEqual({ ready: true });
+  const snapshot = await engine.snapshot();
+  expect(snapshot.codex).toMatchObject({ state: "ready", version: expect.stringContaining(supplier.version) });
+  expect(snapshot.account.state).not.toBe("signedIn");
+  expect(snapshot.projects).toHaveLength(1);
+  const project = snapshot.projects[0];
+  expect(project.path).toBe(join(root, "project"));
+  return {
+    engine, project, sends, result: () => last,
+    order: first => { reverse = first === "Project"; },
+    async stop() {
+      child.stdin.end();
+      expect(await stopped).toEqual([0, null]);
+    },
+  };
+}
+
+async function mount(client, study, thread) {
+  const { engine } = client;
+  // The same simulated signed-in view used by the recorded caller. The supplier has no account.
+  const session = new AgentSession(async () => ({
+    engine: { ...engine, snapshot: async () => ({
+      ...await engine.snapshot(), account: { state: "signedIn", email: null, plan: null },
+    }) },
+    host: testHost, thread, panel: thread ? "workflow" : undefined,
+  }));
+  const ui = render(createElement(study ? Study : AgentView, { session, visible: true }));
+  if (study) fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  await screen.findByRole("navigation", { name: "Projects" }, timeout);
+  return ui;
+}
+
+function verifyRequest(lines, prompt, path, body) {
+  const selected = lines.filter(line => line?.startsWith("<workflow>"));
+  expect(lines).toContain(prompt);
+  expect(selected).toEqual(["<workflow>\n<name>" + name + "</name>\n<path>" + path + "</path>\n" + body.trimEnd() + "\n</workflow>"]);
+}
+
+it("compares preview, receipt and restored history on the pinned supplier", { timeout: 180_000 }, async () => {
+  const library = join(inputs, "library", edition.tag, "workflows");
+  const folder = join(root, "project/.chirality/workflows", name);
+  mkdirSync(folder, { recursive: true });
+  const own = join(folder, "WORKFLOW.md");
+  const supplied = join(library, name, "WORKFLOW.md");
+  const reference = read(supplied);
+  const projectBody = version => "---\nname: " + name + "\ndescription: Synthetic local method\n---\n# Check access\n\n" + version + "\n";
+  const requests = [];
+  const receiver = localReceiver(requests);
+  receiver.listen(0, "127.0.0.1");
+  await once(receiver, "listening");
+  const port = receiver.address().port;
+  let client;
+  let saved;
+  try {
+    client = await start(port, library);
+    remember({ model: "gpt-6.2-sol", effort: "low", access: "readOnly" });
+    const cases = [
+      ["Project", "Project", "same"], [edition.tag, "Project", "changed"],
+      ["Project", edition.tag, "same"], [edition.tag, edition.tag, "same"],
+      [edition.tag, "Project", "deleted"],
+    ];
+    for (const [first, source, change] of cases) {
+      writeFileSync(own, projectBody("Use the earlier access plan."));
+      const preview = read(own);
+      const path = source === "Project" ? own : supplied;
+      const count = requests.length;
+      const sent = client.sends.length;
+      client.order(first);
+      const ui = await mount(client, first === "Project");
+      fireEvent.click(await screen.findByRole("button", { name: /Workflow/ }, timeout));
+      const picker = within(screen.getByRole("group", { name: "Workflow" }));
+      const methods = picker.getAllByRole("button", { name: /^Read software-prd / });
+      expect(methods).toHaveLength(2);
+      expect(methods[0]).toHaveAccessibleName("Read " + name + " (" + first + ")");
+      for (const [label, location, marker] of [
+        ["Project", own, "Use the earlier access plan."], [edition.tag, supplied, "Develop a software product requirements document"],
+      ]) {
+        fireEvent.click(picker.getByRole("button", { name: "Read " + name + " (" + label + ")" }));
+        const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
+        expect(await panel.findByText(marker, {}, timeout)).toBeVisible();
+        expect(panel.getByText(location)).toBeVisible();
+      }
+      const choice = picker.getAllByRole("button", { name: /^software-prd/ }).find(b => within(b).queryByText(source));
+      fireEvent.click(choice);
+      const prompt = "Local receipt " + sent;
+      fireEvent.change(within(screen.getByRole("main")).getByRole("textbox"), { target: { value: prompt } });
+      expect(requests).toHaveLength(count);
+      expect(client.sends).toHaveLength(sent);
+      if (change === "changed") writeFileSync(own, projectBody("Use the new operating terms."));
+      if (change === "deleted") unlinkSync(own);
+      let result;
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Send" }));
+        result = await client.result().catch(error => error);
+      });
+      expect(client.sends).toHaveLength(sent + 1);
+      expect(client.sends.at(-1)).toMatchObject({ project: client.project.id, message: { text: prompt, workflow: path } });
+      if (change === "deleted") {
+        expect(result).toMatchObject({ kind: "notFound", what: expect.stringContaining(own) });
+        expect(screen.getByRole("alert")).toHaveTextContent("Not found");
+        expect(requests).toHaveLength(count);
+      } else {
+        expect(typeof result).toBe("string");
+        expect(requests).toHaveLength(count + 1);
+        const current = read(path);
+        verifyRequest(requests.at(-1), prompt, path, current);
+        if (change === "changed") {
+          expect(current).not.toBe(preview);
+          saved = result;
+        }
+      }
+      expect(read(supplied)).toBe(reference);
+      console.log(JSON.stringify({ first, source, change, receipts: requests.length - count }));
+      ui.unmount();
+    }
+    await client.stop();
+    client = null;
+    writeFileSync(own, projectBody("Later instructions after restart."));
+    client = await start(port, library);
+    const history = await client.engine.readThread(saved);
+    const messages = history.turns.flatMap(turn => turn.items.map(item => item.body));
+    expect(messages.find(item => item.kind === "userMessage").workflow).toBe(own);
+    const returned = await mount(client, true, saved);
+    const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
+    expect(await panel.findByText("Later instructions after restart.", {}, timeout)).toBeVisible();
+    expect(panel.getByText(own)).toBeVisible();
+    expect(requests).toHaveLength(4);
+    expect(read(supplied)).toBe(reference);
+    returned.unmount();
+  } finally {
+    if (client) await client.stop();
+    receiver.close();
+  }
+});

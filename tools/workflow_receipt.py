@@ -1,0 +1,78 @@
+"""Observe a workflow choice in a local substitute using the actual pinned client and supplier."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import tomllib
+
+from changes import clean_head
+from check_structure import DESKTOP, NATIVE, ROOT, require
+from engine_pins import read_desktop
+
+
+def compile_probe(target):
+    pin = read_desktop(DESKTOP)
+    manifest = tomllib.loads((NATIVE / "Cargo.toml").read_text())
+    adapter = manifest["dependencies"]["chirality-engine-tauri"]
+    require(adapter["rev"] == pin["revision"], "Unexpected Engine revision")
+    lock = tomllib.loads((NATIVE / "Cargo.lock").read_text())["package"]
+    def versions(packages):
+        return {(p["name"], p["version"], p.get("source"), p.get("checksum")) for p in packages}
+    def locked(name):
+        version, = [p["version"] for p in lock if p["name"] == name]
+        return version
+    crate = target / "probe"
+    crate.mkdir()
+    (crate / "Cargo.lock").write_bytes((NATIVE / "Cargo.lock").read_bytes())
+    (crate / "main.rs").write_bytes((ROOT / "tools/workflow_probe.rs").read_bytes())
+    (crate / "Cargo.toml").write_text(f"""
+[package]
+name = "workflow-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+[workspace]
+[[bin]]
+name = "workflow-probe"
+path = "main.rs"
+[dependencies]
+chirality-engine = {{ git = "{adapter["git"]}", rev = "{adapter["rev"]}" }}
+tokio = {{ version = "={locked("tokio")}", features = ["full"] }}
+serde_json = "={locked("serde_json")}"
+""")
+    host, = [line[6:] for line in subprocess.check_output(["rustc", "-vV"], text=True).splitlines() if line.startswith("host: ")]
+    subprocess.run(["cargo", "metadata", "--format-version", "1", "--offline", "--filter-platform", host], cwd=crate,
+                   check=True, stdout=subprocess.DEVNULL)
+    actual = tomllib.loads((crate / "Cargo.lock").read_text())["package"]
+    extras = versions(actual) - versions(lock)
+    require(extras == {("workflow-probe", "0.0.0", None, None)}, f"Probe introduced another dependency: {extras}")
+    artifacts = subprocess.check_output(["cargo", "build", "--offline", "--locked", "--message-format=json-render-diagnostics"],
+                                        cwd=crate, text=True)
+    binary, = [row["executable"] for row in map(json.loads, artifacts.splitlines())
+               if row["reason"] == "compiler-artifact" and row.get("executable") and row["target"]["name"] == "workflow-probe"]
+    return binary
+
+
+def run(inputs):
+    head = clean_head(ROOT)
+    subprocess.run(["node", "scripts/resource-check.mjs", "--staged", inputs], cwd=DESKTOP, check=True)
+    with TemporaryDirectory(prefix="workflow-receipt-") as tmp:
+        root = Path(tmp).resolve()
+        (root / "codex-home").mkdir()
+        (root / "state").mkdir()
+        binary = compile_probe(root)
+        env = {**os.environ, "CODEX_HOME": str(root / "codex-home"), "RECEIPT_BIN": binary,
+               "RECEIPT_ROOT": str(root), "RECEIPT_INPUTS": str(inputs)}
+        subprocess.run([DESKTOP / "node_modules/.bin/vitest", "run", "--config", "scripts/receipt.config.mjs"],
+                       cwd=DESKTOP, env=env, check=True)
+    require(clean_head(ROOT) == head, "Source changed during comparison")
+    print(f"Verified local workflow receipt at {head}")
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--inputs", required=True, type=Path, help="Verified local Library and Codex parent directory")
+    run(cli.parse_args().inputs.resolve())
