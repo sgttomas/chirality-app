@@ -31,3 +31,8 @@ code_paths:
   - apps/desktop/src/App.tsx
   - apps/desktop/src/main.tsx
   - apps/desktop/index.html
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+checks:
+  - apps/desktop/src/agent.test.tsx

@@ -44,3 +44,4 @@ checks:
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
   - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/src/agent.test.tsx

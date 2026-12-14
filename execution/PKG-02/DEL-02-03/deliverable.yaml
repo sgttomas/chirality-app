@@ -54,3 +54,4 @@ checks:
   - tools/test_native_window.py
   - apps/desktop/scripts/observe-window.mjs
   - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/src/agent.test.tsx

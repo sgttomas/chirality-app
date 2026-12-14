@@ -44,6 +44,7 @@ code_paths:
   - tools/observe_window.swift
   - tools/test_native_window.py
   - apps/desktop/scripts/observe-window.mjs
+  - tools/check_web.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -51,3 +52,7 @@ checks:
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/work/tests/alternatives.test.ts
   - tools/native_window.py
+  - apps/desktop/src/agent.test.tsx
+  - tools/test_structure.py
+  - apps/desktop/src/project-entry.test.tsx
+  - .github/scripts/routing.test.mjs

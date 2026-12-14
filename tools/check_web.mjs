@@ -68,7 +68,7 @@ async function check(files) {
     for (const specifier of requests(file, readFileSync(importer, "utf8"))) {
       const fail = () => { throw new Error(file + ": outside the workspace boundary: " + specifier); };
       const local = specifier.startsWith("./") || specifier.startsWith("../") || specifier.startsWith("/");
-      const scripted = file === entry && specifier === engine + "/fake";
+      const scripted = file === "src/connect.ts" && specifier === engine + "/fake";
       if (!local && !publicImports.has(specifier) && !scripted) fail();
       const resolved = await resolveId(client, specifier, importer);
       if (!resolved) fail();

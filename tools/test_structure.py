@@ -181,7 +181,8 @@ class WebImports(unittest.TestCase):
         shutil.copy(layout.DESKTOP / "scripts/library.mjs", cls.desktop / "scripts/library.mjs")
         cls.source = cls.desktop / "src/App.tsx"
         cls.original = cls.source.read_text()
-        cls.files = json.dumps(["index.html", "src/main.tsx", "src/workflows.ts", "src/App.tsx"])
+        cls.files = json.dumps(["index.html", "src/main.tsx", "src/workflows.ts", "src/App.tsx",
+                                "src/agent.ts", "src/connect.ts"])
 
     def run_check(self):
         return subprocess.run(["node", self.command], input=self.files, cwd=self.desktop,
@@ -192,7 +193,7 @@ class WebImports(unittest.TestCase):
         clean = self.run_check()
         self.assertEqual(clean.returncode, 0, clean.stderr)
         for name in ["./test-setup", "./App.test", "../vite.config", "../scripts/library.mjs",
-                     "vitest", "vite", "@chirality/engine-ui/testing", "@tauri-apps/api/core",
+                     "vitest", "vite", "@chirality/engine-ui/testing", "@chirality/engine-ui/fake", "@tauri-apps/api/core",
                      "@tauri-apps/plugin-dialog"]:
             with self.subTest(specifier=name):
                 self.source.write_text(f'import "{name}";\n' + self.original)

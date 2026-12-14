@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { Activity, useEffect, useSyncExternalStore } from "react";
+import { EngineProvider, StandardLayout, useTheme, type PanelTab } from "@chirality/engine-ui";
 
-import { EngineProvider, StandardLayout, type PanelTab, type Store } from "@chirality/engine-ui";
-
+import type { AgentSession } from "./agent";
 import { featuredWorkflows } from "./workflows";
 
 /** The Chirality App: projects and threads, the conversation, and the side panel. */
@@ -9,24 +9,34 @@ export function App({ panel }: { panel?: PanelTab }) {
   return <StandardLayout brand="Chirality" panel={panel} featuredWorkflows={featuredWorkflows} />;
 }
 
-/** The app over `store` once it has started; `started` resolves with why it could not, if it could not. */
-export function Root({ store, started, panel }: { store: Store; started: Promise<string | null>; panel?: PanelTab }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  useEffect(() => void started.then(setFailed), [started]);
-  return (
-    <EngineProvider store={store} fallback={failed ? <StartFailed message={failed} /> : <div className="app-loading" />}>
-      <App panel={panel} />
-    </EngineProvider>
-  );
-}
+export function AgentView({ session, visible }: { session: AgentSession; visible: boolean }) {
+  const view = useSyncExternalStore(session.subscribe, session.state);
+  const theme = useTheme();
+  useEffect(session.attach, [session]);
+  useEffect(() => {
+    if (visible && session.state().phase === "idle") void session.open();
+  }, [session, visible]);
 
-function StartFailed({ message }: { message: string }) {
+  // Suspend the panels' document shortcuts while retaining their state and the live store.
   return (
-    <main className="first-use">
-      <div className="first-use-card" role="alert">
-        <h1 className="brand">Chirality couldn't start</h1>
-        <p>{message}</p>
-      </div>
-    </main>
+    <Activity mode={visible ? "visible" : "hidden"}>
+      {view.phase === "ready" ? (
+        <EngineProvider store={view.store}>
+          <App panel={view.panel} />
+        </EngineProvider>
+      ) : (
+        <div className="chirality" data-theme={theme}>
+          {view.phase === "failed" ? (
+            <main className="first-use">
+              <div className="first-use-card" role="alert">
+                <h1 className="brand">Chirality couldn't start</h1>
+                <p>{view.message}</p>
+                <button onClick={() => void session.open()}>Try again</button>
+              </div>
+            </main>
+          ) : <div className="app-loading" />}
+        </div>
+      )}
+    </Activity>
   );
 }

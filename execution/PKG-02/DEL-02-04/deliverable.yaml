@@ -101,3 +101,4 @@ checks:
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/scripts/resources.test.mjs
   - tools/native_window.py
+  - apps/desktop/src/agent.test.tsx

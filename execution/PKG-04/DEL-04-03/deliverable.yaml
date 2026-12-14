@@ -55,3 +55,4 @@ checks:
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/work/tests/alternatives.test.ts
   - tools/native_window.py
+  - apps/desktop/src/agent.test.tsx
