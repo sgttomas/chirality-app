@@ -13,21 +13,35 @@ function lastChoice(view: ThreadView | undefined) {
   return null;
 }
 
-export const tabs: PanelTabSpec[] = standardTabs.map(tab => tab.tab !== "workflow" ? tab : {
-  ...tab,
-  render(panel) {
-    const path = panel.workflow ?? lastChoice(panel.view);
-    if (!path) return tab.render(panel);
-    if (!panel.workflows?.some(method => method.id === path)) {
+export const tabs: PanelTabSpec[] = standardTabs.map(tab => {
+  if (tab.tab === "changes") return {
+    ...tab,
+    render(panel) {
+      // A returned turn may omit completed work. Its history cannot establish a rollback.
+      if (panel.view?.turns.length && !panel.changes.length) return <p className="panel-empty">No recorded changes</p>;
+      return tab.render(panel);
+    },
+  };
+  if (tab.tab !== "workflow") return tab;
+  return {
+    ...tab,
+    render(panel) {
+      const path = panel.workflow ?? lastChoice(panel.view);
+      if (!path) {
+        if (panel.view?.turns.length) return <p className="panel-empty">No recorded workflow</p>;
+        return tab.render(panel);
+      }
+      if (panel.workflows?.some(method => method.id === path)) {
+        return <><p className="panel-empty" style={{ paddingBottom: 0 }}>Current file</p>{tab.render(panel)}</>;
+      }
       return (
         <div className="panel-workflow">
           <h2>{panel.workflows ? "Workflow unavailable" : "Recorded workflow"}</h2>
           <code className="mono panel-workflow-path">{path}</code>
         </div>
       );
-    }
-    return tab.render(panel);
-  },
+    },
+  };
 });
 
 function WithWorkflow({ item, path }: { item: Item; path: string }) {

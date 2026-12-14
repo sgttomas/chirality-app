@@ -85,8 +85,12 @@ def run(inputs):
             compare(env)
         finally:
             subprocess.run(["node", "scripts/resource-check.mjs", "--staged", inputs], cwd=DESKTOP, check=True)
-        observations = json.loads((root / "observations.json").read_text())
+        report = json.loads((root / "observations.json").read_text())
+        observations = report["observations"]
         library = json.loads((DESKTOP / "library.json").read_text())["tag"]
+        methods = list((inputs / "library" / library / "workflows").glob("*/WORKFLOW.md"))
+        require(methods and report["methodsChecked"] == len(methods), "Incomplete Library listing")
+        print(f"Verified {len(methods)} supplied names and paths through the public client.")
         expected = [
             ("Project", "Project", "same", 1), (library, "Project", "changed", 1),
             ("Project", library, "same", 1), (library, library, "same", 1),

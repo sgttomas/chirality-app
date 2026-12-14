@@ -2,7 +2,7 @@ import { Activity, useEffect, useLayoutEffect, useSyncExternalStore } from "reac
 import { EngineProvider, StandardLayout, useTheme, type PanelTab } from "@chirality/engine-ui";
 
 import type { AgentSession } from "./agent";
-import { tabs, workflowItem } from "./workflow-history";
+import { tabs, workflowItem } from "./history";
 import { featuredWorkflows } from "./workflows";
 
 /** The Chirality App: projects and threads, the conversation, and the side panel. */

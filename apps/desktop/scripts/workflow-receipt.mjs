@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { zstdDecompressSync } from "node:zlib";
@@ -31,7 +31,8 @@ function localReceiver(requests) {
     for await (const part of req) chunks.push(part);
     const data = Buffer.concat(chunks);
     const body = JSON.parse(req.headers["content-encoding"] === "zstd" ? zstdDecompressSync(data) : data);
-    requests.push(body.input.filter(item => item.role === "user").flatMap(item => item.content.map(piece => piece.text)));
+    const lines = body.input.filter(item => item.role === "user").flatMap(item => item.content.map(piece => piece.text));
+    requests.push({ lines, project: JSON.stringify(body.input).includes(join(root, "project")) });
     const id = "receipt_" + requests.length;
     const item = { type: "message", id: "msg_" + id, role: "assistant",
       content: [{ type: "output_text", text: "Local response " + requests.length, annotations: [] }] };
@@ -121,9 +122,46 @@ async function mount(client, study, thread) {
   return ui;
 }
 
-function verifyRequest(lines, prompt, path, body) {
+function checkCatalogue(list, source, directory, required) {
+  for (const key of required) {
+    const matches = list.filter(method => method.source === source && method.name === key);
+    const path = join(directory, key, "WORKFLOW.md");
+    if (matches.length !== 1 || matches[0].id !== path || matches[0].path !== path) {
+      throw Error("Expected one discoverable method at " + path);
+    }
+  }
+}
+
+async function compareDiscovery(client, library, own, body) {
+  const list = () => client.engine.workflows(client.project.id);
+  const active = readdirSync(library).filter(entry => existsSync(join(library, entry, "WORKFLOW.md")));
+  expect(active).toContain(name);
+  checkCatalogue(await list(), library, library, active);
+  // Exercise both failure shapes against the actual reader on disposable project files.
+  const directory = join(root, "project/.chirality/workflows");
+  const check = methods => checkCatalogue(methods, "project", directory, [name]);
+  writeFileSync(own, body);
+  check(await list());
+  writeFileSync(own, Buffer.concat([Buffer.from(body), Buffer.from([255])]));
+  const unreadable = await list();
+  expect(() => check(unreadable)).toThrow(/one discoverable method/);
+  writeFileSync(own, body);
+  const alias = join(directory, "other-folder");
+  mkdirSync(alias);
+  const second = join(alias, "WORKFLOW.md");
+  writeFileSync(second, body);
+  const ambiguous = await list();
+  expect(() => check(ambiguous)).toThrow(/one discoverable method/);
+  unlinkSync(second);
+  check(await list());
+  return active.length;
+}
+
+function verifyRequest({ lines, project }, prompt, path, body, excluded) {
+  expect(project).toBe(true);
   const selected = lines.filter(line => line?.startsWith("<workflow>"));
-  expect(lines).toContain(prompt);
+  expect(lines.filter(line => line === prompt)).toHaveLength(1);
+  expect(lines.join("\n")).not.toContain(excluded.trim());
   expect(selected).toEqual(["<workflow>\n<name>" + name + "</name>\n<path>" + path + "</path>\n" + body.trimEnd() + "\n</workflow>"]);
 }
 
@@ -143,8 +181,10 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
   const port = receiver.address().port;
   let client;
   let saved;
+  let methodsChecked;
   try {
     client = await start(port, library);
+    methodsChecked = await compareDiscovery(client, library, own, projectBody("Discovery control."));
     remember({ model: "gpt-6.2-sol", effort: "low", access: "readOnly" });
     const cases = [
       ["Project", "Project", "same"], [edition.tag, "Project", "changed"],
@@ -195,9 +235,10 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
         expect(typeof result).toBe("string");
         expect(requests).toHaveLength(count + 1);
         const current = read(path);
-        verifyRequest(requests.at(-1), prompt, path, current);
+        verifyRequest(requests.at(-1), prompt, path, current, source === "Project" ? reference : preview);
         if (change === "changed") {
           expect(current).not.toBe(preview);
+          expect(requests.at(-1).lines.join("\n")).not.toContain(preview.trim());
           saved = result;
         }
       }
@@ -218,6 +259,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     const returned = await mount(client, true, saved);
     const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
     expect(await panel.findByText("Later instructions after restart.", {}, timeout)).toBeVisible();
+    expect(panel.getByText("Current file")).toBeVisible();
     expect(panel.getByText(own)).toBeVisible();
     expect(panel.queryByText("Use the new operating terms.")).toBeNull();
     returned.unmount();
@@ -253,7 +295,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     const omitted = await mount({ engine: gap }, true, saved);
     expect(await within(screen.getByRole("main")).findByText(earlier.text, { selector: ".msg-user-text" }, timeout)).toBeVisible();
     expect(screen.getByRole("main").querySelector(".chip--workflow")).toBeNull();
-    expect(emptyPanel().getByText("No workflow in this thread")).toBeVisible();
+    expect(emptyPanel().getByText("No recorded workflow")).toBeVisible();
     expect(emptyPanel().queryByRole("heading")).toBeNull();
     omitted.unmount();
     expect(requests).toHaveLength(4);
@@ -266,5 +308,5 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
       receiver.close();
     }
   }
-  writeFileSync(join(root, "observations.json"), JSON.stringify(observations), { flag: "wx" });
+  writeFileSync(join(root, "observations.json"), JSON.stringify({ methodsChecked, observations }), { flag: "wx" });
 });

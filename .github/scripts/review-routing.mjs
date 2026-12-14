@@ -43,7 +43,8 @@ export const moduleInputs = {
 
 const companions = {
   "IF-07": ["src-tauri/src/lib.rs"],
-  "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/"],
+  "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/", "scripts/return.test.mjs",
+    "tools/workflow_probe.rs", "tools/workflow_receipt.py", "scripts/workflow-receipt.mjs"],
   "IF-12": ["src/", "src-tauri/tests/"],
   "IF-13": pins,
   "IF-14": ["work/", "src/study/"],
@@ -78,7 +79,7 @@ export function readStructure(root) {
     for (const input of notes.matchAll(/(?:^|\s)((?:[\w-]+\/)*[\w-]+(?:\/|\.[\w.-]*\w))(?=[.,\s]|$)/g)) {
       local.push(input[1]);
     }
-    const paths = local.map((p) => p === "THIRD_PARTY_NOTICES.md" ? p : app + p);
+    const paths = local.map((p) => p === "THIRD_PARTY_NOTICES.md" || p.startsWith("tools/") ? p : app + p);
     interfaces.set(id, paths);
   }
   if (modules.size !== Object.keys(moduleInputs).length || interfaces.size !== 22) {

@@ -106,11 +106,13 @@ for (const attachments of [true, false]) {
     await u.type(picker.getByRole("searchbox"), "estimate");
     await u.click(picker.getByRole("button", { name: "Read estimate (" + edition.tag + ")" }));
     expect(await panel.findByText("Library instructions")).toBeVisible();
+    expect(panel.getByText("Current file")).toBeVisible();
     expect(panel.getByText(path)).toBeVisible();
     await u.click(button);
     expect(panel.getByText(old.path)).toBeVisible();
     expect(panel.queryByText(path)).toBeNull();
     expect(panel.queryByText("Library instructions")).toBeNull();
+    expect(panel.queryByText("Current file")).toBeNull();
     expect(read.mock.calls).toEqual([[recorded.summary.project, path]]);
     expect(replay.sent).toEqual([]);
     expect(first.body.workflow).toBe(old.path);
