@@ -129,26 +129,30 @@ python3 tools/conversation_upgrade.py --previous "$PREVIOUS_APP"
 ```
 
 The command always includes the first App main commit with Engine 0.5.0
-(`c0ebd5b2f`), even when checking a later starting version. It builds two
-clients of Engine's public API from the respective App pins and locks.
-Equal Engine pins give a restart comparison only. Keep the App revisions,
-Engine revisions and observed harness versions with the result.
+(`c0ebd5b2f`). It compares the development and release identifiers and
+checks the native startup declarations at both revisions before launching
+any supplier. It builds separate clients of Engine's public API from each
+App pin and lock. Equal pins give a restart comparison only. Record the App
+and Engine revisions and observed harness versions.
 
-Each supplier runs in a disposable profile against a local scripted model.
-Each starts a different conversation in the same project. A fresh App
-profile must neither list nor open them. With the original App state, the
-candidate must restore all three IDs, their harnesses, settings and messages.
-The receiver checks the order, roles and content of the earlier exchange
-and follow-up, and rejects another thread's answers. Both turns must reopen
-again. A missing starting revision, executable or cache leaves the comparison
-open.
+Each supplier gets a disposable profile and a local scripted model. Start
+two conversations per harness with different facts in the same project.
+A fresh App profile must neither list nor open them. In the original App
+state, the candidate must restore all six IDs, their harnesses, settings
+and messages. Codex must offer a model and reasoning level distinguishable
+from its defaults. Reopen the threads in reverse order. Each receiver must
+see its own earlier question and reply followed by the new question. All
+twelve turns must reopen again. A missing revision, executable or cache
+leaves the comparison open.
 
-This local command holds the supplier executables fixed. It does not test
-the installed App's state location, a supplier update or a real account.
-For release, repeat the upgrade in the packaged App with the owner under
-[DEL-03-05](../execution/PKG-03/DEL-03-05/ScopeOfWork.md), including any
-supplier update and a skipped App version when available. Use isolated
-profiles and keep the evidence private.
+This local command holds the supplier executables fixed. Checking the
+declared configuration cannot establish which profiles the installed App
+actually uses. Before integrating changes to App identity, state location
+or harness configuration, test the in-place upgrade on the packaged builds
+with the owner under [DEL-03-05](../execution/PKG-03/DEL-03-05/ScopeOfWork.md).
+Repeat on the release candidate, including any supplier update and a
+skipped App version when available. Use isolated profiles and keep the
+evidence private.
 
 ## Changed product source
 

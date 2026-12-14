@@ -23,6 +23,7 @@ needs:
       sign-in and live accounts with the owner.
     evidence: AGENTS.md::Boundaries
 code_paths:
+  - tools/conversation_upgrade.py
   - apps/desktop/src-tauri/permissions/engine.toml
   - apps/desktop/src-tauri/build.rs
   - apps/desktop/src-tauri/tauri.conf.json
@@ -66,6 +67,7 @@ code_paths:
   - apps/desktop/scripts/method-reuse.mjs
   - apps/desktop/scripts/method-reuse.test.mjs
 checks:
+  - tools/conversation_upgrade.py
   - tools/engine_commands.py
   - apps/desktop/src/pin.test.ts
   - tools/test_engine_identity.py

@@ -38,7 +38,9 @@ Use the identified packaged Mac build and authorized scratch profiles. Derive th
 - **VER-002** — Judgment by the owner at the Mac. Exercise actual expiry, renew through the supplier and return to the same project and thread. Check the next response and earlier files against the starting case. Identify any history loss.
 - **VER-003** — Judgment by the owner using an approved capable build. Select two different harnesses and differing supported settings, exercise the recorded direction and delegation cases with real controls, then relaunch. Compare each restored project, thread, settings, supplier and file effects with the original choices. A single offering cannot establish this result.
 
-  On each offered harness, give a disposable conversation a different fact
+  Before integrating changes to App identity, state location or harness
+  configuration, exercise the actual packaged builds in disposable profiles.
+  On each offered harness, give a conversation a different fact
   in the earlier App. Upgrade in place with the same App identity and profiles.
   Find each thread in its project and compare its history, harness and
   supported settings. Ask for the fact without repeating it, check the answer

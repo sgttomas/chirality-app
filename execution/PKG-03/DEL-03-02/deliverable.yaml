@@ -35,6 +35,10 @@ needs:
     when: When exercising the cross-harness cases
     evidence: execution/_Decomposition/DECOMPOSITION.md::B2
 code_paths:
+  - tools/native_window.py
+  - tools/test_native_window.py
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src-tauri/tauri.release.conf.json
   - tools/conversation_upgrade.py
   - tools/conversation_upgrade.mjs
   - tools/conversation_probe.rs
@@ -69,6 +73,8 @@ code_paths:
   - apps/desktop/scripts/receipt.config.mjs
   - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
+  - tools/native_window.py
+  - tools/test_native_window.py
   - tools/conversation_upgrade.py
   - tools/conversation_upgrade.mjs
   - tools/conversation_probe.rs

@@ -10,14 +10,11 @@ import { zstdDecompressSync } from "node:zlib";
 
 const [earlier, candidate, codex, claude, agy] = process.argv.slice(2);
 assert.ok(earlier && candidate && codex && claude && agy, "Run tools/conversation_upgrade.py");
-const cases = [
-  { harness: "codex", name: "Orchard", values: { model: "gpt-6.2-sol", effort: "low" } },
-  { harness: "claudeCode", name: "Meadow", values: { model: "sonnet", effort: "low" } },
-  { harness: "antigravity", name: "Riverside" },
-].map(c => ({
-  ...c, requests: [],
-  prompts: ["Scratch project layout " + c.name + ".", "Scratch project follow-up. What was the layout?"],
-  replies: ["The proposed layout is " + c.name + ".", "The earlier layout was " + c.name + "."],
+const suppliers = ["codex", "claudeCode", "antigravity"];
+const cases = ["Orchard", "Meadow", "Riverside", "Parkland", "Woodlot", "Lakeshore"].map((name, index) => ({
+  harness: suppliers[index % suppliers.length], name, requests: [],
+  prompts: ["Scratch project layout " + name + ".", "Scratch project follow-up " + index + ". What was the layout?"],
+  replies: ["The proposed layout is " + name + ".", "The earlier layout was " + name + "."],
 }));
 
 function respond(res, harness, model, text, id) {
@@ -61,12 +58,14 @@ const server = createServer(async (req, res) => {
   const entries = (body.input ?? body.messages ?? body.contents).map(({ role, content, parts }) => ({
     role, text: typeof content === "string" ? content : (content ?? parts ?? []).map(p => p.text).join("\n"),
   }));
-  const c = cases.find(test => test.harness === harness);
-  const turn = c.prompts.findLastIndex(prompt => entries.some(e => e.role === "user" && e.text.includes(prompt)));
+  // Identify the request by its newest question, independently of which prior exchanges arrived.
+  const question = entries.findLast(e => e.role === "user" && e.text.includes("Scratch project "));
+  const c = cases.find(test => test.harness === harness && test.prompts.some(p => question?.text.includes(p)));
   // Some suppliers also generate a title. Only the agent's request counts.
-  const agent = turn !== -1 && (harness === "codex" || body.tools?.length > 0);
+  const agent = c && (harness === "codex" || body.tools?.length > 0);
   if (agent) c.requests.push(entries);
-  respond(res, harness, body.model, agent ? c.replies[turn] : "Trial title", "trial_" + c.requests.length);
+  const turn = agent && question.text.includes(c.prompts[1]) ? 1 : 0;
+  respond(res, harness, body.model, agent ? c.replies[turn] : "Trial title", "trial_" + cases.indexOf(c) + "_" + turn);
 });
 server.on("upgrade", (_, socket) =>
   socket.end("HTTP/1.1 426 Upgrade Required\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
@@ -110,7 +109,7 @@ async function session(root, phase, compare) {
   }
   try {
     const snapshot = await call("snapshot");
-    assert.deepEqual(snapshot.harnesses.map(h => h.harness).sort(), cases.map(c => c.harness).sort());
+    assert.deepEqual(snapshot.harnesses.map(h => h.harness).sort(), suppliers.toSorted());
     for (const { harness, install, managed, runningVersion, testedVersion } of snapshot.harnesses) {
       assert.equal(install.state, "ready", harness + " unavailable");
       assert.equal(managed, false);
@@ -144,16 +143,30 @@ function checkTurns(view, c, count) {
   }
 }
 
+async function selections(snapshot, call, project, harness) {
+  const options = await call("harness_options", { project, harness });
+  const model = options.find(o => o.id === "model");
+  if (harness === "codex") {
+    const initial = options.find(o => o.id === "effort")?.current;
+    const { models } = snapshot.harnesses.find(h => h.harness === harness);
+    for (const choice of models) {
+      if (choice.id === model.current || choice.isDefault) continue;
+      const fallback = choice.defaultEffort ?? choice.efforts[0];
+      const effort = choice.efforts.find(level => level !== fallback && level !== initial);
+      if (effort) return { model: choice.id, effort };
+    }
+    assert.fail("Codex needs a non-default model with a distinct reasoning level");
+  }
+  if (harness === "claudeCode") return { model: "sonnet", effort: "low" };
+  return { model: model.choices.find(choice => choice.id !== model.current).id };
+}
+
 async function seed(snapshot, call) {
   assert.deepEqual(snapshot.threads, []);
   for (const c of cases) {
     const { harness } = c;
     c.project = snapshot.projects[0].id;
-    if (!c.values) {
-      const options = await call("harness_options", { project: c.project, harness });
-      const model = options.find(o => o.id === "model");
-      c.values = { model: model.choices.find(choice => choice.id !== model.current).id };
-    }
+    c.values = await selections(snapshot, call, c.project, harness);
     c.settings = { values: c.values, access: harness === "codex" ? "readOnly" : "unknown" };
     c.thread = await call("start_thread", { project: c.project, harness, text: c.prompts[0], settings: c.settings });
     const view = await call("read_thread", { thread: c.thread });
@@ -172,6 +185,14 @@ async function reopen(snapshot, call, followup) {
     assert.equal(snapshot.projects[0].id, project);
     checkRoute(snapshot.threads.find(t => t.id === thread), c);
     checkTurns(await call("read_thread", { thread }), c, followup ? 1 : 2);
+    if (harness === "codex") {
+      const defaults = await call("harness_options", { project, harness });
+      for (const [id, value] of Object.entries(c.values)) {
+        const option = defaults.find(o => o.id === id);
+        assert.ok(option && option.current !== value, "Codex needs a distinguishable " + id + " on return");
+      }
+      console.log("Codex non-default model and effort", c.values.model, c.values.effort);
+    }
     const options = await call("harness_options", { project, thread, harness });
     for (const [id, value] of Object.entries(c.values)) {
       assert.equal(options.find(o => o.id === id)?.current, value, harness + " restored " + id);
@@ -204,7 +225,7 @@ try {
   console.log("Fresh App state listed no conversations with the same project and supplier profiles");
   await session(root, "resume", (snapshot, call) => reopen(snapshot, call, true));
   await session(root, "reopen", (snapshot, call) => reopen(snapshot, call, false));
-  console.log("All six turns survived another restart");
+  console.log(cases.length * 2, "turns in", cases.length, "conversations survived another restart");
 } finally {
   server.close();
   rmSync(root, { recursive: true, force: true });

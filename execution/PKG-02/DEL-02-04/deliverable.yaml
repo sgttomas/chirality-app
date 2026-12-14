@@ -113,6 +113,7 @@ code_paths:
   - apps/desktop/scripts/method-reuse.mjs
   - apps/desktop/scripts/method-reuse.test.mjs
 checks:
+  - tools/test_native_window.py
   - tools/conversation_upgrade.py
   - tools/conversation_upgrade.mjs
   - tools/conversation_probe.rs

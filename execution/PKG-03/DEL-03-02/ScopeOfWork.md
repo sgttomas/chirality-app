@@ -36,12 +36,14 @@ Use recorded Engine turns with labelled variations and disposable files. Repeat 
 
 - **VER-001** — Executable check. Select different projects and settings, send a distinguishable attachment and mention, fork and return. Inspect actual client payloads, fork basis and restored state independently of labels. Include unsupported controls. Keep choice and settings across harnesses open under B2 until exercised on a capable build.
 
-  For upgrades, run the [conversation comparison](../../../tools/README.md#conversation-upgrades)
-  from the Engine 0.5.0 adoption and the previous App revision. Seed a distinct
-  exchange on each harness. Compare project, thread, harness, available settings
+  Before adopting an Engine pin, run the [conversation comparison](../../../tools/README.md#conversation-upgrades)
+  from the Engine 0.5.0 adoption and the previous App revision. Seed two distinct
+  conversations per harness and choose non-default Codex model and reasoning
+  settings. Compare project, thread, harness, available settings
   and both messages before sending again. Check that each receiver gets its
   own earlier exchange with the new question, then reopen both turns. A fresh
-  App profile must leave the same supplier conversations outside its list.
+  App profile must neither list nor open those conversations. Keep installed
+  App upgrades with DEL-03-05.
 - **VER-002** — Executable check. Present two pending requests, switch focus, answer a question and decline an edit. Interrupt a third turn after an edit. Compare request and target IDs with the pending set and verify unrelated work continues. Include the assignment and subagent cases.
 - **VER-003** — Comparison with a named reference. Compare a permitted edit, declined edit and partially completed interrupted operation with independent file snapshots, diffs, previews and the provider history exposed by Engine after restart. Withhold one event. Fail any assertion that an omitted effect was reversed or never occurred.
 

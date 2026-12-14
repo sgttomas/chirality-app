@@ -1,6 +1,7 @@
 """Compare disposable conversations through two App revisions' pinned Engine clients."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -11,10 +12,22 @@ from tempfile import TemporaryDirectory
 from changes import clean_head, commit, git
 from check_structure import ROOT, require
 from engine_pins import FILES, read_desktop
+from native_window import check_registration
 from workflow_receipt import compile_probe
 
 # The first App main commit with Engine 0.5.0. Keep this even after another release.
 BASELINE = "c0ebd5b2f1f8a3080fd00d79a6013a29ae0577e2"
+
+
+def profile_ids(revision):
+    """Check the App bootstrap that a standalone Engine client cannot exercise."""
+    def read(path):
+        return git(ROOT, "show", f"{revision}:apps/desktop/src-tauri/{path}")
+    config = json.loads(read("tauri.conf.json"))
+    overlay = json.loads(read("tauri.release.conf.json"))
+    source = read("src/lib.rs")
+    check_registration(source, json.loads(read("capabilities/default.json")), config, overlay)
+    return config["identifier"], overlay["identifier"]
 
 
 def client(folder, revision):
@@ -53,6 +66,10 @@ def run(previous):
         require(revision != head, "Choose an earlier App revision, not the candidate")
         git(ROOT, "merge-base", "--is-ancestor", BASELINE, revision)
         git(ROOT, "merge-base", "--is-ancestor", revision, head)
+    candidate_ids = profile_ids(head)
+    for revision in origins:
+        require(profile_ids(revision) == candidate_ids,
+                f"App identifiers changed since {revision}. Check the installed upgrade and profile locations.")
     programs = []
     for name in ("CODEX", "CLAUDE", "AGY"):
         key = f"CHIRALITY_TEST_{name}"
@@ -70,6 +87,7 @@ def run(previous):
             exercise(earlier, candidate, programs)
     require(clean_head(ROOT) == head, "Source changed during comparison")
     print(f"Verified conversation return through the selected Engine clients at {head}")
+    print("Installed App upgrade and supplier version changes require separate examination.")
 
 
 if __name__ == "__main__":
