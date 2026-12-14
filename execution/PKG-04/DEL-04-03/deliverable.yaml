@@ -64,6 +64,9 @@ code_paths:
   - tools/test_control_trials.py
   - apps/desktop/README.md
   - docs/examples/maintenance-access/case.json
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -82,3 +85,5 @@ checks:
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs

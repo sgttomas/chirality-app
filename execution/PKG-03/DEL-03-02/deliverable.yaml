@@ -45,6 +45,9 @@ code_paths:
   - apps/desktop/src/study/Contribution.tsx
   - apps/desktop/src/study/Reply.tsx
   - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
@@ -56,3 +59,5 @@ checks:
   - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs

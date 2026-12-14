@@ -49,6 +49,13 @@ code_paths:
   - apps/desktop/scripts/resources.test.mjs
   - execution/PRODUCT_STRUCTURE.md
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
 checks:
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
@@ -60,3 +67,9 @@ checks:
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/scripts/resources.test.mjs
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs

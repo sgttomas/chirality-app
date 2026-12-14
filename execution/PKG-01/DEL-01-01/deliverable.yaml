@@ -60,6 +60,9 @@ code_paths:
   - apps/desktop/src/study/Reply.tsx
   - apps/desktop/src/study/passages.ts
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -74,3 +77,5 @@ checks:
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs

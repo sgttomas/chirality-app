@@ -44,6 +44,12 @@ code_paths:
   - apps/desktop/src/study/main.tsx
   - apps/desktop/src/study/Study.tsx
   - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -57,3 +63,7 @@ checks:
   - apps/desktop/src/agent.test.tsx
   - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/workflow.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs

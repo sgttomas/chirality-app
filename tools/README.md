@@ -32,6 +32,51 @@ The changed-test signal includes deletions. A suppression needs a specific
 reason (`--` after the directive in a comment, `reason` in a Rust lint
 attribute). Reviewers still judge the reason and the test's purpose.
 
+## Conversation and workflow comparisons
+
+From the App root, exercise the integrated view over the selected
+Engine's recordings with the following command.
+
+```sh
+(cd apps/desktop && npm test -- src/study/addressing.test.tsx scripts/return.test.mjs src/study/workflow.test.tsx)
+```
+
+The tests compare actual client arguments for attachments, mentions,
+turn settings and forks. They follow assignment messages and nested
+subagents by ID. The second sender, concurrent requests, refusal and
+the return with a missing file event are constructed variations. A
+local stand-in writes an allowed file in a temporary directory. It
+executes no recorded command. The comparison reads the file before
+and after Stop, and checks the historical diff separately from the
+preview and a later edit. No result here establishes live supplier
+behaviour, sign-in or choice between multiple harnesses.
+
+For the separate receipt comparison on an Apple silicon Mac, use an
+absolute path to the authorized, staged parent containing `library/`
+and `codex/` from the [resource check](../apps/desktop/README.md#check-local-resources-and-native-readiness).
+Keep those trees outside this checkout and use a populated Cargo cache.
+
+```sh
+python3 tools/workflow_receipt.py --inputs "$STAGED_INPUTS"
+```
+
+This local command checks the staged inputs on both sides of the
+trial. It compiles a disposable caller offline against the selected
+Engine and dependency versions. A simulated signed-in view drives the
+public client through a private process. The pinned Codex executable
+uses a new home, read-only turns and a scripted receiver on loopback.
+No account or external model is used.
+
+The comparison checks the supplied catalogue through Engine, including
+the paths, and challenges discovery on disposable project copies. It
+reads both methods named `software-prd`, reverses their listing order,
+then compares the received instructions against the selected file.
+Replacing a project method must change the next receipt. Removing it
+must yield none. After restart the path, a later file at that path,
+its removal and a simulated omission of the path are separate cases.
+The caller and receiver are outside the application and the hosted
+test run.
+
 ## Changed product source
 
 These commands use the merge base with HEAD. For a main push use

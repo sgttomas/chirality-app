@@ -118,6 +118,13 @@ code_paths:
   - apps/desktop/src/study/Reply.tsx
   - apps/desktop/src/study/passages.ts
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
@@ -152,3 +159,10 @@ checks:
   - apps/desktop/src/study/maintenance.test.tsx
   - tools/maintenance/compare.mjs
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs

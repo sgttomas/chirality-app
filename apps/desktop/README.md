@@ -198,6 +198,18 @@ On a change of recording, compare the installed bytes with
 `packages/ui/src/testing/engine-data/workflow_turn.json` at the selected
 Engine commit before revising the expected digest.
 
+### Compare the returned conversation
+
+Select the workflow on one of your earlier messages to open its path.
+The panel reads the file available at that path now. If the method has
+disappeared, the path can still be present in the conversation. A
+missing record gives no basis for choosing another file with the same
+name. Use **Changes** for the recorded diff and **Preview** for a new
+read of the file. Stopping a turn leaves completed edits in place.
+
+The [return and receipt checks](../../tools/README.md#conversation-and-workflow-comparisons)
+exercise these cases on recorded threads and a local substitute.
+
 ## Checking the Engine pin
 
 Run `python3 tools/engine_pins.py` at the repository root before npm
