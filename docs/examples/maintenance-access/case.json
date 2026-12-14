@@ -1,0 +1,68 @@
+{
+  "title": "Maintenance access",
+  "question": "What would you recommend for the next outage, and why?",
+  "date": "18 Feb 2027",
+  "accounts": [
+    {
+      "ref": "GA-12",
+      "name": "Unit A",
+      "width": 6.0,
+      "access": 2.4,
+      "length": 9.0,
+      "note": "The service trolley needs the whole strip on the east face while the drive is out."
+    },
+    {
+      "ref": "GA-19",
+      "name": "Unit B",
+      "width": 5.0,
+      "access": 3.0,
+      "length": 9.0,
+      "note": "The overhaul crew needs the whole strip on the west face until reassembly."
+    }
+  ],
+  "layouts": [
+    { "ref": "L-14", "name": "East bay", "available": 14.0, "fixed": 0.0 },
+    { "ref": "L-29", "name": "North hall", "available": 18.6, "fixed": 1.2 }
+  ],
+  "decision": {
+    "ref": "D-18",
+    "date": "16 Apr 2018",
+    "access": 3.0,
+    "record": "One 3.0 m service strip between the units. The layout assumes alternating access for the life of the plant."
+  },
+  "evidence": [
+    {
+      "key": "Standing",
+      "ref": "OP-17",
+      "date": "22 Mar 2018",
+      "record": "Operations will schedule the two crews separately for all outages until this agreement is superseded.",
+      "conclusion": "The agreement supported alternating access in 2018. The operating requirement has since changed."
+    },
+    {
+      "key": "One outage",
+      "ref": "OP-17",
+      "date": "22 Mar 2018",
+      "record": "Operations will schedule the two crews separately for the June 2018 outage only.",
+      "conclusion": "One outage was covered. The original decision assumed more than the agreement promised."
+    },
+    {
+      "key": "Missing",
+      "ref": "Search log",
+      "date": "14 Oct 2026",
+      "record": "The archive search found the approved drawing and no copy of the operating agreement.",
+      "conclusion": "The earlier terms are unknown. The drawing alone cannot establish how long the agreement lasted."
+    }
+  ],
+  "current": {
+    "ref": "OP-32",
+    "date": "02 Oct 2026",
+    "record": "Both units require independent access at any time, including simultaneous unplanned work."
+  },
+  "links": [
+    ["GA-12", "Unit A footprint and access strip", "Mechanical A"],
+    ["GA-19", "Unit B footprint and access strip", "Mechanical B"],
+    ["R-7", "GA-12 + GA-19", ""],
+    ["L-14", "R-7", "East bay layout"],
+    ["L-29", "R-7 + utility rack", "North hall layout"]
+  ]
+}

@@ -125,6 +125,10 @@ their order and try a variation of the relationship. You can still edit
 the originals. Keep a copy for this session or discard the variation.
 Closing or reloading the page clears the comparison.
 
+For an optional worked example, [compare two maintenance access
+needs](../../docs/examples/maintenance-access/README.md). The workbook
+does the arithmetic. Bring only the two passages you want to compare.
+
 **Agent** opens the same three panels as the ordinary desktop. The
 browser uses a scripted client. Add `?scene=firstUse` to try setup.
 **Scratchpad** returns to the comparison. Moving between views leaves
