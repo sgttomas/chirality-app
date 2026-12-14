@@ -66,6 +66,7 @@ code_paths:
   - apps/desktop/scripts/receipt.config.mjs
   - tools/README.md
   - .github/scripts/review-routing.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -88,3 +89,4 @@ checks:
   - tools/workflow_probe.rs
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs

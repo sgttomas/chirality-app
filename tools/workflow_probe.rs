@@ -1,7 +1,7 @@
 //! A test client for the desktop's locked Engine. Only the disposable caller can reach it over stdio.
 use chirality_engine::{
-    Access, Engine, EngineConfig, EngineError, Event, Message, ProjectId, ThreadId, TurnSettings,
-    TurnState, WorkflowId,
+    Access, Answer, Engine, EngineConfig, EngineError, Event, Message, ProjectId, Request,
+    RequestId, ThreadId, TurnSettings, TurnState, WorkflowId,
 };
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
@@ -19,6 +19,40 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
             Ok(json!(engine.read_workflow(&project(), &id).await?))
         }
         "read_thread" => Ok(json!(engine.read_thread(&thread()).await?)),
+        "read_file" => {
+            let path = PathBuf::from(args["path"].as_str().unwrap());
+            Ok(json!(engine.read_file(&project(), path).await?))
+        }
+        "answer" => {
+            let id = RequestId(args["request"].as_str().unwrap().to_owned());
+            let answer: Answer = serde_json::from_value(args["answer"].clone()).unwrap();
+            let snapshot = engine.snapshot();
+            let pending = snapshot.pending.iter().find(|r| r.id == id).unwrap();
+            let Request::FileChange { files, .. } = &pending.request else {
+                panic!("Expected a file request")
+            };
+            let [file] = files.as_slice() else {
+                panic!("Expected one file")
+            };
+            let root = std::env::current_dir().unwrap().join("project");
+            let case = ["declined", "allowed", "stopped"]
+                .into_iter()
+                .find(|name| root.join(format!("{name}.txt")) == file.path)
+                .unwrap();
+            assert_eq!(file.diff, format!("local {case}\n"));
+            let wanted = if case == "declined" {
+                Answer::Decline
+            } else {
+                Answer::Allow
+            };
+            assert_eq!(answer, wanted);
+            engine.answer(&id, answer).await?;
+            Ok(Value::Null)
+        }
+        "interrupt" => {
+            engine.interrupt(&thread()).await?;
+            Ok(Value::Null)
+        }
         "mark_read" => {
             engine.mark_read(&thread());
             Ok(Value::Null)
@@ -27,8 +61,17 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
             let message: Message = serde_json::from_value(args["message"].clone()).unwrap();
             let settings: TurnSettings = serde_json::from_value(args["settings"].clone()).unwrap();
             assert_eq!(settings.access, Access::ReadOnly);
-            assert!(message.text.starts_with("Local receipt ") && message.workflow.is_some());
             assert!(message.threads.is_empty() && message.attachments.is_empty());
+            if message.workflow.is_none() {
+                assert!(matches!(
+                    message.text.as_str(),
+                    "Local file declined" | "Local file allowed" | "Local file stopped"
+                ));
+                return Ok(json!(
+                    engine.start_thread(&project(), message, settings).await?
+                ));
+            }
+            assert!(message.text.starts_with("Local receipt "));
             let mut events = engine.subscribe();
             let id = engine.start_thread(&project(), message, settings).await?;
             tokio::time::timeout(Duration::from_secs(40), async {

@@ -42,11 +42,13 @@ export const moduleInputs = {
 };
 
 const companions = {
+  "IF-03": ["scripts/patch-receipt.mjs", "scripts/return.test.mjs", "src/history.tsx"],
   "IF-07": ["src-tauri/src/lib.rs"],
   "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/", "scripts/return.test.mjs",
-    "tools/workflow_probe.rs", "tools/workflow_receipt.py", "scripts/workflow-receipt.mjs"],
+    "tools/workflow_probe.rs", "tools/workflow_receipt.py", "scripts/workflow-receipt.mjs", "scripts/patch-receipt.mjs"],
+  "IF-11": ["scripts/patch-receipt.mjs"],
   "IF-12": ["src/", "src-tauri/tests/"],
-  "IF-13": pins,
+  "IF-13": [...pins, "scripts/patch-receipt.mjs"],
   "IF-14": ["work/", "src/study/"],
   "IF-15": ["src/study/"],
   "IF-16": ["src/study/", "work/", "scripts/observe-window.mjs", "scripts/check-study.mjs"],

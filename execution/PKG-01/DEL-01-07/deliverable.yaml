@@ -125,6 +125,7 @@ code_paths:
   - tools/workflow_probe.rs
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
@@ -166,3 +167,4 @@ checks:
   - tools/workflow_probe.rs
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs

@@ -124,6 +124,7 @@ code_paths:
   - tools/workflow_probe.rs
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -162,3 +163,4 @@ checks:
   - tools/workflow_probe.rs
   - apps/desktop/scripts/workflow-receipt.mjs
   - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs

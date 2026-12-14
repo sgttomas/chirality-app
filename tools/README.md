@@ -74,6 +74,18 @@ then compares the received instructions against the selected file.
 Replacing a project method must change the next receipt. Removing it
 must yield none. After restart the path, a later file at that path,
 its removal and a simulated omission of the path are separate cases.
+The same local command requests three single-file patches in the
+temporary project. The supplier runs with read-only access and requests
+approval. The probe restricts answers to the three known files and
+their expected contents. Through the App it declines one, allows
+another and stops the third turn after a permitted write. The supplier
+performs the writes. Compare its response, direct reads, visible diffs
+and previews before and after restarting the client and supplier.
+
+At this pin the declined patch appears in the returned history with
+the same completed flag as the applied one. The refusal is known from
+the answer and supplier response. The missing file is a separate
+observation. A returned diff alone cannot establish either outcome.
 The caller and receiver are outside the application and the hosted
 test run.
 
