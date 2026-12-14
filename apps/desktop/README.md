@@ -228,10 +228,17 @@ in an ordinary project folder outside the workflow roots. In the
 standard setup, `.chirality/workflow-drafts/` is outside discovery.
 Check any configured roots first.
 
-Open the proposed file in **Changes** and **Preview**. You can stop
-with that file. Decline an unwanted replacement and check the earlier
-version in a fresh thread. If you want to keep a revision, review
-the full draft and any accompanying files first. Keep a separate
+While an edit is waiting, open **Changes** in the side panel. It shows
+the full proposal, including lines beyond the approval dialog. Check
+the path and all the proposed changes before deciding. **Preview** reads
+the file on disk. A declined proposal can still appear in history.
+
+To try a draft once, copy its reviewed instructions into an ordinary
+message with a small example. Check what you are sharing and the
+thread's access before sending. No workflow selection is needed.
+You can stop with that draft. Decline an unwanted replacement and check
+the earlier version in a fresh thread. If you want to keep a revision,
+review the full draft and any accompanying files first. Keep a separate
 copy of the previous version outside discovery. Choose a distinct
 name for a new method. Authorize replacement separately if you intend
 to revise an existing project method.

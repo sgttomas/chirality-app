@@ -76,7 +76,7 @@ must yield none. After restart the path, a later file at that path,
 its removal and a simulated omission of the path are separate cases.
 The same local command requests three single-file patches in the
 temporary project. The supplier runs with read-only access and requests
-approval. The probe restricts answers to the three known files and
+approval. The probe restricts supplier answers to the three known files and
 their expected contents. Through the App it declines one, allows
 another and stops the third turn after a permitted write. The supplier
 performs the writes. Compare its response, direct reads, visible diffs
@@ -92,13 +92,19 @@ test run.
 The same command then exercises a project method named
 `reconciliation`. It starts from a synthetic earlier version beside
 the supplied namesake. Engine's recorded `file_change` is adapted to
-the proposed files. A local stand-in applies the indicated change in
-the disposable project on **Allow**. The actual Engine reads the file
+the proposed files. Read every added and removed line in **Changes**
+before either decision. A local stand-in writes to independent files
+in the temporary project on **Allow**. The actual Engine reads the file
 for preview and lists the methods. The draft stays outside discovery.
+One ordinary message carries the draft text with a synthetic question.
+The receiver checks the exact text with no selected workflow. Its
+scripted answer is visible on reopening that thread.
+
 Refusal must leave the complete project workflow tree unchanged. A
 fresh thread then sends the prior method. After a simulated acceptance,
 another thread sends the reviewed revision at the same path. The
-loopback receiver checks both bodies. The supplied tree is compared
+loopback receiver checks both bodies. Reopening the earlier thread
+shows the current file at its recorded path. The supplied tree is compared
 before and after each branch.
 
 The hosted comparison in `scripts/method-reuse.test.mjs` uses a recorded

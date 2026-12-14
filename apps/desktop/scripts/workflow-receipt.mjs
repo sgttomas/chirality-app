@@ -38,8 +38,11 @@ function localReceiver(requests, results) {
     requests.push({ lines, project });
     const id = "receipt_" + requests.length;
     const patch = patchRequest(body, lines, results);
+    const response = lines.some(line => line?.startsWith("Local draft trial\n"))
+      ? "For simultaneous work the two strips need 5.4 m. Check what the crews agreed to."
+      : "Local response " + requests.length;
     const item = patch ?? { type: "message", id: "msg_" + id, role: "assistant",
-      content: [{ type: "output_text", text: "Local response " + requests.length, annotations: [] }] };
+      content: [{ type: "output_text", text: response, annotations: [] }] };
     res.writeHead(200, { "Content-Type": "text/event-stream", Connection: "close", "Cache-Control": "no-store" });
     const emit = (type, event) => res.write("event: " + type + "\ndata: " + JSON.stringify({ type, ...event }) + "\n\n");
     emit("response.created", { response: { id } });

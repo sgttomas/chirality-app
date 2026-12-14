@@ -2,7 +2,8 @@
 // exact proposed edit on Allow. Discovery, file previews and dispatch use the public Engine.
 import { createHash } from "node:crypto";
 import {
-  cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync,
+  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync,
+  renameSync, rmSync, writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { act, fireEvent, screen, within } from "@testing-library/react";
@@ -21,7 +22,9 @@ const click = async target => { await act(async () => { fireEvent.click(target);
 const timeout = { timeout: 15_000 };
 
 export function snapshot(root) {
-  const tree = new Map();
+  const info = lstatSync(root);
+  if (!info.isDirectory()) throw Error("Expected an independent directory");
+  const tree = new Map([["", { mode: info.mode }]]);
   for (const entry of readdirSync(root, { recursive: true }).sort()) {
     const path = join(root, entry);
     const info = lstatSync(path);
@@ -34,6 +37,44 @@ export function snapshot(root) {
   return tree;
 }
 
+function checkTarget(project, path, before) {
+  const area = before === null ? "workflow-drafts" : "workflows";
+  const expected = join(project.path, ".chirality", area, method, "WORKFLOW.md");
+  if (path !== expected) throw Error("Unexpected temporary target");
+  let folder = project.path;
+  for (const part of ["", ".chirality", area, method]) {
+    folder = join(folder, part);
+    if (!lstatSync(folder).isDirectory()) throw Error("Expected an independent directory");
+  }
+  if (realpathSync(folder) !== join(realpathSync(project.path), ".chirality", area, method)) {
+    throw Error("Unexpected temporary directory");
+  }
+  const info = lstatSync(path, { throwIfNoEntry: false });
+  if (before === null) {
+    if (info) throw Error("The draft destination is occupied");
+  } else {
+    if (!info?.isFile() || info.nlink !== 1) throw Error("Expected an independent regular file");
+    if (read(path) !== before) throw Error("The earlier method changed");
+  }
+  return info;
+}
+
+function applyReview(project, path, before, after) {
+  const original = checkTarget(project, path, before);
+  if (!original) return writeFileSync(path, after, { flag: "wx" });
+  // Replace the reviewed directory entry instead of opening an existing file for writing.
+  const tmp = mkdtempSync(join(project.path, "reviewed-"));
+  try {
+    const replacement = join(tmp, "WORKFLOW.md");
+    writeFileSync(replacement, after, { flag: "wx", mode: original.mode & 0o777 });
+    const current = checkTarget(project, path, before);
+    if (current.ino !== original.ino || current.dev !== original.dev) throw Error("The earlier method changed");
+    renameSync(replacement, path);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 function patch(before, after) {
   if (before === null) return after;
   const old = before.trimEnd().split("\n");
@@ -42,8 +83,16 @@ function patch(before, after) {
     ...next.map(line => "+" + line), ""].join("\n");
 }
 
+function compareLines(diff, before, after) {
+  const added = [...diff.querySelectorAll(".diff-add .diff-text")].map(el => el.textContent);
+  const removed = [...diff.querySelectorAll(".diff-del .diff-text")].map(el => el.textContent);
+  expect(added).toEqual(after.trimEnd().split("\n"));
+  expect(removed).toEqual(before === null ? [] : before.trimEnd().split("\n"));
+}
+
 export async function fileReview({ client, mount }, { path, before, after, prompt, allow }) {
   const project = client.project;
+  checkTarget(project, path, before);
   const file = { path, diff: patch(before, after) };
   const recording = engineData("file_change");
   function adapt(item) {
@@ -76,9 +125,7 @@ export async function fileReview({ client, mount }, { path, before, after, promp
       if (request !== "1:0" || answer.kind !== "allow") return;
       const pending = recording.events.find(e => e.type === "pending" && e.request.id === request);
       expect(pending.request.request.files).toEqual([{ path, diff: patch(before, after) }]);
-      if (!path.startsWith(project.path + "/.chirality/")) throw Error("Unexpected temporary target");
-      if (before !== null) expect(read(path)).toBe(before);
-      writeFileSync(path, after, { flag: before === null ? "wx" : "w" });
+      applyReview(project, path, before, after);
     },
   };
   const ui = await mount({ engine }, false);
@@ -94,6 +141,12 @@ export async function fileReview({ client, mount }, { path, before, after, promp
     const question = within(await screen.findByRole("dialog", { name: "Make these changes?" }));
     expect(question.getByText(relative(project.path, path))).toBeVisible();
     expect(question.getByRole("table")).toHaveTextContent("name: reconciliation");
+    await click(main().getByRole("button", { name: /WORKFLOW.md/ }));
+    const pending = within(side().getByRole("region", { name: "Proposed changes" }));
+    expect(pending.getByText(relative(project.path, path))).toBeVisible();
+    compareLines(pending.getByRole("table"), before, after);
+    expect(previews).toEqual([]);
+    expect(replay.answers).toEqual([]);
     expect(existsSync(path) ? read(path) : null).toBe(before);
     await click(question.getByRole("button", { name: allow ? "Allow" : "Decline" }));
     expect(replay.answers).toEqual([{ request: "1:0", answer: { kind: allow ? "allow" : "decline" } }]);
@@ -105,16 +158,12 @@ export async function fileReview({ client, mount }, { path, before, after, promp
       await act(async () => void replay.play());
     }
     const actual = allow ? after : before;
-    expect(read(path)).toBe(actual);
+    expect(existsSync(path) ? read(path) : null).toBe(actual);
     await click(main().getByRole("button", { name: /WORKFLOW.md/ }));
     expect(side().getByText("Recorded patches · outcome unverified")).toBeVisible();
-    const diff = side().getByRole("table");
-    const added = [...diff.querySelectorAll(".diff-add .diff-text")].map(el => el.textContent);
-    expect(added).toEqual(after.trimEnd().split("\n"));
-    if (before !== null) {
-      const removed = [...diff.querySelectorAll(".diff-del .diff-text")].map(el => el.textContent);
-      expect(removed).toEqual(before.trimEnd().split("\n"));
-    }
+    expect(side().queryByRole("region", { name: "Proposed changes" })).toBeNull();
+    compareLines(side().getByRole("table"), before, after);
+    if (actual === null) return;
     await click(side().getByRole("button", { name: "Preview" }));
     const heading = actual.match(/^# (.+)$/m)[1];
     expect(await side().findByRole("heading", { name: heading }, timeout)).toBeVisible();
@@ -124,17 +173,56 @@ export async function fileReview({ client, mount }, { path, before, after, promp
   }
 }
 
+async function tryDraft({ client, mount, requests }, draft) {
+  const count = requests.length;
+  const prompt = "Local draft trial\nCan crews needing 2.4 m and 3.0 m work together in 3.0 m?\n\n" + draft.trimEnd();
+  const ui = await mount(client, false);
+  let id;
+  try {
+    fireEvent.change(main().getByRole("textbox"), { target: { value: prompt } });
+    expect(requests).toHaveLength(count);
+    await act(async () => {
+      fireEvent.click(main().getByRole("button", { name: "Send" }));
+      id = await client.result();
+    });
+    expect(requests).toHaveLength(count + 1);
+    const { project, lines } = requests.at(-1);
+    expect(project).toBe(true);
+    expect(lines).toContain(prompt);
+    expect(lines.some(line => line?.startsWith("<workflow>"))).toBe(false);
+    const view = await client.engine.readThread(id);
+    const items = view.turns.flatMap(turn => turn.items.map(item => item.body));
+    expect(items.find(body => body.kind === "userMessage")).toMatchObject({ text: prompt, workflow: null });
+    expect(items.find(body => body.kind === "agentMessage").text).toContain("two strips need 5.4 m");
+  } finally {
+    ui.unmount();
+  }
+  // The stand-in has no event stream. Reopen the actual thread to see the scripted response.
+  const returned = await mount(client, false, id);
+  try {
+    expect(await main().findByText(/two strips need 5\.4 m/, {}, timeout)).toBeVisible();
+    expect(side().getByText("No recorded workflow")).toBeVisible();
+  } finally {
+    returned.unmount();
+  }
+}
+
 async function dispatch(context, current, expected, supplied, stage) {
   const { client, mount, verifyRequest, requests } = context;
   const count = requests.length;
   const sent = client.sends.length;
+  const first = expected === previous ? edition.tag : "Project";
+  client.order(first);
   const ui = await mount(client, false);
   try {
     await click(await screen.findByRole("button", { name: /Workflow/ }, timeout));
     const picker = within(screen.getByRole("group", { name: "Workflow" }));
-    expect(picker.getAllByRole("button", { name: /^Read reconciliation / })).toHaveLength(2);
+    const choices = picker.getAllByRole("button", { name: /^Read reconciliation / });
+    expect(choices).toHaveLength(2);
+    expect(choices[0]).toHaveAccessibleName("Read reconciliation (" + first + ")");
     await click(picker.getByRole("button", { name: "Read reconciliation (" + edition.tag + ")" }));
     expect(await side().findByText(supplied, {}, timeout)).toBeVisible();
+    expect(await side().findByText(/coordinates this undertaking and assigns bounded contributions/, {}, timeout)).toBeVisible();
     await click(picker.getByRole("button", { name: "Read reconciliation (Project)" }));
     const heading = expected === previous ? "Check the drawing" : "Revisit an operating assumption";
     expect(await side().findByText(heading, {}, timeout)).toBeVisible();
@@ -159,6 +247,7 @@ async function dispatch(context, current, expected, supplied, stage) {
     expect(message.body).toMatchObject({ text: prompt, workflow: current });
     return id;
   } finally {
+    client.order(edition.tag);
     ui.unmount();
   }
 }
@@ -197,6 +286,11 @@ export async function exerciseMethod(context) {
   await expect(client.engine.readWorkflow(client.project.id, proposal)).rejects.toMatchObject({ kind: "notFound" });
   verifySource();
   steps.push("draft outside discovery");
+  await tryDraft(context, read(proposal));
+  expect(snapshot(active)).toEqual(original);
+  expect(await list()).toEqual(initial);
+  verifySource();
+  steps.push("tried as ordinary text");
 
   const amendment = {
     path: current, before: previous, after: read(proposal),
@@ -224,6 +318,15 @@ export async function exerciseMethod(context) {
   verifySource();
   const second = await dispatch(context, current, revision, supplied, "after retention");
   expect(second).not.toBe(first);
+  const returnToPrior = await context.mount(client, false, first);
+  try {
+    expect(await side().findByText("Revisit an operating assumption", {}, timeout)).toBeVisible();
+    expect(side().getByText(current)).toBeVisible();
+    expect(side().getByText("Current file")).toBeVisible();
+    expect(main().getByText("Local receipt after refusal", { selector: ".msg-user-text" })).toBeVisible();
+  } finally {
+    returnToPrior.unmount();
+  }
   expect(snapshot(active)).toEqual(retained);
   expect(read(proposal)).toBe(revision);
   expect(snapshot(saved)).toEqual(prior);

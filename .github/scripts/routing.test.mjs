@@ -77,11 +77,11 @@ test("documentation, non-code readers and scripts select their actual routes", (
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
   for (const [file, expected] of [
     ["docs/examples/maintenance-access/reconciliation/WORKFLOW.md", ["IF-12"]],
-    [desktop + "scripts/method-reuse.mjs", ["IF-09", "IF-11", "IF-12"]],
-    [desktop + "scripts/method-reuse.test.mjs", ["IF-09", "IF-11", "IF-12"]],
-    ["tools/workflow_probe.rs", ["IF-09", "IF-12", "IF-13"]],
-    ["tools/workflow_receipt.py", ["IF-09", "IF-12", "IF-13"]],
-    [desktop + "scripts/workflow-receipt.mjs", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+    [desktop + "scripts/method-reuse.mjs", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+    [desktop + "scripts/method-reuse.test.mjs", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+    ["tools/workflow_probe.rs", ["IF-03", "IF-09", "IF-12", "IF-13"]],
+    ["tools/workflow_receipt.py", ["IF-03", "IF-09", "IF-12", "IF-13"]],
+    [desktop + "scripts/workflow-receipt.mjs", ["IF-03", "IF-09", "IF-11", "IF-12", "IF-13"]],
     [desktop + "scripts/patch-receipt.mjs", ["IF-03", "IF-09", "IF-11", "IF-13"]],
     [desktop + "scripts/receipt.config.mjs", ["IF-12"]],
     [desktop + "scripts/return.test.mjs", ["IF-09", "IF-11", "IF-13"]],

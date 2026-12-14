@@ -106,7 +106,8 @@ def run(inputs):
         ]
         require(report["patches"] == expected_patches, "Incomplete comparison of patches and files")
         print(json.dumps({"after_restart": report["patches"]}))
-        require(report["reuse"] == ["draft outside discovery", "refused and used prior", "retained and used revision"],
+        require(report["reuse"] == ["draft outside discovery", "tried as ordinary text",
+                                     "refused and used prior", "retained and used revision"],
                 "Project method exercise incomplete")
         print(json.dumps({"project_method": report["reuse"]}))
     require(clean_head(ROOT) == head, "Source changed during comparison")

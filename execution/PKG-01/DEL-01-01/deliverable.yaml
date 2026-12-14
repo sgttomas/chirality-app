@@ -63,6 +63,8 @@ code_paths:
   - apps/desktop/src/history.tsx
   - apps/desktop/src/study/addressing.test.tsx
   - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -79,3 +81,5 @@ checks:
   - apps/desktop/src/study/contribution.test.tsx
   - apps/desktop/src/study/addressing.test.tsx
   - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

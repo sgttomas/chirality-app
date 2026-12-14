@@ -33,6 +33,8 @@ code_paths:
   - apps/desktop/src/history.tsx
   - apps/desktop/src/study/addressing.test.tsx
   - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
 checks:
   - tools/source_hygiene.py
   - tools/source_tokens.mjs
@@ -42,3 +44,5 @@ checks:
   - .github/scripts/routing.test.mjs
   - apps/desktop/src/study/addressing.test.tsx
   - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

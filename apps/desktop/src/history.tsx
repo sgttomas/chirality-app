@@ -1,6 +1,6 @@
 import {
-  FileChange, Icon, standardTabs, usePanel, useStore, UserMessage,
-  type Item, type ItemViewer, type PanelTabSpec, type ThreadView,
+  Diff, FileChange, Icon, pendingFor, shortPath, standardTabs, usePanel, useProjectRoot, useStore, UserMessage,
+  type Item, type ItemViewer, type PanelTabSpec, type PanelView, type ThreadView,
 } from "@chirality/engine-ui";
 
 /** A workflow ID is the path recorded on this message. The catalogue can change independently. */
@@ -13,17 +13,36 @@ function lastChoice(view: ThreadView | undefined) {
   return null;
 }
 
+function Changes({ panel, tab }: { panel: PanelView; tab: PanelTabSpec }) {
+  const root = useProjectRoot();
+  // Follow the same pending request as the composer, including a request from a subagent.
+  const pending = useStore(state => pendingFor(state.model!.snapshot, state.thread));
+  const proposal = pending?.request.kind === "fileChange" && (
+    <section className="panel-changes" aria-label="Proposed changes" key={pending.id}>
+      <strong>Proposed changes</strong>
+      {pending.request.files.map(({ path, diff }) => (
+        <div className="panel-diff" key={path}>
+          <header className="panel-diff-head">
+            <code style={{ overflowWrap: "anywhere" }} title={path}>{shortPath(path, root)}</code>
+          </header>
+          <Diff diff={diff} />
+        </div>
+      ))}
+    </section>
+  );
+  if (panel.changes.length) return <>
+    {proposal}
+    <p className="panel-empty" style={{ paddingBottom: 0 }}>Recorded patches · outcome unverified</p>
+    {tab.render(panel)}
+  </>;
+  if (proposal) return proposal;
+  // A returned turn may omit completed work. Its history cannot establish a rollback.
+  if (panel.view?.turns.length) return <p className="panel-empty">No recorded changes</p>;
+  return tab.render(panel);
+}
+
 export const tabs: PanelTabSpec[] = standardTabs.map(tab => {
-  if (tab.tab === "changes") return {
-    ...tab,
-    render(panel) {
-      // A returned turn may omit completed work. Its history cannot establish a rollback.
-      if (panel.view?.turns.length && !panel.changes.length) return <p className="panel-empty">No recorded changes</p>;
-      if (!panel.changes.length) return tab.render(panel);
-      return <><p className="panel-empty" style={{ paddingBottom: 0 }}>Recorded patches · outcome unverified</p>
-        {tab.render(panel)}</>;
-    },
-  };
+  if (tab.tab === "changes") return { ...tab, render: panel => <Changes tab={tab} panel={panel} /> };
   if (tab.tab !== "workflow") return tab;
   return {
     ...tab,
