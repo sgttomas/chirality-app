@@ -29,5 +29,10 @@ code_paths:
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/src/App.test.tsx
   - apps/desktop/README.md
+  - apps/desktop/scripts/codex.mjs
+  - apps/desktop/scripts/library.mjs
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
 checks:
   - apps/desktop/src/App.test.tsx
+  - apps/desktop/scripts/resource-check.mjs

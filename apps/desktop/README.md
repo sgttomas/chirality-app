@@ -54,6 +54,54 @@ APPLE_SIGNING_IDENTITY=<the identity> npx tauri build --bundles app,dmg --config
 npm run check-bundle -- src-tauri/target/release/bundle/macos/Chirality.app
 ```
 
+## Check local resources and native readiness
+
+Use authorized local archives and a scratch Codex home. From this
+directory, compare both release inputs and exercise failed replacements.
+The comparison extracts separate reference trees. Set the two variables
+to the absolute paths of the pinned Library and Codex archives.
+
+```sh
+export CODEX_HOME="$(mktemp -d)"
+node scripts/resource-check.mjs --archives "$CHIRALITY_LIBRARY" "$CHIRALITY_CODEX"
+```
+
+To run the native comparison on an Apple silicon Mac, use a clean App
+checkout with desktop dependencies installed, a populated locked Cargo
+cache, Swift and a graphical session. Stage the selected trees in a
+disposable checkout. Leave the local development port 1420 available.
+
+```sh
+npm run library && npm run codex
+node scripts/resource-check.mjs --staged src-tauri
+python3 ../../tools/native_window.py --inputs "$PWD/src-tauri" --contrasts
+```
+
+The observer builds the actual host and serves the compiled frontend
+on its loopback development URL. A temporary script challenges the
+webview and checks the displayed connection result. A separate Mac
+process verifies the on-screen window and requests normal termination.
+The trials use disposable homes with no sign-in or turn. Both app
+identities add different projects in one shared scratch home. Each
+reopens after both writes and must return only its own project through
+the public client. The other launches have fresh homes. The trials
+check the selected command family and grants, try the default
+and overridden roots, and compare the configured supplier with an absent
+one. The release identity trial adds a hidden window to check refusal
+outside the main window. The extra window and the observation script
+are confined to this exercise.
+
+The launch deadline (`--timeout` in seconds) covers the webview and
+the supplier together. A successful run reports elapsed times. An
+unexpected failure names the last operation and retains the host log
+in a private temporary directory. Keep that diagnostic local.
+
+`--contrasts` also checks rejection of a blank page, a leftover process
+and a newly compiled empty startup. For less frequent bundle checks,
+use `npm run check-bundle` on the assembled application. Distribution,
+live account behavior and signed release qualification have separate
+requirements.
+
 ## Run
 
 Open the built app; it runs its bundled Codex with your Codex home, or
