@@ -287,11 +287,14 @@ class WebImports(unittest.TestCase):
         comparison()
         extra = self.desktop / "src/study/later.ts"
         extra.write_text('export const later = "trial only";')
+        indirect = self.desktop / "src/ordinary.css"
+        indirect.write_text('@import "./study/scratchpad.css";')
         try:
             for statement in ['export const later = () => import("./study/later");',
                               'void import("./study/later").then(m => console.log(m.later));',
                               'console.log(new URL("./study/later.ts?inline", import.meta.url).href);',
                               'new Worker(new URL("./study/later.ts", import.meta.url), { type: "module" });',
+                              'import "./ordinary.css";',
                               'import "./study/scratchpad.css";']:
                 with self.subTest(imported=statement):
                     self.source.write_text(self.original + "\n" + statement + "\n")
@@ -304,6 +307,7 @@ class WebImports(unittest.TestCase):
             self.assertIn("Use a separate study output", result.stderr + result.stdout)
         finally:
             extra.unlink()
+            indirect.unlink()
             self.source.write_text(self.original)
         comparison()
 

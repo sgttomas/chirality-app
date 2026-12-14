@@ -192,3 +192,58 @@ for (const name of ["interrupt", "question", "file_change"]) {
 it("rejects a single item where two accounts are required", () => {
   expect(() => asPair({ kind: "item", id: "solo", text: "" })).toThrow(/pair of accounts/);
 });
+
+for (const failure of ["snapshot", "pending"]) {
+  it("isolates an undrawable simulated " + failure + " from all direct work and allows recovery", async () => {
+    // Deliberately violate the typed Engine contract at render, after startup has resolved.
+    const data = engineData("question");
+    const replay = new ReplayTransport(data, s => {
+      if (failure === "snapshot") return { ...s, codex: undefined } as never;
+      return { ...s, account: { state: "signedIn", email: null, plan: null } };
+    });
+    const replacement = new ReplayTransport(engineData("text_turn"));
+    const connect = vi.fn()
+      .mockResolvedValueOnce({ engine: replay.client, host: testHost })
+      .mockResolvedValueOnce({ engine: replacement.client, host: testHost });
+    const session = new AgentSession(connect);
+    const u = userEvent.setup({ delay: null });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    open(session);
+    begin();
+    const original = field("Account A");
+    click("Try a variation");
+    write("Alternative relationship", "First interpretation");
+    click("Keep a copy");
+    click("Try a variation");
+    write("Alternative relationship", "Tentative interpretation");
+    if (failure === "pending") {
+      await u.click(button("Agent"));
+      await act(async () => void replay.play(event => event.type === "thread"));
+      const active = session.state();
+      if (active.phase !== "ready") throw Error("Expected an active session");
+      await act(() => active.store.selectThread(data.after.threads[0]!.id));
+      await u.click(button("Scratchpad"));
+      const event = data.events.find(e => e.type === "pending")!;
+      Object.assign(event.request, { request: null });
+      await act(async () => void replay.play(e => e.type === "pending"));
+    }
+    await u.click(button("Agent"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Agent view unavailable");
+    expect(document.title).not.toBe("Scratchpad · Chirality");
+    click("Scratchpad");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field("Account A")).toBe(original);
+    expect(inputs()).toEqual([first, second, relation, "Tentative interpretation", "First interpretation"]);
+    await u.type(original, " Later");
+    await u.click(button("Agent"));
+    expect(connect).toHaveBeenCalledTimes(1);
+    await u.click(button("Try again"));
+    expect(button("Sign in")).toBeVisible();
+    expect(connect).toHaveBeenCalledTimes(2);
+    click("Scratchpad");
+    expect(inputs()).toEqual([first + " Later", second, relation, "Tentative interpretation", "First interpretation"]);
+    expect(replay.calls).toEqual([]);
+    expect(replay.sent).toEqual([]);
+    expect(replay.answers).toEqual([]);
+  });
+}
