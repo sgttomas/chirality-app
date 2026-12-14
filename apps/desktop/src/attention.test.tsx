@@ -9,7 +9,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function launch(name: string) {
   const data = engineData(name);
-  const replay = new ReplayTransport(data, s => ({ ...s, account: { state: "signedIn", email: null, plan: null } }));
+  const replay = new ReplayTransport(data, signedIn);
   const notify = vi.fn(async () => {});
   const mark = vi.spyOn(replay.client, "markRead");
   const listen = vi.spyOn(replay.client, "subscribe");
@@ -98,3 +98,32 @@ it("does not retry a declined read receipt when a hidden thread returns", async 
   show(true);
   expect(mark).toHaveBeenCalledTimes(1);
 });
+
+it("moves visibility to a second session that was already waiting for an answer", async () => {
+  const first = new ReplayTransport(engineData("text_turn"), signedIn);
+  const second = new ReplayTransport(engineData("question"), signedIn);
+  const old = new AgentSession(async () => ({ engine: first.client, host: testHost }));
+  const next = new AgentSession(async () => ({ engine: second.client, host: testHost }));
+  const mark = vi.spyOn(second.client, "markRead");
+  const view = render(<AgentView session={old} visible />);
+  await settle();
+  await next.open();
+  const state = next.state();
+  if (state.phase !== "ready") throw Error("Second session unavailable");
+  const start = second.play(event => event.type === "thread");
+  if (start?.type !== "thread") throw Error("Missing recorded thread");
+  await state.store.selectThread(start.thread.id);
+  second.play(event => event.type === "thread");
+  expect(mark).not.toHaveBeenCalled();
+  view.rerender(<AgentView session={next} visible />);
+  await settle();
+  expect(screen.getByRole("dialog", { name: "Colour" })).toBeVisible();
+  expect(mark).toHaveBeenCalledExactlyOnceWith(start.thread.id);
+  expect(old.state().phase).toBe("idle");
+  expect(second.answers).toEqual([]);
+  expect(first.calls).toEqual([]);
+});
+
+function signedIn(snapshot: import("@chirality/engine-ui").Snapshot) {
+  return { ...snapshot, account: { state: "signedIn" as const, email: null, plan: null } };
+}
