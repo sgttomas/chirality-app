@@ -423,6 +423,25 @@ for (const next of ["Review for this thread", "Discard review"]) {
   });
 }
 
+it("keeps a record note with an open review until the first destination is chosen", async () => {
+  const { replay, original } = open();
+  pick();
+  write("Record to keep separately", "Pending basis");
+  click("Leave open");
+  cannotCopy();
+  await invite();
+  click("Review for this thread");
+  expect(text("Record to keep separately")).toHaveValue("Pending basis");
+  expect(screen.queryByRole("region", { name: "Earlier copy" })).toBeNull();
+  click("Allow this copy");
+  expect(text(copyLabel).value).not.toContain("Pending basis");
+  click("I shared this copy");
+  const shared = within(screen.getByRole("region", { name: "Shared copy" }));
+  expect(shared.getByText("Record to keep separately · Pending basis")).toBeVisible();
+  expect(shared.getByText(original.project + " / " + original.id)).toBeVisible();
+  expect(replay.sent).toEqual([]);
+});
+
 it("does not infer a disclosure from permission, including after withdrawal", async () => {
   const { replay } = open();
   await invite();
