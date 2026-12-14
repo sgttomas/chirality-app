@@ -92,8 +92,9 @@ test run.
 The same command then exercises a project method named
 `reconciliation`. It starts from a synthetic earlier version beside
 the supplied namesake. Engine's recorded `file_change` is adapted to
-the proposed files. Read every added and removed line in **Changes**
-before either decision. A local stand-in writes to independent files
+the proposed files. The comparison checks the exact pending text in
+**Changes** before either decision. Tests include new files and edited
+lines that can be mistaken for patch headers. A local stand-in writes to independent files
 in the temporary project on **Allow**. The actual Engine reads the file
 for preview and lists the methods. The draft stays outside discovery.
 One ordinary message carries the draft text with a synthetic question.

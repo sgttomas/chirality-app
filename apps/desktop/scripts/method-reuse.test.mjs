@@ -155,18 +155,60 @@ it("follows the active request through two long proposals without deciding eithe
   const ui = render(createElement(AgentView, { session, visible: true }));
   await screen.findByRole("region", { name: "Proposed changes" });
   const panel = () => within(screen.getByRole("region", { name: "Proposed changes" }));
-  expect(panel().getByText("Final line 0")).toBeVisible();
-  expect(panel().queryByText("Final line 1")).toBeNull();
+  expect(panel().getByLabelText("Proposed text").textContent).toBe(proposed + "\nFinal line 0\n");
   const nav = within(screen.getByRole("navigation", { name: "Projects" }));
   await act(async () => { fireEvent.click(nav.getByRole("button", { name: /^Piles/ })); });
   expect(session.current().thread).toBe(worker.id);
-  expect(panel().getByText("Final line 1")).toBeVisible();
-  expect(panel().queryByText("Final line 0")).toBeNull();
+  expect(panel().getByLabelText("Proposed text").textContent).toBe(proposed + "\nFinal line 1\n");
   data.events.push({ type: "resolved", request: "patch-1" });
   await act(async () => void replay.play());
   expect(screen.queryByRole("region", { name: "Proposed changes" })).toBeNull();
   expect(replay.answers).toEqual([]);
   expect(replay.reads).toEqual([]);
   expect(replay.sent).toEqual([]);
+  ui.unmount();
+});
+
+it("preserves the exact pending text and leaves a subagent request undecided while reading it", async () => {
+  const data = engineData("subagent");
+  const [lead, worker] = data.after.threads;
+  const recorded = engineData("file_change");
+  const change = recorded.reads[0].view.turns[0].items.find(item => item.body.kind === "fileChange");
+  const earlier = data.reads.find(entry => entry.view.summary.id === lead.id);
+  earlier.view.turns[0].items.push(change);
+  const request = recorded.events.find(event => event.type === "pending").request;
+  request.thread = worker.id;
+  const dir = data.after.projects[0].path;
+  request.request.files = [
+    { path: dir + "/query.sql", diff: "@@ -1,2 +1,2 @@\n--- retire the earlier clearance rule\n-plain removed\n+++ strips may overlap\n+plain added\n" },
+    { path: dir + "/notes.txt", diff: "# Notes\n@@ see the marked rows\n- keep 3.0 m clear\n--- old heading\nlast line\n" },
+  ];
+  data.after.pending = [request];
+  const replay = new ReplayTransport(data, () => ({
+    ...data.after, account: { state: "signedIn", email: null, plan: null },
+  }));
+  replay.play();
+  const session = new AgentSession(async () => ({
+    engine: replay.client, host: testHost, thread: lead.id, panel: "changes",
+  }));
+  const ui = render(createElement(AgentView, { session, visible: true }));
+  const panel = within(await screen.findByRole("region", { name: "Proposed changes" }));
+  expect(screen.getByRole("dialog", { name: "Make these changes?" })).toHaveTextContent("worker");
+  expect(screen.getByText("Recorded patches · outcome unverified")).toBeVisible();
+  for (const { path, diff } of request.request.files) {
+    const file = panel.getByTitle(path).closest(".panel-diff");
+    expect(file.textContent).toContain(diff.trimEnd().split("\n").at(-2));
+    const original = within(file).getByLabelText("Proposed text");
+    expect(original.textContent).toBe(diff);
+    original.focus();
+    expect(original).toHaveFocus();
+    for (const key of ["Enter", "Escape", "PageDown", " "]) fireEvent.keyDown(original, { key });
+  }
+  expect(replay.answers).toEqual([]);
+  expect(replay.reads).toEqual([]);
+  expect(replay.sent).toEqual([]);
+  const dialog = within(screen.getByRole("dialog", { name: "Make these changes?" }));
+  await act(async () => { fireEvent.click(dialog.getByRole("button", { name: "Decline" })); });
+  expect(replay.answers).toEqual([{ request: request.id, answer: { kind: "decline" } }]);
   ui.unmount();
 });

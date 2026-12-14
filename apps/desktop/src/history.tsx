@@ -1,5 +1,5 @@
 import {
-  Diff, FileChange, Icon, pendingFor, shortPath, standardTabs, usePanel, useProjectRoot, useStore, UserMessage,
+  FileChange, Icon, pendingFor, shortPath, standardTabs, usePanel, useProjectRoot, useStore, UserMessage,
   type Item, type ItemViewer, type PanelTabSpec, type PanelView, type ThreadView,
 } from "@chirality/engine-ui";
 
@@ -25,7 +25,11 @@ function Changes({ panel, tab }: { panel: PanelView; tab: PanelTabSpec }) {
           <header className="panel-diff-head">
             <code style={{ overflowWrap: "anywhere" }} title={path}>{shortPath(path, root)}</code>
           </header>
-          <Diff diff={diff} />
+          {/* Preserve header-like lines in both raw file contents and unified patches.
+              Reading the proposal must not trigger the composer's page-wide shortcuts. */}
+          <pre aria-label="Proposed text" tabIndex={0} className="mono panel-preview-text"
+            style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+            onKeyDown={event => event.stopPropagation()}>{diff}</pre>
         </div>
       ))}
     </section>

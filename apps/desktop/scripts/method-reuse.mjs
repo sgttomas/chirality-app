@@ -144,7 +144,7 @@ export async function fileReview({ client, mount }, { path, before, after, promp
     await click(main().getByRole("button", { name: /WORKFLOW.md/ }));
     const pending = within(side().getByRole("region", { name: "Proposed changes" }));
     expect(pending.getByText(relative(project.path, path))).toBeVisible();
-    compareLines(pending.getByRole("table"), before, after);
+    expect(pending.getByLabelText("Proposed text").textContent).toBe(file.diff);
     expect(previews).toEqual([]);
     expect(replay.answers).toEqual([]);
     expect(existsSync(path) ? read(path) : null).toBe(before);

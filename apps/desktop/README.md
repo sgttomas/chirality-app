@@ -228,9 +228,10 @@ in an ordinary project folder outside the workflow roots. In the
 standard setup, `.chirality/workflow-drafts/` is outside discovery.
 Check any configured roots first.
 
-While an edit is waiting, open **Changes** in the side panel. It shows
-the full proposal, including lines beyond the approval dialog. Check
-the path and all the proposed changes before deciding. **Preview** reads
+While an edit is waiting, open **Changes** in the side panel. Under
+**Proposed changes** you can read the original patch text, including
+lines the shorter formatted view may omit. Check the path and the
+whole proposal before deciding. **Preview** reads
 the file on disk. A declined proposal can still appear in history.
 
 To try a draft once, copy its reviewed instructions into an ordinary
