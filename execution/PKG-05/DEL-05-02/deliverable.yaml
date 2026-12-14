@@ -19,3 +19,10 @@ needs:
     evidence: docs/PRD.md::INT-04
 code_paths:
   - docs/PRD.md
+  - docs/examples/maintenance-access/README.md
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+checks:
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx

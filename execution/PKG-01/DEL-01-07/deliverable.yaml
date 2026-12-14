@@ -107,6 +107,9 @@ code_paths:
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/vite.config.ts
   - apps/desktop/scripts/check-study.mjs
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
@@ -137,3 +140,4 @@ checks:
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
   - tools/test_structure.py
+  - apps/desktop/src/study/maintenance.test.tsx

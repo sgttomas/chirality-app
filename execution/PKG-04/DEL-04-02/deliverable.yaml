@@ -65,6 +65,9 @@ code_paths:
   - tools/test_changed_coverage.py
   - tools/check_web.mjs
   - .gitignore
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -80,3 +83,4 @@ checks:
   - tools/test_structure.py
   - tools/test_changed_coverage.py
   - tools/test_native_window.py
+  - apps/desktop/src/study/maintenance.test.tsx
