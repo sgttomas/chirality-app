@@ -91,6 +91,11 @@ one. The release identity trial adds a hidden window to check refusal
 outside the main window. The extra window and the observation script
 are confined to this exercise.
 
+The launch deadline (`--timeout` in seconds) covers the webview and
+the supplier together. A successful run reports elapsed times. An
+unexpected failure names the last operation and retains the host log
+in a private temporary directory. Keep that diagnostic local.
+
 `--contrasts` also checks rejection of a blank page, a leftover process
 and a newly compiled empty startup. For less frequent bundle checks,
 use `npm run check-bundle` on the assembled application. Distribution,

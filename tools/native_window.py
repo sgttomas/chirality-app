@@ -19,7 +19,7 @@ import shutil
 import signal
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 import threading
 import time
 from urllib.parse import urlsplit
@@ -146,7 +146,7 @@ def pages(dist, script, options, config):
             reply = queue.Queue()
             messages.put((event, reply))
             try:
-                self.respond(json.dumps(reply.get(timeout=10)).encode(), "application/json")
+                self.respond(json.dumps(reply.get(timeout=options["timeout"])).encode(), "application/json")
             except queue.Empty:
                 self.send_error(408)
 
@@ -181,10 +181,13 @@ def observe(process, inspector, messages, config, home, resources, available, ot
     challenge = secrets.token_hex(16)
     stages = ["window", "responsive", "grants", "connected"]
     waiting_for_other = other
-    deadline = time.monotonic() + timeout
+    began = time.monotonic()
+    deadline = began + timeout
+    operation = "main window"
+    milestones = {}
     while stages or waiting_for_other:
         require(process.poll() is None, f"Host exited before readiness ({process.returncode})")
-        require(time.monotonic() < deadline, f"Timed out waiting for {stages or ['other']}")
+        require(time.monotonic() < deadline, f"Timed out waiting for {stages or ['other']} during {operation}")
         try:
             event, response = messages.get(timeout=0.1)
         except queue.Empty:
@@ -193,7 +196,14 @@ def observe(process, inspector, messages, config, home, resources, available, ot
         try:
             stage = event["stage"]
             if stage == "error":
-                raise ValueError("Observation failed: " + event["reason"])
+                raise ValueError(f"Observation failed during {operation}: " + event["reason"])
+            if stage == "progress":
+                operation = event["operation"]
+                require(operation in {"first frame", "supplier snapshot", "visible connection result",
+                                      "initial project list", "project selection", "workflow discovery",
+                                      "final frame", "first-use control"}, "Unknown observation operation")
+                milestones[operation] = round(time.monotonic() - began, 3)
+                continue
             if stage == "other" and waiting_for_other:
                 require(event["denied"] is True, "Other window gained access")
                 waiting_for_other = False
@@ -202,6 +212,7 @@ def observe(process, inspector, messages, config, home, resources, available, ot
             if stage == "window":
                 check_window(event, config, home, resources)
                 reply["challenge"] = challenge
+                reply["remainingMs"] = int(1000 * (deadline - time.monotonic()))
             elif stage == "responsive":
                 require(event["received"] == challenge and event["visible"] is True, "Webview challenge failed")
                 require(event["rendered"] is True, "Blank desktop webview")
@@ -221,6 +232,12 @@ def observe(process, inspector, messages, config, home, resources, available, ot
                         "macOS did not report the host's own on-screen window")
         finally:
             response.put(reply)
+    return {**milestones, "ready": round(time.monotonic() - began, 3)}
+
+
+def preserve_failure(log, directory=None):
+    scratch = Path(mkdtemp(prefix="chirality-window-failure-", dir=directory))
+    return shutil.copyfile(log, scratch / "host.log")
 
 
 def children(pid):
@@ -249,7 +266,7 @@ def check_shutdown(pids):
 
 
 def launch(binary, inspector, script, directory, config, resources, *, available, other, override, timeout,
-           dist=DESKTOP / "dist", shared_home=None, previous=None):
+           dist=DESKTOP / "dist", shared_home=None, previous=None, diagnostic=True):
     directory.mkdir(parents=True)
     home = shared_home or directory / "home"
     project = previous or directory / "input"
@@ -274,14 +291,14 @@ def launch(binary, inspector, script, directory, config, resources, *, available
     if not available:
         env["CHIRALITY_CODEX_BIN"] = str(directory / "absent")
     options = {"project": str(project), "absent": str(directory / "absent"), "id": secrets.token_hex(16),
-               "reopen": previous is not None}
+               "reopen": previous is not None, "timeout": timeout}
     with pages(dist, script, options, config) as messages:
         with (directory / "host.log").open("w") as log:
             process = subprocess.Popen([binary], env=env, cwd=directory, start_new_session=True,
                                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             try:
-                observe(process, inspector, messages, config, home, resources, available, other, workflows,
-                        pin["version"], timeout, project, previous is not None)
+                times = observe(process, inspector, messages, config, home, resources, available, other, workflows,
+                                pin["version"], timeout, project, previous is not None)
                 pids = children(process.pid)
                 require(len(pids) == int(available), "Unexpected supplier process population")
                 if available:
@@ -289,6 +306,11 @@ def launch(binary, inspector, script, directory, config, resources, *, available
                 status = subprocess.run([inspector, str(process.pid), "close"])
                 require(status.returncode == 0 and process.wait(timeout=20) == 0, "Host did not exit cleanly")
                 check_shutdown(pids)
+            except Exception as failure:
+                if diagnostic:
+                    saved = preserve_failure(directory / "host.log")
+                    failure.add_note(f'Private host log for {config["identifier"]} at {saved}')
+                raise
             finally:
                 if process.poll() is None:
                     subprocess.run([inspector, str(process.pid), "close"], check=False)
@@ -303,7 +325,8 @@ def launch(binary, inspector, script, directory, config, resources, *, available
     return {"identity": config["identifier"], "supplier": "ready" if available else "unavailable",
             "profile": ("reopened" if previous else "first use") if shared_home else "isolated",
             "roots": ("override" if override else "default") if available else "not reachable",
-            "other_window": other, "shutdown": "clean", "binary_sha256": sha256(binary.read_bytes()).hexdigest()}
+            "other_window": other, "shutdown": "clean", "binary_sha256": sha256(binary.read_bytes()).hexdigest(),
+            "elapsed_seconds": times}
 
 
 def build(cargo_target, config, extra_window, native=NATIVE):
@@ -316,7 +339,7 @@ def build(cargo_target, config, extra_window, native=NATIVE):
     return cargo_target / "debug/chirality-app"
 
 
-def contrasts(folder, binary, inspector, script, config, resources):
+def contrasts(folder, binary, inspector, script, config, resources, timeout):
     def reject(label, reason, command):
         try:
             command()
@@ -329,7 +352,7 @@ def contrasts(folder, binary, inspector, script, config, resources):
 
     def probe(name, dist):
         launch(binary, inspector, script, folder / name, config, resources, available=False,
-               other=False, override=False, timeout=20, dist=dist)
+               other=False, override=False, timeout=timeout, dist=dist, diagnostic=False)
 
     blank = folder / "blank"
     blank.mkdir()
@@ -362,6 +385,7 @@ def main():
     cli.add_argument("--timeout", type=int, default=100)
     cli.add_argument("--contrasts", action="store_true", help="also reject an empty entry, a blank page and an unreaped child")
     args = cli.parse_args()
+    require(args.timeout > 0, "A positive launch timeout is required")
     require(platform.system() == "Darwin" and platform.machine() == "arm64", "Requires an Apple silicon Mac")
     head = clean_head(ROOT)
     print(json.dumps({"head": head, **verify_host()}), flush=True)
@@ -408,7 +432,7 @@ def main():
                             shared_home=shared, previous=project)
             print(json.dumps({"head": head, **result}), flush=True)
         if args.contrasts:
-            contrasts(folder, binary, inspector, script, config, resources)
+            contrasts(folder, binary, inspector, script, config, resources, args.timeout)
         require(clean_head(ROOT) == head, "The native checkout changed during the exercise")
 
 
