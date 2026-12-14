@@ -121,6 +121,9 @@ def variants(base):
         value = json.loads(base["npmLock"])
         value["packages"]["node_modules/" + UI].update(content)
         yield label, {**base, "npmLock": json.dumps(value)}, "package-lock.json"
+    value = json.loads(base["npmLock"])
+    value["packages"]["node_modules/alternate"] = {"resolved": spec}
+    yield "alternate locked name", {**base, "npmLock": json.dumps(value)}, "package-lock.json"
     yield "second lock tree", {**base, "npmLock": json.dumps({**resolved, "dependencies": {UI: {}}})}, "package-lock.json"
     yield "unknown lock format", {**base, "npmLock": json.dumps({**resolved, "lockfileVersion": 2})}, "package-lock.json"
     yield "empty lock", {**base, "cargoLock": ""}, "Cargo.lock"
