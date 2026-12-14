@@ -3,11 +3,15 @@
 Run from the App root on a clean, committed branch. Fetch the base first.
 Use a scratch Codex home. Keep reports outside the checkout. The desktop
 uses Node 24 (24.15 or newer for jsdom), `npm ci` in `apps/desktop` and a
-locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML. The
-project-entry test needs `LIBRARY_ROOT` exported as the absolute path to
+locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML.
+`tools/test_project_entry.py` needs `LIBRARY_ROOT` exported as the absolute path to
 the separate Library checkout in
 [the project instructions](../AGENTS.md). Leave staged supplier and
 Library trees out of the checkout used for project queries.
+The native build creates ignored resource directories even with an
+external Cargo target directory. For a read-only source checkout use a
+disposable clone at the same revision. Install desktop dependencies
+before invoking Cargo so the font licence is present.
 
 ```sh
 export CODEX_HOME="$(mktemp -d)"
@@ -77,5 +81,66 @@ result applies to the new lines. Check removed behavior against the
 caller and acceptance criteria separately. A documentation-only change
 reports no changed product lines.
 
-These are local checks. Hosted placement and independent review follow
-[the project's merge rules](../AGENTS.md#git-prs-and-merging).
+## Hosted verification
+
+The required `harness` compares the checked Git commit with the PR merge
+base or previous main commit. Its report names affected readers and
+separate review reasons. A reason flags what the reviewer must examine.
+Every PR retains independent review, including a documentation change
+with no special reason.
+
+The short route checks safety, tracked inputs and required steps.
+Code changes, inputs to additional checks and uncertain changes retain
+the desktop builds and typecheck, then exercise the source rules and
+the workflow caller. The control suite reads desktop code, configuration,
+release notices and project records. Changes to those inputs run the
+suite, including when an ordinary refactor changes the source used in
+a negative example. Judge high-consequence effects from the actual change.
+Full nightly and manual runs include that exercise. It times a fixed
+change in each language on a disposable copy. This measures the cost
+of a baseline, a variant and restoration
+without selecting the placement of general diff-scoped mutation runs.
+The workflow checker uses the system Ruby YAML parser. The control
+runner checks the Node and Python suites against the
+[verification checks](../execution/PKG-01/DEL-01-08/deliverable.yaml)
+before it runs them.
+Hosted checks verify the project query's working directory and the
+workflow links used to distinguish a preview, its selected destination
+and the available history. The complete query exercise against the
+separately selected Library remains local.
+
+Run these from the clean repository root with the desktop dependencies
+and locked native build already present. Set `base_ref=main` to use
+the local branch in a standalone checkout without a remote. Confirm
+the printed base and head before relying on the result.
+
+```sh
+head=$(git rev-parse HEAD)
+base=$(git merge-base "${base_ref:-origin/main}" HEAD)
+GITHUB_EVENT_NAME=pull_request GITHUB_BASE_SHA="$base" node .github/scripts/classify-changes.mjs
+node .github/scripts/safety-scan.mjs
+python3 tools/check_workflows.py
+python3 tools/tracked_inputs.py
+python3 tools/harness.py caller --head "$head"
+python3 tools/harness.py coverage --head "$head" --base "$base"
+python3 tools/harness.py controls --head "$head"
+```
+
+Read the coverage result and the job summary. Missing native tools
+produce an **unmeasured** warning with the revision and affected files
+in the log. This does not fail the hosted job. It leaves a merge hold
+for the integrator until the author and an independent reviewer can
+measure the same revision locally. A missing base requires the actual
+comparison before integration. An uncovered measured line, failed
+comparison or missing report fails the job. Native measurement uses
+only preinstalled tools. No provider is installed by the check.
+Report an unavailable local mutation tool as an unperformed comparison.
+Mutation placement is still open. A missing tool supplies no evidence
+that the tests detect an incorrect result.
+
+The full-suite job checks the tested commit before marking it verified.
+On a main failure the existing reporting job owns the failure notice.
+The App integrator checks the notice, disarms queued work and holds
+other changes until the repair or revert has restored health. No new
+workflow permission is granted. Follow [the project’s merge
+rules](../AGENTS.md#git-prs-and-merging) for overlapping changes.

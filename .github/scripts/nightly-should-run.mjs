@@ -39,15 +39,16 @@ export function selectLatestCompletedRun({ currentRunId, runs }) {
 }
 
 export function extractVerifiedShaFromJobs(jobs) {
-  let sha = null;
+  const verified = new Set();
   for (const job of jobs || []) {
+    if (job?.name !== "nightly" || job.conclusion !== "success") continue;
     for (const step of job?.steps || []) {
       if (step?.conclusion !== "success") continue;
       const m = VERIFIED_STEP_RE.exec(step?.name || "");
-      if (m) sha = m[1] || m[2];
+      if (m) verified.add(m[1] || m[2]);
     }
   }
-  return sha;
+  return verified.size === 1 ? [...verified][0] : null;
 }
 
 export function decideNightlyRun({ eventName, headSha, currentRunId, runs, testedSha }) {
@@ -70,7 +71,7 @@ export function decideNightlyRun({ eventName, headSha, currentRunId, runs, teste
     };
   }
 
-  const verifiedSha = testedSha === undefined ? latest.head_sha : testedSha;
+  const verifiedSha = testedSha;
   if (verifiedSha && verifiedSha === headSha) {
     return {
       run: false,
@@ -134,6 +135,7 @@ export async function fetchCompletedNightlyRuns({ apiBase, repo, token, workflow
     url = nextLink(res.headers.get("link"));
   }
 
+  if (url) throw new Error("Incomplete nightly history");
   return runs;
 }
 
@@ -153,6 +155,7 @@ export async function fetchRunJobs({ apiBase, repo, token, runId }) {
     url = nextLink(res.headers.get("link"));
   }
 
+  if (url) throw new Error("Incomplete nightly steps");
   return jobs;
 }
 

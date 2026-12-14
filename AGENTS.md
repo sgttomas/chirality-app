@@ -204,10 +204,14 @@ PRs are change records, not test gates. Three things before a PR merges:
    on every change (conflict markers, forbidden paths or files — staged Library
    or Codex trees, Codex homes, session records, credentials, API tokens or
    private keys — plus HTTPS and cross-lockfile revision agreement for all
-   engine pins), and build and typecheck (`npm run typecheck`, `npm run build`,
-   `cargo check --locked`) on code changes; doc-only changes (root `*.md`,
-   `LICENSE*`, `apps/desktop/README.md`, and `docs/**/*.md`) run the safety
-   scans alone. No product test suite runs in `harness`.
+   engine pins). Every route checks tracked ownership, required step
+   justifications and inputs read from documentation. All PRs require
+   independent review. On code, affected build inputs or uncertainty
+   run `npm run typecheck`, `npm run build`, `cargo check --locked`,
+   the build boundary and source checks and the desktop workflow caller.
+   Check changed product lines. Exercise the verification controls on
+   changes to the checks and their inputs. Ordinary documentation keeps
+   the short route. The router reports the compared commits and reasons.
 2. **Evidence by use:** the author exercises the app or change locally at the
    head commit and records that commit, the commands run and safe-to-publish
    outputs in the PR. This repository is public; private evidence stays out of
@@ -222,6 +226,14 @@ PRs are change records, not test gates. Three things before a PR merges:
 When an interface changes, the independent reviewer checks the affected
 `MustHold` conditions against the actual provider and callers. All seven
 module roots retain review. No exception for ordinary changes is active.
+
+Check [the verification commands](tools/README.md) before relying on
+coverage. A missing base or native provider leaves affected lines
+unmeasured. Use only preinstalled native coverage tools. Obtain the
+same-revision local comparison and its independent reproduction before
+integrating affected changes. Examine removed behavior separately.
+The controls include a fixed mutation trial in each language. Keep
+general diff-scoped mutation runs local pending the placement decision.
 
 ### Merge order and `main` health
 
@@ -247,7 +259,7 @@ both merging and arming auto-merge:
 - `checks.yml` (`harness`) runs again on every push to `main` and opens or
   updates a `nightly`-labelled failure issue if it fails on `main`.
 - `nightly.yml` runs the full suite (`npm test`, `cargo test --locked`, plus
-  typecheck and build) on `main` nightly and on Agent 0's dispatch after a
+  typecheck, build and verification controls) on `main` nightly and on Agent 0's dispatch after a
   batch of merges. A scheduled run skips only when the most recently finished
   `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
   by a failure at the same head does not skip; manual dispatch never skips). A

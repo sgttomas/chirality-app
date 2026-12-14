@@ -6,6 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import changed_coverage as coverage
 from changes import Comparison, hunk_lines
@@ -178,6 +179,15 @@ class ChangedCoverage(unittest.TestCase):
         for records in ([file, file], [bad], [{**file, "filename": "other/main.rs"}]):
             with self.subTest(records=records), self.assertRaises(ValueError):
                 read(*records)
+
+    def test_native_provider_must_be_preinstalled(self):
+        selected = {self.native: {2}}
+        with patch.object(coverage, "native_tools", return_value=(self.root, {"available": False})), \
+                patch.object(coverage, "product_sources", return_value={self.native: "rust"}), \
+                patch.object(subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "Need preinstalled"):
+                coverage.collect(self.diff, selected)
+            run.assert_not_called()
 
 
 if __name__ == "__main__":

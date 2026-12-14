@@ -8,6 +8,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -19,6 +20,7 @@ from check_structure import HOST, WEB, dispositions, inventory, require
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = Path("apps/desktop")
 NATIVE = DESKTOP / "src-tauri"
+NATIVE_PROVIDER = "cargo-llvm-cov 0.8.7"
 
 
 def product_sources(root: Path, ref: str) -> dict[str, str]:
@@ -222,6 +224,19 @@ def check_provider(app):
                 f"Unexpected {package} version")
 
 
+def native_tools():
+    rust = subprocess.check_output(["rustc", "-vV"], text=True).splitlines()
+    target = next(line.removeprefix("host: ") for line in rust if line.startswith("host: "))
+    sysroot = subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
+    directory = Path(sysroot) / "lib/rustlib" / target / "bin"
+    present = [tool for tool in ("llvm-profdata", "llvm-cov") if os.access(directory / tool, os.X_OK)]
+    provider = "absent"
+    if shutil.which("cargo-llvm-cov"):
+        provider = subprocess.check_output(["cargo", "llvm-cov", "--version"], text=True).strip()
+    return directory, {"rust": rust[0], "host": target, "provider": provider, "rust_tools": present,
+            "available": provider == NATIVE_PROVIDER and len(present) == 2}
+
+
 def collect(diff: Comparison, selected, *, web_tests=()):
     root = diff.root
     app = root / DESKTOP
@@ -246,8 +261,9 @@ def collect(diff: Comparison, selected, *, web_tests=()):
             else:
                 output = folder / "rust.json"
                 lines = folder / "rust.lcov"
-                version = subprocess.check_output(["cargo", "llvm-cov", "--version"], text=True, env=env).strip()
-                require(version == "cargo-llvm-cov 0.8.7", f"Expected cargo-llvm-cov 0.8.7, found {version}")
+                directory, tools = native_tools()
+                require(tools["available"], f"Need preinstalled {NATIVE_PROVIDER} and matching Rust LLVM tools: {tools}")
+                env.update(LLVM_COV=str(directory / "llvm-cov"), LLVM_PROFDATA=str(directory / "llvm-profdata"))
                 subprocess.run(["cargo", "llvm-cov", "--locked", "--offline", "--json", "--output-path", output],
                                cwd=root / NATIVE, env=env, check=True, stdout=sys.stderr)
                 counts = read_native(root, output.read_text())

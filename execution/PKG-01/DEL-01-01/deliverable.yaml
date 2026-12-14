@@ -39,7 +39,11 @@ code_paths:
   - apps/desktop/library.json
   - apps/desktop/codex.json
   - tools/README.md
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
   - tools/check_web.mjs
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py

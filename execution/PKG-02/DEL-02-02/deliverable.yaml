@@ -43,9 +43,11 @@ code_paths:
   - apps/desktop/README.md
   - THIRD_PARTY_NOTICES.md
   - tools/check_structure.py
+  - tools/tracked_inputs.py
 checks:
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts
   - tools/check_structure.py
+  - tools/tracked_inputs.py

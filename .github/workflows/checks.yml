@@ -11,10 +11,11 @@ concurrency:
   group: checks-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # Required check (protect-main): safety scans on every change, plus build
-  # and typecheck on code changes. Product tests run in nightly.yml.
   harness:
     name: harness
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      CODEX_HOME: ${{ github.workspace }}/../app-checks-home
     runs-on: macos-15
     timeout-minutes: 45
     permissions:
@@ -23,25 +24,40 @@ jobs:
       run:
         working-directory: apps/desktop
     steps:
+      # Warrant: DEL-01-03/AC-001 — Fetch both sides of the change for deletion and move detection.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      # Warrant: DEL-01-03/AC-004 — Name affected checks, interfaces, scopes, consequential changes and authority for review.
       - name: Classify changes
         id: changes
         working-directory: .
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_BASE_REF: ${{ github.base_ref }}
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: node .github/scripts/classify-changes.mjs
 
+      # Warrant: DEL-01-07/AC-001 — Run the safety scan on every route for forbidden inputs, conflict markers and Engine pin drift.
       - name: Safety scan
         working-directory: .
         run: node .github/scripts/safety-scan.mjs
 
+      # Warrant: DEL-01-03/AC-002 — Resolve a single governing obligation for each actual required step.
+      - name: Check required steps and their reasons
+        working-directory: .
+        run: python3 tools/check_workflows.py
+
+      # Warrant: DEL-01-01/AC-001 — Account for the entire tracked tree and its documented build inputs.
+      - name: Check ownership and documented inputs
+        working-directory: .
+        run: python3 tools/tracked_inputs.py
+
+      # Warrant: DEL-01-07/AC-001 — Use the supported Node line for desktop typecheck, build and verification commands.
       - name: Setup Node
         if: steps.changes.outputs.code == 'true'
         uses: actions/setup-node@v4
@@ -50,6 +66,7 @@ jobs:
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
+      # Warrant: DEL-01-07/AC-001 — Reuse native build inputs across runs while rechecking each checkout.
       - name: Cache Cargo
         if: steps.changes.outputs.code == 'true'
         uses: actions/cache@v4
@@ -63,22 +80,63 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-check-
 
+      # Warrant: DEL-01-07/AC-001 — Install locked inputs for the typecheck, production build, caller and applicable tests.
       - name: Install npm dependencies
         if: steps.changes.outputs.code == 'true'
         run: npm ci
 
+      # Warrant: DEL-01-07/AC-001 — Preserve strict desktop type checking on the code route.
       - name: Typecheck
         if: steps.changes.outputs.code == 'true'
         run: npm run typecheck
 
+      # Warrant: DEL-01-07/AC-001 — Require the production frontend build on the code route.
       - name: Build frontend
         if: steps.changes.outputs.code == 'true'
         run: npm run build
 
+      # Warrant: DEL-01-07/AC-001 — Require the locked native host build on the code route.
       - name: Cargo check
         if: steps.changes.outputs.code == 'true'
         working-directory: apps/desktop/src-tauri
         run: cargo check --locked
+
+      # Warrant: DEL-01-01/AC-002 — Compare compiled sources, external imports and resource edges with allowed dependencies.
+      - name: Check build boundaries
+        if: steps.changes.outputs.code == 'true'
+        working-directory: .
+        run: python3 tools/check_structure.py
+
+      # Warrant: DEL-01-02/REQ-001 — Detect prohibited source comments and refer suppressions for review.
+      - name: Check source and suppression hygiene
+        if: steps.changes.outputs.code == 'true'
+        working-directory: .
+        run: python3 tools/source_hygiene.py
+
+      # Warrant: DEL-01-06/AC-003 — Verify the actual project and workflow request against the tested revision and recording.
+      - name: Exercise the desktop caller
+        if: steps.changes.outputs.code == 'true'
+        working-directory: .
+        env:
+          VERIFIED_HEAD: ${{ steps.changes.outputs.head }}
+        run: python3 tools/harness.py caller
+
+      # Warrant: DEL-01-04/AC-001 — Identify unexecuted changed lines including newly added unimported sources.
+      - name: Check changed product lines
+        if: steps.changes.outputs.coverage == 'true'
+        working-directory: .
+        env:
+          VERIFIED_BASE: ${{ steps.changes.outputs.base }}
+          VERIFIED_HEAD: ${{ steps.changes.outputs.head }}
+        run: python3 tools/harness.py coverage
+
+      # Warrant: DEL-01-08/AC-003 — Exercise the gate against independent wrong cases when its controls change.
+      - name: Exercise verification controls
+        if: steps.changes.outputs.controls == 'true'
+        working-directory: .
+        env:
+          VERIFIED_HEAD: ${{ steps.changes.outputs.head }}
+        run: python3 tools/harness.py controls
 
   report-main-failure:
     name: report-main-failure

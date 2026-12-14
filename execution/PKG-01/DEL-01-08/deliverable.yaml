@@ -63,6 +63,15 @@ code_paths:
   - apps/desktop/src/entry.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/src/pin.test.ts
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+  - apps/desktop/src/project-entry.test.tsx
+  - apps/desktop/README.md
+  - THIRD_PARTY_NOTICES.md
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -86,3 +95,13 @@ checks:
   - tools/test_engine_pins.py
   - tools/test_engine_identity.py
   - tools/verify_engine.py
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+  - tools/check_workflows.py
+  - tools/tracked_inputs.py
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/test_control_trials.py
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
