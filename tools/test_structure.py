@@ -185,7 +185,7 @@ class WebImports(unittest.TestCase):
             shutil.copy(layout.NATIVE / name, cls.desktop / "src-tauri" / name)
         cls.source = cls.desktop / "src/App.tsx"
         cls.original = cls.source.read_text()
-        cls.files = json.dumps(["index.html", "src/main.tsx", "src/workflows.ts", "src/App.tsx",
+        cls.files = json.dumps(["index.html", "src/main.tsx", "src/workflows.ts", "src/App.tsx", "src/history.tsx",
                                 "src/agent.ts", "src/connect.ts", "src/study/main.tsx", "src/study/Study.tsx",
                                 "src/study/Scratchpad.tsx", "src/study/scratchpad.css",
                                 "src/study/Contribution.tsx", "src/study/Reply.tsx", "src/study/passages.ts"])
@@ -227,6 +227,19 @@ class WebImports(unittest.TestCase):
             self.assertIn("local desktop module", result.stderr)
         finally:
             entry.write_text(html)
+
+    def test_history_uses_public_exports(self):
+        source = self.desktop / "src/history.tsx"
+        original = source.read_text()
+        try:
+            for name in ("@chirality/engine-ui/testing", "@chirality/engine-ui/fake", "./study/Study"):
+                with self.subTest(name=name):
+                    source.write_text(f'import "{name}";\n' + original)
+                    result = self.run_check()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("src/history.tsx: outside the workspace boundary: " + name, result.stderr)
+        finally:
+            source.write_text(original)
 
     def test_study_inputs(self):
         for file, addition, cause in [

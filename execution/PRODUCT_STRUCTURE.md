@@ -86,9 +86,9 @@ to be examined. Preserve the owning program’s rules through each route.
 | IF-08 | MOD-04 | cross-repository | Rust adapter, configuration and lifecycle | Use one Engine revision. Configure state roots per application identity. Only explicitly supplied App operations can be admitted. | Engine pin crates/tauri/src/lib.rs | in step | exists | Routed with: src-tauri/Cargo.toml, src-tauri/Cargo.lock, package.json, package-lock.json, src-tauri/src/ |
 | IF-09 | MOD-04 | process | Typed commands, events, marks and answers | Command names, bindings, request identities and event sequence agree across the bridge. Check effects after a gap. | Engine pin crates/engine/src/api.rs | in step | exists | Routed with: Engine pins, adapter command list, generated UI bindings and App integration tests. |
 | IF-10 | MOD-04 | cross-repository | UI exports, Tauri client, testing entry, styles and fonts | Use public exports at the same pin, ship the font licence and keep replay separate from real traffic. | Engine pin packages/ui/package.json | in step | exists | Routed with: package.json, package-lock.json, scripts/bundle-check.mjs, scripts/resources.mjs, scripts/resource-check.mjs, scripts/resources.test.mjs, src-tauri/tauri.conf.json |
-| IF-11 | MOD-04 | extension point | Standard layout, panel and item views | Installation of a view adds no authority. First use can precede any panel. | Engine pin packages/ui/src/ui/StandardLayout.tsx | in step | exists | Existing extension. No proposed additions rely on a new registration scheme. |
-| IF-12 | MOD-04 | stored format | Project and configured workflow roots with WORKFLOW.md | Read the selected source and path in its project. A new read may differ. History by path cannot certify the earlier instructions. | Engine pin crates/engine/src/workflows.rs | in step | exists | Routed with: src/workflows.ts, src-tauri/src/lib.rs and integration tests. |
-| IF-13 | MOD-04 | cross-repository | Projects, thread reads and current selection through the public client | Read through snapshots, events and the client. Never infer an earlier result from a fresh read or read private state by location. | Engine pin packages/ui/src/engine/client.ts | in step | exists | Routed with: src/main.tsx, src/connect.ts, src/agent.ts and the paired Engine pins. Private storage stays inside Engine. |
+| IF-11 | MOD-04 | extension point | Standard layout, panel and item views | Installation of a view adds no authority. First use can precede any panel. | Engine pin packages/ui/src/ui/StandardLayout.tsx | in step | exists | Routed with: src/App.tsx, src/history.tsx, src/study/workflow.test.tsx, scripts/return.test.mjs, scripts/workflow-receipt.mjs |
+| IF-12 | MOD-04 | stored format | Project and configured workflow roots with WORKFLOW.md | Read the selected source and path in its project. A new read may differ. History by path cannot certify the earlier instructions. | Engine pin crates/engine/src/workflows.rs | in step | exists | Routed with: src/workflows.ts, src/history.tsx, src-tauri/src/lib.rs, scripts/workflow-receipt.mjs, scripts/receipt.config.mjs, tools/workflow_receipt.py, tools/workflow_probe.rs and integration tests. |
+| IF-13 | MOD-04 | cross-repository | Projects, thread reads and current selection through the public client | Read through snapshots, events and the client. Never infer an earlier result from a fresh read or read private state by location. | Engine pin packages/ui/src/engine/client.ts | in step | exists | Routed with: src/main.tsx, src/connect.ts, src/agent.ts, src/history.tsx, src/study/addressing.test.tsx, scripts/return.test.mjs, scripts/workflow-receipt.mjs, tools/workflow_receipt.py, tools/workflow_probe.rs and the paired Engine pins. Private storage stays inside Engine. |
 | IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | work/src/index.ts | free | exists | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. Routed with: work/package.json, work/tsconfig.json, scripts/check-alternatives.mjs, scripts/check-alternatives.test.mjs |
 | IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | src/agent.ts | free | exists | Routed with: src/App.tsx, src/connect.ts, src/main.tsx, src/agent.test.tsx, src/attention.test.tsx, src/entry.test.tsx and src/project-entry.test.tsx. The direct interaction need not wait for supplier availability. |
 | IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, src/connect.ts, src/study/, package.json, vite.config.ts, src-tauri/tauri.conf.json |
@@ -166,7 +166,7 @@ remain consequential.
 | DEL-02-02 | none | Resource fixtures, staging comparisons and recovery tests |
 | DEL-02-03 | none | Native readiness witness, configuration checks and failure cases |
 | DEL-02-04 | none | Release comparison and witnessed control exercises |
-| DEL-03-01 | defines MOD-06 (IF-15), changes MOD-06 | Agent view lifecycle and recorded startup tests |
+| DEL-03-01 | defines MOD-06 (IF-15), changes MOD-06 | Agent view lifecycle, returned workflow and change displays, recorded startup tests |
 | DEL-03-02 | none | Recorded turn, file and relaunch comparisons |
 | DEL-03-03 | none | Recorded assignment and subagent comparisons |
 | DEL-03-04 | none | Picker exercise, local supplier stand-in and history comparison |
@@ -199,6 +199,11 @@ examines the agent team's change against IF-15. Keep the existing client
 route usable at each step.
 
 - MOD-06 order: DEL-03-01 > DEL-04-02 > DEL-04-03.
+
+The return comparisons in DEL-03-02 and DEL-03-04 exercise the integrated
+view. Corrections to the three panels stay with DEL-03-01 under AC-002
+and repeat the integrated checks below. The local receiving process is
+a disposable caller of the public Engine, outside the desktop build.
 
 A declared sequence supplies a need to record between adjoining
 deliverables at setup. The following shared inputs require coordination.

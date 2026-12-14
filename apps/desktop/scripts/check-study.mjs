@@ -51,7 +51,7 @@ async function examine(mode) {
   assert.ok(entries[0].modules[join(root, entry)], "Wrong entry chunk");
   assert.ok(chunks.some(chunk => chunk.isDynamicEntry), "Missing browser scene chunk");
   for (const paths of [sources, modules]) {
-    for (const path of [entry, "src/App.tsx", "src/connect.ts", "src/agent.ts", "src/workflows.ts"]) {
+    for (const path of [entry, "src/App.tsx", "src/connect.ts", "src/agent.ts", "src/workflows.ts", "src/history.tsx"]) {
       assert.ok(paths.has(path), "Missing " + path);
     }
     if (study) {

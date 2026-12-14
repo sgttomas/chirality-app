@@ -61,6 +61,9 @@ code_paths:
   - apps/desktop/src/study/Reply.tsx
   - apps/desktop/src/study/passages.ts
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
 checks:
   - apps/desktop/src/pin.test.ts
   - tools/test_engine_identity.py
@@ -78,3 +81,5 @@ checks:
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
   - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs

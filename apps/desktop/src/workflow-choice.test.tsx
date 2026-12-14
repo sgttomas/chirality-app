@@ -120,7 +120,7 @@ for (const gap of [false, true]) {
     const paths = panel.queryAllByText(/\/WORKFLOW\.md$/);
     const chips = main.querySelectorAll(".chip--workflow");
     if (gap) {
-      expect(panel.getByText("No workflow in this thread")).toBeVisible();
+      expect(panel.getByText("No recorded workflow")).toBeVisible();
       expect(panel.queryByRole("heading")).toBeNull();
       expect(paths).toHaveLength(0);
       expect(chips).toHaveLength(0);
@@ -128,6 +128,7 @@ for (const gap of [false, true]) {
       expect(paths).toHaveLength(1);
       expect(paths[0]).toBeVisible();
       expect(paths[0]?.textContent).toBe(project.path);
+      expect(panel.getByText("Current file")).toBeVisible();
       expect(chips).toHaveLength(1);
       expect(chips[0]).toBeVisible();
       expect(chips[0]?.textContent?.trim()).toBe("estimate");

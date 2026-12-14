@@ -60,3 +60,134 @@ for (const mode of ["ordinary", "study"]) {
     });
   }
 }
+
+// Recorded return with the project method removed and a supplied namesake still listed.
+// The local receipt comparison repeats the deletion on disk with the real supplier.
+for (const attachments of [true, false]) {
+  it("retains the recorded path after deletion with attachments " + attachments, async () => {
+    const data = engineData("workflow_turn");
+    const old = data.workflows[0]!;
+    const recorded = data.reads[0]!.view;
+    const first = recorded.turns[0]!.items[0]!;
+    if (first.body.kind !== "userMessage") throw Error("Expected a workflow message");
+    expect(first.body.workflow).toBe(old.path);
+    if (!attachments) first.body.attachments = [];
+    data.workflows = [{ ...old, id: path, source, path, summary: "Library method" }];
+    data.instructions[path] = "Library instructions";
+    // A later message has no choice. It must not hide the earlier recorded path.
+    recorded.turns.push({ id: "later", items: [{ ...first, id: "later-message",
+      body: { ...first.body, text: "Another question", workflow: null, attachments: [] } }], state: { state: "completed" } });
+    const replay = new ReplayTransport(data, () => ({
+      ...data.after, account: { state: "signedIn", email: null, plan: null },
+    }));
+    replay.play();
+    const read = vi.spyOn(replay.client, "readWorkflow");
+    const session = new AgentSession(async () => ({
+      engine: replay.client, host: testHost, thread: recorded.summary.id, panel: "workflow",
+    }));
+    const u = userEvent.setup({ delay: null });
+    render(<Study session={session} />);
+    await u.click(screen.getByRole("button", { name: "Agent" }));
+    const main = within(await screen.findByRole("main"));
+    const button = await main.findByRole("button", { name: "Recorded workflow · estimate/WORKFLOW.md" });
+    const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
+    expect(button).toHaveAttribute("title", old.path);
+    expect(panel.getByText(old.path)).toBeVisible();
+    expect(panel.getByRole("heading", { name: "Workflow unavailable" })).toBeVisible();
+    expect(panel.queryByText(path)).toBeNull();
+    expect(main.getByText("Another question")).toBeVisible();
+    if (attachments) {
+      expect(main.getByText("scope.md")).toBeVisible();
+      expect(main.getByText("sketch.png")).toBeVisible();
+    }
+    expect(read).not.toHaveBeenCalled();
+    await u.click(main.getByRole("button", { name: /Workflow/ }));
+    const picker = within(screen.getByRole("group", { name: "Workflow" }));
+    await u.type(picker.getByRole("searchbox"), "estimate");
+    await u.click(picker.getByRole("button", { name: "Read estimate (" + edition.tag + ")" }));
+    expect(await panel.findByText("Library instructions")).toBeVisible();
+    expect(panel.getByText("Current file")).toBeVisible();
+    expect(panel.getByText(path)).toBeVisible();
+    await u.click(button);
+    expect(panel.getByText(old.path)).toBeVisible();
+    expect(panel.queryByText(path)).toBeNull();
+    expect(panel.queryByText("Library instructions")).toBeNull();
+    expect(panel.queryByText("Current file")).toBeNull();
+    expect(read.mock.calls).toEqual([[recorded.summary.project, path]]);
+    expect(replay.sent).toEqual([]);
+    expect(first.body.workflow).toBe(old.path);
+  });
+}
+
+it("keeps each recorded ID while the catalogue loads, then reads only the requested method", async () => {
+  const data = engineData("workflow_turn");
+  const recorded = data.reads[0]!.view;
+  const choice = data.workflows[0]!;
+  const item = recorded.turns[0]!.items[0]!;
+  if (item.body.kind !== "userMessage") throw Error("Missing message");
+  // Simulate a second message with a retained opaque ID and no available source.
+  recorded.turns.push({ id: "second", state: { state: "completed" }, items: [
+    { ...item, id: "other", body: { ...item.body, attachments: [], workflow: "unlisted", text: "Later turn" } },
+  ] });
+  const replay = new ReplayTransport(data, () => ({
+    ...data.after, account: { state: "signedIn", email: null, plan: null },
+  }));
+  replay.play();
+  let finish!: (workflows: typeof data.workflows) => void;
+  const listing = new Promise<typeof data.workflows>(resolve => { finish = resolve; });
+  vi.spyOn(replay.client, "workflows").mockReturnValue(listing);
+  const read = vi.spyOn(replay.client, "readWorkflow");
+  const session = new AgentSession(async () => ({
+    engine: replay.client, host: testHost, thread: recorded.summary.id, panel: "workflow",
+  }));
+  const u = userEvent.setup({ delay: null });
+  render(<AgentView session={session} visible />);
+  const panel = within(await screen.findByRole("complementary", { name: "Side panel" }));
+  expect(await panel.findByRole("heading", { name: "Recorded workflow" })).toBeVisible();
+  expect(panel.getByText("unlisted")).toBeVisible();
+  await act(async () => finish(data.workflows));
+  expect(panel.getByText("Workflow unavailable")).toBeVisible();
+  expect(read).not.toHaveBeenCalled();
+  await u.click(screen.getByRole("button", { name: "Recorded workflow · estimate" }));
+  expect(await panel.findByText(choice.path)).toBeVisible();
+  await u.click(screen.getByRole("button", { name: "Recorded workflow · unlisted" }));
+  expect(panel.getByText("unlisted")).toBeVisible();
+  expect(panel.queryByText(choice.path)).toBeNull();
+  expect(read.mock.calls).toEqual([[recorded.summary.project, choice.id]]);
+  expect(replay.sent).toEqual([]);
+});
+
+it("uses the listed name for the recorded path even when another method has its folder name", async () => {
+  const data = engineData("workflow_turn");
+  const picked = data.workflows[0]!;
+  const recorded = data.reads[0]!.view;
+  const body = recorded.turns[0]!.items[0]!.body;
+  if (body.kind !== "userMessage") throw Error("Missing message");
+  // The folder is estimate but its header now advertises alpha. Another folder advertises estimate.
+  const otherPath = picked.id.replace("/estimate/", "/second-folder/");
+  data.workflows = [{ ...picked, id: otherPath, path: otherPath }, { ...picked, name: "alpha" }];
+  data.instructions[otherPath] = "The wrong method";
+  data.instructions[picked.id] = "The selected file";
+  body.threads = [{ thread: "missing-peer", title: "Pile plan" }];
+  const replay = new ReplayTransport(data, () => ({
+    ...data.after, account: { state: "signedIn", email: null, plan: null },
+  }));
+  replay.play();
+  const read = vi.spyOn(replay.client, "readWorkflow");
+  const session = new AgentSession(async () => ({ engine: replay.client, host: testHost, thread: recorded.summary.id }));
+  render(<AgentView session={session} visible />);
+  const main = within(await screen.findByRole("main"));
+  const chip = main.getByRole("button", { name: "Recorded workflow · alpha" });
+  expect(chip).toHaveTextContent("alpha");
+  expect(chip).toHaveAttribute("title", picked.path);
+  expect(main.getByRole("button", { name: "Pile plan" })).toBeDisabled();
+  expect(main.getByText("sketch.png")).toBeVisible();
+  expect(main.getByText("scope.md")).toBeVisible();
+  await userEvent.setup({ delay: null }).click(chip);
+  const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
+  expect(await panel.findByText("The selected file")).toBeVisible();
+  expect(panel.getByRole("heading", { name: "alpha" })).toBeVisible();
+  expect(panel.queryByText(otherPath)).toBeNull();
+  expect(read.mock.calls).toEqual([[recorded.summary.project, picked.id]]);
+  expect(replay.sent).toEqual([]);
+});

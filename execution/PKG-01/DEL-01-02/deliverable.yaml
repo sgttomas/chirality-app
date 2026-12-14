@@ -30,6 +30,9 @@ code_paths:
   - .github/workflows/nightly.yml
   - tools/test_control_trials.py
   - .github/scripts/review-routing.mjs
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
 checks:
   - tools/source_hygiene.py
   - tools/source_tokens.mjs
@@ -37,3 +40,5 @@ checks:
   - tools/test_control_trials.py
   - tools/test_harness.py
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs

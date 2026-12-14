@@ -75,6 +75,24 @@ test("documentation, non-code readers and scripts select their actual routes", (
   assert.equal(route([host]).native, true);
   assert.equal(route([desktop + "src/main.test.tsx"]).coverage, false);
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
+  for (const [file, expected] of [
+    ["tools/workflow_probe.rs", ["IF-09", "IF-12", "IF-13"]],
+    ["tools/workflow_receipt.py", ["IF-09", "IF-12", "IF-13"]],
+    [desktop + "scripts/workflow-receipt.mjs", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+    [desktop + "scripts/patch-receipt.mjs", ["IF-03", "IF-09", "IF-11", "IF-13"]],
+    [desktop + "scripts/receipt.config.mjs", ["IF-12"]],
+    [desktop + "scripts/return.test.mjs", ["IF-09", "IF-11", "IF-13"]],
+    [desktop + "src/study/addressing.test.tsx", ["IF-09", "IF-13"]],
+    [desktop + "src/history.tsx", ["IF-09", "IF-11", "IF-12", "IF-13"]],
+  ]) {
+    const result = route([file]);
+    assert.ok(result.code && result.controls && !result.native);
+    assert.equal(result.coverage, file.endsWith("/history.tsx"));
+    assert.deepEqual(result.review.uncertainty, []);
+    for (const id of expected) {
+      assert.ok(result.review.reasons.interfaces.some(row => row.cause === id), file + " " + id);
+    }
+  }
   for (const path of ["docs/examples/maintenance-access/case.json", "tools/maintenance/compare.mjs",
     "tools/maintenance/package.json", "tools/maintenance/package-lock.json"]) {
     const result = route([path]);

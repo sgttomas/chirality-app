@@ -2,11 +2,13 @@ import { Activity, useEffect, useLayoutEffect, useSyncExternalStore } from "reac
 import { EngineProvider, StandardLayout, useTheme, type PanelTab } from "@chirality/engine-ui";
 
 import type { AgentSession } from "./agent";
+import { historyItem, tabs } from "./history";
 import { featuredWorkflows } from "./workflows";
 
 /** The Chirality App: projects and threads, the conversation, and the side panel. */
 export function App({ panel }: { panel?: PanelTab }) {
-  return <StandardLayout brand="Chirality" panel={panel} featuredWorkflows={featuredWorkflows} />;
+  return <StandardLayout brand="Chirality" panel={panel} featuredWorkflows={featuredWorkflows}
+    panelTabs={tabs} itemView={historyItem} />;
 }
 
 function Panels({ session, panel }: { session: AgentSession; panel?: PanelTab }) {
