@@ -29,7 +29,7 @@ export function AgentView({ session, visible }: { session: AgentSession; visible
           {view.phase === "failed" ? (
             <main className="first-use">
               <div className="first-use-card" role="alert">
-                <h1 className="brand">Chirality couldn't start</h1>
+                <h1 className="brand">Agent couldn't start</h1>
                 <p>{view.message}</p>
                 <button onClick={() => void session.open()}>Try again</button>
               </div>

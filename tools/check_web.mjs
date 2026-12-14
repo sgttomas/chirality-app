@@ -45,6 +45,12 @@ function requests(file, text) {
     ExportAllDeclaration: node => record(node.source),
     TSImportType: node => record(node.source),
     TSExternalModuleReference: node => record(node.expression),
+    NewExpression(node) {
+      const base = node.arguments[1];
+      if (node.callee.name === "URL" && base?.type === "MemberExpression" && base.object.type === "MetaProperty") {
+        record(node.arguments[0]);
+      }
+    },
     CallExpression(node) {
       if (node.callee.type === "Identifier" && node.callee.name === "require") {
         throw new Error(file + ": unexpected CommonJS dependency");

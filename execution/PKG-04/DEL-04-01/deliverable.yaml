@@ -52,6 +52,11 @@ code_paths:
   - tools/changed_mutations.py
   - .github/scripts/review-routing.mjs
   - .github/scripts/classify-changes.mjs
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
+  - tools/check_web.mjs
   - apps/desktop/src/study/main.tsx
   - apps/desktop/src/study/Study.tsx
   - apps/desktop/src/study/Scratchpad.tsx
@@ -68,6 +73,11 @@ checks:
   - tools/test_changed_coverage.py
   - tools/test_changed_mutations.py
   - .github/scripts/routing.test.mjs
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
+  - tools/check_web.mjs
   - apps/desktop/src/study/entry.test.tsx
   - apps/desktop/src/study/study.test.tsx
   - apps/desktop/src/study/workflow.test.tsx

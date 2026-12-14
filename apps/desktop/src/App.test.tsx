@@ -62,7 +62,7 @@ describe("the Chirality App", () => {
     render(<AgentView session={session} visible />);
     await settle();
     const alert = screen.getByRole("alert");
-    expect(within(alert).getByRole("heading", { name: "Chirality couldn't start" })).toBeInTheDocument();
+    expect(within(alert).getByRole("heading", { name: "Agent couldn't start" })).toBeInTheDocument();
     expect(alert).toHaveTextContent("Codex isn't running: No such file or directory (os error 2)");
   });
 });

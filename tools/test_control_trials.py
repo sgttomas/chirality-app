@@ -74,6 +74,9 @@ class ControlTrials(unittest.TestCase):
     def test_order_and_forbidden_comment(self):
         structure = [sys.executable, "tools/tracked_inputs.py"]
         self.trial(structure)
+        with self.change("execution/PRODUCT_STRUCTURE.md", "| work/src/index.ts | free | exists |",
+                         "| work/src/missing.ts | free | exists |"):
+            self.trial(structure, error="Reconcile IF-14")
         with self.change("execution/PRODUCT_STRUCTURE.md", "| MOD-02, MOD-03, MOD-04, MOD-05 | React",
                          "| MOD-07 | React"):
             self.trial(structure, error="depends on a missing or later unit")

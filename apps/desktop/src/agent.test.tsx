@@ -257,6 +257,47 @@ it("can unmount during simulated sign-in without cancelling it", async () => {
   expect(replay.calls).toEqual([]);
 });
 
+it("detaches the old store when a mounted view takes a new session", async () => {
+  const previous = new ReplayTransport(engineData("text_turn"));
+  const replacement = new ReplayTransport(engineData("text_turn"), signedIn);
+  const detach = vi.fn();
+  const attach = vi.fn(async () => detach);
+  const first = new AgentSession(async () => ({
+    engine: { ...previous.client, subscribe: attach }, host: testHost,
+  }));
+  const next = new AgentSession(async () => ({ engine: replacement.client, host: testHost }));
+  const view = render(<AgentView session={first} visible />);
+  expect(await screen.findByRole("button", { name: "Sign in" })).toBeEnabled();
+  view.rerender(<AgentView session={next} visible />);
+  expect(await screen.findByRole("button", { name: "Choose folder" })).toBeEnabled();
+  expect(detach).toHaveBeenCalledTimes(1);
+  expect(first.state().phase).toBe("idle");
+  expect(storeOf(next).engine).toBe(replacement.client);
+  view.unmount();
+  await settle();
+  expect(next.state().phase).toBe("idle");
+  expect(previous.calls).toEqual([]);
+  expect(replacement.calls).toEqual([]);
+});
+
+it("cannot infer a missing thread from a different thread in the same project", async () => {
+  const data = engineData("text_turn");
+  const replay = new ReplayTransport(data, signedIn);
+  const { session } = beside({ engine: replay.client, host: testHost });
+  await user().click(button("Open"));
+  await play(replay, "thread");
+  const project = data.after.projects[0]!.id;
+  const thread = data.after.threads[0]!.id;
+  const store = storeOf(session);
+  await act(() => store.selectThread(thread));
+  const chosen = session.current();
+  expect(chosen).toEqual({ project, thread });
+  await act(() => store.selectThread("unavailable"));
+  expect(session.current()).toEqual({ project, thread: null });
+  expect(chosen).toEqual({ project, thread });
+  expect(replay.sent).toEqual([]);
+});
+
 it("selects the native client only inside the desktop", async () => {
   const { tauriEngine, tauriHost } = await import("@chirality/engine-ui/tauri");
   vi.stubGlobal("__TAURI_INTERNALS__", {});

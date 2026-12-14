@@ -114,6 +114,8 @@ checks:
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/scripts/workflow-choice.test.mjs
+  - apps/desktop/src/project-entry.test.tsx
+  - apps/desktop/src/pin.test.ts
   - tools/source_hygiene.py
   - tools/source_tokens.mjs
   - tools/test_hygiene.py
@@ -140,6 +142,8 @@ checks:
   - apps/desktop/scripts/check-alternatives.test.mjs
   - tools/test_native_window.py
   - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/scripts/library.test.mjs
+  - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/src/agent.test.tsx
   - apps/desktop/src/study/entry.test.tsx
   - apps/desktop/src/study/study.test.tsx

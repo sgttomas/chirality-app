@@ -11,6 +11,7 @@ const report = async (event) => {
   return result.json();
 };
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+const progress = (operation) => report({ stage: "progress", operation });
 
 const storage = () => JSON.stringify([localStorage, sessionStorage]);
 const button = (name) => [...document.querySelectorAll("button")].find(b => b.textContent.trim() === name);
@@ -26,6 +27,7 @@ async function edit(field, value) {
 }
 
 async function firstEdit(challenge) {
+  await progress("first study edit");
   const a = document.querySelector('textarea[aria-label="Account A"]');
   const b = document.querySelector('textarea[aria-label="Account B"]');
   if (a?.value !== "" || b?.value !== "" || button("Sign in")) throw Error("Wrong study entry");
@@ -39,6 +41,7 @@ async function firstEdit(challenge) {
   button("Agent").click();
   await frame();
   return async () => {
+    await progress("return to the scratchpad");
     button("Scratchpad").click();
     await frame();
     if (document.querySelector('textarea[aria-label="Account A"]') !== a || a.value !== challenge || b.value !== "Companion") {
@@ -75,14 +78,17 @@ async function observe() {
   const request = await report({ stage: "window", identifier, name: await getName(), version: await getVersion(),
     label: win.label, data, resources, visible: await win.isVisible(), width, height });
   if (!request.challenge) throw new Error("Host paths were not confirmed");
+  const deadline = performance.now() + request.remainingMs;
   const root = document.getElementById("root");
   const ping = document.createElement("button");
   let received;
   ping.addEventListener("click", () => { received = request.challenge; }, { once: true });
   ping.click();
-  for (let count = 0; count < 100 && !root?.childElementCount; count++) {
+  const renderBy = performance.now() + request.remainingMs / 4;
+  while (!root?.childElementCount && performance.now() < renderBy) {
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
+  await progress("first frame");
   await frame();
   await report({ stage: "responsive", received, visible: await win.isVisible(), rendered: Boolean(root?.childElementCount) });
   if (!root?.childElementCount) return;
@@ -91,7 +97,9 @@ async function observe() {
   await report({ stage: "grants", permission, destination });
 
   const returnToWork = input.study && await firstEdit(request.challenge);
-  for (let count = 0; count < 400; count++) {
+  await progress("supplier snapshot");
+  let waiting = false;
+  while (performance.now() < deadline) {
     const view = document.querySelector("main.first-use");
     const setup = button("Sign in");
     const failed = document.querySelector(".first-use-error, .first-use [role=alert]");
@@ -100,6 +108,7 @@ async function observe() {
       return { codex: { state: "failed" } };
     });
     if (view && (codex.state === "ready" && setup && !setup.disabled || codex.state === "failed" && failed)) {
+      await progress("visible connection result");
       const content = codex.state === "ready" ? setup : failed;
       if (!content.getClientRects().length) throw new Error("Hidden connection result");
       const selection = window.getSelection();
@@ -113,7 +122,6 @@ async function observe() {
         if (returnToWork) await returnToWork();
         return;
       }
-      if ((await tauriEngine.snapshot()).projects.length !== 0) throw new Error("Non-isolated host");
       if (returnToWork) {
         await report({ stage: "connected", connection: codex.state, version: codex.version,
           enabled: !setup.disabled, failureVisible: Boolean(failed), visible: await win.isVisible() });
@@ -123,16 +131,27 @@ async function observe() {
           threads: snapshot.threads.length, requests: snapshot.pending.length });
         return;
       }
-      await tauriEngine.addProject(input.project);
-      const project = (await tauriEngine.snapshot()).projects.find((item) => item.path === input.project);
+      await progress("initial project list");
+      const before = (await tauriEngine.snapshot()).projects.map(item => item.path);
+      await progress("project selection");
+      if (!input.reopen && before.length === 0) await tauriEngine.addProject(input.project);
+      const projects = (await tauriEngine.snapshot()).projects;
+      const project = projects.find((item) => item.path === input.project);
       if (!project) throw new Error("Missing scratch project");
+      await progress("workflow discovery");
       const workflows = await tauriEngine.workflows(project.id);
       const roots = [...new Set(workflows.map((workflow) => workflow.source))];
+      await progress("final frame");
       await frame();
       await report({ stage: "connected", connection: codex.state, version: codex.version,
         enabled: Boolean(setup && !setup.disabled), failureVisible: Boolean(failed && failed.textContent.trim()),
-        visible: await win.isVisible(), roots, methods: workflows.map((workflow) => workflow.name) });
+        visible: await win.isVisible(), before, after: projects.map(item => item.path),
+        roots, methods: workflows.map((workflow) => workflow.name) });
       return;
+    }
+    if (!waiting) {
+      await progress("first-use control");
+      waiting = true;
     }
     await new Promise((resolve) => setTimeout(resolve, 75));
   }
