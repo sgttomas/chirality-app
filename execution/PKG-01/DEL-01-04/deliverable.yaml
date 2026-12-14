@@ -35,6 +35,8 @@ code_paths:
   - tools/changes.py
   - tools/changed_coverage.py
   - tools/test_changed_coverage.py
+  - tools/README.md
+  - tools/check_structure.py
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
