@@ -63,6 +63,7 @@ checks:
   - tools/test_structure.py
   - apps/desktop/src/project-entry.test.tsx
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/entry.test.tsx
   - apps/desktop/src/study/study.test.tsx
   - apps/desktop/src/study/workflow.test.tsx

@@ -34,6 +34,7 @@ code_paths:
   - apps/desktop/src/agent.ts
   - apps/desktop/src/connect.ts
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/main.tsx
   - apps/desktop/src/study/Study.tsx
   - apps/desktop/src/study/Scratchpad.tsx
@@ -45,6 +46,7 @@ code_paths:
   - tools/native_window.py
 checks:
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/entry.test.tsx
   - apps/desktop/src/study/study.test.tsx
   - apps/desktop/src/study/workflow.test.tsx

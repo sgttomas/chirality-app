@@ -1,4 +1,4 @@
-import { Activity, useEffect, useSyncExternalStore } from "react";
+import { Activity, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { EngineProvider, StandardLayout, useTheme, type PanelTab } from "@chirality/engine-ui";
 
 import type { AgentSession } from "./agent";
@@ -9,10 +9,21 @@ export function App({ panel }: { panel?: PanelTab }) {
   return <StandardLayout brand="Chirality" panel={panel} featuredWorkflows={featuredWorkflows} />;
 }
 
+function Panels({ session, panel }: { session: AgentSession; panel?: PanelTab }) {
+  useLayoutEffect(session.present, [session]);
+  return <App panel={panel} />;
+}
+
 export function AgentView({ session, visible }: { session: AgentSession; visible: boolean }) {
   const view = useSyncExternalStore(session.subscribe, session.state);
   const theme = useTheme();
   useEffect(session.attach, [session]);
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const prior = document.title;
+    document.title = "Chirality";
+    return () => { document.title = prior; };
+  }, [session, visible]);
   useEffect(() => {
     if (visible && session.state().phase === "idle") void session.open();
   }, [session, visible]);
@@ -22,7 +33,7 @@ export function AgentView({ session, visible }: { session: AgentSession; visible
     <Activity mode={visible ? "visible" : "hidden"}>
       {view.phase === "ready" ? (
         <EngineProvider store={view.store}>
-          <App panel={view.panel} />
+          <Panels session={session} panel={view.panel} />
         </EngineProvider>
       ) : (
         <div className="chirality" data-theme={theme}>

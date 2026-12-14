@@ -48,4 +48,5 @@ checks:
   - tools/test_control_trials.py
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/workflow.test.tsx
