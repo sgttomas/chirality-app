@@ -147,7 +147,7 @@ mod tests {
         std::fs::create_dir_all(&workflows).unwrap();
         let defaults = super::config_from(handle, Ok(resources.clone()), |_| None).unwrap();
         assert_eq!(defaults.state_dir, handle.path().app_data_dir().unwrap());
-        assert_eq!(defaults.workflow_roots, vec![workflows]);
+        assert_eq!(defaults.workflow_roots, [workflows]);
         assert!(defaults.tools.is_none() && defaults.external.is_empty());
         std::fs::remove_dir_all(resources).unwrap();
         assert!(defaults.harnesses.managed_dir.is_none() && defaults.harnesses.each.is_empty());
