@@ -56,6 +56,8 @@ needs:
       choice open, even when an adjacent inquiry succeeded.
     evidence: docs/PRD.md::Open decisions
 code_paths:
+  - docs/encounters/README.md
+  - docs/encounters/open/Invitation.md
   - docs/PRD.md
   - execution/_Decomposition/DECOMPOSITION.md
   - execution/_Decomposition/ScopeLedger.csv

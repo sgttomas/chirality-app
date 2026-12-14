@@ -14,5 +14,13 @@ needs:
       or offering a participant’s work. Keep private observations outside public artifacts.
     evidence: execution/_Decomposition/ScopeLedger.csv::SOW-103
 code_paths:
+  - docs/encounters/open/Invitation.md
+  - docs/encounters/README.md
+  - docs/examples/maintenance-access/case.json
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
   - docs/PRD.md
   - execution/_Decomposition/ScopeLedger.csv
+checks:
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
