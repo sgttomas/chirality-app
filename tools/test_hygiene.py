@@ -54,13 +54,16 @@ class SourceHygiene(unittest.TestCase):
         self.assertEqual({r.rule for r in findings}, {"suppression"})
         ignored = inspect({
             "test_item.py": '@unittest.skip("needs a device")\ndef test_x(): pass',
+            "test_expected.py": '@unittest.expectedFailure\ndef test_y(): pass',
+            "test_direct.py": '@expectedFailure\ndef test_z(): pass',
             "test.ts": 'test.skip("needs a device", run);',
             "test.mjs": 'test("case", { skip: true }, run);',
             "tool.test.mjs": 'it("case", { "todo": true }, run);',
             "lib.rs": '#[test]\n#[ignore]\nfn skipped() {}',
         })
         self.assertEqual({r.path for r in ignored if r.review_only and r.rule == "test-skip"},
-                         {"lib.rs", "test.ts", "test_item.py", "test.mjs", "tool.test.mjs"})
+                         {"lib.rs", "test.ts", "test_item.py", "test.mjs", "tool.test.mjs",
+                          "test_expected.py", "test_direct.py"})
         self.assertEqual(inspect({"run.mjs": 'test("enabled", { skip: false }, run);'}), [])
 
     def test_explicit_fixtures_and_review(self):
@@ -71,8 +74,9 @@ class SourceHygiene(unittest.TestCase):
         self.assertEqual([item.path for item in result], ["moved.ts", "src/negative.ts"])
         self.assertEqual(inspect({fixture: issue})[0].rule, "deferral")
         edits = tuple(Change(f, "M", frozenset(), frozenset([1])) for f in
-                      ("tools/source_hygiene.py", "tools/source_tokens.mjs", "src/only.test.ts",
+                      ("tools/source_hygiene.py", "tools/source_tokens.mjs", "tools/changes.py", "src/only.test.ts",
                        "tools/test_example.py", "src/lib.rs"))
+        edits += (Change("src/new.rs", "A", frozenset([1]), frozenset()),)
         diff = Comparison(Path("."), "a", "b", edits)
         self.assertEqual({p for p, _ in scrutiny(diff, [])}, {edit.path for edit in edits})
 

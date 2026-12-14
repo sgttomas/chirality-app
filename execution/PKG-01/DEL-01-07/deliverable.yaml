@@ -54,6 +54,9 @@ code_paths:
   - tools/check_structure.py
   - tools/source_hygiene.py
   - tools/README.md
+  - tools/changes.py
+  - tools/source_tokens.mjs
+  - tools/web_variants.mjs
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml

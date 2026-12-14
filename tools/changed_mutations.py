@@ -145,7 +145,7 @@ def prepare(diff, directory):
     with tarfile.open(archive) as tree:
         tree.extractall(root, filter="data")
     modules = diff.root / DESKTOP / "node_modules"
-    require(modules.is_dir(), "Install desktop dependencies before exercising variants")
+    require(modules.is_dir() and not modules.is_symlink(), "Install local desktop dependencies before exercising variants")
     shutil.copytree(modules, root / DESKTOP / "node_modules", symlinks=True,
                     ignore=shutil.ignore_patterns(".vite", ".vite-temp", ".vitest-cache"))
     return root
