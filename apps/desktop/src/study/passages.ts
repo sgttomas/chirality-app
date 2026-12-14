@@ -4,7 +4,10 @@ import type { Basis, Destination, Item, Offer, Pair, Purpose, Subject } from "..
 
 export type Passage = { id: string; text: string };
 export type Recipient = { destination: Destination; label: string };
-export type Shared = { original: Offer; recipient: Recipient; copy: string; duty: string; note: string; withdrawn: boolean };
+export type CopyRecord = {
+  original: Offer; recipient: Recipient; copy: string; duty: string; note: string;
+  withdrawn: boolean; confirmed: boolean;
+};
 
 export const purposes: Record<Purpose, string> = {
   advice: "Ask for advice",

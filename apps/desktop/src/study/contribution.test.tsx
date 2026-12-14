@@ -93,6 +93,39 @@ it("permits inspection with no chosen conversation or store and preserves the in
   expect(connect).not.toHaveBeenCalled();
 });
 
+it("requires a fresh indication before review when lines move or a filter exposes new text", () => {
+  open();
+  click("Prepare for Agent");
+  fireEvent.click(screen.getByRole("checkbox", { name: /A3/ }));
+  write("Account A", "Confidential note\n" + source);
+  expect(screen.getByRole("checkbox", { name: /A3/ })).not.toBeChecked();
+  expect(button("Leave open")).toBeDisabled();
+  filter("East");
+  click("Select visible");
+  write("Account A", source + "\nEast private margin");
+  expect(button("Leave open")).toBeDisabled();
+  click("Select visible");
+  filter("west");
+  expect(button("Leave open")).toBeDisabled();
+});
+
+it("keeps a note distinct from a lost selection and leaves private fields out of spelling services", async () => {
+  const { replay } = open();
+  await invite();
+  pick();
+  expect(text("Record to keep separately")).toHaveAttribute("spellcheck", "false");
+  expect(screen.getByRole("searchbox", { name: "Filter passages" })).toHaveAttribute("spellcheck", "false");
+  write("Note to include", "Confirm this one clearance.");
+  click("Review for this thread");
+  fireEvent.click(screen.getByLabelText("Follow changes to the selection"));
+  filter("no matching passage");
+  expect(screen.getByLabelText("New candidate").textContent).toBe("No passages");
+  expect(pending()).toHaveTextContent("Confirm this one clearance.");
+  expect(button("Review for this thread")).toBeDisabled();
+  cannotCopy();
+  expect(replay.sent).toEqual([]);
+});
+
 for (const follow of [false, true]) {
   it("keeps A, B and C addressed while A, B and D become visible with following " + follow, async () => {
     const { replay, original } = open();
@@ -340,4 +373,93 @@ it("keeps empty lines out without changing original line references", () => {
   expect(rows.map(r => r.id)).toEqual(["A1", "A3"]);
   expect(selected(rows, 1, "", "").subject.id).toBe("A1,A3");
   expect(() => passageText(pair)).toThrow(/selection/);
+});
+
+for (const next of ["Review for this thread", "Discard review"]) {
+  it("preserves a sent copy with its original recipient when leaving by " + next, async () => {
+    const { session, replay, original, other } = open();
+    await invite();
+    pick();
+    write("Record to keep separately", "Disclosure log 6");
+    fireEvent.click(screen.getByLabelText("An agent suggested these passages"));
+    click("Review for this thread");
+    expect(screen.getByLabelText("An agent suggested these passages")).toBeDisabled();
+    click("Allow this copy");
+    const sent = text(copyLabel).value;
+    click("Agent");
+    const composer = within(screen.getByRole("main")).getByRole("textbox");
+    fireEvent.change(composer, { target: { value: sent } });
+    await userEvent.setup({ delay: null }).click(button("Send"));
+    expect(replay.sent).toMatchObject([{ command: "send", args: { thread: original.id, message: { text: sent } } }]);
+    expect(sent).not.toContain("Disclosure log 6");
+    const state = session.state();
+    if (state.phase !== "ready") throw Error("Expected a session");
+    await act(() => state.store.selectThread(other.id));
+    click("Scratchpad");
+    click(next);
+    const earlier = within(screen.getByRole("region", { name: "Earlier copy" }));
+    expect(earlier.getByText("Sharing unconfirmed")).toBeVisible();
+    expect(earlier.getByText("Suggested by agent")).toBeVisible();
+    expect(earlier.getByText(original.project + " / " + original.id)).toBeVisible();
+    expect(earlier.getByLabelText("Earlier passages").textContent).toBe(sent);
+    expect(earlier.getByText("Record to keep separately · Disclosure log 6")).toBeVisible();
+    expect(text("Record to keep separately")).toHaveValue("");
+    expect(screen.queryByLabelText(copyLabel)).toBeNull();
+    if (next === "Discard review") click("Review for this thread");
+    click("Allow this copy");
+    expect(screen.getByText(other.project + " / " + other.id)).toBeVisible();
+    click("I shared this copy");
+    const later = within(screen.getByRole("region", { name: "Shared copy" }));
+    expect(later.getByText(other.project + " / " + other.id)).toBeVisible();
+    expect(later.queryByText(/Disclosure log/)).toBeNull();
+    fireEvent.click(earlier.getByRole("button", { name: "I shared the earlier copy" }));
+    expect(screen.getAllByRole("region", { name: "Shared copy" })).toHaveLength(2);
+    expect(earlier.getByText("Shared by you")).toBeVisible();
+    expect(earlier.getByLabelText("Shared passages").textContent).toBe(sent);
+    expect(earlier.getByText(original.project + " / " + original.id)).toBeVisible();
+    expect(earlier.getByText("Record to keep separately · Disclosure log 6")).toBeVisible();
+    expect(session.current()).toEqual({ project: other.project, thread: other.id });
+    expect(replay.sent).toHaveLength(1);
+  });
+}
+
+it("keeps a record note with an open review until the first destination is chosen", async () => {
+  const { replay, original } = open();
+  pick();
+  write("Record to keep separately", "Pending basis");
+  click("Leave open");
+  cannotCopy();
+  await invite();
+  click("Review for this thread");
+  expect(text("Record to keep separately")).toHaveValue("Pending basis");
+  expect(screen.queryByRole("region", { name: "Earlier copy" })).toBeNull();
+  click("Allow this copy");
+  expect(text(copyLabel).value).not.toContain("Pending basis");
+  click("I shared this copy");
+  const shared = within(screen.getByRole("region", { name: "Shared copy" }));
+  expect(shared.getByText("Record to keep separately · Pending basis")).toBeVisible();
+  expect(shared.getByText(original.project + " / " + original.id)).toBeVisible();
+  expect(replay.sent).toEqual([]);
+});
+
+it("does not infer a disclosure from permission, including after withdrawal", async () => {
+  const { replay } = open();
+  await invite();
+  pick();
+  click("Review for this thread");
+  click("Discard review");
+  expect(screen.queryByRole("region", { name: "Earlier copy" })).toBeNull();
+  click("Review for this thread");
+  click("Allow this copy");
+  click("Withdraw permission");
+  click("Discard review");
+  const earlier = within(screen.getByRole("region", { name: "Earlier copy" }));
+  expect(earlier.getByText("Sharing unconfirmed")).toBeVisible();
+  expect(earlier.getByText("Permission withdrawn")).toBeVisible();
+  expect(earlier.queryByRole("combobox")).toBeNull();
+  fireEvent.click(earlier.getByRole("button", { name: "I did not share it" }));
+  expect(earlier.getByText("Not shared")).toBeVisible();
+  expect(earlier.queryByRole("button", { name: "Withdraw permission" })).toBeNull();
+  expect(screen.queryByLabelText("Shared passages")).toBeNull();
+  expect(replay.sent).toEqual([]);
 });
