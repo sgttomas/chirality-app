@@ -35,7 +35,9 @@ def parse(source, file):
     try:
         if file in ("cargoToml", "cargoLock"):
             return tomllib.loads(source)
-        return json.loads(source, object_pairs_hook=unique, parse_constant=invalid_constant)
+        parsed = json.loads(source, object_pairs_hook=unique, parse_constant=invalid_constant)
+        expect(isinstance(parsed, dict), "expected a JSON object")
+        return parsed
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{FILES[file]}: {exc}") from exc
 
@@ -45,6 +47,7 @@ def invalid_constant(_value):
 
 
 def table(obj, key, where):
+    expect(isinstance(obj, dict), f"{where}: expected a record")
     entry = obj.get(key, {})
     expect(isinstance(entry, dict), f"{where}: expected table {key}")
     return entry
@@ -52,7 +55,8 @@ def table(obj, key, where):
 
 def engine_source(value):
     return isinstance(value, str) and bool(re.search(
-        r"(?:^chirality-engine(?:-|$)|(?:^|[:/])sgttomas/chirality-engine(?:\.git)?(?:[?#/]|$))", value, re.I))
+        r"(?:^chirality-engine(?:-|$)|(?:^|[:/])sgttomas/chirality-engine(?:\.git)?(?:[?#/:]|$)"
+        r"|^npm:@chirality/engine-ui(?:@|$))", value.strip(), re.I))
 
 
 def cargo_dependencies(section, label="Cargo.toml"):
@@ -64,8 +68,9 @@ def cargo_dependencies(section, label="Cargo.toml"):
             for alias, entry in values.items():
                 item = entry if isinstance(entry, dict) else {}
                 package = item.get("package", alias.split(":")[0])
-                if engine_source(item.get("git")) or engine_source(package) or engine_source(alias):
-                    yield path, alias, package, item
+                expect(isinstance(package, str), f"{path}: invalid package")
+                patched = label == "Cargo.toml.patch" and engine_source(name)
+                yield path, alias, package, item, patched
         else:
             yield from cargo_dependencies(values, path)
 
@@ -75,31 +80,48 @@ def read_cargo(manifest, lock):
     revision = table(dependencies, ADAPTER, "Cargo.toml").get("rev")
     expect(isinstance(revision, str) and re.fullmatch("[0-9a-f]{40}", revision),
            f"Cargo.toml: {ADAPTER} needs one full revision in dependencies")
-    declared = set()
-    for path, alias, package, item in cargo_dependencies(manifest):
+    entries = lock.get("package")
+    expect(isinstance(entries, list) and entries, "Cargo.lock: expected package records")
+    members = REQUIRED.copy()
+    for entry in entries:
+        expect(isinstance(entry, dict) and isinstance(entry.get("name"), str), "Cargo.lock: invalid package")
+        if engine_source(entry["name"]) or engine_source(entry.get("source")):
+            members.add(entry["name"])
+
+    declarations = list(cargo_dependencies(manifest))
+    for _, alias, package, item, patched in declarations:
+        if patched or engine_source(item.get("git")) or engine_source(package) or engine_source(alias):
+            members.add(package)
+    aliases = {alias for _, alias, package, _, _ in declarations if package in members}
+    for path, alias, package, item, patched in declarations:
+        if package not in members and alias not in members | aliases:
+            continue
         where = f"{path}.{alias}"
-        expect(isinstance(package, str) and (alias != ADAPTER or package == ADAPTER),
+        expect(not patched, f"{where}: cannot patch the selected Engine source")
+        expect(package in members and (alias not in members or alias == package),
                f"{where}: unexpected package")
-        expect(item.get("git") == REPOSITORY and not {"path", "branch", "tag", "registry", "workspace"} & item.keys(),
+        allowed = {"package", "git", "rev", "features", "default-features", "optional", "version"}
+        expect(item.get("git") == REPOSITORY and item.keys() <= allowed,
                f"{where}: expected the Engine HTTPS Git repository only")
         expect(item.get("rev") == revision, f"{where}: conflicting Engine revision")
-        declared.add(package)
 
     locked = Counter()
     expected_source = f"git+{REPOSITORY}?rev={revision}#{revision}"
-    for entry in lock["package"]:
+    for entry in entries:
         name, source = entry["name"], entry.get("source")
-        if name in declared or engine_source(name) or engine_source(source):
+        if name in members:
             expect(source == expected_source,
                    f"Cargo.lock: {name} must use the HTTPS repository and full Cargo.toml revision in query and fragment")
             locked[name] += 1
-    for name in sorted(REQUIRED | declared | locked.keys()):
+    for name in sorted(members):
         expect(locked[name] == 1, f"Cargo.lock: expected exactly one {name}, found {locked[name]}")
     return revision, sorted(locked)
 
 
 def check_npm(manifest, lock, revision):
     spec = f"git+{REPOSITORY}#{revision}::path:packages/ui"
+    expect(lock.get("lockfileVersion") == 3 and "dependencies" not in lock,
+           "package-lock.json: expected one package tree in lockfile version 3")
     packages = table(lock, "packages", "package-lock.json")
 
     def require_spec(value, label):
@@ -113,6 +135,7 @@ def check_npm(manifest, lock, revision):
                     dependencies({"overrides": value}, f"{label}.overrides.{name}")
                 elif name == UI or name.startswith(UI + "@") or engine_source(value):
                     require_spec(value, f"{label}.{key}.{name}")
+                    expect(name == UI, f"{label}.{key}.{name}: unexpected second Engine UI name")
 
     root = table(packages, "", "package-lock.json")
     ui = table(packages, f"node_modules/{UI}", "package-lock.json")

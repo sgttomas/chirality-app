@@ -1,6 +1,7 @@
 """Try independently wrong installed sources, command forwarding and generated request types."""
 
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -53,6 +54,9 @@ class EngineIdentity(unittest.TestCase):
             ("packages/ui/src/engine/client.ts", 't.invoke("sign_in")', 't.invoke("sign_out")', "invokes"),
             ("packages/ui/src/engine/client.ts", '{ request, answer }', '{ answer, request }', "forwards"),
             ("packages/ui/src/tauri/index.ts", 'enginePrefix + command', 'command', "transport"),
+            ("packages/ui/src/tauri/index.ts", 'handler(e.payload)', 'handler(null)', "transport listener"),
+            ("packages/ui/src/engine/client.ts", 'last: number;', 'last: string;', "client mark"),
+            ("crates/tauri/src/lib.rs", 'pub last: u64,', 'pub last: String,', "native mark"),
         ]
         for file, before, after, error in cases:
             path = self.root / file
@@ -66,6 +70,24 @@ class EngineIdentity(unittest.TestCase):
                 finally:
                     path.write_text(original)
         self.assertEqual(check_commands(self.root, self.ui), expected)
+
+    def test_tauri_argument_keys(self):
+        adapter = self.root / "crates/tauri/src/commands.rs"
+        engine = self.root / "crates/engine/src/lib.rs"
+        client = self.ui / "src/engine/client.ts"
+        originals = {p: p.read_text() for p in (adapter, engine, client)}
+        try:
+            for path, source in originals.items():
+                replaced = re.sub(r"\brequest\b", "request_id", source)
+                self.assertNotEqual(replaced, source)
+                path.write_text(replaced)
+            with self.assertRaisesRegex(ValueError, "expected requestId, answer"):
+                check_commands(self.root, self.ui)
+            client.write_text(re.sub(r"\brequest\b", "requestId", originals[client]))
+            self.assertIn("answer", check_commands(self.root, self.ui))
+        finally:
+            for path, source in originals.items():
+                path.write_text(source)
 
 
 if __name__ == "__main__":

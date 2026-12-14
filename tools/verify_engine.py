@@ -143,6 +143,7 @@ def generate_bindings(engine, ui):
 
 
 def verify(app, also_pack_with=None):
+    app = app.resolve(strict=True)
     identity = read_desktop(app)
     checkout = cargo_checkout(app, identity)
     ui = app / "node_modules" / UI
