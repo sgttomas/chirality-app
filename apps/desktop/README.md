@@ -98,6 +98,38 @@ On a change of recording, compare the installed bytes with
 `packages/ui/src/testing/engine-data/workflow_turn.json` at the selected
 Engine commit before revising the expected digest.
 
+## Checking the Engine pin
+
+Run `python3 tools/engine_pins.py` at the repository root before npm
+installation. Python 3.11 or newer supplies the TOML reader. The safety
+scan and desktop pin tests use the same rule for both manifests and
+lockfiles, including other Engine crates and later dependency tables.
+
+After installing desktop dependencies and populating Cargo's cache,
+run the following from the repository root in a scratch Codex home.
+Use Python 3.12 or newer for the temporary archive extraction.
+
+```sh
+python3 tools/test_engine_pins.py
+python3 tools/test_engine_identity.py
+python3 tools/verify_engine.py
+```
+
+The last command uses the locked Cargo checkout as the Git reference.
+It compares the installed UI and native sources, checks command
+signatures and forwarding, regenerates bindings with Engine's tests
+and repacks the UI offline. The cache must include the selected
+Engine's test dependencies. A change to the Engine's package layout or
+adapter conventions requires review of these comparisons.
+
+For a digest discrepancy, repeat with
+`--also-pack-with /path/to/another/bin/node`. The report preserves
+both results. It requires the locked digest from at least one packing
+and identical uncompressed tar bytes across both, in addition to the
+file comparisons. Node 24.22.1 with npm 11.21.3 reproduces the present
+lock. Node 24.5.0 with the same npm produces a different gzip stream
+for the same tar. Recheck on a pin or toolchain change.
+
 ## Moving the engine pin
 
 Change the revision in `src-tauri/Cargo.toml` and `package.json`, then

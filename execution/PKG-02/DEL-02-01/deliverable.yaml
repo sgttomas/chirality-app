@@ -27,6 +27,16 @@ code_paths:
   - .github/workflows/checks.yml
   - execution/PRODUCT_STRUCTURE.md
   - apps/desktop/README.md
+  - tools/engine_pins.py
+  - tools/engine_pins.mjs
+  - tools/engine_pins.d.mts
+  - tools/engine_commands.py
+  - tools/test_engine_pins.py
+  - tools/test_engine_identity.py
+  - tools/verify_engine.py
 checks:
   - .github/scripts/safety-scan.mjs
   - apps/desktop/src/pin.test.ts
+  - tools/test_engine_pins.py
+  - tools/test_engine_identity.py
+  - tools/verify_engine.py

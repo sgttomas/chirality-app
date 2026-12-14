@@ -53,6 +53,14 @@ code_paths:
   - tools/source_hygiene.py
   - tools/source_tokens.mjs
   - tools/test_hygiene.py
+  - tools/engine_pins.py
+  - tools/engine_pins.mjs
+  - tools/engine_pins.d.mts
+  - tools/engine_commands.py
+  - tools/test_engine_pins.py
+  - tools/test_engine_identity.py
+  - tools/verify_engine.py
+  - apps/desktop/src/pin.test.ts
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -62,3 +70,4 @@ checks:
   - tools/source_hygiene.py
   - tools/source_tokens.mjs
   - tools/test_hygiene.py
+  - tools/test_engine_pins.py
