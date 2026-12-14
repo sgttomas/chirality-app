@@ -1,0 +1,21 @@
+id: DEL-07-02
+name: Compare with a fresh query
+needs:
+  - from: DEL-07-01
+    condition: The two variants, conflicting findings and independent source access establish the comparison
+      population and let a person contest a result.
+    evidence: execution/PKG-07/DEL-07-01/ScopeOfWork.md::AC-002
+  - from: DEL-07-01
+    condition: Earlier versions and coverage limits are needed to distinguish an actual miss from a
+      changed or unread case on the fixed collection.
+    evidence: execution/PKG-07/DEL-07-01/ScopeOfWork.md::AC-003
+  - from: DEL-08-01
+    condition: A fresh inquiry must have equivalent material, authority, time and access to help without
+      receiving the earlier diagnosis.
+    evidence: execution/PKG-08/DEL-08-01/ScopeOfWork.md::AC-002
+  - from: external:Independent practitioner
+    condition: A willing fresh practitioner needs access to the permitted collection and freedom to
+      form an ad hoc query. Without this observation the comparative claim remains open.
+    evidence: execution/_Decomposition/DECOMPOSITION.md::H4
+code_paths:
+  - docs/PRD.md

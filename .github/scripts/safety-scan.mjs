@@ -5,6 +5,8 @@ import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readEnginePins } from "../../tools/engine_pins.mjs";
+
 const CONFLICT_LEFT = "<".repeat(7) + " ";
 const CONFLICT_MID = "=".repeat(7);
 const CONFLICT_RIGHT = ">".repeat(7) + " ";
@@ -42,8 +44,6 @@ const PIN_FILES = {
   npmLock: "apps/desktop/package-lock.json",
 };
 
-const HEX_40 = /^[0-9a-f]{40}$/;
-
 function isBinary(buf) {
   const limit = Math.min(buf.length, 8192);
   for (let i = 0; i < limit; i += 1) {
@@ -52,207 +52,21 @@ function isBinary(buf) {
   return false;
 }
 
-function lockedCrates(lockText) {
-  return lockText
-    .split("[[package]]")
-    .slice(1)
-    .map((block) => ({
-      name: /^name = "([^"]+)"/m.exec(block)?.[1],
-      source: /^source = "([^"]+)"/m.exec(block)?.[1],
-    }));
-}
-
 export function checkEnginePins(root, trackedSet) {
-  const present = Object.values(PIN_FILES).filter((p) => trackedSet.has(p));
-  if (present.length === 0) return [];
-  const findings = [];
-  if (present.length !== Object.values(PIN_FILES).length) {
-    const missing = Object.values(PIN_FILES).filter((p) => !trackedSet.has(p));
-    findings.push(`engine pins incomplete; missing tracked file(s): ${missing.join(", ")}`);
-    return findings;
-  }
-
-  const cargoToml = readFileSync(resolve(root, PIN_FILES.cargoToml), "utf8");
-  const cargoLock = readFileSync(resolve(root, PIN_FILES.cargoLock), "utf8");
-  const npmPackage = readFileSync(resolve(root, PIN_FILES.npmPackage), "utf8");
-  const npmLock = readFileSync(resolve(root, PIN_FILES.npmLock), "utf8");
-
-  const splitInlineEntries = (body) => {
-    const entries = [];
-    let start = 0;
-    let inString = false;
-    let bracketDepth = 0;
-    for (let i = 0; i < body.length; i += 1) {
-      const ch = body[i];
-      if (inString) {
-        if (ch === "\\" && i + 1 < body.length) {
-          i += 1;
-        } else if (ch === '"') {
-          inString = false;
-        }
-      } else if (ch === '"') {
-        inString = true;
-      } else if (ch === "[" || ch === "{") {
-        bracketDepth += 1;
-      } else if (ch === "]" || ch === "}") {
-        bracketDepth = Math.max(0, bracketDepth - 1);
-      } else if (ch === "," && bracketDepth === 0) {
-        entries.push(body.slice(start, i));
-        start = i + 1;
-      }
-    }
-    entries.push(body.slice(start));
-    return entries;
-  };
-
-  const extractInlineTableBody = (tomlText, depName) => {
-    const startRe = new RegExp(`^\\s*${depName}\\s*=\\s*\\{`, "m");
-    const m = startRe.exec(tomlText);
-    if (!m) return null;
-    const openIdx = m.index + m[0].length - 1;
-    let inString = false;
-    let depth = 0;
-    for (let i = openIdx; i < tomlText.length; i += 1) {
-      const ch = tomlText[i];
-      if (ch === "\n") return null;
-      if (inString) {
-        if (ch === "\\" && i + 1 < tomlText.length) {
-          i += 1;
-        } else if (ch === '"') {
-          inString = false;
-        }
-      } else if (ch === '"') {
-        inString = true;
-      } else if (ch === "{") {
-        depth += 1;
-      } else if (ch === "}") {
-        depth -= 1;
-        if (depth === 0) {
-          const nl = tomlText.indexOf("\n", i + 1);
-          const rest = tomlText.slice(i + 1, nl === -1 ? tomlText.length : nl).replace(/\r$/, "");
-          if (!/^\s*(?:#.*)?$/.test(rest)) return null;
-          return tomlText.slice(openIdx + 1, i);
-        }
-      }
-    }
-    return null;
-  };
-
-  const parseInlineTable = (tomlText, depName) => {
-    const body = extractInlineTableBody(tomlText, depName);
-    if (body === null) return null;
-    const fields = Object.create(null);
-    for (const part of splitInlineEntries(body)) {
-      const trimmed = part.trim();
-      if (!trimmed) continue;
-      const eq = trimmed.indexOf("=");
-      if (eq === -1) return null;
-      const key = trimmed.slice(0, eq).trim();
-      const val = trimmed.slice(eq + 1).trim();
-      if (!/^[A-Za-z0-9_-]+$/.test(key)) return null;
-      const str = /^"([^"]*)"$/.exec(val);
-      if (str) fields[key] = str[1];
-      else if (key === "git" || key === "rev") return null;
-    }
-    return fields;
-  };
-
-  const cargoTomlFields = parseInlineTable(cargoToml, "chirality-engine-tauri");
-  const cargoTomlRev =
-    cargoTomlFields &&
-    cargoTomlFields.git === "https://github.com/sgttomas/chirality-engine.git" &&
-    HEX_40.test(cargoTomlFields.rev ?? "")
-      ? cargoTomlFields.rev
-      : null;
-
-  const parseNpmSpec = (spec) =>
-    /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git#([0-9a-f]{40})::path:packages\/ui$/.exec(spec ?? "")?.[1] ?? null;
-
-  const parseCargoSource = (source) => {
-    const m = /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git\?rev=([0-9a-f]{40})#([0-9a-f]{40})$/.exec(source ?? "");
-    return m && m[1] === m[2] ? m[1] : null;
-  };
-
-  let pkgJson;
-  let lockJson;
+  const missing = Object.values(PIN_FILES).filter((path) => !trackedSet.has(path));
+  if (missing.length) return [`engine pins incomplete; missing tracked file(s): ${missing.join(", ")}`];
   try {
-    pkgJson = JSON.parse(npmPackage);
-  } catch (err) {
-    findings.push(`${PIN_FILES.npmPackage}: invalid JSON (${err.message})`);
-    return findings;
-  }
-  try {
-    lockJson = JSON.parse(npmLock);
-  } catch (err) {
-    findings.push(`${PIN_FILES.npmLock}: invalid JSON (${err.message})`);
-    return findings;
-  }
-
-  const crates = lockedCrates(cargoLock);
-  const lockedRev = (name) => {
-    const found = crates.filter((c) => c.name === name);
-    if (found.length !== 1) return { rev: null, raw: `${found.length} entries` };
-    return { rev: parseCargoSource(found[0].source), raw: found[0].source ?? "<missing>" };
-  };
-
-  const ENGINE_CRATES = [
-    "chirality-engine-tauri",
-    "chirality-engine",
-    "chirality-engine-core",
-    "chirality-engine-adapters",
-    "chirality-engine-anchor",
-    "chirality-engine-install",
-    "chirality-engine-mcp",
-  ];
-  const ENGINE_CRATE_SET = new Set(ENGINE_CRATES);
-
-  for (const crate of crates) {
-    if (ENGINE_CRATE_SET.has(crate.name)) continue;
-    const isEngineName = typeof crate.name === "string" && crate.name.startsWith("chirality-engine");
-    const isEngineSource = typeof crate.source === "string" && /sgttomas\/chirality-engine(?:\.git)?(?:[?#]|$)/i.test(crate.source);
-    if (isEngineName || isEngineSource) {
-      findings.push(
-        `${PIN_FILES.cargoLock} (${crate.name ?? "<unnamed>"}): unexpected chirality-engine crate in lockfile (source ${crate.source ?? "<missing>"})`,
-      );
+    const files = {};
+    for (const [key, path] of Object.entries(PIN_FILES)) {
+      const input = resolve(root, path);
+      if (!lstatSync(input).isFile()) return [`expected a regular file at ${path}`];
+      files[key] = readFileSync(input, "utf8");
     }
+    readEnginePins(files);
+    return [];
+  } catch (error) {
+    return [error.message];
   }
-
-  const entries = [
-    { label: `${PIN_FILES.cargoToml} (chirality-engine-tauri)`, rev: cargoTomlRev ?? null, raw: cargoTomlRev ?? "<non-HTTPS or malformed>" },
-    ...ENGINE_CRATES.map((name) => {
-      const { rev, raw } = lockedRev(name);
-      return { label: `${PIN_FILES.cargoLock} (${name})`, rev, raw };
-    }),
-    {
-      label: `${PIN_FILES.npmPackage} (@chirality/engine-ui)`,
-      rev: parseNpmSpec(pkgJson?.dependencies?.["@chirality/engine-ui"]),
-      raw: pkgJson?.dependencies?.["@chirality/engine-ui"] ?? "<missing>",
-    },
-    {
-      label: `${PIN_FILES.npmLock} (root @chirality/engine-ui)`,
-      rev: parseNpmSpec(lockJson?.packages?.[""]?.dependencies?.["@chirality/engine-ui"]),
-      raw: lockJson?.packages?.[""]?.dependencies?.["@chirality/engine-ui"] ?? "<missing>",
-    },
-    {
-      label: `${PIN_FILES.npmLock} (resolved @chirality/engine-ui)`,
-      rev: parseNpmSpec(lockJson?.packages?.["node_modules/@chirality/engine-ui"]?.resolved),
-      raw: lockJson?.packages?.["node_modules/@chirality/engine-ui"]?.resolved ?? "<missing>",
-    },
-  ];
-
-  for (const entry of entries) {
-    if (!entry.rev || !HEX_40.test(entry.rev)) {
-      findings.push(`${entry.label}: engine pin must be an exact HTTPS chirality-engine 40-char rev (got ${entry.raw})`);
-    }
-  }
-
-  const validRevs = new Set(entries.map((e) => e.rev).filter(Boolean));
-  if (validRevs.size > 1) {
-    const detail = entries.map((e) => `${e.label}=${e.rev ?? "invalid"}`).join(", ");
-    findings.push(`engine pin mismatch across manifests/lockfiles: ${detail}`);
-  }
-
-  return findings;
 }
 
 export function scanRepo(rootDir = process.cwd()) {

@@ -1,0 +1,66 @@
+id: DEL-05-03
+name: Develop the means of trying
+needs:
+  - from: DEL-04-01
+    condition: The separable original, proposal and later edit give a concrete working example for testing
+      an alternative to an App development tool.
+    evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-001
+  - from: DEL-04-02
+    condition: The reversible study operation provides a comparison for the job that must remain usable
+      after a faulty alternative is abandoned.
+    evidence: execution/PKG-04/DEL-04-02/ScopeOfWork.md::AC-002
+  - from: DEL-05-01
+    condition: An independently variable relationship and unchanged originals provide the control when
+      the means of generating alternatives changes.
+    evidence: execution/PKG-05/DEL-05-01/ScopeOfWork.md::AC-001
+  - from: external:Software owner
+    condition: A permitted working copy and authority for the specific revision are needed before returning
+      a rival operation to established software. Keep unknown historical use explicit.
+    evidence: docs/PRD.md::INT-05
+  - from: doc:apps/desktop/library.json
+    condition: The selected supplied edition is the reference for confirming that changing or abandoning
+      a development tool did not alter it.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-04
+  - from: external:Practitioner
+    condition: A real purpose and the choice of what may be changed or offered must come from the person.
+      Use an authorized illustration where a live case is unavailable and limit the claim.
+    evidence: docs/PRD.md::EXP-07
+code_paths:
+  - docs/PRD.md
+  - apps/desktop/work/*
+  - apps/desktop/src/App.tsx
+  - apps/desktop/work/src/index.ts
+  - apps/desktop/work/package.json
+  - apps/desktop/work/tsconfig.json
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - docs/examples/maintenance-access/README.md
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+checks:
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/src/study/study.test.tsx
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs

@@ -1,0 +1,76 @@
+id: DEL-03-05
+name: Witness first use and return
+needs:
+  - from: DEL-03-01
+    condition: The supported setup journey and its client states supply the controls to exercise through
+      the real browser and retry.
+    evidence: execution/PKG-03/DEL-03-01/ScopeOfWork.md::AC-001
+  - from: DEL-03-02
+    condition: The project, settings and per-thread cases identify the associations to verify after
+      a real restart.
+    evidence: execution/PKG-03/DEL-03-02/ScopeOfWork.md::AC-001
+  - from: DEL-03-02
+    condition: File effects and history gaps supply separate comparisons for the return to existing
+      work.
+    evidence: execution/PKG-03/DEL-03-02/ScopeOfWork.md::AC-003
+  - from: DEL-03-03
+    condition: The assigned-thread and subagent request cases supply distinct live targets for the supported
+      intervention comparison.
+    evidence: execution/PKG-03/DEL-03-03/ScopeOfWork.md::AC-002
+  - from: external:Owner
+    condition: Only the person operates supplier sign-in, cancellation and renewal with real accounts
+      on isolated profiles of the packaged build. Keep the evidence private.
+    evidence: execution/_Decomposition/DECOMPOSITION.md::H3
+  - from: external:Approved harness build
+    condition: A supported installation route where needed and distinct offered harnesses are required
+      to establish installation, choice, settings and restoration. Reconcile all affected evidence against
+      a separately approved revision.
+    evidence: execution/_Decomposition/DECOMPOSITION.md::B2
+  - from: external:Supplier
+    condition: An actual expired session and the supported renewal route are needed to establish return
+      to work. A scripted expiry tests only the client.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-03
+code_paths:
+  - apps/desktop/src-tauri/Cargo.lock
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/permissions/engine.toml
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/App.tsx
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src-tauri/tauri.release.conf.json
+  - apps/desktop/src-tauri/src/lib.rs
+  - apps/desktop/README.md
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
+checks:
+  - apps/desktop/src/App.test.tsx
+  - apps/desktop/scripts/bundle-check.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

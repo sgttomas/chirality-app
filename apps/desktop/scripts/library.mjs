@@ -2,7 +2,7 @@
 // src-tauri/library/<tag> holds the edition's source archive extracted (its workflows, the tools and
 // files they run, its licence), with edition-relative paths kept. From that archive, or a folder it
 // was extracted to:
-//   CHIRALITY_LIBRARY=<chirality-library-…-source.tar, or its extracted folder> npm run library
+//   CHIRALITY_LIBRARY=<chirality-library-…-source.tar.gz, or the inner release directory> npm run library
 // The archive is checked against library.json's archive digest, and every file of the edition against
 // library.json's digest of the whole tree (each file's bytes, and whether it is executable), before
 // staging and again after; links and empty folders are refused. It is staged beside the resources and
@@ -10,7 +10,7 @@
 // staging had set aside is put back. With no source given, it checks what is staged.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,7 +48,11 @@ const executable = (path) => (lstatSync(path).mode & 0o100) !== 0;
 /** sha256 of the sorted "<sha256>  <x or ->  <path>" lines of every file under `dir`: x for a file
  * its owner can run. */
 export function digest(dir, skip) {
-  const lines = files(dir, skip).map((f) => `${sha256(join(dir, f))}  ${executable(join(dir, f)) ? "x" : "-"}  ${f}`).sort();
+  return fileDigest(dir, files(dir, skip));
+}
+
+function fileDigest(dir, names) {
+  const lines = names.map((f) => `${sha256(join(dir, f))}  ${executable(join(dir, f)) ? "x" : "-"}  ${f}`).sort();
   return createHash("sha256").update(lines.join("\n") + "\n").digest("hex");
 }
 
@@ -65,9 +69,10 @@ const reason = (check) => {
 /** Why `dir` is not the whole of `edition`, file by file, if it is not. */
 function checkTree(dir, edition, skip) {
   if (kind(dir) !== "folder") return `${dir} is ${kind(dir)}`;
-  const found = digest(dir, skip);
-  if (found === edition.digest) return null;
-  return `${dir} is not ${edition.tag}: ${files(dir, skip).length} files, digest ${found}; ${edition.tag} is ${edition.files} files`;
+  const names = files(dir, skip);
+  const found = fileDigest(dir, names);
+  if (names.length === edition.files && found === edition.digest) return null;
+  return `${dir} is not ${edition.tag}: ${names.length} files, digest ${found}; ${edition.tag} is ${edition.files} files`;
 }
 
 /** Why `library` (the staged resources) is not exactly `edition`, if it is not. */
@@ -115,15 +120,26 @@ const staging = (to) => `.${basename(to)}-staging-`;
 
 /** Puts back what an interrupted staging had set aside, when nothing is staged. Only a staging
  * folder that is a real folder holding what staging makes, and not holding `source`, is touched. */
-export function recover(library, source) {
+export function recover(library, source, edition) {
   const to = resolve(library);
-  if (kind(to) !== "missing" || kind(dirname(to)) !== "folder") return;
+  if (kind(dirname(to)) !== "folder") return;
+  // build.rs may have recreated the empty tag after an interrupted swap. Only
+  // remove empty directories, and only to restore a verified previous tree.
+  const placeholder = kind(to) === "folder" && edition && readdirSync(to).every((n) => n === edition.tag);
+  if (kind(to) !== "missing" && !placeholder) return;
+  const tag = placeholder && join(to, edition.tag);
+  if (tag && kind(tag) !== "missing" && (kind(tag) !== "folder" || readdirSync(tag).length)) return;
   for (const name of readdirSync(dirname(to)).filter((n) => n.startsWith(staging(to)))) {
     const work = join(dirname(to), name);
     const previous = join(work, "previous");
     if (kind(work) !== "folder" || kind(previous) !== "folder") continue;
     if (readdirSync(work).some((n) => !["previous", "library", "extracted", "archive"].includes(n))) continue;
     if (source && existsSync(source) && within(realpathSync(source), work)) continue;
+    if (placeholder) {
+      if (checkStaged(previous, edition) || (source && existsSync(source) && within(realpathSync(source), to))) continue;
+      if (kind(tag) === "folder") rmdirSync(tag);
+      rmdirSync(to);
+    }
     renameSync(previous, to);
     rmSync(work, { recursive: true, force: true });
     return;
@@ -146,6 +162,7 @@ export function stage(source, library, edition, inspect = () => null) {
   if (overlaps) throw new Error(`${source} overlaps ${library}: stage from an archive or extraction outside it`);
   mkdirSync(dirname(to), { recursive: true });
   const work = mkdtempSync(join(dirname(to), staging(to)));
+  let setAside = false;
   try {
     let root = from;
     if (kind(from) === "file") {
@@ -157,6 +174,15 @@ export function stage(source, library, edition, inspect = () => null) {
       root = join(work, "extracted");
       mkdirSync(root);
       execFileSync("tar", ["-xf", archive, "-C", root]);
+      // The Library release encloses its files in one named directory. Flat archives stay flat.
+      const wrapper = edition.archive.root;
+      if (wrapper !== undefined) {
+        const entries = readdirSync(root, { withFileTypes: true });
+        if (entries.length !== 1 || entries[0].name !== wrapper || !entries[0].isDirectory()) {
+          throw new Error(`Expected a single archive root directory named ${wrapper}`);
+        }
+        root = join(root, wrapper);
+      }
     }
     const problem = reason(() => inspect(root) ?? checkTree(root, edition, finder));
     if (problem) throw new Error(problem);
@@ -166,15 +192,21 @@ export function stage(source, library, edition, inspect = () => null) {
     if (check) throw new Error(check);
     const previous = join(work, "previous");
     const had = kind(to) !== "missing";
-    if (had) renameSync(to, previous);
+    if (had) {
+      renameSync(to, previous);
+      setAside = true;
+    }
     try {
       renameSync(staged, to);
+      setAside = false;
     } catch (e) {
       if (had) renameSync(previous, to);
+      setAside = false;
       throw e;
     }
   } finally {
-    rmSync(work, { recursive: true, force: true });
+    // If the rollback itself failed, leave previous for recover().
+    if (!setAside) rmSync(work, { recursive: true, force: true });
   }
 }
 
@@ -183,9 +215,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const edition = JSON.parse(readFileSync(join(here, "library.json"), "utf8"));
   const library = join(here, "src-tauri", "library");
   const source = process.env.CHIRALITY_LIBRARY;
-  recover(library, source);
+  recover(library, source, edition);
   if (source) stage(source, library, edition);
   const problem = checkStaged(library, edition);
-  if (problem) throw new Error(source ? problem : `${problem}; set CHIRALITY_LIBRARY to ${edition.archive.name} or its extracted folder`);
+  if (problem) throw new Error(source ? problem : `${problem}; set CHIRALITY_LIBRARY to ${edition.archive.name} or the directory containing LICENSE.md`);
   console.log(`${edition.tag} (${edition.commit}) is in ${relative(here, join(library, edition.tag))}, whole, and nothing else is`);
 }

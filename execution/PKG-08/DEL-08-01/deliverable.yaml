@@ -1,0 +1,26 @@
+id: DEL-08-01
+name: Arrange independent first encounters
+needs:
+  - from: doc:docs/PRD.md
+    condition: Separate open invitations from controlled cases. The ordinary route gets equal opportunity,
+      and replay can examine a known possibility only.
+    evidence: docs/PRD.md::What to learn through use
+  - from: external:Independent reader
+    condition: Someone who has not seen the examples must be able to report what is implied or required
+      by the invitation.
+    evidence: execution/_Decomposition/ScopeLedger.csv::SOW-106
+  - from: external:Source owners
+    condition: Use authorized or synthetic material and establish separate consent before retaining
+      or offering a participant’s work. Keep private observations outside public artifacts.
+    evidence: execution/_Decomposition/ScopeLedger.csv::SOW-103
+code_paths:
+  - docs/encounters/open/Invitation.md
+  - docs/encounters/README.md
+  - docs/examples/maintenance-access/case.json
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
+  - docs/PRD.md
+  - execution/_Decomposition/ScopeLedger.csv
+checks:
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py

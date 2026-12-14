@@ -11,9 +11,10 @@ on their own, with others and with agents.
 ## What this repository holds
 
 - **The Chirality App**, rebuilt on the engine, at `apps/desktop`: the
-  standard layout built from the engine's adapter and interface parts, released
-  as v4.0.0 (`main` is its development). It uses the engine's managed harnesses
-  (Codex, Claude Code and Antigravity), installed and updated inside the app.
+  standard layout built from Engine’s adapter and interface parts. On
+  `main`, Engine v0.5.0 manages Codex, Claude Code and Antigravity.
+  Install and update them from the App. Check [how earlier conversations
+  are handled](apps/desktop/README.md#opening-earlier-work) before upgrading.
   See [its README](apps/desktop/README.md).
 - **App v3.0.1**, the previous release, at the tag `v3.0.1`. Its design language
   (layout, type, colour, spacing, the feel of the navigator and conversation)

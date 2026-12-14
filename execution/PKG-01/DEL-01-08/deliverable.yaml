@@ -1,0 +1,190 @@
+id: DEL-01-08
+name: Check the verification system itself
+needs:
+  - from: DEL-01-07
+    condition: Integrated workflows and route commands permit a clean run and an isolated repeat with
+      one control disabled. Keep actual hosted qualification separate under H1.
+    evidence: execution/PKG-01/DEL-01-07/ScopeOfWork.md::AC-001
+  - from: DEL-01-07
+    condition: The failure and repair rehearsal supplies distinct queue outcomes for testing a bypass
+      of the main hold.
+    evidence: execution/PKG-01/DEL-01-07/ScopeOfWork.md::AC-004
+  - from: DEL-01-01
+    condition: A prohibited edge produces an identifiable boundary failure on the mixed-tree fixture.
+    evidence: execution/PKG-01/DEL-01-01/ScopeOfWork.md::AC-002
+  - from: DEL-01-02
+    condition: Independent positive and prohibited source cases isolate the hygiene control.
+    evidence: execution/PKG-01/DEL-01-02/ScopeOfWork.md::AC-001
+  - from: DEL-01-03
+    condition: Each review class produces a distinguishable reason even if other classes also match
+      or every real change is reviewed.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-004
+  - from: DEL-01-04
+    condition: An omitted report or a lost unit has a specific failing outcome for testing the integrated
+      coverage route.
+    evidence: execution/PKG-01/DEL-01-04/ScopeOfWork.md::AC-002
+  - from: DEL-01-05
+    condition: A surviving fault and its restored assertion distinguish a weak test from a fault the
+      test detects.
+    evidence: execution/PKG-01/DEL-01-05/ScopeOfWork.md::AC-001
+  - from: DEL-01-06
+    condition: The caller can expose substitution of the wrong workflow even when labels and existing
+      tests agree.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: DEL-01-09
+    condition: An independent reading identifies a missed consumer using actual work as well as the
+      declared links before dependent implementation begins.
+    evidence: execution/PKG-01/DEL-01-09/ScopeOfWork.md::AC-002
+  - from: DEL-02-01
+    condition: Independent native and UI command comparisons expose a changed binding even if both consumers
+      still name one revision.
+    evidence: execution/PKG-02/DEL-02-01/ScopeOfWork.md::AC-003
+  - from: doc:AGENTS.md
+    condition: The real gate remains under independent review. Passing the cases cannot authorize a
+      change of checks or authority.
+    evidence: AGENTS.md::Git, PRs and merging
+code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/permissions/engine.toml
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - .github/scripts/nightly-should-run.mjs
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/safety-scan.mjs
+  - AGENTS.md
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/tsconfig.json
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - tools/*
+  - tools/check_web.mjs
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/scripts/workflow-choice.test.mjs
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/src/pin.test.ts
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+  - apps/desktop/src/project-entry.test.tsx
+  - apps/desktop/README.md
+  - THIRD_PARTY_NOTICES.md
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.tsx
+  - apps/desktop/work/src/index.ts
+  - apps/desktop/work/package.json
+  - apps/desktop/work/tsconfig.json
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
+  - apps/desktop/scripts/library.mjs
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/scripts/bundle-check.mjs
+  - apps/desktop/scripts/library.test.mjs
+  - tools/native_window.py
+  - tools/observe_window.swift
+  - tools/test_native_window.py
+  - apps/desktop/scripts/observe-window.mjs
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/vite.config.ts
+  - apps/desktop/scripts/check-study.mjs
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
+checks:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - tools/test_outage_packet.py
+  - tools/check_structure.py
+  - tools/test_structure.py
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/safety-scan.mjs
+  - .github/scripts/nightly-should-run.mjs
+  - tools/test_project_entry.py
+  - tools/check_web.mjs
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/scripts/workflow-choice.test.mjs
+  - apps/desktop/src/project-entry.test.tsx
+  - apps/desktop/src/pin.test.ts
+  - tools/source_hygiene.py
+  - tools/source_tokens.mjs
+  - tools/test_hygiene.py
+  - tools/changed_coverage.py
+  - tools/test_changed_coverage.py
+  - tools/changed_mutations.py
+  - tools/web_variants.mjs
+  - tools/test_changed_mutations.py
+  - tools/test_engine_pins.py
+  - tools/test_engine_identity.py
+  - tools/verify_engine.py
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+  - tools/check_workflows.py
+  - tools/tracked_inputs.py
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/test_control_trials.py
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
+  - tools/test_native_window.py
+  - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/scripts/library.test.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs
+  - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

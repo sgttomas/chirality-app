@@ -1,0 +1,180 @@
+id: DEL-01-07
+name: Run the checks where they count
+needs:
+  - from: DEL-01-03
+    condition: The route lists actual command inputs including non-code readers and fallbacks so CI
+      can preserve the existing minimum.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-001
+  - from: DEL-01-03
+    condition: Each required step can be checked against a resolvable reason before the job is relied
+      upon.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-002
+  - from: DEL-01-03
+    condition: The five scrutiny signals and mandatory current review must survive the translation from
+      local selection to hosted jobs.
+    evidence: execution/PKG-01/DEL-01-03/ScopeOfWork.md::AC-004
+  - from: DEL-01-04
+    condition: The per-source result distinguishes a missed changed line from a measured hit in each
+      live build unit.
+    evidence: execution/PKG-01/DEL-01-04/ScopeOfWork.md::AC-001
+  - from: DEL-01-05
+    condition: Comparable timings and the tested revision determine whether focused mutation can fit
+      on PRs or needs local pre-PR and every main push.
+    evidence: execution/PKG-01/DEL-01-05/ScopeOfWork.md::AC-003
+  - from: DEL-01-06
+    condition: A real selection and request comparison is bound to the examined head for the integrated
+      caller route.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: doc:AGENTS.md
+    condition: Landing order, referral and disarming remain with the integrator. A change in permissions
+      or required checks awaits explicit owner approval under H1.
+    evidence: AGENTS.md::Merge order and `main` health
+  - from: external:Hosted workflows
+    condition: The host supplies the actual checked commit, job steps and most recently finished full
+      run. Without these observations keep live scheduling and disarming claims open.
+    evidence: .github/workflows/nightly.yml::workflow_dispatch
+code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/permissions/engine.toml
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - .github/scripts/nightly-should-run.mjs
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/safety-scan.mjs
+  - AGENTS.md
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/Cargo.lock
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/scripts/workflow-choice.test.mjs
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/changed_coverage.py
+  - tools/changed_mutations.py
+  - tools/check_structure.py
+  - tools/source_hygiene.py
+  - tools/README.md
+  - tools/engine_pins.py
+  - tools/engine_pins.mjs
+  - tools/engine_pins.d.mts
+  - apps/desktop/src/pin.test.ts
+  - tools/test_engine_pins.py
+  - tools/changes.py
+  - tools/source_tokens.mjs
+  - tools/web_variants.mjs
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+  - tools/check_workflows.py
+  - tools/tracked_inputs.py
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/test_control_trials.py
+  - apps/desktop/src/project-entry.test.tsx
+  - apps/desktop/README.md
+  - THIRD_PARTY_NOTICES.md
+  - tools/review-markers.json
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.tsx
+  - apps/desktop/work/src/index.ts
+  - apps/desktop/work/package.json
+  - apps/desktop/work/tsconfig.json
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
+  - apps/desktop/scripts/library.mjs
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/scripts/bundle-check.mjs
+  - apps/desktop/scripts/library.test.mjs
+  - tools/native_window.py
+  - tools/observe_window.swift
+  - tools/test_native_window.py
+  - apps/desktop/scripts/observe-window.mjs
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/vite.config.ts
+  - apps/desktop/scripts/check-study.mjs
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
+checks:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - tools/test_outage_packet.py
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - .github/scripts/nightly-should-run.mjs
+  - apps/desktop/scripts/workflow-choice.mjs
+  - tools/changed_coverage.py
+  - tools/changed_mutations.py
+  - tools/check_structure.py
+  - tools/source_hygiene.py
+  - tools/test_engine_pins.py
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+  - tools/check_workflows.py
+  - tools/tracked_inputs.py
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/test_control_trials.py
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
+  - tools/test_native_window.py
+  - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs
+  - tools/test_structure.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

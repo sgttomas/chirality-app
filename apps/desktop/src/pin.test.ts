@@ -1,83 +1,57 @@
-// One engine revision for every engine crate and the interface package, entry
-// by entry: each manifest, and what each lockfile resolved; the bundle carries
-// the pinned Library edition and the fonts' licence (no bundled Codex); the
-// Tauri capability grants the generated engine ACL; and the app's identity.
+// The build and pre-install scan share one revision check. Compare its result with the selected public family.
 import { describe, expect, it } from "vitest";
 
-import { engineCommands, enginePrefix } from "@chirality/engine-ui";
-
+import { readEnginePins, type PinFiles } from "../../../tools/engine_pins.mjs";
 import cargoLock from "../src-tauri/Cargo.lock?raw";
 import cargoToml from "../src-tauri/Cargo.toml?raw";
+import tauriConf from "../src-tauri/tauri.conf.json?raw";
+import { engineCommands, enginePrefix } from "@chirality/engine-ui";
 import defaultCapability from "../src-tauri/capabilities/default.json?raw";
 import enginePermissions from "../src-tauri/permissions/engine.toml?raw";
-import tauriConf from "../src-tauri/tauri.conf.json?raw";
 import edition from "../library.json";
 import npmLock from "../package-lock.json?raw";
 import npmPackage from "../package.json?raw";
 
-const ENGINE_CRATES = [
-  "chirality-engine-tauri",
-  "chirality-engine",
-  "chirality-engine-core",
-  "chirality-engine-adapters",
-  "chirality-engine-anchor",
-  "chirality-engine-install",
-  "chirality-engine-mcp",
-] as const;
-
-/** Each `[[package]]` of a Cargo.lock: its name and source. */
-function lockedCrates(lock: string) {
-  return lock
-    .split("[[package]]")
-    .slice(1)
-    .map((block) => ({ name: /^name = "([^"]+)"/m.exec(block)?.[1], source: /^source = "([^"]+)"/m.exec(block)?.[1] }));
-}
-
-/** The revision each entry names, or what it names instead. */
-function pins(files: { cargoToml: string; cargoLock: string; npmPackage: string; npmLock: string }): Record<string, string | undefined> {
-  const rev = /^chirality-engine-tauri = \{ git = "https:\/\/github\.com\/sgttomas\/chirality-engine\.git", rev = "([0-9a-f]{40})" \}$/m.exec(files.cargoToml)?.[1];
-  const npm = (spec: string | undefined) => /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git#([0-9a-f]{40})::path:packages\/ui$/.exec(spec ?? "")?.[1] ?? spec;
-  const cargo = (source: string | undefined) => {
-    const m = /^git\+https:\/\/github\.com\/sgttomas\/chirality-engine\.git\?rev=([0-9a-f]{40})#([0-9a-f]{40})$/.exec(source ?? "");
-    return m && m[1] === m[2] ? m[1] : source;
-  };
-  const lock = JSON.parse(files.npmLock);
-  const crates = lockedCrates(files.cargoLock);
-  const locked = (name: string) => {
-    const found = crates.filter((c) => c.name === name);
-    return found.length === 1 ? cargo(found[0].source) : `${found.length} entries`;
-  };
-  return {
-    "Cargo.toml": rev,
-    ...Object.fromEntries(ENGINE_CRATES.map((name) => [`Cargo.lock ${name}`, locked(name)])),
-    "package.json": npm(JSON.parse(files.npmPackage).dependencies["@chirality/engine-ui"]),
-    "package-lock.json root": npm(lock.packages[""].dependencies["@chirality/engine-ui"]),
-    "package-lock.json resolved": npm(lock.packages["node_modules/@chirality/engine-ui"]?.resolved),
-  };
-}
-
-const files = { cargoToml, cargoLock, npmPackage, npmLock };
+const files: PinFiles = { cargoToml, cargoLock, npmPackage, npmLock };
 
 describe("the engine pin", () => {
-  it("is one revision in each manifest and each locked entry, without the retired embedded crate", () => {
-    const found = pins(files);
-    const rev = found["Cargo.toml"];
-    expect(rev).toMatch(/^[0-9a-f]{40}$/);
-    expect(found).toEqual(Object.fromEntries(Object.keys(found).map((k) => [k, rev])));
-    expect(lockedCrates(cargoLock).some((c) => c.name === "chirality-engine-embedded")).toBe(false);
+  it("is one revision in each manifest and each locked entry", () => {
+    const { revision, crates } = readEnginePins(files);
+    expect(revision).toMatch(/^[0-9a-f]{40}$/);
+    expect(crates).toEqual([
+      "chirality-engine", "chirality-engine-adapters", "chirality-engine-anchor", "chirality-engine-core",
+      "chirality-engine-install", "chirality-engine-mcp", "chirality-engine-tauri",
+    ]);
   });
 
-  it("notices drift in any one entry", () => {
-    const rev = pins(files)["Cargo.toml"]!;
-    const other = "f".repeat(40);
+  it("notices drift in any one entry", { timeout: 20_000 }, () => {
+    const { revision } = readEnginePins(files);
+    const other = (revision.startsWith("f") ? "a" : "f").repeat(40);
+    const reject = (change: Partial<PinFiles>, reason: RegExp) =>
+      expect(() => readEnginePins({ ...files, ...change })).toThrow(reason);
+
+    reject({ cargoToml: cargoToml.replace(revision, other) }, /Cargo.toml/);
+    reject({ npmPackage: npmPackage.replace(revision, other) }, /package.json/);
     const lock = JSON.parse(npmLock);
-    lock.packages["node_modules/@chirality/engine-ui"].resolved = lock.packages["node_modules/@chirality/engine-ui"].resolved.replace(rev, other);
-    expect(pins({ ...files, npmLock: JSON.stringify(lock) })["package-lock.json resolved"]).toBe(other);
-    const engineBlock = cargoLock.indexOf('name = "chirality-engine"\n');
-    const drifted = cargoLock.slice(0, engineBlock) + cargoLock.slice(engineBlock).replace(`rev=${rev}#${rev}`, `rev=${other}#${other}`);
-    expect(pins({ ...files, cargoLock: drifted })["Cargo.lock chirality-engine"]).toBe(other);
-    expect(pins({ ...files, cargoLock: drifted })["Cargo.lock chirality-engine-tauri"]).toBe(rev);
-    expect(pins({ ...files, cargoLock: cargoLock.replace(`rev=${rev}#${rev}`, `rev=${rev}#${other}`) })["Cargo.lock chirality-engine"]).not.toBe(rev);
+    const installed = lock.packages["node_modules/@chirality/engine-ui"];
+    installed.resolved = installed.resolved.replace(revision, other);
+    reject({ npmLock: JSON.stringify(lock) }, /package-lock.json resolved/);
+    installed.resolved = revision;
+    reject({ npmLock: JSON.stringify(lock) }, /package-lock.json resolved/);
+    reject({ npmLock: npmLock.replace(revision, other) }, /package-lock.json root/);
+
+    const source = `rev=${revision}#${revision}`;
+    reject({ cargoLock: cargoLock.replace(source, `rev=${revision}#${other}`) }, /Cargo.lock/);
+    const start = cargoLock.indexOf('name = "chirality-engine"\n');
+    const drift = cargoLock.slice(0, start) + cargoLock.slice(start).replace(source, `rev=${other}#${other}`);
+    reject({ cargoLock: drift }, /Cargo.lock: chirality-engine /);
+  });
+
+  it("reads later declarations and unnamed members of the Engine repository", () => {
+    const { revision } = readEnginePins(files);
+    const extra = '\n[dev-dependencies]\nnew-client = { git = "https://github.com/sgttomas/chirality-engine.git", rev = "';
+    expect(() => readEnginePins({ ...files, cargoToml: cargoToml + extra + revision.slice(1) + '" }' }))
+      .toThrow(/dev-dependencies.new-client/);
   });
 });
 

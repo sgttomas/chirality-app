@@ -7,9 +7,14 @@ import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, re
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkStaged, digest, files, recover, stage } from "./library.mjs";
+
+vi.mock("node:fs", async (original) => {
+  const fs = await original();
+  return { ...fs, renameSync: vi.fn(fs.renameSync) };
+});
 
 const statMode = (path) => statSync(path).mode;
 
@@ -69,6 +74,37 @@ describe("staging the Library edition", () => {
     stage(archive, library, meta);
     expect(checkStaged(library, meta)).toBeNull();
     expect(() => stage(archive, library, { ...meta, archive: { ...meta.archive, sha256: "0".repeat(64) } })).toThrow(/is not edition source\.tar/);
+  });
+
+  it("unwraps exactly the pinned archive directory and keeps the prior tree on failure", () => {
+    const { source, archive, library, meta } = edition();
+    const parent = join(root, "release");
+    const name = "chirality-library-4.0.0";
+    const folder = join(parent, name);
+    cpSync(source, folder, { recursive: true });
+    function packed() {
+      execFileSync("tar", ["-czf", archive, "-C", parent, "."], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
+      const bytes = readFileSync(archive);
+      return { ...meta, archive: { ...meta.archive, root: name, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") } };
+    }
+    const pin = packed();
+    stage(archive, library, pin);
+    expect(checkStaged(library, pin)).toBeNull();
+    expect(readFileSync(join(library, pin.tag, "LICENSE.md"), "utf8")).toBe("Licence\n");
+    stage(folder, library, pin);
+    const reject = (candidate, reason) => {
+      expect(() => stage(archive, library, candidate)).toThrow(reason);
+      expect(checkStaged(library, pin)).toBeNull();
+    };
+    reject({ ...pin, archive: { ...pin.archive, size: pin.archive.size + 1 } }, /is not edition source/);
+    reject({ ...pin, archive: { ...pin.archive, root: "other" } }, /archive root/);
+    const extra = join(parent, "extra");
+    mkdirSync(extra);
+    reject(packed(), /archive root/);
+    rmSync(extra, { recursive: true });
+    rmSync(folder, { recursive: true });
+    symlinkSync(source, folder);
+    reject(packed(), /archive root/);
   });
 
   it("refuses a source that is a link, and a link inside it", () => {
@@ -201,6 +237,38 @@ describe("staging the Library edition", () => {
     expect(() => stage(source, library, meta)).toThrow(/is not library-v0\.0\.1/);
     expect(checkStaged(library, meta)).toBeNull();
     expect(readdirSync(join(library, ".."))).toEqual(["library"]);
+  });
+
+  it.each([false, true])("keeps the prior tree after a failed install (rollback also fails: %s)", async (rollbackFails) => {
+    const { source, library, meta } = edition();
+    stage(source, library, meta);
+    const original = await vi.importActual("node:fs");
+    renameSync.mockImplementationOnce(original.renameSync)
+      .mockImplementationOnce(() => { throw new Error("install failed"); });
+    if (rollbackFails) renameSync.mockImplementationOnce(() => { throw new Error("rollback failed"); });
+    expect(() => stage(source, library, meta)).toThrow(rollbackFails ? /rollback failed/ : /install failed/);
+    expect(existsSync(library)).toBe(!rollbackFails);
+    recover(library, source, meta);
+    expect(checkStaged(library, meta)).toBeNull();
+    expect(readdirSync(join(library, ".."))).toEqual(["library"]);
+    expect(execFileSync("python3", ["tools/validation/validate_enum.py", "BASIS_OF_ESTIMATE", "QUOTE"],
+      { cwd: join(library, meta.tag), encoding: "utf8" })).toBe("valid\n");
+  });
+
+  it("never clears a nonempty build placeholder or one holding the replacement source", () => {
+    const { source, library, meta } = edition();
+    stage(source, library, meta);
+    const work = join(library, "..", ".library-staging-stopped");
+    mkdirSync(work);
+    renameSync(library, join(work, "previous"));
+    const tag = join(library, meta.tag);
+    mkdirSync(tag, { recursive: true });
+    recover(library, tag, meta);
+    expect(readdirSync(tag)).toEqual([]);
+    writeFileSync(join(tag, "kept"), "kept");
+    recover(library, source, meta);
+    expect(readFileSync(join(tag, "kept"), "utf8")).toEqual("kept");
+    expect(checkStaged(join(work, "previous"), meta)).toBeNull();
   });
 
   it("replaces whatever was staged before", () => {

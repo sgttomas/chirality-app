@@ -25,16 +25,36 @@ Use `docs/PRD.md` where present and `SPEC.md` on earlier revisions.
 
 The app is in `apps/desktop`. The earlier v4 code and its governance documents
 are retired and no longer on `main`; they are kept at the tags
-`app-v4/reference-main` and `app-v4/reference-interface`. What v4 learned
-about Codex is in the Engine specification. See its Non-goals for the
-design choices to avoid.
+`app-v4/reference-main` and `app-v4/reference-interface`. See the pinned
+Engine specification’s non-goals for the design choices to avoid.
+
+Use the [accepted decomposition](execution/_Decomposition/DECOMPOSITION.md)
+and [product structure](execution/PRODUCT_STRUCTURE.md) together. Check
+the PRD basis and any later accepted changes before planning. The desktop
+requirements, studies and open decisions have different standing.
+Exercise the verification environment on the existing desktop before
+dependent implementation. The study stays out of production.
+
+## Finding the project records
+
+Use an App checkout without staged copies of other projects. The Library
+query walks the whole tree, including ignored files. A staged desktop
+Library contains its own deliverables with overlapping IDs. If staged,
+leave it intact and use a clean App checkout at the same commit for
+committed comparisons. Inspect uncommitted work in the original separately.
+Check the reported project revision and any errors before using the result.
+
+For example, to trace the workflow picker, start at DEL-01-06. Check
+which part tests the supplied text at dispatch and which needs a live
+reply. Use the fetched base in `touches origin/main...HEAD` when local
+`main` is stale. With `LIBRARY_ROOT` exported, the optional local
+regression `python3 tools/test_project_entry.py` exercises the query
+from a separate project and the staged-copy case.
 
 ## How the work is organised
 
-This section applies once the App has an accepted decomposition.
-
 The decomposition names the packages and deliverables, listed in
-the accepted decomposition or its deliverable register. Each deliverable has a
+[the deliverable register](execution/_Decomposition/Deliverables.csv). Each deliverable has a
 locality, `execution/PKG-nn/DEL-nn-nn/`, holding only its
 scope of work (`ScopeOfWork.md`: what the part must achieve, under what
 conditions, and what would show it adequate) and its needs and code paths
@@ -45,7 +65,7 @@ difference is work to do or a finding to report.
 From a purpose, find the part in that list, open its scope, then check its
 declared inputs and consumers with `<query> neighborhood DEL-nn-nn`. From a
 change, ask which deliverables it bears on: `<query> touches main...HEAD`.
-`<query>` is `python3 -m tools.deliverables --project <REPO_ROOT>`, run from the selected Library root with Git/HEAD, Python 3.12+ and PyYAML. Read the scope and its needs, then the code. A query that
+`<query>` is `PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project .`, run from the App repository root with Git/HEAD, Python 3.12+, PyYAML and the selected Library checkout at the absolute path `LIBRARY_ROOT`. Read the scope and its needs, then the code. A query that
 fails is not an empty answer: read the files and say the check was
 unavailable.
 
@@ -114,12 +134,42 @@ answers. It is not consulted on pull requests or in review rounds. Agent 0
 keeps the decision: the advice needs no sign-off, changes no reserved choice,
 hold or required check, and does not replace independent review.
 
+## Library source for the work
+
+For this undertaking’s entry, decomposition, setup and verification use
+`sgttomas/chirality-library` at `library-v3.11.0`
+(`ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f`). The desktop bundle has
+its own pin below. Examine shipped methods at the shipped
+edition.
+Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
+and check for local differences in the inputs before relying on it.
+Load roles and methods there through `agents/` and `workflows/index.json`.
+Keep source identity visible when names collide. Use `create-workflow`
+when authoring a reusable method. A role grants no host permissions.
+
+## Coordination
+
+Where authorized, take cross-project needs to the current Agent 0 of the
+affected project in T3 Code. Verify the destination and give the revision,
+relevant files and whether work is blocked. A message carries no owner
+authority. Each project decides and records its own commitments.
+Root findings require owner review. Any work here by another project
+needs App authority, the same PR and review rules and clearance for public
+material. No access to other sessions or issue-writing grant follows.
+
+## What belongs here
+
+Keep project meaning in the scopes and structure, and executable checks
+with the code. Keep decisions with the text they govern and change evidence
+in the PR. Derive views as needed. Preserve privacy and use the minimum
+material that readers need to review, use or recover the work.
+
 ## How to work
 
 - Use Engine only through its API. Take unmet needs for shared agent
   capabilities to Engine. Keep workspace and instrument design in App.
 - Workflows come from the Chirality Library. The edition the app bundles now
-  is tag `library-v3.8.0`, commit `535a3b299f499eb42656f482530d97f18b4eafb2`;
+  is tag `library-v4.0.0`, commit `7dc549a87776d7963b3c512811d9d033262d0db9`;
   changing it is a deliberate change.
 - T3 Code is the pattern for the agent interface; Chirality 3.0.1 (tag
   `v3.0.1`) for the design language only.
@@ -154,10 +204,14 @@ PRs are change records, not test gates. Three things before a PR merges:
    on every change (conflict markers, forbidden paths or files — staged Library
    or Codex trees, Codex homes, session records, credentials, API tokens or
    private keys — plus HTTPS and cross-lockfile revision agreement for all
-   engine pins), and build and typecheck (`npm run typecheck`, `npm run build`,
-   `cargo check --locked`) on code changes; doc-only changes (root `*.md`,
-   `LICENSE*`, `apps/desktop/README.md`, and `docs/**/*.md`) run the safety
-   scans alone. No product test suite runs in `harness`.
+   engine pins). Every route checks tracked ownership, required step
+   justifications and inputs read from documentation. All PRs require
+   independent review. On code, affected build inputs or uncertainty
+   run `npm run typecheck`, `npm run build`, `cargo check --locked`,
+   the build boundary and source checks and the desktop workflow caller.
+   Check changed product lines. Exercise the verification controls on
+   changes to the checks and their inputs. Ordinary documentation keeps
+   the short route. The router reports the compared commits and reasons.
 2. **Evidence by use:** the author exercises the app or change locally at the
    head commit and records that commit, the commands run and safe-to-publish
    outputs in the PR. This repository is public; private evidence stays out of
@@ -168,6 +222,18 @@ PRs are change records, not test gates. Three things before a PR merges:
    dependency pinning, Tauri capabilities/CSP/runtime bootstrap, or release
    identity/signing — each reviewer runs the decisive check or comparison
    themselves at the reviewed commit rather than relying on the author's record.
+
+When an interface changes, the independent reviewer checks the affected
+`MustHold` conditions against the actual provider and callers. All seven
+module roots retain review. No exception for ordinary changes is active.
+
+Check [the verification commands](tools/README.md) before relying on
+coverage. A missing base or native provider leaves affected lines
+unmeasured. Use only preinstalled native coverage tools. Obtain the
+same-revision local comparison and its independent reproduction before
+integrating affected changes. Examine removed behavior separately.
+The controls include a fixed mutation trial in each language. Keep
+general diff-scoped mutation runs local pending the placement decision.
 
 ### Merge order and `main` health
 
@@ -193,7 +259,7 @@ both merging and arming auto-merge:
 - `checks.yml` (`harness`) runs again on every push to `main` and opens or
   updates a `nightly`-labelled failure issue if it fails on `main`.
 - `nightly.yml` runs the full suite (`npm test`, `cargo test --locked`, plus
-  typecheck and build) on `main` nightly and on Agent 0's dispatch after a
+  typecheck, build and verification controls) on `main` nightly and on Agent 0's dispatch after a
   batch of merges. A scheduled run skips only when the most recently finished
   `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
   by a failure at the same head does not skip; manual dispatch never skips). A

@@ -1,0 +1,49 @@
+id: DEL-01-02
+name: Check changed source
+needs:
+  - from: doc:AGENTS.md
+    condition: The source rules and approval limits distinguish required annotations, reviewable exceptions
+      and prohibited suppressions.
+    evidence: AGENTS.md::How to work
+  - from: doc:execution/_Decomposition/DECOMPOSITION.md
+    condition: The hygiene cases apply across product, test and tooling inputs. Bound exclusions against
+      actual negative fixtures when checking changed lines.
+    evidence: execution/_Decomposition/ScopeLedger.csv::SOW-126
+  - from: external:Language toolchains
+    condition: Syntax information for the changed languages distinguishes comments, directives and strings.
+      Keep unsupported forms explicit when a native lint cannot decide.
+    evidence: execution/PRODUCT_STRUCTURE.md::Ownership outside product code
+code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/src/*
+  - apps/desktop/src-tauri/src/*
+  - apps/desktop/src-tauri/build.rs
+  - apps/desktop/scripts/*
+  - .github/scripts/*
+  - tools/*
+  - apps/desktop/work/*
+  - apps/desktop/tsconfig.json
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - tools/README.md
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - tools/test_control_trials.py
+  - .github/scripts/review-routing.mjs
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+checks:
+  - tools/source_hygiene.py
+  - tools/source_tokens.mjs
+  - tools/test_hygiene.py
+  - tools/test_control_trials.py
+  - tools/test_harness.py
+  - .github/scripts/routing.test.mjs
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs

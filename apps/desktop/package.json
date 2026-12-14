@@ -6,8 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:study": "vite --mode study --host 127.0.0.1",
     "build": "vite build",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:study": "vite build --mode study",
+    "check:study": "node scripts/check-study.mjs",
+    "typecheck": "node scripts/check-alternatives.mjs && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "library": "node scripts/library.mjs",
     "check-bundle": "node scripts/bundle-check.mjs",
@@ -19,6 +22,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@lezer/rust": "1.0.3",
     "@tauri-apps/cli": "2.12.6",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.3",
@@ -26,6 +30,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.1",
     "jsdom": "31.0.1",
     "typescript": "7.0.2",
     "vite": "8.3.8",

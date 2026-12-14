@@ -1,0 +1,97 @@
+id: DEL-03-01
+name: Enter agent work deliberately
+needs:
+  - from: DEL-04-01
+    condition: The integrated build isolates the new comparison package and keeps ordinary output clean
+      before the first change to the shared workspace build.
+    evidence: execution/PKG-04/DEL-04-01/ScopeOfWork.md::AC-004
+  - from: DEL-02-03
+    condition: A working and a missing supplier have distinguishable launch outcomes so an agent setup
+      failure can be separated from host failure. Repeat at this change.
+    evidence: execution/PKG-02/DEL-02-03/ScopeOfWork.md::AC-001
+  - from: DEL-01-06
+    condition: The recorded workflow path and addressed request provide the pre-change comparison for
+      the three panels.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
+  - from: DEL-01-08
+    condition: The tested verification routes detect known entry and boundary failures before changing
+      the workspace.
+    evidence: execution/PKG-01/DEL-01-08/ScopeOfWork.md::AC-001
+  - from: external:Engine
+    condition: The public client and typed model expose project and thread identities, selection and
+      absence for IF-15, plus the supported setup states. Mark simulated gaps in the recordings.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-13
+  - from: doc:execution/PRODUCT_STRUCTURE.md
+    condition: First use can precede the standard panel. The agent view must offer a usable adjacent
+      entry while keeping existing shared interactions within the Engine contract.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-11
+  - from: external:Approved harness build
+    condition: An installation or additional harness control needs a revision offering that capability.
+      Keep unoffered cases open without blocking the separable view work.
+    when: When claiming the corresponding control
+    evidence: execution/_Decomposition/DECOMPOSITION.md::B2
+code_paths:
+  - execution/PRODUCT_STRUCTURE.md
+  - apps/desktop/index.html
+  - apps/desktop/vite.config.ts
+  - apps/desktop/package.json
+  - apps/desktop/src-tauri/tauri.conf.json
+  - apps/desktop/src/*
+  - apps/desktop/work/src/index.ts
+  - apps/desktop/work/package.json
+  - apps/desktop/work/tsconfig.json
+  - tools/native_window.py
+  - tools/observe_window.swift
+  - tools/test_native_window.py
+  - apps/desktop/scripts/observe-window.mjs
+  - tools/check_web.mjs
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/history.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - tools/README.md
+  - .github/scripts/review-routing.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
+  - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
+checks:
+  - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/work/tests/alternatives.test.ts
+  - tools/native_window.py
+  - apps/desktop/src/agent.test.tsx
+  - tools/test_structure.py
+  - apps/desktop/src/project-entry.test.tsx
+  - .github/scripts/routing.test.mjs
+  - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/src/study/contribution.test.tsx
+  - apps/desktop/src/study/addressing.test.tsx
+  - apps/desktop/scripts/return.test.mjs
+  - tools/workflow_receipt.py
+  - tools/workflow_probe.rs
+  - apps/desktop/scripts/workflow-receipt.mjs
+  - apps/desktop/scripts/receipt.config.mjs
+  - apps/desktop/scripts/patch-receipt.mjs
+  - apps/desktop/scripts/method-reuse.mjs
+  - apps/desktop/scripts/method-reuse.test.mjs
