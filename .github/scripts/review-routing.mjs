@@ -7,7 +7,13 @@ const pins = ["package.json", "package-lock.json", "src-tauri/Cargo.toml", "src-
 const native = ["src-tauri/src/", "src-tauri/icons/", "licenses/"];
 const tauri = ["src-tauri/tauri.conf.json", "src-tauri/tauri.release.conf.json", "src-tauri/capabilities/", "src-tauri/permissions/"];
 const test = /(?:^|\/)(?:test_[^/]+\.py|[^/]+\.(?:test|spec)\.[^/]+|(?:tests?|fixtures?|expected|snapshots?|__snapshots__)\/)|\.(?:snap|golden)$/;
-const directive = /@ts-(?:ignore|expect-error|nocheck)|eslint-disable|biome-ignore|noqa|type:\s*ignore|pyright:\s*ignore|pylint:\s*disable|pragma:\s*no cover|(?:c8|istanbul|v8) ignore|#\!?\[\s*(?:cfg_attr|allow|expect|ignore|test)\b|\b(?:skip|skipIf|skipUnless|skipTest|xfail|expectedFailure|todo|xit|xtest|only)\b/;
+const markers = JSON.parse(readFileSync(new URL("../../tools/review-markers.json", import.meta.url), "utf8"));
+const testNames = new Set([...markers.jsMembers, ...markers.jsOptions, ...markers.jsCalls,
+  ...markers.pythonCalls, ...markers.pythonAttributes]);
+const directive = new RegExp([
+  ...markers.suppressions, "\\b(?:" + [...testNames].join("|") + ")\\b",
+  "#!?\\[\\s*(?:cfg_attr|ignore|test|" + markers.rustLints.join("|") + ")\\b",
+].join("|"), "i");
 const matches = (path, rules) => rules.some((rule) => rule.endsWith("/") ? path.startsWith(rule) : path === rule);
 
 export const readers = {
@@ -17,9 +23,10 @@ export const readers = {
     "tools/engine_commands.py", "tools/engine_pins.py", "tools/engine_pins.mjs", "tools/engine_pins.d.mts",
     "tools/test_engine_identity.py", "tools/test_engine_pins.py", "tools/verify_engine.py"],
   resources: ["THIRD_PARTY_NOTICES.md", app + "README.md", app + "library.json", app + "codex.json",
-    app + "licenses/", app + "scripts/", ...tauri.map((p) => app + p), app + "src-tauri/build.rs"],
+    app + "licenses/", app + "src-tauri/icons/", app + "scripts/", ...tauri.map((p) => app + p), app + "src-tauri/build.rs"],
   caller: [app + "index.html", app + "src/", app + "library.json", app + "scripts/workflow-choice.mjs",
-    app + "scripts/workflow-choice.test.mjs", app + "vite.config.ts", app + "tsconfig.json", ...pins.map((p) => app + p)],
+    app + "scripts/workflow-choice.test.mjs", app + "scripts/library.mjs", app + "vite.config.ts",
+    app + "tsconfig.json", ...pins.map((p) => app + p)],
   controls: [".github/", "tools/", "execution/", "AGENTS.md", app + "scripts/", app + "vite.config.ts",
     app + "tsconfig.json", ...pins.map((p) => app + p)],
 };
@@ -36,8 +43,8 @@ export const moduleInputs = {
 
 const companions = {
   "IF-07": ["src-tauri/src/lib.rs"],
-  "IF-09": [...pins, "src-tauri/permissions/", "src/"],
-  "IF-12": ["src/"],
+  "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/"],
+  "IF-12": ["src/", "src-tauri/tests/"],
   "IF-13": pins,
   "IF-18": ["README.md"],
   "IF-19": pins,

@@ -15,6 +15,7 @@ from unittest.mock import patch
 import check_workflows as workflows
 from check_structure import ROOT
 import harness
+from source_hygiene import inspect
 
 
 class Checks(unittest.TestCase):
@@ -24,6 +25,36 @@ class Checks(unittest.TestCase):
         cls.document = workflows.parse(cls.source)
         cls.nightly = workflows.parse((ROOT / workflows.NIGHTLY).read_text())
         cls.steps = cls.document["jobs"]["harness"]["steps"]
+
+    def test_hygiene_referrals_reach_router(self):
+        examples = [
+            ("main.tsx", "// V8 IGNORE NEXT -- vendor branch"),
+            ("main.tsx", "// @TS-IGNORE -- vendor type"),
+            ("main.tsx", "// ESLINT-DISABLE-NEXT-LINE -- vendor rule"),
+            ("main.tsx", "it.runIf(false)('case', handler)"),
+            ("main.tsx", "xdescribe('case', handler)"),
+            ("main.tsx", "fit('case', handler)"),
+            ("main.tsx", "fdescribe('case', handler)"),
+            ("probe.py", "@pytest.mark.skipif(True)\ndef test_value(): pass"),
+        ]
+        script = """
+        import { classifyFiles } from './.github/scripts/classify-changes.mjs';
+        const changes = JSON.parse(process.argv[1]);
+        console.log(JSON.stringify(changes.map(([file, text]) => {
+          const result = classifyFiles([file], {lines: new Map([[file, text]])});
+          return [result.controls, result.review.reasons.checks.map(r => r.cause)];
+        })));
+        """
+        files = [("apps/desktop/src/" + name if name.endswith("tsx") else "tools/" + name, text)
+                 for name, text in examples]
+        reports = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", script,
+                                                       json.dumps(files)], cwd=ROOT))
+        for (file, text), (controls, reasons) in zip(files, reports, strict=True):
+            with self.subTest(directive=text):
+                findings = inspect({file: text})
+                self.assertTrue(findings and all(item.review_only for item in findings))
+                self.assertIn("suppression or test selection", reasons)
+                self.assertTrue(controls)
 
     def test_required_steps_and_targets(self):
         workflows.check_steps(ROOT, self.source)

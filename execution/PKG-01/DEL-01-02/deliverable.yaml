@@ -29,8 +29,11 @@ code_paths:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
   - tools/test_control_trials.py
+  - .github/scripts/review-routing.mjs
 checks:
   - tools/source_hygiene.py
   - tools/source_tokens.mjs
   - tools/test_hygiene.py
   - tools/test_control_trials.py
+  - tools/test_harness.py
+  - .github/scripts/routing.test.mjs

@@ -24,11 +24,8 @@ HISTORY = re.compile(
     r"\b(?:DEL-\d+-\d+|SOW-\d+|(?:PR|pull request)\s*#?\d+|review[ -]round\s*#?\d+|"
     r"(?:this|last|previous|our) (?:agent )?session\b|session (?:log|notes?|id)\b)", re.I,
 )
-DISABLE = re.compile(
-    r"(?:^|\s)(?:@ts-(?:ignore|expect-error|nocheck)|eslint-disable(?:-line|-next-line)?|"
-    r"biome-ignore(?:-all|-start)?|(?:ruff:\s*)?noqa|type:\s*ignore|pyright:\s*ignore|pylint:\s*disable|pragma:\s*no cover|"
-    r"(?:v8|istanbul|c8) ignore (?:file|next|start|if|else))\b", re.I,
-)
+RULES = json.loads((ROOT / "tools/review-markers.json").read_text())
+DISABLE = re.compile(r"(?:^|\s)(?:" + "|".join(RULES["suppressions"]) + r")\b", re.I)
 STATEMENT = re.compile(
     r"^(?:(?:export |pub |async )?(?:const|var|let|fn|def|class|function|interface|enum|struct|type)\s+"
     r"[\w$]+(?:\s*[:=(<{]|\s*;)|(?:from [\w.]+ import |import [\w{*].* from |use [\w:]+::)|"
@@ -54,9 +51,9 @@ def python_tokens(text):
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.Call):
             func = node.func
-            if getattr(func, "attr", getattr(func, "id", "")) in {"skip", "skipIf", "skipUnless", "skipTest", "xfail"}:
+            if getattr(func, "attr", getattr(func, "id", "")) in RULES["pythonCalls"]:
                 yield dict(kind="test-skip", line=node.lineno, end=node.end_lineno)
-        if isinstance(node, ast.Attribute) and node.attr in {"skip", "skipif", "xfail", "expectedFailure"}:
+        if isinstance(node, ast.Attribute) and node.attr in RULES["pythonAttributes"]:
             yield dict(kind="test-skip", line=node.lineno, end=node.end_lineno)
         if isinstance(node, ast.Name) and node.id == "expectedFailure":
             yield dict(kind="test-skip", line=node.lineno, end=node.end_lineno)
@@ -123,7 +120,7 @@ def inspect(sources: dict[str, str], *, exclusions=EXCLUSIONS):
 def scrutiny(diff: Comparison, findings):
     reasons = set()
     for change in diff.changes:
-        if change.path in {"tools/source_hygiene.py", "tools/source_tokens.mjs", "tools/changes.py"}:
+        if change.path in {"tools/source_hygiene.py", "tools/source_tokens.mjs", "tools/changes.py", "tools/review-markers.json"}:
             reasons.add((change.path, "hygiene policy or exclusions"))
         if TEST_NAME.search(change.path) or change.path.endswith(".rs"):
             reasons.add((change.path, "test or potential embedded check changed"))

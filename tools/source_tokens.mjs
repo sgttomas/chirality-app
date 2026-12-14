@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
+const rules = JSON.parse(readFileSync(new URL("./review-markers.json", import.meta.url), "utf8"));
 const desktop = createRequire(new URL("../apps/desktop/package.json", import.meta.url));
 const { parseSync, Visitor } = desktop("vite");
 const { parser } = desktop("@lezer/rust");
@@ -28,7 +30,7 @@ function comments(file, text) {
         const args = parts[index + 1];
         if (directive === "ignore") add("test-skip", element.from, element.to);
         if (directive === "cfg_attr" && args?.name === "ParenthesizedTokens") attributes(args);
-        if (!["allow", "expect"].includes(directive) || args?.name !== "ParenthesizedTokens") continue;
+        if (!rules.rustLints.includes(directive) || args?.name !== "ParenthesizedTokens") continue;
         const items = siblings(args);
         let reason = "";
         for (const [i, token] of items.entries()) {
@@ -59,10 +61,10 @@ function comments(file, text) {
     new Visitor({
       MemberExpression(node) {
         const key = node.computed ? node.property.value : node.property.name;
-        if (["skip", "skipIf", "only", "todo", "runIf"].includes(key)) add("test-skip", node.start, node.end);
+        if (rules.jsMembers.includes(key)) add("test-skip", node.start, node.end);
       },
       CallExpression(node) {
-        if (["xit", "xdescribe", "xtest", "fit", "fdescribe"].includes(node.callee.name)) {
+        if (rules.jsCalls.includes(node.callee.name)) {
           add("test-skip", node.start, node.callee.end);
         }
         const name = node.callee.name ?? node.callee.property?.name;
@@ -70,7 +72,7 @@ function comments(file, text) {
           for (const arg of node.arguments) {
             if (arg.type !== "ObjectExpression") continue;
             for (const prop of arg.properties) {
-              if (["skip", "todo", "only"].includes(prop.key?.name ?? prop.key?.value)
+              if (rules.jsOptions.includes(prop.key?.name ?? prop.key?.value)
                   && !(prop.value?.type === "Literal" && prop.value.value === false)) {
                 add("test-skip", prop.start, prop.end);
               }

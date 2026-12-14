@@ -74,7 +74,8 @@ class SourceHygiene(unittest.TestCase):
         self.assertEqual([item.path for item in result], ["moved.ts", "src/negative.ts"])
         self.assertEqual(inspect({fixture: issue})[0].rule, "deferral")
         edits = tuple(Change(f, "M", frozenset(), frozenset([1])) for f in
-                      ("tools/source_hygiene.py", "tools/source_tokens.mjs", "tools/changes.py", "src/only.test.ts",
+                      ("tools/source_hygiene.py", "tools/source_tokens.mjs", "tools/review-markers.json",
+                       "tools/changes.py", "src/only.test.ts",
                        "tools/test_example.py", "src/lib.rs"))
         edits += (Change("src/new.rs", "A", frozenset([1]), frozenset()),)
         diff = Comparison(Path("."), "a", "b", edits)

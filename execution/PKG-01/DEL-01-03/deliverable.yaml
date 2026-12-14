@@ -70,6 +70,7 @@ code_paths:
   - tools/test_control_trials.py
   - tools/README.md
   - CLAUDE.md
+  - tools/review-markers.json
 checks:
   - tools/check_structure.py
   - tools/test_structure.py

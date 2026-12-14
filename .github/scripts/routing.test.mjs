@@ -53,6 +53,9 @@ test("documentation, non-code readers and scripts select their actual routes", (
     [structure, ["entry", "structure", "controls"]],
     [desktop + "library.json", ["caller", "resources"]],
     [desktop + "codex.json", ["resources"]],
+    [desktop + "scripts/library.mjs", ["caller", "resources", "controls"]],
+    [desktop + "src-tauri/icons/icon.png", ["resources"]],
+    ["tools/review-markers.json", ["controls"]],
     [desktop + "package-lock.json", ["identity", "controls", "caller"]],
     [desktop + "src-tauri/Cargo.lock", ["identity", "controls", "caller"]],
     [desktop + "index.html", ["caller"]],
@@ -83,6 +86,8 @@ test("five referrals are observable separately, with overlapping reasons and whe
     ["checks", ".github/workflows/checks.yml", "omit verification"],
     ["checks", web, "it.skip('case', run)"],
     ["checks", web, "// @ts-ignore -- vendor declarations differ"],
+    ["checks", web, "// ESLINT-DISABLE-NEXT-LINE -- old vendor stubs"],
+    ["checks", web, "it.runIf(false)('case', run)"],
     ["checks", desktop + "vite.config.ts", "new config"],
     ["interfaces", structure, "dependency departure"],
     ["interfaces", desktop + "src/workflows.ts", "change routed companion"],
@@ -110,6 +115,7 @@ test("five referrals are observable separately, with overlapping reasons and whe
     [desktop + "src/workflows.ts", "IF-04"], ["THIRD_PARTY_NOTICES.md", "IF-20"],
     [desktop + "README.md", "IF-18"], [desktop + "src-tauri/build.rs", "IF-01"],
     [desktop + "src-tauri/tauri.conf.json", "IF-16"], [desktop + "src-tauri/Cargo.toml", "IF-13"],
+    [desktop + "src-tauri/tests/smoke.rs", "IF-09"], [desktop + "src-tauri/tests/smoke.rs", "IF-12"],
   ]) assert.ok(route([path]).review.reasons.interfaces.some((r) => r.cause === id), path + " " + id);
 });
 
