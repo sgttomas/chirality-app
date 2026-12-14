@@ -108,6 +108,9 @@ code_paths:
   - docs/examples/maintenance-access/case.json
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
   - apps/desktop/src/study/Contribution.tsx
   - apps/desktop/src/study/Reply.tsx
   - apps/desktop/src/study/passages.ts
@@ -140,4 +143,5 @@ checks:
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
   - apps/desktop/src/study/contribution.test.tsx

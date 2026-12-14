@@ -75,6 +75,14 @@ test("documentation, non-code readers and scripts select their actual routes", (
   assert.equal(route([host]).native, true);
   assert.equal(route([desktop + "src/main.test.tsx"]).coverage, false);
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
+  for (const path of ["docs/examples/maintenance-access/case.json", "tools/maintenance/compare.mjs",
+    "tools/maintenance/package.json", "tools/maintenance/package-lock.json"]) {
+    const result = route([path]);
+    assert.ok(result.code && result.controls && !result.coverage);
+    assert.ok(result.review.readers[path].includes("controls"));
+    assert.ok(result.review.reasons.checks.some(row => row.path === path));
+    assert.deepEqual(result.review.uncertainty, []);
+  }
   for (const file of ["main.tsx", "Study.tsx", "scratchpad.css", "study.test.tsx"]) {
     const result = route([desktop + "src/study/" + file]);
     assert.ok(result.code && result.controls);
