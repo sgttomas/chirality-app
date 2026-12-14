@@ -176,6 +176,7 @@ class WebImports(unittest.TestCase):
             shutil.copy(layout.DESKTOP / name, cls.desktop / name)
         (cls.desktop / "node_modules").symlink_to(layout.DESKTOP / "node_modules", target_is_directory=True)
         shutil.copytree(layout.DESKTOP / "src", cls.desktop / "src")
+        shutil.copytree(layout.DESKTOP / "work", cls.desktop / "work")
         (cls.desktop / "scripts").mkdir()
         shutil.copy(layout.DESKTOP / "scripts/library.mjs", cls.desktop / "scripts/library.mjs")
         cls.source = cls.desktop / "src/App.tsx"
@@ -216,6 +217,24 @@ class WebImports(unittest.TestCase):
             self.assertIn("local desktop module", result.stderr)
         finally:
             entry.write_text(html)
+
+    def test_production_excludes_work_including_lazy_chunks(self):
+        def build():
+            return subprocess.run(["npm", "run", "build"], cwd=self.desktop, capture_output=True, text=True)
+
+        try:
+            self.source.write_text(self.original)
+            clean = build()
+            self.assertEqual(clean.returncode, 0, clean.stderr)
+            for statement in ['import { vary } from "../work/src/index"; console.log(vary);',
+                              'void import("../work/src/index").then((mod) => console.log(mod.vary));']:
+                with self.subTest(imported=statement):
+                    self.source.write_text(self.original + "\n" + statement + "\n")
+                    attempt = build()
+                    self.assertNotEqual(attempt.returncode, 0)
+                    self.assertIn("Working alternatives entered production", attempt.stderr + attempt.stdout)
+        finally:
+            self.source.write_text(self.original)
 
 
 if __name__ == "__main__":

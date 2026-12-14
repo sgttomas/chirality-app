@@ -87,3 +87,4 @@ checks:
   - apps/desktop/src/pin.test.ts
   - apps/desktop/src/App.test.tsx
   - tools/verify_engine.py
+  - tools/test_structure.py
