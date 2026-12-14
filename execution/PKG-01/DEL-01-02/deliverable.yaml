@@ -23,3 +23,10 @@ code_paths:
   - tools/*
   - apps/desktop/work/*
   - apps/desktop/tsconfig.json
+  - apps/desktop/package.json
+  - apps/desktop/package-lock.json
+  - tools/README.md
+checks:
+  - tools/source_hygiene.py
+  - tools/source_tokens.mjs
+  - tools/test_hygiene.py

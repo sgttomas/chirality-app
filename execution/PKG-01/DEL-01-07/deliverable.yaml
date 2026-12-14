@@ -49,8 +49,20 @@ code_paths:
   - apps/desktop/scripts/workflow-choice.test.mjs
   - apps/desktop/src/entry.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
+  - tools/changed_coverage.py
+  - tools/changed_mutations.py
+  - tools/check_structure.py
+  - tools/source_hygiene.py
+  - tools/README.md
+  - tools/changes.py
+  - tools/source_tokens.mjs
+  - tools/web_variants.mjs
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
   - .github/scripts/nightly-should-run.mjs
   - apps/desktop/scripts/workflow-choice.mjs
+  - tools/changed_coverage.py
+  - tools/changed_mutations.py
+  - tools/check_structure.py
+  - tools/source_hygiene.py

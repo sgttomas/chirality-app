@@ -86,6 +86,48 @@ class Structure(unittest.TestCase):
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Unowned"):
                 layout.check_host({**owners, path: layout.OUTSIDE})
 
+    def test_move_with_warm_build_info(self):
+        compiler = layout.DESKTOP / "node_modules/.bin/tsc"
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            old, new = root / "old", root / "new"
+            for directory in (old, new):
+                directory.mkdir()
+                (directory / "tsconfig.json").write_text(json.dumps({
+                    "compilerOptions": {"types": [], "incremental": True, "noEmit": True,
+                                        "tsBuildInfoFile": "cache.tsbuildinfo"},
+                    "include": ["*.ts"],
+                }))
+            for name in ["first.ts", "second.ts", "example.test.ts"]:
+                (old / name).write_text("export const example = 1;\n")
+
+            def measure(live):
+                expected = {p: p.parent.name for p in root.glob("*/*.ts")}
+                actual = {}
+                for directory in live:
+                    subprocess.run([compiler, "-p", "."], cwd=directory, check=True)
+                    self.assertTrue((directory / "cache.tsbuildinfo").is_file())
+                    actual[directory.name] = {p for p in layout.compiler_inputs(directory)
+                                              if p.is_relative_to(root)}
+                layout.check_units(expected, actual, {p.name for p in live})
+
+            measure([old])
+            (old / "first.ts").rename(new / "first.ts")
+            measure([old, new])
+            for omitted in (old, new):
+                with self.assertRaisesRegex(ValueError, "Missing live compiler units"):
+                    measure([p for p in (old, new) if p != omitted])
+            config = json.loads((old / "tsconfig.json").read_text())
+            config["files"] = ["example.test.ts"]
+            config["include"] = []
+            (old / "tsconfig.json").write_text(json.dumps(config))
+            with self.assertRaisesRegex(ValueError, "second.ts"):
+                measure([old, new])
+            for name in ["second.ts", "example.test.ts"]:
+                (old / name).rename(new / name)
+            measure([new])
+            self.assertTrue((old / "cache.tsbuildinfo").is_file())
+
     def test_compiler_inputs(self):
         files = [layout.DESKTOP / "node_modules/@chirality/engine-ui/src/index.ts",
                  layout.DESKTOP / "src/main.tsx"]
@@ -96,6 +138,9 @@ class Structure(unittest.TestCase):
                 layout.check_web({**owners, "apps/desktop/src/rogue.js": layout.WEB})
             with self.assertRaisesRegex(ValueError, "Missing TypeScript input"):
                 layout.check_web({**owners, "apps/desktop/src/other.ts": layout.WEB})
+            for name in ("src/entry.test.tsx", "src/test-setup.ts", "vite.config.ts"):
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "test or configuration"):
+                    layout.check_web({**owners, "apps/desktop/" + name: layout.OUTSIDE})
         files.append(layout.NATIVE / "src/wrong.ts")
         with patch.object(layout, "output", return_value="\n".join(map(str, files))):
             with self.assertRaisesRegex(ValueError, "Unexpected TypeScript input"):

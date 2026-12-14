@@ -1,6 +1,10 @@
 id: DEL-03-02
 name: Direct and recover the intended turn
 needs:
+  - from: DEL-01-06
+    condition: A new thread after a project switch carries the chosen project ID and workflow path
+      together. Repeat the addressed request comparison before relying on the restored association.
+    evidence: execution/PKG-01/DEL-01-06/ScopeOfWork.md::AC-003
   - from: DEL-03-01
     condition: The workspace exposes the active project and thread through IF-15 and keeps the panel
       controls available while testing targeted requests.
@@ -36,3 +40,5 @@ code_paths:
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/src/project-entry.test.tsx

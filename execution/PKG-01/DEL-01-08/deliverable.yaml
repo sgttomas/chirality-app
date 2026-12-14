@@ -74,3 +74,11 @@ checks:
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/scripts/workflow-choice.test.mjs
+  - tools/source_hygiene.py
+  - tools/source_tokens.mjs
+  - tools/test_hygiene.py
+  - tools/changed_coverage.py
+  - tools/test_changed_coverage.py
+  - tools/changed_mutations.py
+  - tools/web_variants.mjs
+  - tools/test_changed_mutations.py

@@ -33,5 +33,8 @@ code_paths:
   - execution/_Decomposition/Deliverables.csv
   - execution/_Decomposition/ContextBudgetQA.csv
   - tools/test_project_entry.py
+  - apps/desktop/src/workflow-choice.test.tsx
+  - tools/README.md
 checks:
   - tools/test_project_entry.py
+  - apps/desktop/src/workflow-choice.test.tsx

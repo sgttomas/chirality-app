@@ -38,6 +38,7 @@ code_paths:
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/library.json
   - apps/desktop/codex.json
+  - tools/README.md
 checks:
   - tools/check_structure.py
   - tools/test_structure.py

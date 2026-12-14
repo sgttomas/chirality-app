@@ -8,6 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+import yaml
 
 
 APP = Path(__file__).resolve().parents[1]
@@ -104,6 +105,28 @@ class ProjectEntry(unittest.TestCase):
                 result = self.query(self.project, "touches", "HEAD")
                 observed = {key for key, files in result["relevant"].items() if name in files}
                 self.assertFalse(expected - observed, f"{name} missed {expected - observed}")
+
+    def test_distinct_uses_of_the_workflow_choice(self):
+        shutil.copytree(APP / "execution", self.project / "execution", dirs_exist_ok=True)
+        source = self.project / "execution/PKG-03/DEL-03-04/deliverable.yaml"
+        scope = source.with_name("ScopeOfWork.md")
+        original = source.read_text()
+        commitment = scope.read_bytes()
+
+        def inputs():
+            result = self.query(self.project, "neighborhood", "DEL-01-06")
+            return {(row["consumer"], row["evidence"].split("::")[-1]) for row in result["downstream"]}
+
+        expected = {("DEL-03-04", "AC-002"), ("DEL-03-04", "AC-003"), ("DEL-03-02", "AC-003")}
+        self.assertLessEqual(expected, inputs())
+        data = yaml.safe_load(original)
+        data["needs"] = [row for row in data["needs"] if not
+                         (row["from"] == "DEL-01-06" and row["evidence"].endswith("::AC-003"))]
+        source.write_text(yaml.safe_dump(data))
+        self.assertEqual(expected - inputs(), {("DEL-03-04", "AC-003")})
+        source.write_text(original)
+        self.assertLessEqual(expected, inputs())
+        self.assertEqual(scope.read_bytes(), commitment)
 
     def test_staged_copy(self):
         staged = self.project / "apps/desktop/src-tauri/library/example/execution"
