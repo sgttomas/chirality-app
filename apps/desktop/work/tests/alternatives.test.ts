@@ -72,18 +72,22 @@ it("captures values even when the caller reuses mutable source and focus records
   const choice = { ...advice, destination: address };
   const pending = offer(source, "indicated", choice);
   const draft = propose(pending, "Across the binding.");
+  expect(Object.isFrozen(pending)).toBe(true);
+  expect(Object.isFrozen(pending.basis)).toBe(true);
   left.text = "New caption";
   right.id = "other";
   address.thread = "unrelated";
   choice.permission = null;
   source.revision = "8";
   const kept = keep(draft, source);
+  const declined = decline(draft, source);
   left.text = "Another caption";
   expect(pending).toEqual({ basis: basis(spread), origin: "indicated", use: advice });
   expect(kept.copy).toEqual({ ...spread, relationship: "Across the binding." });
   expect(kept.current).toEqual({
     ...basis({ ...spread, left: { ...windowPhoto, text: "New caption" }, right }), revision: "8",
   });
+  expect(declined.current).toEqual(kept.current);
   expect(compare(pending, source, choice).decision).toEqual({ state: "pause", reason: "changed" });
 });
 

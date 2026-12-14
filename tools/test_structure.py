@@ -199,7 +199,9 @@ class WebImports(unittest.TestCase):
                 result = self.run_check()
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("outside the workspace boundary: " + name, result.stderr)
-        for line in ['export * from "./App.test";', 'void import("vitest");', 'void import(other);']:
+        for line in ['export * from "./App.test";', 'void import("vitest");', 'void import(other);',
+                     'console.log(new URL("../work/src/index.ts", import.meta.url).href);',
+                     'new URL(name, import.meta.url);']:
             with self.subTest(statement=line):
                 self.source.write_text(line + "\n" + self.original)
                 result = self.run_check()
@@ -222,12 +224,21 @@ class WebImports(unittest.TestCase):
         def build():
             return subprocess.run(["npm", "run", "build"], cwd=self.desktop, capture_output=True, text=True)
 
+        worker = self.desktop / "src/side.ts"
+        upper = self.desktop / "Work"
         try:
             self.source.write_text(self.original)
             clean = build()
             self.assertEqual(clean.returncode, 0, clean.stderr)
+            worker.write_text('import { simulateEffect } from "../work/src/index"; console.log(simulateEffect);')
+            if not upper.exists():
+                upper.symlink_to("work", target_is_directory=True)
             for statement in ['import { vary } from "../work/src/index"; console.log(vary);',
-                              'void import("../work/src/index").then((mod) => console.log(mod.vary));']:
+                              'void import("../work/src/index").then((mod) => console.log(mod.vary));',
+                              'console.log(new URL("../work/src/index.ts", import.meta.url).href);',
+                              'console.log(new URL("../work/src/index.ts?inline", import.meta.url).href);',
+                              'new Worker(new URL("./side.ts", import.meta.url), { type: "module" });',
+                              'import { simulateEffect } from "../Work/src/index"; console.log(simulateEffect);']:
                 with self.subTest(imported=statement):
                     self.source.write_text(self.original + "\n" + statement + "\n")
                     attempt = build()
@@ -235,6 +246,10 @@ class WebImports(unittest.TestCase):
                     self.assertIn("Working alternatives entered production", attempt.stderr + attempt.stdout)
         finally:
             self.source.write_text(self.original)
+            worker.unlink(missing_ok=True)
+            if upper.is_symlink():
+                upper.unlink()
+        self.assertEqual(build().returncode, 0)
 
 
 if __name__ == "__main__":

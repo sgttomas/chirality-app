@@ -34,8 +34,8 @@ From the repository root with desktop dependencies installed, run
 These local checks compare the tracked inventory, live dependency order,
 TypeScript membership, Cargo targets and configured bundle resources.
 The working alternatives compile in a temporary folder with only
-ECMAScript types. The ordinary build checks all emitted JavaScript
-chunks, including lazy imports, for working-alternatives sources.
+ECMAScript types. The ordinary build checks resolved modules, worker
+bundles and original asset paths for working-alternatives sources.
 The web check uses Vite’s parser and resolver on App product files
 separately from tests and build configuration. It checks the local HTML
 entry and each direct import against the workspace and public packages.

@@ -18,6 +18,7 @@ export function compileIsolated(source = join(desktop, "work")) {
   const config = read(join(source, "tsconfig.json"));
   assert.deepEqual(Object.keys(config).sort(), ["compilerOptions", "include"]);
   assert.deepEqual(config.include, ["src"]);
+  assert.ok(!config.compilerOptions.noCheck, "Type checking must remain enabled");
   const { strict, noEmit, types, lib } = config.compilerOptions;
   assert.deepEqual({ strict, noEmit, types, lib }, { strict: true, noEmit: true, types: [], lib: ["ES2023"] });
 
