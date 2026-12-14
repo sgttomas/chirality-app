@@ -34,3 +34,5 @@ checks:
   - apps/desktop/src/pin.test.ts
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx

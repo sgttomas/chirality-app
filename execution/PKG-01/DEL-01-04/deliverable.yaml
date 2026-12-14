@@ -35,3 +35,4 @@ code_paths:
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
+  - apps/desktop/src/entry.test.tsx

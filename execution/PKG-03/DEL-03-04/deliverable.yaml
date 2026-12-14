@@ -33,3 +33,5 @@ code_paths:
   - apps/desktop/index.html
 checks:
   - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/scripts/workflow-choice.mjs

@@ -24,5 +24,13 @@ code_paths:
   - apps/desktop/vite.config.ts
   - apps/desktop/src/*
   - apps/desktop/library.json
+  - apps/desktop/README.md
+  - apps/desktop/scripts/library.mjs
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/scripts/workflow-choice.test.mjs
 checks:
   - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/entry.test.tsx
+  - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/scripts/workflow-choice.mjs
+  - apps/desktop/scripts/workflow-choice.test.mjs
