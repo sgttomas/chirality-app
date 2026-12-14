@@ -92,6 +92,18 @@ node scripts/resource-check.mjs --staged src-tauri
 python3 ../../tools/native_window.py --inputs "$PWD/src-tauri" --contrasts
 ```
 
+To check the [Library 4.0.1 release](https://github.com/sgttomas/chirality-library/releases/tag/library-v4.0.1)
+for compatibility, use its exact source archive in a separate trial.
+
+```sh
+node scripts/resource-check.mjs --compare-library /path/to/chirality-library-4.0.1-source.tar.gz
+```
+
+The comparison uses a temporary directory. It checks the archive, complete
+tree, executable bits, enum tool, 14 featured methods, two retirements and
+replacement recovery. App staging and both bundle identities still require
+4.0.0 from `library.json`.
+
 For separate first-use checks with Claude Code and Antigravity, set
 `CHIRALITY_TEST_CLAUDE` and `CHIRALITY_TEST_AGY` to their approved
 executables. Add `--study --all-harnesses` to the last command. The
