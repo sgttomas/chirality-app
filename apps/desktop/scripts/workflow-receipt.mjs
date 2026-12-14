@@ -15,6 +15,7 @@ import { AgentView } from "../src/App";
 import { Study } from "../src/study/Study";
 import edition from "../library.json";
 import supplier from "../codex.json";
+import { comparePatches, compareReopened, patchRequest } from "./patch-receipt.mjs";
 import { exerciseMethod } from "./method-reuse.mjs";
 
 const { RECEIPT_ROOT: root, RECEIPT_BIN: binary, RECEIPT_INPUTS: inputs } = process.env;
@@ -22,7 +23,7 @@ const name = "software-prd";
 const read = file => readFileSync(file, "utf8");
 const timeout = { timeout: 15_000 };
 
-function localReceiver(requests) {
+function localReceiver(requests, results) {
   const server = createServer(async (req, res) => {
     if (req.method !== "POST" || !req.url.split("?")[0].endsWith("/responses")) {
       res.writeHead(404).end();
@@ -36,11 +37,13 @@ function localReceiver(requests) {
     const project = lines.some(line => line?.includes("<cwd>" + join(root, "project") + "</cwd>"));
     requests.push({ lines, project });
     const id = "receipt_" + requests.length;
-    const item = { type: "message", id: "msg_" + id, role: "assistant",
+    const patch = patchRequest(body, lines, results);
+    const item = patch ?? { type: "message", id: "msg_" + id, role: "assistant",
       content: [{ type: "output_text", text: "Local response " + requests.length, annotations: [] }] };
     res.writeHead(200, { "Content-Type": "text/event-stream", Connection: "close", "Cache-Control": "no-store" });
     const emit = (type, event) => res.write("event: " + type + "\ndata: " + JSON.stringify({ type, ...event }) + "\n\n");
     emit("response.created", { response: { id } });
+    if (patch === "hold") return;
     emit("response.output_item.added", { output_index: 0, item });
     emit("response.output_item.done", { output_index: 0, item });
     const usage = { input_tokens: 1, input_tokens_details: { cached_tokens: 0 }, output_tokens: 1,
@@ -68,6 +71,8 @@ async function start(port, library) {
     return JSON.parse(line.value);
   }
   const sends = [];
+  const actions = [];
+  let action;
   let reverse = false;
   let last;
   async function invoke(command, args = {}) {
@@ -83,6 +88,10 @@ async function start(port, library) {
       if (command === "start_thread") {
         sends.push(structuredClone(args));
         last = result;
+      }
+      if (command === "answer" || command === "interrupt") {
+        actions.push({ command, args: structuredClone(args) });
+        action = result;
       }
       return result;
     },
@@ -101,7 +110,8 @@ async function start(port, library) {
     expect(snapshot.projects).toHaveLength(1);
     const project = snapshot.projects[0];
     expect(project.path).toBe(join(root, "project"));
-    return { engine, project, sends, result: () => last, stop, order: first => { reverse = first === "Project"; } };
+    return { engine, project, sends, actions, action: () => action, result: () => last, stop,
+      order: first => { reverse = first === "Project"; } };
   } catch (error) {
     child.stdin.end();
     await stopped;
@@ -177,13 +187,15 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
   const projectBody = version => "---\nname: " + name + "\ndescription: Synthetic local method\n---\n# Check access\n\n" + version + "\n";
   const requests = [];
   const observations = [];
-  const receiver = localReceiver(requests);
+  const results = [];
+  const receiver = localReceiver(requests, results);
   receiver.listen(0, "127.0.0.1");
   await once(receiver, "listening");
   const port = receiver.address().port;
   let client;
   let saved;
   let methodsChecked;
+  let patches;
   let reuse;
   try {
     client = await start(port, library);
@@ -278,7 +290,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     const missing = await mount(client, false, saved);
     const prior = within(screen.getByRole("main"));
     expect(await prior.findByText(earlier.text, { selector: ".msg-user-text" }, timeout)).toBeVisible();
-    const recorded = await prior.findByRole("button", { name: "Recorded workflow · " + name }, timeout);
+    const recorded = await prior.findByRole("button", { name: "Recorded workflow · " + name + "/WORKFLOW.md" }, timeout);
     expect(recorded).toHaveAttribute("title", own);
     const emptyPanel = () => within(screen.getByRole("complementary", { name: "Side panel" }));
     expect(emptyPanel().getByText("Workflow unavailable")).toBeVisible();
@@ -305,13 +317,19 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     expect(requests).toHaveLength(4);
     expect(read(supplied)).toBe(reference);
     expect(client.sends).toHaveLength(0);
+    const edits = await comparePatches(client, results, mount);
+    await client.stop();
+    client = null;
+    client = await start(port, library);
+    patches = await compareReopened(client, edits, mount);
     reuse = await exerciseMethod({ client, requests, library, mount, verifyRequest });
   } finally {
     try {
       if (client) await client.stop();
     } finally {
       receiver.close();
+      receiver.closeAllConnections();
     }
   }
-  writeFileSync(join(root, "observations.json"), JSON.stringify({ methodsChecked, observations, reuse }), { flag: "wx" });
+  writeFileSync(join(root, "observations.json"), JSON.stringify({ methodsChecked, observations, patches, reuse }), { flag: "wx" });
 });

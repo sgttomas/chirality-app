@@ -1,5 +1,5 @@
 import {
-  Icon, standardTabs, usePanel, UserMessage,
+  FileChange, Icon, standardTabs, usePanel, useStore, UserMessage,
   type Item, type ItemViewer, type PanelTabSpec, type ThreadView,
 } from "@chirality/engine-ui";
 
@@ -19,7 +19,9 @@ export const tabs: PanelTabSpec[] = standardTabs.map(tab => {
     render(panel) {
       // A returned turn may omit completed work. Its history cannot establish a rollback.
       if (panel.view?.turns.length && !panel.changes.length) return <p className="panel-empty">No recorded changes</p>;
-      return tab.render(panel);
+      if (!panel.changes.length) return tab.render(panel);
+      return <><p className="panel-empty" style={{ paddingBottom: 0 }}>Recorded patches · outcome unverified</p>
+        {tab.render(panel)}</>;
     },
   };
   if (tab.tab !== "workflow") return tab;
@@ -46,7 +48,8 @@ export const tabs: PanelTabSpec[] = standardTabs.map(tab => {
 
 function WithWorkflow({ item, path }: { item: Item; path: string }) {
   const panel = usePanel();
-  const name = path.split("/").at(-2) || path;
+  const listed = useStore(state => state.workflows[state.project!]?.find(method => method.id === path));
+  const name = listed?.name ?? path.split("/").slice(-2).join("/");
   // Show the recorded choice once, independently of today's list. Engine still renders
   // the message, attachments and mentions. Only this presentation copy omits the chip.
   const text = { ...item, body: { ...item.body, workflow: null } };
@@ -63,8 +66,15 @@ function WithWorkflow({ item, path }: { item: Item; path: string }) {
 }
 
 // Keep Engine's own sender, report and navigation controls for messages from other threads.
-export const workflowItem: ItemViewer = item => {
+export const historyItem: ItemViewer = item => {
   const { body } = item;
+  if (body.kind === "fileChange") {
+    // The pin reports a completed diff for declined patches too.
+    return <div>
+      <small className="faint">{item.done ? "Recorded patch · outcome unverified" : "Proposed patch"}</small>
+      <FileChange item={item} />
+    </div>;
+  }
   if (body.kind === "userMessage" && !body.from && body.workflow) {
     return <WithWorkflow item={item} path={body.workflow} />;
   }

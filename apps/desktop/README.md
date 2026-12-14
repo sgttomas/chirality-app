@@ -207,8 +207,14 @@ Select the workflow on one of your earlier messages to open its path.
 The panel reads the file available at that path now. If the method has
 disappeared, the path can still be present in the conversation. A
 missing record gives no basis for choosing another file with the same
-name. Use **Changes** for the recorded diff and **Preview** for a new
-read of the file. Stopping a turn leaves completed edits in place.
+name. The label uses the listed name for the exact path when available.
+Otherwise it shows the end of the recorded path.
+
+**Changes** can show a patch even after you decline it. The selected
+Engine can return the same diff for a declined and an applied edit.
+Use **Preview** to read the file as it is now. A missing file or a
+different result does not establish what happened earlier. Stopping
+a turn leaves completed edits in place.
 
 The [return and receipt checks](../../tools/README.md#conversation-and-workflow-comparisons)
 exercise these cases on recorded threads and a local substitute.

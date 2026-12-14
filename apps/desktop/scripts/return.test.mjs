@@ -1,6 +1,6 @@
 // Composite replays. A local stand-in writes disposable files when the addressed request is allowed.
 // No recorded command is executed. The pinned data has no combined edit, Stop and history-gap recording.
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createElement } from "react";
@@ -26,6 +26,15 @@ const request = name => engineData(name).events.find(event => event.type === "pe
 const change = engineData("file_change").events.find(event => event.type === "item" && event.item.done && event.item.body.kind === "fileChange");
 const interrupted = engineData("interrupt").events.find(event => event.type === "turnEnded");
 
+function patchEvent(directory, done) {
+  const event = structuredClone(change);
+  event.thread = worker;
+  event.turn = "write-turn";
+  event.item.done = done;
+  event.item.body.files[0].path = join(directory, target);
+  return event;
+}
+
 function scene(kind, directory) {
   const data = engineData(kind);
   data.after.projects[0].path = directory;
@@ -42,7 +51,8 @@ function scene(kind, directory) {
     thread.status.state = thread.id === worker ? "needsApproval" : "needsAnswer";
     read.view.summary = structuredClone(thread);
     read.view.seq = data.after.seq;
-    read.view.turns.push({ id: thread.id === worker ? "write-turn" : "lead-turn", state: { state: "running" }, items: [] });
+    const items = thread.id === worker ? [patchEvent(directory, false).item] : [];
+    read.view.turns.push({ id: thread.id === worker ? "write-turn" : "lead-turn", state: { state: "running" }, items });
   }
   return data;
 }
@@ -67,6 +77,7 @@ async function open(data, directory, thread) {
   });
   const preview = vi.spyOn(replay.client, "readFile").mockImplementation(async (folder, path) => {
     expect([folder, path]).toEqual([project, current]);
+    if (!existsSync(current)) throw { kind: "notFound", what: path };
     return readFileSync(current, "utf8");
   });
   const interrupt = vi.spyOn(replay.client, "interrupt");
@@ -122,20 +133,29 @@ for (const kind of ["assignment", "subagent"]) {
       expect(live.pending()).toEqual([[worker, "edit:1"]]);
       await click(nav().getByRole("button", { name: row }));
       expect(live.session.current()?.thread).toBe(worker);
+      expect(main().getByText("Proposed patch")).toBeVisible();
       await click(within(screen.getByRole("dialog", { name: "Make these changes?" })).getByRole("button", { name: "Decline" }));
       expect(live.replay.answers.slice(1)).toEqual([{ request: "edit:1", answer: { kind: "decline" } }]);
-      await live.play({ type: "resolved", request: "edit:1" });
+      // Same public shape as a completed edit, even when Codex reports rejection.
+      await live.play({ type: "resolved", request: "edit:1" }, patchEvent(directory, true));
       expect(live.pending()).toEqual([]);
       expect(live.interrupt).not.toHaveBeenCalled();
       expect(live.preview).not.toHaveBeenCalled();
       expect(live.active(lead).state.state).toBe("running");
       expect(files(directory)).toEqual(before);
-      expect(side().queryByRole("table")).toBeNull();
+      expect(main().getByText("Recorded patch · outcome unverified")).toBeVisible();
+      expect(side().getByRole("table")).toHaveTextContent("hello");
+      expect(side().getByText("Recorded patches · outcome unverified")).toBeVisible();
       const next = restored(data, false);
       live.unmount();
       const fresh = await open(next, directory, worker);
       expect(fresh.pending()).toEqual([]);
-      expect(side().queryByRole("table")).toBeNull();
+      expect(main().getByText("Recorded patch · outcome unverified")).toBeVisible();
+      expect(side().getByRole("table")).toHaveTextContent("hello");
+      expect(side().getByText("Recorded patches · outcome unverified")).toBeVisible();
+      await click(side().getByRole("button", { name: "Preview" }));
+      expect(side().getByText(/Not found/)).toBeVisible();
+      expect(fresh.preview.mock.calls).toEqual([[project, join(directory, target)]]);
       expect(files(directory)).toEqual(before);
       expect(fresh.replay.answers).toEqual([]);
       fresh.unmount();
@@ -166,14 +186,12 @@ for (const kind of ["assignment", "subagent"]) {
         expect(live.active(approved.thread).id).toBe("write-turn");
         const patch = approved.request.files[0];
         expect(patch).toEqual({ path: file, diff: "hello\n" });
-        const progress = structuredClone(change);
-        progress.thread = worker;
-        progress.turn = "write-turn";
-        progress.item.body.files[0].path = file;
+        const progress = patchEvent(directory, true);
         await live.play({ type: "resolved", request: "edit:1" }, progress);
         expect(live.pending()).toEqual([[lead, "question:1"]]);
         expect(files(directory)).toEqual({ ...before, [target]: "hello\n" });
         expect(side().getByRole("table")).toHaveTextContent("hello");
+        expect(side().getByText("Recorded patches · outcome unverified")).toBeVisible();
         // A later file is a separate observation from the recorded diff.
         writeFileSync(file, "hello\nLater edit\n");
         const finished = files(directory);

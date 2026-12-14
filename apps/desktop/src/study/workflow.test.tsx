@@ -89,7 +89,7 @@ for (const attachments of [true, false]) {
     render(<Study session={session} />);
     await u.click(screen.getByRole("button", { name: "Agent" }));
     const main = within(await screen.findByRole("main"));
-    const button = await main.findByRole("button", { name: "Recorded workflow · estimate" });
+    const button = await main.findByRole("button", { name: "Recorded workflow · estimate/WORKFLOW.md" });
     const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
     expect(button).toHaveAttribute("title", old.path);
     expect(panel.getByText(old.path)).toBeVisible();
@@ -154,5 +154,40 @@ it("keeps each recorded ID while the catalogue loads, then reads only the reques
   expect(panel.getByText("unlisted")).toBeVisible();
   expect(panel.queryByText(choice.path)).toBeNull();
   expect(read.mock.calls).toEqual([[recorded.summary.project, choice.id]]);
+  expect(replay.sent).toEqual([]);
+});
+
+it("uses the listed name for the recorded path even when another method has its folder name", async () => {
+  const data = engineData("workflow_turn");
+  const picked = data.workflows[0]!;
+  const recorded = data.reads[0]!.view;
+  const body = recorded.turns[0]!.items[0]!.body;
+  if (body.kind !== "userMessage") throw Error("Missing message");
+  // The folder is estimate but its header now advertises alpha. Another folder advertises estimate.
+  const otherPath = picked.id.replace("/estimate/", "/second-folder/");
+  data.workflows = [{ ...picked, id: otherPath, path: otherPath }, { ...picked, name: "alpha" }];
+  data.instructions[otherPath] = "The wrong method";
+  data.instructions[picked.id] = "The selected file";
+  body.threads = [{ thread: "missing-peer", title: "Pile plan" }];
+  const replay = new ReplayTransport(data, () => ({
+    ...data.after, account: { state: "signedIn", email: null, plan: null },
+  }));
+  replay.play();
+  const read = vi.spyOn(replay.client, "readWorkflow");
+  const session = new AgentSession(async () => ({ engine: replay.client, host: testHost, thread: recorded.summary.id }));
+  render(<AgentView session={session} visible />);
+  const main = within(await screen.findByRole("main"));
+  const chip = main.getByRole("button", { name: "Recorded workflow · alpha" });
+  expect(chip).toHaveTextContent("alpha");
+  expect(chip).toHaveAttribute("title", picked.path);
+  expect(main.getByRole("button", { name: "Pile plan" })).toBeDisabled();
+  expect(main.getByText("sketch.png")).toBeVisible();
+  expect(main.getByText("scope.md")).toBeVisible();
+  await userEvent.setup({ delay: null }).click(chip);
+  const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
+  expect(await panel.findByText("The selected file")).toBeVisible();
+  expect(panel.getByRole("heading", { name: "alpha" })).toBeVisible();
+  expect(panel.queryByText(otherPath)).toBeNull();
+  expect(read.mock.calls).toEqual([[recorded.summary.project, picked.id]]);
   expect(replay.sent).toEqual([]);
 });

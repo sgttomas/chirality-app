@@ -100,6 +100,12 @@ def run(inputs):
         require(actual == expected, "Incomplete or wrong receipt observations")
         for row in observations:
             print(json.dumps(row))
+        expected_patches = [
+            {"name": name, "filePresent": name != "declined", "recordedDiff": True}
+            for name in ("declined", "allowed", "stopped")
+        ]
+        require(report["patches"] == expected_patches, "Incomplete comparison of patches and files")
+        print(json.dumps({"after_restart": report["patches"]}))
         require(report["reuse"] == ["draft outside discovery", "refused and used prior", "retained and used revision"],
                 "Project method exercise incomplete")
         print(json.dumps({"project_method": report["reuse"]}))
