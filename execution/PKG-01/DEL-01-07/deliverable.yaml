@@ -34,6 +34,8 @@ needs:
       run. Without these observations keep live scheduling and disarming claims open.
     evidence: .github/workflows/nightly.yml::workflow_dispatch
 code_paths:
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
   - .github/scripts/nightly-should-run.mjs
@@ -127,6 +129,7 @@ code_paths:
   - apps/desktop/scripts/receipt.config.mjs
   - apps/desktop/scripts/patch-receipt.mjs
 checks:
+  - tools/test_outage_packet.py
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
   - .github/scripts/nightly-should-run.mjs

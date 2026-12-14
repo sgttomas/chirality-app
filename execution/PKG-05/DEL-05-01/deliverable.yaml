@@ -15,6 +15,9 @@ needs:
       on permitted copies. State any live step that remains untested.
     evidence: docs/PRD.md::INT-02
 code_paths:
+  - docs/encounters/README.md
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
   - docs/PRD.md
   - apps/desktop/work/*
   - apps/desktop/src/App.tsx
@@ -34,6 +37,8 @@ code_paths:
   - .github/scripts/classify-changes.mjs
   - apps/desktop/src/study/contribution.test.tsx
 checks:
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
   - apps/desktop/src/study/study.test.tsx
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx

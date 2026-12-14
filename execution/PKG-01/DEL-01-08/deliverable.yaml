@@ -44,6 +44,8 @@ needs:
       change of checks or authority.
     evidence: AGENTS.md::Git, PRs and merging
 code_paths:
+  - tools/outage_packet.py
+  - tools/test_outage_packet.py
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
   - .github/scripts/nightly-should-run.mjs
@@ -122,6 +124,7 @@ code_paths:
   - apps/desktop/scripts/receipt.config.mjs
   - apps/desktop/scripts/patch-receipt.mjs
 checks:
+  - tools/test_outage_packet.py
   - tools/check_structure.py
   - tools/test_structure.py
   - .github/scripts/classify-changes.mjs
