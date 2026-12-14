@@ -96,15 +96,40 @@ export function checkLicences(resources, source = desktop) {
   }
 }
 
+// A supplied folder can advertise a different name in its front matter.
+// Check immediate children of the active root, as the pinned Engine does.
+function checkRetired(workflows, retired) {
+  for (const folder of readdirSync(workflows, { withFileTypes: true })) {
+    if (!folder.isDirectory()) continue;
+    assert.ok(!retired.includes(folder.name), `Unexpected retired workflow ${folder.name}`);
+    const file = join(workflows, folder.name, "WORKFLOW.md");
+    if (!stat(file)) continue;
+    const lines = bytes(file).toString("utf8").split(/\r?\n/);
+    if (lines.shift().trim() !== "---") continue;
+    for (const line of lines) {
+      if (line.trim() === "---") break;
+      if (!line.startsWith("name:")) continue;
+      const name = line.slice(5).trim().replace(/^(["'])(.*)\1$/, "$2");
+      assert.ok(!retired.includes(name), `Unexpected retired workflow ${name} in ${folder.name}`);
+    }
+  }
+}
+
 export function verifyLibrary(library, selection = edition) {
   const problem = checkStaged(library, selection);
   if (problem) throw new Error(problem);
   const root = join(library, selection.tag);
   assert.ok(bytes(join(root, "LICENSE.md")).length, "Empty Library licence");
-  assert.ok(featuredWorkflows.length, "No featured workflows");
-  for (const name of featuredWorkflows) {
+  // The picker filters the supplied catalogue by name. Only the proposed 4.0
+  // edition retires these entries. Never infer retirement from a missing file.
+  const retired = selection.tag === "library-v4.0.0" ? ["project-setup-retained", "review"] : [];
+  const workflows = join(root, "workflows");
+  if (retired.length) checkRetired(workflows, retired);
+  const featured = featuredWorkflows.filter(name => !retired.includes(name));
+  assert.ok(featured.length, "No featured workflows");
+  for (const name of featured) {
     assert.match(name, /^[a-z0-9-]+$/);
-    const text = bytes(join(root, "workflows", name, "WORKFLOW.md")).toString("utf8");
+    const text = bytes(join(workflows, name, "WORKFLOW.md")).toString("utf8");
     assert.equal(/^name: (.+)$/m.exec(text)?.[1], name, `Missing or wrong featured workflow ${name}`);
   }
   for (const [value, status] of [["QUOTE", 0], ["GUESS", 1]]) {
@@ -112,7 +137,7 @@ export function verifyLibrary(library, selection = edition) {
       { cwd: root, encoding: "utf8", timeout: 30_000 });
     assert.equal(result.status, status, `Library enum check failed for ${value}: ${result.error?.message ?? result.stderr}`);
   }
-  return `${selection.tag} (${selection.files} files), enum check and ${featuredWorkflows.length} featured workflows`;
+  return `${selection.tag} (${selection.files} files), enum check and ${featured.length} featured workflows`;
 }
 
 const architecture = (entry) => execFileSync("lipo", ["-archs", entry], { encoding: "utf8" }).trim();
