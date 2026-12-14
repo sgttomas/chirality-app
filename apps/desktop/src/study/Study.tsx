@@ -60,7 +60,7 @@ export function Study({ session }: { session: AgentSession }) {
           </nav>
         </header>
         <main className="scratchpad" hidden={agent}>
-          <Scratchpad />
+          <Scratchpad session={session} />
         </main>
         <AgentBoundary session={session} visible={agent} />
       </div>

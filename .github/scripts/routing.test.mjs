@@ -88,7 +88,7 @@ test("documentation, non-code readers and scripts select their actual routes", (
     assert.ok(result.code && result.controls);
     assert.equal(result.coverage, ["main.tsx", "Study.tsx"].includes(file));
     assert.deepEqual(result.review.uncertainty, []);
-    for (const id of ["IF-14", "IF-15", "IF-16"]) {
+    for (const id of ["IF-14", "IF-15", "IF-16", "IF-17"]) {
       assert.ok(result.review.reasons.interfaces.some(reason => reason.cause === id));
     }
   }
@@ -288,6 +288,10 @@ test("each reader and review reason follows its own input even when another rule
     required(desktop + "src/" + file, [], [], [], ["IF-13"]);
   }
   required(desktop + "src/connect.ts", [], [], [], ["IF-16"]);
+  for (const file of ["src/agent.ts", "src/study/Contribution.tsx", "src/study/Reply.tsx",
+    "src/study/passages.ts", "src/study/contribution.test.tsx", "work/src/index.ts", "scripts/check-study.mjs"]) {
+    required(desktop + file, ["controls"], [], [], ["IF-17"]);
+  }
   required(desktop + "work/decision.ts", [], [], ["MOD-05"]);
   for (const name of ["package.json", "tsconfig.json"]) {
     required(desktop + "work/" + name, ["controls"], ["checks"], ["MOD-05"], ["IF-14"]);

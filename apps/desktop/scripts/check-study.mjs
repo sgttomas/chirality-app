@@ -55,7 +55,8 @@ async function examine(mode) {
       assert.ok(paths.has(path), "Missing " + path);
     }
     if (study) {
-      for (const path of ["src/study/Study.tsx", "src/study/Scratchpad.tsx", "work/src/index.ts"]) {
+      for (const path of ["src/study/Study.tsx", "src/study/Scratchpad.tsx", "src/study/Contribution.tsx",
+        "src/study/Reply.tsx", "src/study/passages.ts", "work/src/index.ts"]) {
         assert.ok(paths.has(path), "Missing study module " + path);
       }
       assert.ok(!paths.has("src/main.tsx"), "Agent entry in study build");
@@ -68,7 +69,8 @@ async function examine(mode) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
   assert.ok(html.includes('src="/' + entries[0].fileName + '"'));
   const text = files(dir).filter(f => /\.(html|js|css)$/.test(f)).map(f => readFileSync(join(dir, f), "utf8")).join("\n");
-  for (const marker of ["Alternative relationship", "Keep a copy", ".scratchpad", "Reverse order"]) {
+  for (const marker of ["Alternative relationship", "Keep a copy", ".scratchpad", "Reverse order",
+    "Prepare for Agent", "Withdraw permission", "I shared this copy"]) {
     assert.equal(text.includes(marker), study, "Wrong output for " + marker);
   }
   if (!study) assert.doesNotMatch(text, /(?:src\/study\/|work\/src\/|dist-study)/);

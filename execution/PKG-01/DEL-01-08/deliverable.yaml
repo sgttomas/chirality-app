@@ -109,6 +109,10 @@ code_paths:
   - tools/maintenance/compare.mjs
   - tools/maintenance/package.json
   - tools/maintenance/package-lock.json
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/study/contribution.test.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -159,3 +163,4 @@ checks:
   - apps/desktop/scripts/check-study.mjs
   - apps/desktop/src/study/maintenance.test.tsx
   - tools/maintenance/compare.mjs
+  - apps/desktop/src/study/contribution.test.tsx

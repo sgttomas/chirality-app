@@ -2,7 +2,7 @@
 
 [Accepted division of work](_Decomposition/DECOMPOSITION.md#packages) · [Deliverables](_Decomposition/Deliverables.csv) · [Examinations](_Decomposition/DECOMPOSITION.md#examination-and-integrated-path)
 
-Use the live tables to locate product code and the [target](#accepted-target)
+Use the live tables to locate product code and the [allocation](#allocation)
 to plan additions. Read each interface against its provider at the selected
 revision. Update the structure with the affected change. A module steward
 answers for adoption of an external component and its use in App. The
@@ -13,9 +13,9 @@ external owner retains responsibility for the implementation.
 The full structure separates the native host, webview and external
 software because changes can cross processes and repositories. Dependencies
 include runtime contracts. Each points to an earlier provider in the live
-order. No departures are declared. All seven module roots, including the
-target, carry independent review. Check invariants at the affected
-interfaces even where a change lands outside product code.
+order. No departures are declared. All seven module roots carry
+independent review. Check invariants at the affected interfaces even
+where a change lands outside product code.
 
 | ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -92,24 +92,15 @@ to be examined. Preserve the owning program’s rules through each route.
 | IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | work/src/index.ts | free | exists | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. Routed with: work/package.json, work/tsconfig.json, scripts/check-alternatives.mjs, scripts/check-alternatives.test.mjs |
 | IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | src/agent.ts | free | exists | Routed with: src/App.tsx, src/connect.ts, src/main.tsx, src/agent.test.tsx, src/attention.test.tsx, src/entry.test.tsx and src/project-entry.test.tsx. The direct interaction need not wait for supplier availability. |
 | IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, src/connect.ts, src/study/, package.json, vite.config.ts, src-tauri/tauri.conf.json |
+| IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Present only the part chosen through IF-14, with its limits and IF-15 destination. Present uncertainty and refusal from IF-14 unchanged. No independent targeting rule in the view. | src/study/Contribution.tsx | free | exists | Manual copying only. No file access, live endpoint or implicit dispatch. Routed with: src/study/, src/agent.ts, work/src/index.ts, scripts/check-study.mjs |
 | IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Select the edition and harness roots, keeping application data directories distinct by build identity. No agent signs in. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, codex.json and desktop guide. |
 | IF-19 | MOD-07 | process | Host admission and shutdown | Register only the chosen adapter and plugins. Use IF-22 for host grants. No added App tools or custom commands. Distinguish connection failure from host failure. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/capabilities/default.json, src-tauri/tauri.conf.json and dependency pins. Failure behaviour needs examination. |
 | IF-20 | MOD-07 | stored format | Installed resource layout, icons and notices | The bundle carries the intended edition, verified supplier resources and licences. Match identity and Apple silicon target to the build. | src-tauri/tauri.conf.json | in step | exists | Routed with: library.json, codex.json, src-tauri/build.rs, scripts/, licenses/, src-tauri/icons/ and THIRD_PARTY_NOTICES.md at repository root. |
 | IF-21 | MOD-07 | stored format | Release identity overlay | Keep release identity distinct from development. Reject an experimental bundle even if its name and version look right. | src-tauri/tauri.release.conf.json | in step | exists | Routed with: src-tauri/tauri.conf.json, package.json, src-tauri/Cargo.toml and identity tests. |
 | IF-22 | MOD-07 | process | Application grants to the main window | Apply the App capability allowlist independently of what the plugins support. A new host operation requires owner review. | src-tauri/capabilities/default.json | in step | exists | Routed with: src-tauri/src/lib.rs, src-tauri/tauri.conf.json and generated permission inputs if present. |
 
-## Accepted target
-
-DEL-04-03 supplies IF-17 in the existing workspace. Move its row
-into the live table in the PR that creates its contract. Retain its
-steward and invariants, name the tracked definer and the other files
-that need checking.
 The study stays out of production. A change to native selection or
 grants requires the host steward and renewed allocation.
-
-| InterfaceID | ProviderModuleID | Kind | Offers | MustHold | DefinedBy | ChangeRule | Standing | Notes |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Present only the part chosen through IF-14, with its limits and IF-15 destination. Present uncertainty and refusal from IF-14 unchanged. No independent targeting rule in the view. | DEL-04-03 | free | accepted | Manual copying only. No file access, live endpoint or implicit dispatch. |
 
 ### Why these boundaries
 

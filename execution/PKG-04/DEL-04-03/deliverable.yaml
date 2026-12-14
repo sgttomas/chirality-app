@@ -56,6 +56,14 @@ code_paths:
   - apps/desktop/src/study/study.test.tsx
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/study/contribution.test.tsx
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
+  - apps/desktop/README.md
+  - docs/examples/maintenance-access/case.json
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -70,3 +78,7 @@ checks:
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
   - tools/test_structure.py
+  - apps/desktop/src/study/contribution.test.tsx
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
+  - .github/scripts/routing.test.mjs

@@ -146,6 +146,32 @@ accounts, visits agent setup, returns and edits again. It leaves
 setup before sign-in. The cancellation of a pending sign-in is a
 separate simulated client exercise in the desktop tests.
 
+### Ask about selected passages
+
+Open **Prepare for Agent** in the study. Each nonempty line from
+either account, the relationship or its variation can be chosen
+separately. Filter
+the passages and select the ones to include. Review without a
+destination, or open a conversation in **Agent** and return to review
+for that thread. Only the passages and note in the copy are intended
+for transfer. Record references stay in this session.
+
+After review, **Allow this copy** makes the text available for manual
+copying. Paste into the intended conversation, inspect the composer
+and send there yourself. A changed source, filter, purpose or thread
+requires another review. Following a selection shows a candidate and
+leaves the earlier copy addressed as before.
+
+**I shared this copy** records your own account of what you carried.
+If you discard or replace a review after allowing a copy, its text,
+recipient and record reference stay together under **Sharing unconfirmed**.
+You can say later whether you shared it. A new review grants no permission.
+Paste a reply to compare it, then decline it or keep it separately.
+An unknown outcome stays unknown until you report one. Withdrawing
+permission cannot recall a previous disclosure. Keep any required
+records separately. Reloading clears this study, including its local
+account of transfers. The supplier controls conversation history.
+
 ## Check a workflow choice
 
 From a clean App checkout with desktop dependencies installed, run these
