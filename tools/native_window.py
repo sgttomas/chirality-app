@@ -170,6 +170,18 @@ def check_window(event, config, home, resources):
     require(Path(event["resources"]).resolve() == resources, "Unexpected resource path")
 
 
+def check_work(event, challenge):
+    if event["stage"] == "before":
+        require(event["fresh"] is True and event["first"] == challenge and event["second"] == "Companion",
+                "Missing first edit on a fresh profile")
+    elif event["stage"] == "after":
+        require(event["unchanged"] is True and event["first"] == challenge and event["second"] == "Companion revised",
+                "Direct work or settings changed during setup")
+    else:
+        require(event == {"stage": "idle", "projects": 0, "threads": 0, "requests": 0},
+                "Unexpected activity during direct work")
+
+
 def check_projects(event, project, reopen):
     expected = [str(project)]
     require(event["before"] == (expected if reopen else []), "Unexpected projects at startup for this identity")
@@ -177,9 +189,12 @@ def check_projects(event, project, reopen):
 
 
 def observe(process, inspector, messages, config, home, resources, available, other, workflow_root, version, timeout,
-            project, reopen):
+            project, reopen, study=False):
     challenge = secrets.token_hex(16)
-    stages = ["window", "responsive", "grants", "connected"]
+    stages = ["window", "responsive", "grants"]
+    stages.extend(["before", "connected", "after"] if study else ["connected"])
+    if study and available:
+        stages.append("idle")
     waiting_for_other = other
     began = time.monotonic()
     deadline = began + timeout
@@ -200,6 +215,7 @@ def observe(process, inspector, messages, config, home, resources, available, ot
             if stage == "progress":
                 operation = event["operation"]
                 require(operation in {"first frame", "supplier snapshot", "visible connection result",
+                                      "first study edit", "return to the scratchpad",
                                       "initial project list", "project selection", "workflow discovery",
                                       "final frame", "first-use control"}, "Unknown observation operation")
                 milestones[operation] = round(time.monotonic() - began, 3)
@@ -218,6 +234,8 @@ def observe(process, inspector, messages, config, home, resources, available, ot
                 require(event["rendered"] is True, "Blank desktop webview")
             elif stage == "grants":
                 require(event["permission"] is True and event["destination"] is True, "Unexpected permission")
+            elif stage in {"before", "after", "idle"}:
+                check_work(event, challenge)
             elif stage == "connected":
                 require(event["visible"] is True and event["enabled"] is available
                         and event["failureVisible"] is (not available),
@@ -225,6 +243,7 @@ def observe(process, inspector, messages, config, home, resources, available, ot
                 require(event["connection"] == ("ready" if available else "failed"), "Unexpected connection result")
                 if available:
                     require(version in event["version"], "Unexpected supplier version")
+                if available and not study:
                     check_projects(event, project, reopen)
                     require(event["roots"] == [str(workflow_root)], "Unexpected workflow roots")
                     require("software-prd" in event["methods"], "No software-prd method")
@@ -266,7 +285,7 @@ def check_shutdown(pids):
 
 
 def launch(binary, inspector, script, directory, config, resources, *, available, other, override, timeout,
-           dist=DESKTOP / "dist", shared_home=None, previous=None, diagnostic=True):
+           dist=DESKTOP / "dist", shared_home=None, previous=None, diagnostic=True, study=False):
     directory.mkdir(parents=True)
     home = shared_home or directory / "home"
     project = previous or directory / "input"
@@ -274,6 +293,9 @@ def launch(binary, inspector, script, directory, config, resources, *, available
         project.mkdir()
     else:
         require(project.is_dir() and home.is_dir(), "Missing prior project or home")
+    untouched = project / "account.txt"
+    if study:
+        untouched.write_text("Unshared project material")
     env = credential_free(home)
     pin = read(DESKTOP / "codex.json")
     supplier = resources / "codex" / pin["tag"]
@@ -291,14 +313,14 @@ def launch(binary, inspector, script, directory, config, resources, *, available
     if not available:
         env["CHIRALITY_CODEX_BIN"] = str(directory / "absent")
     options = {"project": str(project), "absent": str(directory / "absent"), "id": secrets.token_hex(16),
-               "reopen": previous is not None, "timeout": timeout}
+               "reopen": previous is not None, "timeout": timeout, "study": study}
     with pages(dist, script, options, config) as messages:
         with (directory / "host.log").open("w") as log:
             process = subprocess.Popen([binary], env=env, cwd=directory, start_new_session=True,
                                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             try:
                 times = observe(process, inspector, messages, config, home, resources, available, other, workflows,
-                                pin["version"], timeout, project, previous is not None)
+                                pin["version"], timeout, project, previous is not None, study)
                 pids = children(process.pid)
                 require(len(pids) == int(available), "Unexpected supplier process population")
                 if available:
@@ -319,12 +341,16 @@ def launch(binary, inspector, script, directory, config, resources, *, available
                     except subprocess.TimeoutExpired:
                         os.killpg(process.pid, signal.SIGKILL)
                         process.wait(timeout=10)
+    if study:
+        require(list(project.iterdir()) == [untouched] and untouched.read_text() == "Unshared project material",
+                "Unshared project changed")
     if shared_home:
         require((home / "Library/Application Support" / config["identifier"]).is_dir(),
                 "Missing application data directory for this identity")
     return {"identity": config["identifier"], "supplier": "ready" if available else "unavailable",
             "profile": ("reopened" if previous else "first use") if shared_home else "isolated",
-            "roots": ("override" if override else "default") if available else "not reachable",
+            "frontend": "study" if study else "ordinary", "edited_before_and_after": study,
+            "roots": "no project" if study else ("override" if override else "default") if available else "not reachable",
             "other_window": other, "shutdown": "clean", "binary_sha256": sha256(binary.read_bytes()).hexdigest(),
             "elapsed_seconds": times}
 
@@ -383,13 +409,14 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--inputs", required=True, type=Path, help="parent folder of the verified library and codex directories")
     cli.add_argument("--timeout", type=int, default=100)
+    cli.add_argument("--study", action="store_true", help="also exercise direct work with and without a supplier")
     cli.add_argument("--contrasts", action="store_true", help="also reject an empty entry, a blank page and an unreaped child")
     args = cli.parse_args()
     require(args.timeout > 0, "A positive launch timeout is required")
     require(platform.system() == "Darwin" and platform.machine() == "arm64", "Requires an Apple silicon Mac")
     head = clean_head(ROOT)
     print(json.dumps({"head": head, **verify_host()}), flush=True)
-    subprocess.run(["npm", "run", "build"], cwd=DESKTOP, check=True, stdout=sys.stderr)
+    subprocess.run(["npm", "run", "check:study" if args.study else "build"], cwd=DESKTOP, check=True, stdout=sys.stderr)
     target = Path(os.environ.get("CARGO_TARGET_DIR", NATIVE / "target")).resolve()
     with TemporaryDirectory(prefix="app-window-") as tmp:
         folder = Path(tmp).resolve()
@@ -418,6 +445,11 @@ def main():
                                 available=available, other=other, override=override, timeout=args.timeout,
                                 shared_home=profile)
                 print(json.dumps({"head": head, **result}), flush=True)
+                if args.study and not override:
+                    result = launch(binary, inspector, script, folder / f"study-{other}-{available}", effective,
+                                    resources, available=available, other=other, override=False, timeout=args.timeout,
+                                    dist=DESKTOP / "dist-study", study=True)
+                    print(json.dumps({"head": head, **result}), flush=True)
                 if profile:
                     saved = folder / effective["identifier"]
                     shutil.copy2(binary, saved)

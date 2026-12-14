@@ -92,6 +92,26 @@ code_paths:
   - tools/observe_window.swift
   - tools/test_native_window.py
   - apps/desktop/scripts/observe-window.mjs
+  - apps/desktop/src/agent.ts
+  - apps/desktop/src/connect.ts
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/vite.config.ts
+  - apps/desktop/scripts/check-study.mjs
+  - .gitignore
+  - docs/examples/maintenance-access/case.json
+  - tools/maintenance_access.py
+  - apps/desktop/src/study/maintenance.test.tsx
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
+  - apps/desktop/src/study/contribution.test.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -114,3 +134,10 @@ checks:
   - apps/desktop/scripts/check-alternatives.test.mjs
   - tools/test_native_window.py
   - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs
+  - apps/desktop/src/study/maintenance.test.tsx
+  - apps/desktop/src/study/contribution.test.tsx

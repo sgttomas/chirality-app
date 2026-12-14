@@ -117,6 +117,58 @@ CODEX_HOME=<a Codex home> \
 `npm run dev` runs the interface in a browser on a scripted engine
 (`?scene=firstUse|empty|running|approval|question|diff|fork|home`).
 
+## Try two accounts
+
+With desktop dependencies installed, run `npm run dev:study` in this
+directory. Open the local address it prints. Enter two passages, reverse
+their order and try a variation of the relationship. You can still edit
+the originals. Keep a copy for this session or discard the variation.
+Closing or reloading the page clears the comparison.
+
+For an optional worked example, [compare two maintenance access
+needs](../../docs/examples/maintenance-access/README.md). The workbook
+does the arithmetic. Bring only the two passages you want to compare.
+
+**Agent** opens the same three panels as the ordinary desktop. The
+browser uses a scripted client. Add `?scene=firstUse` to try setup.
+**Scratchpad** returns to the comparison. Moving between views leaves
+the agent session running and sends none of the passages.
+
+`npm run build:study` writes only to `dist-study/`. Run
+`npm run check:study` to rebuild and compare the ordinary, study and
+ordinary outputs in sequence. The normal desktop still packages
+`dist/` and starts with the agent view. Neither native configuration
+selects the study.
+
+On the isolated Mac setup above, add `--study` to the native comparison.
+It also opens the study build with and without Codex, enters both
+accounts, visits agent setup, returns and edits again. It leaves
+setup before sign-in. The cancellation of a pending sign-in is a
+separate simulated client exercise in the desktop tests.
+
+### Ask about selected passages
+
+Open **Prepare for Agent** in the study. Each nonempty line from
+either account, the relationship or its variation can be chosen
+separately. Filter
+the passages and select the ones to include. Review without a
+destination, or open a conversation in **Agent** and return to review
+for that thread. Only the passages and note in the copy are intended
+for transfer. Record references stay in this session.
+
+After review, **Allow this copy** makes the text available for manual
+copying. Paste into the intended conversation, inspect the composer
+and send there yourself. A changed source, filter, purpose or thread
+requires another review. Following a selection shows a candidate and
+leaves the earlier copy addressed as before.
+
+**I shared this copy** records your own account of what you carried.
+Paste a reply to compare it, then decline it or keep it separately.
+An unknown outcome stays unknown until you report one. Withdrawing
+permission cannot recall a previous disclosure. Keep any required
+records separately. Reloading clears this study, including its local
+account of transfers. The supplier controls conversation history.
+
 ## Check a workflow choice
 
 From a clean App checkout with desktop dependencies installed, run these

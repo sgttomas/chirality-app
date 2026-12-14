@@ -14,6 +14,7 @@ WORK = "MOD-05"
 WEB = "MOD-06"
 HOST = "MOD-07"
 OUTSIDE = "outside"
+STUDY_STYLE = "apps/desktop/src/study/scratchpad.css"
 ROOTS = {
     WORK: "apps/desktop/work/src/",
     WEB: "apps/desktop/ (index.html and src/ only, excluding dedicated tests and test setup)",
@@ -122,7 +123,7 @@ def check_web(owners):
             "The TypeScript project did not resolve the Engine UI")
     sources = {}
     for path, unit in owners.items():
-        if unit == WEB and path != "apps/desktop/index.html":
+        if unit == WEB and path not in ("apps/desktop/index.html", STUDY_STYLE):
             require(path.endswith((".ts", ".tsx")), f"Unclassified desktop source: {path}")
             sources[path] = WEB
         if unit == OUTSIDE and (path.startswith(("apps/desktop/src/", "apps/desktop/work/tests/"))
@@ -162,6 +163,8 @@ def check_work(owners):
 
 
 def check_imports(owners):
+    require(owners.get(STUDY_STYLE) == WEB and owners.get("apps/desktop/src/study/main.tsx") == WEB,
+            "Missing tracked study inputs")
     files = [path.removeprefix("apps/desktop/") for path, unit in owners.items() if unit == WEB]
     subprocess.run(["node", ROOT / "tools/check_web.mjs"], cwd=DESKTOP,
                    text=True, input=json.dumps(files), check=True)
@@ -233,7 +236,8 @@ def main():
     check_web(owners)
     check_imports(owners)
     check_host(owners)
-    require({"MOD-02", "MOD-03", "MOD-04"} == edges[WEB], "Check Library, platform and Engine use in the workspace")
+    require({"MOD-02", "MOD-03", "MOD-04", WORK} == edges[WEB],
+            "Check Library, platform, Engine and study package use in the workspace")
     require({"MOD-01", "MOD-02", "MOD-03", "MOD-04", WEB} == edges[HOST],
             "Check supplier, Library, platform, adapter and bundled frontend inputs")
     print(f"{len(owners)} tracked paths, {len(edges)} live modules, {dict(Counter(owners.values()))}")

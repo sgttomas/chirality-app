@@ -24,5 +24,10 @@ code_paths:
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/src/*
   - apps/desktop/index.html
+  - apps/desktop/src/study/Contribution.tsx
+  - apps/desktop/src/study/Reply.tsx
+  - apps/desktop/src/study/passages.ts
 checks:
   - apps/desktop/src/App.test.tsx
+  - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/study/contribution.test.tsx
