@@ -66,6 +66,7 @@ checks:
   - apps/desktop/scripts/check-alternatives.mjs
   - apps/desktop/scripts/check-alternatives.test.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
   - apps/desktop/src/study/entry.test.tsx
   - apps/desktop/src/study/study.test.tsx
   - apps/desktop/src/study/workflow.test.tsx

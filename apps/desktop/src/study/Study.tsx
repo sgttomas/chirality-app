@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Component, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon, useTheme } from "@chirality/engine-ui";
 
 import type { AgentSession } from "../agent";
@@ -6,13 +6,37 @@ import { AgentView } from "../App";
 import { Scratchpad } from "./Scratchpad";
 import "./scratchpad.css";
 
+/** An agent panel that cannot render must not unmount the in-memory comparison. */
+class AgentBoundary extends Component<{ session: AgentSession; visible: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return <AgentView {...this.props} />;
+    if (!this.props.visible) return null;
+    return (
+      <main className="first-use">
+        <div className="first-use-card" role="alert">
+          <h1 className="brand">Agent view unavailable</h1>
+          <button onClick={() => this.setState({ failed: false })}>Try again</button>
+        </div>
+      </main>
+    );
+  }
+}
+
 export function Study({ session }: { session: AgentSession }) {
   const [agent, showAgent] = useState(false);
   const current = useSyncExternalStore(session.subscribe, session.current);
+  const phase = useSyncExternalStore(session.subscribe, session.state).phase;
   const theme = useTheme();
   useEffect(() => {
     if (!agent) document.title = "Scratchpad · Chirality";
-  }, [agent]);
+    else if (phase !== "ready") document.title = "Chirality";
+  }, [agent, phase]);
 
   return (
     <div className="chirality" data-theme={theme}>
@@ -38,7 +62,7 @@ export function Study({ session }: { session: AgentSession }) {
         <main className="scratchpad" hidden={agent}>
           <Scratchpad session={session} />
         </main>
-        <AgentView session={session} visible={agent} />
+        <AgentBoundary session={session} visible={agent} />
       </div>
     </div>
   );
