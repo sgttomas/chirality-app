@@ -88,13 +88,39 @@ def output(cwd, *command):
     return subprocess.check_output(command, cwd=cwd, text=True)
 
 
-def check_web(owners):
+def compiler_inputs(folder, config="tsconfig.json"):
     compiler = DESKTOP / "node_modules/.bin/tsc"
-    files = output(DESKTOP, compiler, "-p", "tsconfig.json", "--listFilesOnly").splitlines()
-    resolved = {Path(name).resolve() for name in files}
+    files = output(folder, compiler, "-p", config, "--listFilesOnly").splitlines()
+    return {(folder / name).resolve() for name in files}
+
+
+def check_units(tracked, resolved, units):
+    """Compare independent file populations even when more than one build unit is live."""
+    require(set(tracked.values()) <= units, f"Missing live compiler units: {sorted(set(tracked.values()) - units)}")
+    for unit in units:
+        sources = {name for name, owner in tracked.items() if owner == unit}
+        require(sources, f"No tracked TypeScript sources in {unit}")
+        missing = sources - resolved.get(unit, set())
+        require(not missing, f"Missing TypeScript input in {unit}: {sorted(missing)}")
+    for unit, files in resolved.items():
+        require(unit in units, f"Unaccounted compiler unit: {unit}")
+        foreign = {name for name in files if tracked.get(name) != unit}
+        require(not foreign, f"Unexpected TypeScript input in {unit}: {sorted(foreign)}")
+
+
+def check_web(owners):
+    resolved = compiler_inputs(DESKTOP)
     modules = (DESKTOP / "node_modules").resolve()
     require(any(p.is_relative_to(modules / "@chirality/engine-ui") for p in resolved),
             "The TypeScript project did not resolve the Engine UI")
+    sources = {}
+    for path, unit in owners.items():
+        if unit == WEB and path != "apps/desktop/index.html":
+            require(path.endswith((".ts", ".tsx")), f"Unclassified desktop source: {path}")
+            sources[path] = WEB
+        if unit == OUTSIDE and (path.startswith("apps/desktop/src/") or path == "apps/desktop/vite.config.ts"):
+            require((ROOT / path).resolve() in resolved, f"Missing TypeScript test or configuration: {path}")
+    measured = set()
     for file in resolved:
         if file.is_relative_to(modules):
             continue
@@ -103,12 +129,10 @@ def check_web(owners):
         if file.suffix in {".ts", ".tsx", ".js", ".mjs", ".jsx"}:
             require(file.is_relative_to(DESKTOP / "src") or file == DESKTOP / "vite.config.ts",
                     f"Unexpected TypeScript input: {path}")
-    for path, unit in owners.items():
-        if unit == WEB and path != "apps/desktop/index.html":
-            require(path.endswith((".ts", ".tsx")), f"Unclassified desktop source: {path}")
-            require(ROOT / path in resolved, f"Missing TypeScript input: {path}")
-        if unit == HOST:
-            require(ROOT / path not in resolved, f"Workspace imports a native input: {path}")
+        require(owners[path] != HOST, f"Workspace imports a native input: {path}")
+        if owners[path] == WEB:
+            measured.add(path)
+    check_units(sources, {WEB: measured}, {WEB})
     package = json.loads((DESKTOP / "package.json").read_text())
     require(set(package["dependencies"]) == {"react", "react-dom", "@chirality/engine-ui"},
             "Reconcile workspace runtime dependencies with the live structure")

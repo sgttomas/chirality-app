@@ -2,6 +2,14 @@ id: DEL-01-06
 name: Trace one real workflow choice
 needs:
   - from: external:Engine
+    condition: The public transport exposes the target project and workflow argument on the
+      start request so that they can be checked independently of the rendered label.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-09
+  - from: external:Engine
+    condition: The returned thread can identify a workflow by its recorded path. A later read of
+      the file cannot establish its earlier contents, and absent history stays unknown.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-12
+  - from: external:Engine
     condition: The pinned public testing entry must supply a reproducible project and workflow recording,
       a usable client and observable sent requests. Identify any synthetic variation separately.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-10
@@ -34,3 +42,4 @@ checks:
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/scripts/workflow-choice.test.mjs
+  - apps/desktop/src/project-entry.test.tsx
