@@ -110,6 +110,9 @@ code_paths:
   - docs/examples/maintenance-access/case.json
   - tools/maintenance_access.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs
+  - tools/maintenance/package.json
+  - tools/maintenance/package-lock.json
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
@@ -141,3 +144,4 @@ checks:
   - apps/desktop/scripts/check-study.mjs
   - tools/test_structure.py
   - apps/desktop/src/study/maintenance.test.tsx
+  - tools/maintenance/compare.mjs

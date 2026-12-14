@@ -10,6 +10,8 @@ const sources = /\.(?:[cm]?[jt]sx?|py|rs)$/;
 const rust = /^apps\/desktop\/src-tauri\/src\/.*\.rs$/;
 const web = /^apps\/desktop\/(?:src|work)\/.*\.tsx?$/;
 const known = [
+  /^tools\/maintenance\/(?:compare\.mjs|package(?:-lock)?\.json)$/,
+  /^docs\/examples\/maintenance-access\/case\.json$/,
   /^apps\/desktop\/src\/study\/scratchpad\.css$/,
   /^tools\/review-markers\.json$/,
   /^(?:\.gitignore|AGENTS\.md|CLAUDE\.md|init-prompt\.md|LICENSE\.md|README\.md|THIRD_PARTY_NOTICES\.md)$/,

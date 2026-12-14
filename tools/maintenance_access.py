@@ -3,6 +3,8 @@
 import argparse
 import json
 from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 
 
 CASE = Path(__file__).resolve().parents[1] / "docs/examples/maintenance-access/case.json"
@@ -280,16 +282,32 @@ def build(data):
     return book
 
 
+def exercise(book):
+    matrix = {sheet.title: list(sheet.values) for sheet in book}
+    script = Path(__file__).with_name("maintenance") / "compare.mjs"
+    if not (script.parent / "node_modules/hyperformula/package.json").is_file():
+        raise ValueError("Install the isolated comparison tools with npm ci --prefix tools/maintenance --ignore-scripts")
+    output = subprocess.check_output(["node", script], input=json.dumps(matrix), text=True)
+    print("Independent, staggered and withdrawn rules, all three records, two rack widths and restoration agree.")
+    print("Rejected a smaller shared strip, a false fit and a missing rack on the staggered branch.")
+    return json.loads(output)
+
+
 def verify_recalculated(path):
     """Compare the original case after calculation with independently worked results."""
     from openpyxl import load_workbook
+    from openpyxl.formula.tokenizer import Tokenizer
 
-    expected = {
-        "Comparison": {"B6": "Independent", "F6": "Standing", "B11": 5.4, "F11": 16.4, "J11": 21.6,
-                       "I16": -2.4, "I17": 1, "K16": "Short of space", "K17": "Fits this check"},
-        "Widths": {"L21": 16.4, "L22": 14, "L23": 17.6, "L24": 18.6},
-        "Inputs": {"F7": 6, "F8": 5, "H7": 2.4, "H8": 3, "L7": 54, "L8": 45},
-    }
+    def signature(value):
+        parts = []
+        for token in Tokenizer(value).items:
+            text = token.value
+            if token.subtype == "RANGE":
+                for title in example.sheetnames:
+                    text = text.replace(f"'{title}'!", f"{title}!")
+            parts.append((token.type, token.subtype, text))
+        return parts
+
     example = build(read_case())
     reference = load_workbook(path)
     for sheet in example:
@@ -298,24 +316,44 @@ def verify_recalculated(path):
                 if cell.value is None:
                     continue
                 observed = reference[sheet.title][cell.coordinate].value
+                if cell.data_type == "f" and isinstance(observed, str) and signature(observed) == signature(cell.value):
+                    continue
                 if observed != cell.value and not (cell.value == "" and observed is None):
                     raise ValueError(f"Changed reference or formula at {sheet.title}!{cell.coordinate}")
+    expected = exercise(reference)
     book = load_workbook(path, data_only=True)
-    for sheet, cells in expected.items():
-        for cell, value in cells.items():
-            observed = book[sheet][cell].value
-            if type(observed) in (int, float):
-                observed = round(observed, 6)
-            if type(observed) is bool or observed != value:
-                raise ValueError(f"Expected {value} at {sheet}!{cell}, found {observed!r}. Check the inputs and recalculate.")
-    print("Original records, formulas, access widths, allocations, margins and source footprints agree.")
+    for sheet in reference:
+        for row in sheet:
+            for cell in row:
+                if cell.data_type != "f":
+                    continue
+                value = expected[sheet.title][cell.row - 1][cell.column - 1]
+                observed = book[sheet.title][cell.coordinate].value
+                if type(observed) in (int, float):
+                    observed = round(observed, 6)
+                if type(observed) is bool or observed != value:
+                    raise ValueError(f"Wrong result at {sheet.title}!{cell.coordinate}. Check the inputs and recalculate.")
+    print("Original records, formulas and all saved formula results agree.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("destination", type=Path, help="Path to the example .xlsx workbook")
-    parser.add_argument("--verify", action="store_true", help="Check the original case after recalculation and saving")
+    parser.add_argument("destination", type=Path, nargs="?", help="Path to the example .xlsx workbook")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true", help="Check the original case after recalculation and saving")
+    mode.add_argument("--exercise", action="store_true", help="Recalculate an isolated workbook across the worked cases")
     args = parser.parse_args()
+    if args.exercise:
+        from openpyxl import load_workbook
+        if args.destination:
+            parser.error("--exercise creates its own temporary workbook")
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "access.xlsx"
+            build(read_case()).save(path)
+            exercise(load_workbook(path))
+        return
+    if not args.destination:
+        parser.error("Provide the workbook path")
     if args.verify:
         return verify_recalculated(args.destination)
     if args.destination.suffix != ".xlsx":
@@ -326,4 +364,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, OSError, KeyError, ImportError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f"Maintenance comparison failed. {error}") from None
