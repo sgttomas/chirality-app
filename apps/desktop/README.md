@@ -163,6 +163,9 @@ requires another review. Following a selection shows a candidate and
 leaves the earlier copy addressed as before.
 
 **I shared this copy** records your own account of what you carried.
+If you discard or replace a review after allowing a copy, its text,
+recipient and record reference stay together under **Sharing unconfirmed**.
+You can say later whether you shared it. A new review grants no permission.
 Paste a reply to compare it, then decline it or keep it separately.
 An unknown outcome stays unknown until you report one. Withdrawing
 permission cannot recall a previous disclosure. Keep any required
