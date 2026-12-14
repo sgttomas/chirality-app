@@ -67,6 +67,13 @@ def locations(path, record):
         count = number(hits[key], "hit count")
         for line in range(start, end + 1):
             measured[line] = min(measured.get(line, count), count)
+    functions, calls = record["fnMap"], record["f"]
+    require(set(functions) == set(calls) and len(functions) == record["meta"]["lastFunction"],
+            f"Incomplete function mapping in {path}")
+    for key, function in functions.items():
+        line = number(function["loc"]["start"]["line"], "function line")
+        count = number(calls[key], "call count")
+        measured[line] = min(measured.get(line, count), count)
     branches, counts = record["branchMap"], record["b"]
     require(set(branches) == set(counts) and len(branches) == record["meta"]["lastBranch"],
             f"Incomplete branch mapping in {path}")
@@ -102,6 +109,11 @@ def read_native(root, source):
         segments = file["segments"]
         require(segments and not segments[-1][3], f"Incomplete native map in {name}")
         lines = {}
+        for segment in segments:
+            line, column, count, active, start, gap = segment
+            require(number(line, "native line") and number(column, "native column"), f"Invalid location in {name}")
+            number(count, "native hit count")
+            require(all(type(flag) is bool for flag in (active, start, gap)), f"Invalid region in {name}")
         for current, following in zip(segments, segments[1:]):
             line, column, count, active, start, gap = current
             require((line, column) < tuple(following[:2]), f"Unordered regions in {name}")
@@ -109,10 +121,35 @@ def read_native(root, source):
                 last = following[0] - int(following[1] == 1)
                 for at in range(line, last + 1):
                     if at != line or start:
-                        lines[at] = max(lines.get(at, 0), number(count, "native hit count"))
+                        lines[at] = max(lines.get(at, 0), count)
         results[name] = lines
     results.pop("apps/desktop/src-tauri/build.rs", None)
     return results
+
+
+def compare_native_lines(root, counts, source):
+    """Check region mapping against LLVM's own per-source line export from the same profiles."""
+    lines = {}
+    current = None
+    for row in source.splitlines():
+        if row.startswith("SF:"):
+            path = Path(row[3:])
+            require(current is None and path.is_absolute(), f"Invalid line record: {row}")
+            current = path.resolve().relative_to(root).as_posix()
+            require(current not in lines, f"Duplicate line record: {current}")
+            lines[current] = {}
+        elif row.startswith("DA:"):
+            at, hits = map(int, row[3:].split(","))
+            require(current and at > 0 and hits >= 0 and at not in lines[current], f"Invalid line: {row}")
+            lines[current][at] = hits
+        elif row == "end_of_record":
+            require(current, "Unexpected end of line record")
+            current = None
+    require(current is None, "Incomplete native line record")
+    lines.pop("apps/desktop/src-tauri/build.rs", None)
+    require(counts.keys() == lines.keys(), "Native line and region sources differ")
+    for name in counts:
+        require(counts[name] == lines[name], f"Native lines and regions disagree in {name}")
 
 
 @dataclass(frozen=True)
@@ -153,6 +190,7 @@ def assess(diff, selected, reports):
 def check_provider(app):
     manifest = json.loads((app / "package.json").read_text())["devDependencies"]
     lock = json.loads((app / "package-lock.json").read_text())["packages"]
+    require(not (app / "node_modules").is_symlink(), "Use a local clean install of the desktop dependencies")
     for package in ["vitest", "@vitest/coverage-v8"]:
         relative = "node_modules/" + package
         directory = app / relative
@@ -187,9 +225,15 @@ def collect(diff: Comparison, selected, *, web_tests=()):
                 counts = read_web(root, (folder / "web/coverage-final.json").read_text())
             else:
                 output = folder / "rust.json"
+                lines = folder / "rust.lcov"
+                version = subprocess.check_output(["cargo", "llvm-cov", "--version"], text=True, env=env).strip()
+                require(version == "cargo-llvm-cov 0.8.7", f"Expected cargo-llvm-cov 0.8.7, found {version}")
                 subprocess.run(["cargo", "llvm-cov", "--locked", "--offline", "--json", "--output-path", output],
                                cwd=root / NATIVE, env=env, check=True, stdout=sys.stderr)
                 counts = read_native(root, output.read_text())
+                subprocess.run(["cargo", "llvm-cov", "report", "--lcov", "--output-path", lines],
+                               cwd=root / NATIVE, env=env, check=True, stdout=sys.stderr)
+                compare_native_lines(root, counts, lines.read_text())
                 require(counts.keys() == {p for p, k in sources.items() if k == "rust"},
                         "LLVM did not account for the complete native product")
                 counts = {n: counts[n] for n in wanted}

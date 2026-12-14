@@ -78,8 +78,8 @@ def check_comment(file, content, start):
     for offset, raw in enumerate(content.splitlines()):
         line = start + offset
         value = raw.lstrip(" */!\t").rstrip()
-        if file.startswith(".github/") and value.startswith("Warrant:"):
-            continue
+        if file.startswith(".github/"):
+            value = re.sub(r"^Warrant: DEL-\d{2}-\d{2}/(?:AC|REQ)-\d{3} — (?=\S)", "", value)
         if MARKER.search(value):
             yield Finding(file, line, "deferral")
         if HISTORY.search(value):

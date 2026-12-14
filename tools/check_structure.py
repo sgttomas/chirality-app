@@ -118,6 +118,8 @@ def check_web(owners):
         if unit == WEB and path != "apps/desktop/index.html":
             require(path.endswith((".ts", ".tsx")), f"Unclassified desktop source: {path}")
             sources[path] = WEB
+        if unit == OUTSIDE and (path.startswith("apps/desktop/src/") or path == "apps/desktop/vite.config.ts"):
+            require((ROOT / path).resolve() in resolved, f"Missing TypeScript test or configuration: {path}")
     measured = set()
     for file in resolved:
         if file.is_relative_to(modules):

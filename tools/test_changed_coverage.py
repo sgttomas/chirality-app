@@ -100,14 +100,15 @@ class ChangedCoverage(unittest.TestCase):
         span = {"start": {"line": 2}, "end": {"line": 2}}
         full = {"path": path, "statementMap": {"0": span}, "s": {"0": 1},
                 "branchMap": {"0": {"line": 2, "locations": [span, span]}}, "b": {"0": [1, 0]},
-                "meta": {"lastStatement": 1, "lastBranch": 1}}
+                "fnMap": {"0": {"loc": span}}, "f": {"0": 1},
+                "meta": {"lastStatement": 1, "lastBranch": 1, "lastFunction": 1}}
 
         def read(record):
             return coverage.read_web(self.root, json.dumps({path: record}))
 
         self.assertEqual(read(full)[self.web], {2: 0})
         for key, replacement in (("s", {}), ("path", "/another.ts"), ("b", {"0": [1]}),
-                                 ("statementMap", {}), ("branchMap", {})):
+                                 ("statementMap", {}), ("branchMap", {}), ("fnMap", {}), ("f", {})):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 read({**full, key: replacement})
         with self.assertRaises(KeyError):
@@ -123,6 +124,12 @@ class ChangedCoverage(unittest.TestCase):
             }))
 
         self.assertEqual(read(file)[self.native], {2: 0})
+        export = "SF:" + file["filename"] + "\nDA:2,0\nend_of_record\n"
+        coverage.compare_native_lines(self.root, read(file), export)
+        for corrupt in ("", export.replace("2,0", "2,1"), export.replace("2,0", "1,0"),
+                        export.replace("end_of_record", ""), export + export):
+            with self.subTest(corrupt=corrupt), self.assertRaises(ValueError):
+                coverage.compare_native_lines(self.root, read(file), corrupt)
         bad = copy.deepcopy(file)
         bad["segments"].pop()
         for records in ([file, file], [bad], [{**file, "filename": "other/main.rs"}]):

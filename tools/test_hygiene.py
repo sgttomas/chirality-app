@@ -24,6 +24,8 @@ class SourceHygiene(unittest.TestCase):
             "valid.ts": '/** Return true when the task is complete. */\n// Closing the view must preserve the pending choice.',
             ".github/scripts/job.mjs": '// Warrant: DEL-01-03/AC-001 — Preserve the full fallback.',
         }), [])
+        changed = inspect({".github/scripts/job.mjs": "// Warrant: DEL-01-03/AC-001 — TODO\n// Warrant: PR #4"})
+        self.assertEqual([item.rule for item in changed], ["deferral", "history"])
 
     def test_disabled_code_and_multiline(self):
         sources = {

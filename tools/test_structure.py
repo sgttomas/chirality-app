@@ -138,6 +138,9 @@ class Structure(unittest.TestCase):
                 layout.check_web({**owners, "apps/desktop/src/rogue.js": layout.WEB})
             with self.assertRaisesRegex(ValueError, "Missing TypeScript input"):
                 layout.check_web({**owners, "apps/desktop/src/other.ts": layout.WEB})
+            for name in ("src/entry.test.tsx", "src/test-setup.ts", "vite.config.ts"):
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "test or configuration"):
+                    layout.check_web({**owners, "apps/desktop/" + name: layout.OUTSIDE})
         files.append(layout.NATIVE / "src/wrong.ts")
         with patch.object(layout, "output", return_value="\n".join(map(str, files))):
             with self.assertRaisesRegex(ValueError, "Unexpected TypeScript input"):
