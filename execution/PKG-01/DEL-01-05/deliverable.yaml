@@ -36,6 +36,7 @@ code_paths:
   - tools/README.md
   - tools/changed_coverage.py
   - tools/check_structure.py
+  - tools/test_control_trials.py
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
@@ -46,3 +47,4 @@ checks:
   - tools/changed_mutations.py
   - tools/web_variants.mjs
   - tools/test_changed_mutations.py
+  - tools/test_control_trials.py

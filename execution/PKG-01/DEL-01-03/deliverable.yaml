@@ -61,6 +61,15 @@ code_paths:
   - tools/test_engine_identity.py
   - tools/verify_engine.py
   - apps/desktop/src/pin.test.ts
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - tools/check_workflows.py
+  - tools/tracked_inputs.py
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/test_control_trials.py
+  - tools/README.md
+  - CLAUDE.md
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -71,3 +80,9 @@ checks:
   - tools/source_tokens.mjs
   - tools/test_hygiene.py
   - tools/test_engine_pins.py
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/routing.test.mjs
+  - tools/check_workflows.py
+  - tools/tracked_inputs.py
+  - tools/harness.py
+  - tools/test_harness.py

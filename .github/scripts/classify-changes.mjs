@@ -1,84 +1,95 @@
-// Classifies a change as doc-only vs code (fail-closed to code=true).
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ZERO_SHA = /^0+$/;
-const HEX_SHA = /^[0-9a-f]{40}$/i;
+import { readStructure, reviewFor } from "./review-routing.mjs";
 
-// Explicit allowlist of strictly non-build-input documentation paths.
-// Anything outside this allowlist (including Vite public assets, src,
-// src-tauri, licenses, scripts, workflows) takes the code route.
-export function isDocOnlyPath(relPath) {
-  if (typeof relPath !== "string" || relPath.length === 0) return false;
-  if (/^LICENSE[^/]*$/.test(relPath)) return true;
-  if (/^[^/]+\.md$/.test(relPath)) return true;
-  if (relPath === "apps/desktop/README.md") return true;
-  if (/^docs\/.+\.md$/.test(relPath)) return true;
-  return false;
+const sha = /^[a-f0-9]{40}$/;
+const sources = /\.(?:[cm]?[jt]sx?|py|rs)$/;
+const rust = /^apps\/desktop\/src-tauri\/src\/.*\.rs$/;
+const web = /^apps\/desktop\/(?:src|work)\/.*\.tsx?$/;
+const known = [
+  /^(?:\.gitignore|AGENTS\.md|CLAUDE\.md|init-prompt\.md|LICENSE\.md|README\.md|THIRD_PARTY_NOTICES\.md)$/,
+  /^docs\/.+\.md$/, /^execution\/(?:PRODUCT_STRUCTURE\.md|_Decomposition\/[^/]+\.(?:csv|md)|PKG-\d+\/DEL-\d+-\d+\/(?:ScopeOfWork\.md|deliverable\.yaml))$/,
+  /^\.github\/(?:workflows\/(?:checks|nightly)\.yml|scripts\/[^/]+\.mjs)$/, /^tools\/[^/]+\.(?:py|md|mjs|mts|rb)$/,
+  /^apps\/desktop\/(?:README\.md|index\.html|(?:codex|library|tsconfig|package|package-lock)\.json|vite\.config\.ts)$/,
+  /^apps\/desktop\/(?:scripts\/[^/]+\.mjs|licenses\/codex\/(?:LICENSE|NOTICE))$/,
+  /^apps\/desktop\/src-tauri\/(?:\.gitignore|build\.rs|Cargo\.(?:toml|lock)|tauri(?:\.release)?\.conf\.json)$/,
+  /^apps\/desktop\/src-tauri\/(?:capabilities\/[^/]+\.json|permissions\/[^/]+\.toml|tests\/.+\.rs|icons\/[^/]+\.(?:png|icns))$/,
+  rust, web,
+];
+
+export function isDocOnlyPath(path) {
+  return typeof path === "string" && /^(?:[^/]+\.md|LICENSE[^/]*|apps\/desktop\/README\.md|docs\/.+\.md)$/.test(path);
 }
 
-export function classifyFiles(files) {
-  if (!Array.isArray(files) || files.length === 0) {
-    return { code: true, reason: "no changed files detected (fail-closed)" };
+export function classifyFiles(files, { root = process.cwd(), lines = new Map(), uncertainty = [] } = {}) {
+  const uncertain = [...uncertainty];
+  if (!Array.isArray(files) || !files.length) {
+    files = [];
+    if (!uncertain.length) uncertain.push("no changed files detected");
   }
-  const nonDoc = files.filter((file) => !isDocOnlyPath(file));
-  if (nonDoc.length > 0) {
-    const sample = nonDoc.slice(0, 5).join(", ");
-    const suffix = nonDoc.length > 5 ? ` (+${nonDoc.length - 5} more)` : "";
-    return { code: true, reason: `code/config files changed: ${sample}${suffix}` };
-  }
-  return { code: false, reason: `doc-only change (${files.length} file${files.length === 1 ? "" : "s"})` };
+  const unknown = files.filter((path) => !known.some((re) => re.test(path)));
+  for (const path of unknown) uncertain.push("unrecognized input " + path);
+  const review = reviewFor(files, readStructure(root), lines);
+  review.uncertainty = uncertain;
+  const affected = new Set(Object.values(review.readers).flat());
+  const code = Boolean(uncertain.length || affected.size || files.some((name) => !isDocOnlyPath(name)));
+  const controls = Boolean(uncertain.length || affected.has("controls") || review.reasons.checks.length);
+  const native = files.some((path) => rust.test(path));
+  const coverage = Boolean(uncertain.length || native || files.some((path) =>
+    web.test(path) && !/\.test\.tsx?$|\/test-setup\.ts$/.test(path)));
+  const reason = uncertain.length ? uncertain.join(", ") :
+    code ? "code, configuration or input to " + (Array.from(affected).join(", ") || "the desktop") : "documentation only";
+  return { code, controls, native, coverage, review, reason, files };
 }
 
-function diffNames(rootDir, range) {
-  // --no-renames emits both old and new paths so renaming code to a doc path never skips build checks.
-  const raw = execFileSync("git", ["diff", "-z", "--no-renames", "--name-only", range], { cwd: rootDir });
-  return raw
-    .toString("utf8")
-    .split("\0")
-    .filter((entry) => entry.length > 0);
+function git(root, ...args) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-export function classifyFromEnv(env = process.env, rootDir = process.cwd()) {
-  const eventName = env.GITHUB_EVENT_NAME || "";
-
-  if (eventName === "pull_request") {
-    const baseRef = env.GITHUB_BASE_REF || "";
-    if (!baseRef) {
-      return { code: true, reason: "pull_request missing GITHUB_BASE_REF (fail-closed)" };
-    }
-    try {
-      const ref = `origin/${baseRef}`;
-      execFileSync("git", ["rev-parse", "--verify", ref], { cwd: rootDir, stdio: "ignore" });
-      return classifyFiles(diffNames(rootDir, `${ref}...HEAD`));
-    } catch {
-      return { code: true, reason: `unable to diff against origin/${baseRef} (fail-closed)` };
-    }
+export function classifyFromEnv(env = process.env, root = process.cwd()) {
+  const head = git(root, "rev-parse", "--verify", "HEAD^{commit}").trim();
+  if (env.GITHUB_SHA && env.GITHUB_SHA !== head) throw Error("The checkout does not match the event revision");
+  function fallback(message) {
+    return { ...classifyFiles([], { root, uncertainty: [message] }), base: "", head };
   }
-
-  if (eventName === "push") {
-    const before = env.GITHUB_EVENT_BEFORE || "";
-    const sha = env.GITHUB_SHA || "HEAD";
-    if (!HEX_SHA.test(before) || ZERO_SHA.test(before)) {
-      return { code: true, reason: "push without usable base commit (fail-closed)" };
+  const event = env.GITHUB_EVENT_NAME;
+  let base;
+  try {
+    if (event === "pull_request") {
+      const parent = env.GITHUB_BASE_SHA || (env.GITHUB_BASE_REF && "origin/" + env.GITHUB_BASE_REF);
+      if (!parent || (env.GITHUB_BASE_SHA && !sha.test(parent))) return fallback("missing comparison base for PR");
+      base = git(root, "merge-base", parent, head).trim();
+    } else if (event === "push") {
+      base = env.GITHUB_EVENT_BEFORE;
+      if (!sha.test(base) || /^0+$/.test(base)) return fallback("missing previous main commit");
+    } else {
+      return fallback("no change base for " + (event || "unknown event"));
     }
-    try {
-      execFileSync("git", ["cat-file", "-e", `${before}^{commit}`], { cwd: rootDir, stdio: "ignore" });
-      return classifyFiles(diffNames(rootDir, `${before}..${sha}`));
-    } catch {
-      return { code: true, reason: `unable to diff ${before}..${sha} (fail-closed)` };
+    if (!sha.test(base)) return fallback("invalid comparison base");
+    const range = [base, head, "--"];
+    const args = ["diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"];
+    const files = git(root, ...args, "-z", "--name-only", ...range).split("\0").filter(Boolean);
+    const lines = new Map();
+    for (const path of files.filter((file) => sources.test(file))) {
+      const diff = git(root, "--literal-pathspecs", ...args, "-U0", ...range, path);
+      lines.set(path, diff.split("\n").filter((line) => /^[-+](?![-+]{2})/.test(line)).join("\n"));
     }
+    return { ...classifyFiles(files, { root, lines }), base, head };
+  } catch {
+    return fallback("comparison unavailable for " + event);
   }
-
-  return { code: true, reason: `event '${eventName || "unknown"}' takes the code route` };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = classifyFromEnv(process.env, process.cwd());
-  console.log(`classify-changes: code=${result.code} (${result.reason})`);
+  const result = classifyFromEnv();
+  if (!result.review.required) throw Error("Independent review is mandatory");
+  console.log(JSON.stringify(result, null, 2));
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `code=${result.code}\n`);
+    for (const key of ["code", "controls", "native", "coverage", "base", "head"]) {
+      appendFileSync(process.env.GITHUB_OUTPUT, key + "=" + result[key] + "\n");
+    }
   }
 }

@@ -4,7 +4,7 @@ Run from the App root on a clean, committed branch. Fetch the base first.
 Use a scratch Codex home. Keep reports outside the checkout. The desktop
 uses Node 24 (24.15 or newer for jsdom), `npm ci` in `apps/desktop` and a
 locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML. The
-project-entry test needs `LIBRARY_ROOT` exported as the absolute path to
+`tools/test_project_entry.py` needs `LIBRARY_ROOT` exported as the absolute path to
 the separate Library checkout in
 [the project instructions](../AGENTS.md). Leave staged supplier and
 Library trees out of the checkout used for project queries.
@@ -77,5 +77,49 @@ result applies to the new lines. Check removed behavior against the
 caller and acceptance criteria separately. A documentation-only change
 reports no changed product lines.
 
-These are local checks. Hosted placement and independent review follow
-[the project's merge rules](../AGENTS.md#git-prs-and-merging).
+## Hosted verification
+
+The required `harness` compares the checked Git commit with the PR merge
+base or previous main commit. Its report names affected readers and
+separate review reasons. A reason flags what the reviewer must examine.
+Every PR retains independent review, including a documentation change
+with no special reason.
+
+The short route checks safety, tracked inputs and required steps.
+Code changes, inputs to additional checks and uncertain changes retain
+the desktop builds and typecheck, then exercise the source rules and
+the workflow caller. Check and configuration changes also exercise
+the controls on disposable copies. Full nightly and manual runs include
+that exercise. The workflow checker uses the system Ruby YAML parser.
+The separate Library query exercise remains local.
+
+Run these from the clean repository root with the desktop dependencies
+and locked native build already present.
+
+```sh
+head=$(git rev-parse HEAD)
+base=$(git merge-base origin/main HEAD)
+GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main node .github/scripts/classify-changes.mjs
+node .github/scripts/safety-scan.mjs
+python3 tools/check_workflows.py
+python3 tools/tracked_inputs.py
+python3 tools/harness.py caller --head "$head"
+python3 tools/harness.py coverage --head "$head" --base "$base"
+python3 tools/harness.py controls --head "$head"
+```
+
+Read the coverage result and the job summary. Missing native tools
+produce an **unmeasured** warning with the revision and affected files
+in the log. This does not fail the hosted job. It leaves a merge hold
+for the integrator until the author and an independent reviewer can
+measure the same revision locally. A missing base requires the actual
+comparison before integration. An uncovered measured line, failed
+comparison or missing report fails the job. Native measurement uses
+only preinstalled tools. No provider is installed by the check.
+
+The full-suite job checks the tested commit before marking it verified.
+On a main failure the existing reporting job owns the failure notice.
+The App integrator checks the notice, disarms queued work and holds
+other changes until the repair or revert has restored health. No new
+workflow permission is granted. Follow [the project’s merge
+rules](../AGENTS.md#git-prs-and-merging) for overlapping changes.

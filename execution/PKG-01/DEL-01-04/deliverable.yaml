@@ -37,6 +37,11 @@ code_paths:
   - tools/test_changed_coverage.py
   - tools/README.md
   - tools/check_structure.py
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/test_control_trials.py
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
@@ -44,3 +49,6 @@ checks:
   - tools/changed_coverage.py
   - tools/test_changed_coverage.py
   - apps/desktop/src/project-entry.test.tsx
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/test_control_trials.py

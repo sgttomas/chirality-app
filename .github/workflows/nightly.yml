@@ -12,6 +12,9 @@ concurrency:
 jobs:
   nightly:
     name: nightly
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      CODEX_HOME: ${{ github.workspace }}/../app-nightly-home
     runs-on: macos-15
     timeout-minutes: 45
     permissions:
@@ -95,10 +98,21 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo test --locked
 
+      - name: Exercise verification controls
+        if: steps.gate.outputs.run == 'true'
+        working-directory: .
+        env:
+          VERIFIED_HEAD: ${{ steps.gate.outputs.head_sha }}
+        run: python3 tools/harness.py controls
+
       - name: Tested commit ${{ steps.gate.outputs.head_sha }}
         if: steps.gate.outputs.run == 'true'
         working-directory: .
-        run: echo "Full suite passed at ${{ steps.gate.outputs.head_sha }}"
+        env:
+          VERIFIED_HEAD: ${{ steps.gate.outputs.head_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$VERIFIED_HEAD"
+          echo "Full suite passed at $VERIFIED_HEAD" >> "$GITHUB_STEP_SUMMARY"
 
   report-failure:
     name: report-failure

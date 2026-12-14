@@ -36,6 +36,10 @@ code_paths:
   - apps/desktop/scripts/library.mjs
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/scripts/workflow-choice.test.mjs
+  - tools/harness.py
+  - tools/test_control_trials.py
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -43,3 +47,5 @@ checks:
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/scripts/workflow-choice.test.mjs
   - apps/desktop/src/project-entry.test.tsx
+  - tools/harness.py
+  - tools/test_control_trials.py
