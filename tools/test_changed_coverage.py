@@ -1,0 +1,134 @@
+import copy
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+import changed_coverage as coverage
+from changes import Comparison, hunk_lines
+
+
+class ChangedCoverage(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.web = "apps/desktop/src/entry.ts"
+        self.native = "apps/desktop/src-tauri/src/main.rs"
+        self.git("init", "-q", "-b", "main")
+        for file in (self.web, self.native):
+            self.write(file, "// earlier source\n")
+        self.commit()
+        self.git("switch", "-qc", "example")
+        self.write(self.web, "// revised source\nstart();\n")
+        self.write(self.native, "// revised source\nfn main() { run(); }\n")
+        self.commit()
+        self.diff = Comparison.read(self.root, "main")
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=fixture@example.invalid",
+                        "-c", "commit.gpgSign=false", "-c", "core.hooksPath=/dev/null", *args],
+                       cwd=self.root, check=True)
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+    def commit(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "Controlled input")
+
+    def measure(self, data):
+        return coverage.Measurement(self.diff.head, coverage.fingerprints(self.root, data), data)
+
+    def test_modified_entries_new_unit_and_explicit_gaps(self):
+        new = "apps/desktop/src/unused.ts"
+        self.write(new, "export const value = 3;\n")
+        self.commit()
+        self.diff = Comparison.read(self.root, "main")
+        selected = coverage.selection(self.diff)
+        self.assertEqual(selected, {self.native: {1, 2}, self.web: {1, 2}, new: {1}})
+        unit = self.measure({self.web: {2: 0}, self.native: {2: 0}, new: {1: 0}})
+        caller = self.measure({self.web: {2: 1}})
+        host = self.measure({self.native: {2: 1}})
+
+        def misses(*reports):
+            results = coverage.assess(self.diff, selected, reports)
+            self.assertEqual(next(r for r in results if r["path"] == self.web)["outside_execution_map"], [1])
+            return {r["path"]: r["uncovered"] for r in results if r["uncovered"]}
+
+        self.assertEqual(misses(unit), {self.web: [2], self.native: [2], new: [1]})
+        self.assertEqual(misses(unit, caller, host), {new: [1]})
+        self.assertEqual(misses(unit, host), {self.web: [2], new: [1]})
+        self.assertEqual(misses(unit, caller), {self.native: [2], new: [1]})
+        with self.assertRaisesRegex(ValueError, "population"):
+            misses(caller, host)
+
+    def test_missing_stale_and_incomplete(self):
+        selected = {self.web: {2}}
+        report = self.measure({self.web: {2: 1}})
+        self.assertEqual(coverage.assess(self.diff, selected, [report])[0]["uncovered"], [])
+        for bad in [[], [self.measure({self.native: {2: 1}})], [self.measure({self.web: {}})],
+                    [self.measure({self.web: {3: 1}})], [self.measure({self.web: {2: -1}})],
+                    [coverage.Measurement("other", report.hashes, report.counts)],
+                    [coverage.Measurement(self.diff.head, {}, report.counts)]]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                coverage.assess(self.diff, selected, bad)
+        self.write(self.web, "modified();\n")
+        with self.assertRaisesRegex(ValueError, "clean checkout"):
+            self.diff.confirm_head()
+        with self.assertRaisesRegex(ValueError, "changed"):
+            coverage.assess(self.diff, selected, [report])
+
+    def test_document_only_and_move(self):
+        self.write("docs/guide.md", "# Heading\n")
+        self.commit()
+        self.assertEqual(coverage.selection(Comparison.read(self.root, "HEAD^")), {})
+        self.git("mv", self.web, "apps/desktop/src/next entry.ts")
+        self.commit()
+        diff = Comparison.read(self.root, "HEAD^")
+        self.assertEqual({c.status for c in diff.changes}, {"D", "A"})
+        self.assertEqual(coverage.selection(diff), {"apps/desktop/src/next entry.ts": {1, 2}})
+        self.assertEqual(hunk_lines("@@ -3,0 +4,2 @@\n@@ -10 +11,0 @@\n"), ({4, 5}, {10}))
+        with self.assertRaises(ValueError):
+            Comparison.read(self.root, "missing")
+
+    def test_web_map(self):
+        path = str(self.root / self.web)
+        span = {"start": {"line": 2}, "end": {"line": 2}}
+        full = {"path": path, "statementMap": {"0": span}, "s": {"0": 1},
+                "branchMap": {"0": {"line": 2, "locations": [span, span]}}, "b": {"0": [1, 0]},
+                "meta": {"lastStatement": 1, "lastBranch": 1}}
+
+        def read(record):
+            return coverage.read_web(self.root, json.dumps({path: record}))
+
+        self.assertEqual(read(full)[self.web], {2: 0})
+        for key, replacement in (("s", {}), ("path", "/another.ts"), ("b", {"0": [1]}),
+                                 ("statementMap", {}), ("branchMap", {})):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                read({**full, key: replacement})
+        with self.assertRaises(KeyError):
+            read({k: v for k, v in full.items() if k != "statementMap"})
+
+    def test_llvm_regions(self):
+        file = {"filename": str(self.root / self.native),
+                "segments": [[2, 1, 0, True, True, False], [2, 10, 0, False, False, False]]}
+
+        def read(*files):
+            return coverage.read_native(self.root, json.dumps({
+                "type": "llvm.coverage.json.export", "data": [{"files": list(files)}],
+            }))
+
+        self.assertEqual(read(file)[self.native], {2: 0})
+        bad = copy.deepcopy(file)
+        bad["segments"].pop()
+        for records in ([file, file], [bad], [{**file, "filename": "other/main.rs"}]):
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                read(*records)
+
+
+if __name__ == "__main__":
+    unittest.main()

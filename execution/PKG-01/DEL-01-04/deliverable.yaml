@@ -33,7 +33,11 @@ code_paths:
   - apps/desktop/src-tauri/src/*
   - apps/desktop/work/*
   - tools/changes.py
+  - tools/changed_coverage.py
+  - tools/test_changed_coverage.py
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
   - apps/desktop/src/entry.test.tsx
+  - tools/changed_coverage.py
+  - tools/test_changed_coverage.py
