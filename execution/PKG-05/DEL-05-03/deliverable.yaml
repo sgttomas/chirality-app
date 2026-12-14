@@ -32,5 +32,10 @@ code_paths:
   - apps/desktop/work/src/index.ts
   - apps/desktop/work/package.json
   - apps/desktop/work/tsconfig.json
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
 checks:
   - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/src/study/study.test.tsx

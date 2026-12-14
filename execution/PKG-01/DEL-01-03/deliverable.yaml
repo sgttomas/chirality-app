@@ -96,6 +96,16 @@ code_paths:
   - apps/desktop/src/connect.ts
   - apps/desktop/src/agent.test.tsx
   - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/vite.config.ts
+  - apps/desktop/scripts/check-study.mjs
+  - .gitignore
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -120,3 +130,7 @@ checks:
   - apps/desktop/scripts/resources.test.mjs
   - apps/desktop/src/agent.test.tsx
   - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs

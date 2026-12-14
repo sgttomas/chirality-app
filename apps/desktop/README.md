@@ -117,6 +117,31 @@ CODEX_HOME=<a Codex home> \
 `npm run dev` runs the interface in a browser on a scripted engine
 (`?scene=firstUse|empty|running|approval|question|diff|fork|home`).
 
+## Try two accounts
+
+With desktop dependencies installed, run `npm run dev:study` in this
+directory. Open the local address it prints. Enter two passages, reverse
+their order and try a variation of the relationship. You can still edit
+the originals. Keep a copy for this session or discard the variation.
+Closing or reloading the page clears the comparison.
+
+**Agent** opens the same three panels as the ordinary desktop. The
+browser uses a scripted client. Add `?scene=firstUse` to try setup.
+**Scratchpad** returns to the comparison. Moving between views leaves
+the agent session running and sends none of the passages.
+
+`npm run build:study` writes only to `dist-study/`. Run
+`npm run check:study` to rebuild and compare the ordinary, study and
+ordinary outputs in sequence. The normal desktop still packages
+`dist/` and starts with the agent view. Neither native configuration
+selects the study.
+
+On the isolated Mac setup above, add `--study` to the native comparison.
+It also opens the study build with and without Codex, enters both
+accounts, visits agent setup, returns and edits again. It leaves
+setup before sign-in. The cancellation of a pending sign-in is a
+separate simulated client exercise in the desktop tests.
+
 ## Check a workflow choice
 
 From a clean App checkout with desktop dependencies installed, run these

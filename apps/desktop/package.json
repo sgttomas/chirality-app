@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:study": "vite --mode study --host 127.0.0.1",
     "build": "vite build",
+    "build:study": "vite build --mode study",
+    "check:study": "node scripts/check-study.mjs",
     "typecheck": "node scripts/check-alternatives.mjs && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "library": "node scripts/library.mjs",

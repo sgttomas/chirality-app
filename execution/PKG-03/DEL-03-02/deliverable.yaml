@@ -39,6 +39,9 @@ code_paths:
   - apps/desktop/index.html
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/workflow.test.tsx
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
@@ -48,3 +51,4 @@ checks:
   - tools/test_control_trials.py
   - apps/desktop/src/agent.test.tsx
   - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx

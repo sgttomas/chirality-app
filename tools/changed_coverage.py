@@ -14,7 +14,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from changes import Comparison, git, paths
-from check_structure import HOST, WEB, WORK, dispositions, inventory, require
+from check_structure import HOST, WEB, WORK, STUDY_STYLE, dispositions, inventory, require
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def product_sources(root: Path, ref: str) -> dict[str, str]:
     owners = inventory(paths(root, ref))
     sources = {}
     for name, owner in owners.items():
-        if owner in (WORK, WEB) and name != "apps/desktop/index.html":
+        if owner in (WORK, WEB) and name not in ("apps/desktop/index.html", STUDY_STYLE):
             require(name.endswith((".ts", ".tsx")), f"Unclassified desktop source: {name}")
             sources[name] = "web"
         if owner == HOST and name.startswith("apps/desktop/src-tauri/src/"):

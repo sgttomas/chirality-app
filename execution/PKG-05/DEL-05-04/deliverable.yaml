@@ -33,3 +33,9 @@ code_paths:
   - docs/PRD.md
   - apps/desktop/work/*
   - apps/desktop/src/App.tsx
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+checks:
+  - apps/desktop/src/study/study.test.tsx

@@ -24,7 +24,7 @@ interfaces even where a change lands outside product code.
 | MOD-03 | Desktop runtime | Provide the window, webview, IPC, resources and system integration. | Tauri, WebKit and native plugin implementations. | PKG-02 | none | macOS and webview | external | yes | External · Tauri and plugins | Versions from the paired dependency locks. |
 | MOD-04 | Engine | Mediate agent work and supply the adapter and composable interface. | Process protocol, event reconciliation, thread routing and client bindings. | PKG-02 | MOD-01, MOD-02, MOD-03 | Native and webview | external | yes | External · Engine pin | One versioned public boundary. Reads methods by convention, without a Library build dependency. |
 | MOD-05 | Working alternatives | Keep the original, a proposal and the current working copy distinguishable as a person changes their mind. | Which change still concerns the indicated subject and what survives refusal or interruption. | PKG-04 | none | In-memory TypeScript | exists | yes | apps/desktop/work/src/ | Private local package. No runtime dependencies or direct I/O. |
-| MOD-06 | Desktop workspace | Compose direct work with the optional agent view. | Layout, attention, the choice of what to show or offer and the lifetime of views. | PKG-04 | MOD-02, MOD-03, MOD-04 | React in webview | exists | yes | apps/desktop/ (index.html and src/ only, excluding dedicated tests and test setup) | Agent entry. The target section carries the study dependency. |
+| MOD-06 | Desktop workspace | Compose direct work with the optional agent view. | Layout, attention, the choice of what to show or offer and the lifetime of views. | PKG-04 | MOD-02, MOD-03, MOD-04, MOD-05 | React in webview | exists | yes | apps/desktop/ (index.html and src/ only, excluding dedicated tests and test setup) | Only the explicit study entry uses MOD-05. |
 | MOD-07 | Native host | Start and stop the desktop under its actual application identity and allowed operations. | Platform paths, configuration, registered plugins and bootstrap of the selected build. | PKG-02 | MOD-01, MOD-02, MOD-03, MOD-04, MOD-06 | Rust on macOS | exists | yes | apps/desktop/src-tauri/src/, apps/desktop/src-tauri/icons/, apps/desktop/licenses/ | Tauri packages the compiled frontend. IPC names and types come from MOD-04. |
 
 ### Checking the live layout
@@ -35,7 +35,9 @@ These local checks compare the tracked inventory, live dependency order,
 TypeScript membership, Cargo targets and configured bundle resources.
 The working alternatives compile in a temporary folder with only
 ECMAScript types. The ordinary build checks resolved modules, worker
-bundles and original asset paths for working-alternatives sources.
+bundles and original asset paths for working-alternatives and study
+sources. The study's local stylesheet is a workspace asset. It has no
+executable lines. The study imports MOD-05 through its public entry.
 The web check uses Vite’s parser and resolver on App product files
 separately from tests and build configuration. It checks the local HTML
 entry and each direct import against the workspace and public packages.
@@ -89,7 +91,7 @@ to be examined. Preserve the owning program’s rules through each route.
 | IF-13 | MOD-04 | cross-repository | Projects, thread reads and current selection through the public client | Read through snapshots, events and the client. Never infer an earlier result from a fresh read or read private state by location. | Engine pin packages/ui/src/engine/client.ts | in step | exists | Routed with: src/main.tsx, src/connect.ts, src/agent.ts and the paired Engine pins. Private storage stays inside Engine. |
 | IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | work/src/index.ts | free | exists | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. Routed with: work/package.json, work/tsconfig.json, scripts/check-alternatives.mjs, scripts/check-alternatives.test.mjs |
 | IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | src/agent.ts | free | exists | Routed with: src/App.tsx, src/connect.ts, src/main.tsx, src/agent.test.tsx, src/attention.test.tsx, src/entry.test.tsx and src/project-entry.test.tsx. The direct interaction need not wait for supplier availability. |
-| IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, src/connect.ts, vite.config.ts, src-tauri/tauri.conf.json |
+| IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, src/connect.ts, src/study/, package.json, vite.config.ts, src-tauri/tauri.conf.json |
 | IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Select the edition and harness roots, keeping application data directories distinct by build identity. No agent signs in. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, codex.json and desktop guide. |
 | IF-19 | MOD-07 | process | Host admission and shutdown | Register only the chosen adapter and plugins. Use IF-22 for host grants. No added App tools or custom commands. Distinguish connection failure from host failure. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/capabilities/default.json, src-tauri/tauri.conf.json and dependency pins. Failure behaviour needs examination. |
 | IF-20 | MOD-07 | stored format | Installed resource layout, icons and notices | The bundle carries the intended edition, verified supplier resources and licences. Match identity and Apple silicon target to the build. | src-tauri/tauri.conf.json | in step | exists | Routed with: library.json, codex.json, src-tauri/build.rs, scripts/, licenses/, src-tauri/icons/ and THIRD_PARTY_NOTICES.md at repository root. |
@@ -101,8 +103,7 @@ to be examined. Preserve the owning program’s rules through each route.
 DEL-04-03 supplies IF-17 in the existing workspace. Move its row
 into the live table in the PR that creates its contract. Retain its
 steward and invariants, name the tracked definer and the other files
-that need checking. Add
-the edge from MOD-06 to MOD-05 with the first workspace use.
+that need checking.
 The study stays out of production. A change to native selection or
 grants requires the host steward and renewed allocation.
 

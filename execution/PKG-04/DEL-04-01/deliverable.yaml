@@ -57,6 +57,14 @@ code_paths:
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
   - tools/check_web.mjs
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs
 checks:
   - apps/desktop/work/tests/alternatives.test.ts
   - apps/desktop/scripts/check-alternatives.mjs
@@ -70,3 +78,7 @@ checks:
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
   - tools/check_web.mjs
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs

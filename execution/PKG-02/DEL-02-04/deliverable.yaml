@@ -93,6 +93,14 @@ code_paths:
   - apps/desktop/scripts/observe-window.mjs
   - execution/PRODUCT_STRUCTURE.md
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/study/main.tsx
+  - apps/desktop/src/study/Study.tsx
+  - apps/desktop/src/study/Scratchpad.tsx
+  - apps/desktop/src/study/scratchpad.css
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs
 checks:
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts
@@ -106,3 +114,7 @@ checks:
   - .github/scripts/routing.test.mjs
   - apps/desktop/src/agent.test.tsx
   - apps/desktop/src/attention.test.tsx
+  - apps/desktop/src/study/entry.test.tsx
+  - apps/desktop/src/study/study.test.tsx
+  - apps/desktop/src/study/workflow.test.tsx
+  - apps/desktop/scripts/check-study.mjs
