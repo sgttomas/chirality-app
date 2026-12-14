@@ -263,13 +263,14 @@ test("each reader and review reason follows its own input even when another rule
   required(desktop + "src-tauri/tests/smoke.rs", [], ["checks"], [], ["IF-09", "IF-12"]);
   required(desktop + "src/pin.test.ts", ["identity"], [], [], ["IF-21"]);
   required(desktop + "index.html", ["caller"], [], ["MOD-06"], ["IF-16"]);
-  for (const file of ["agent.ts", "App.tsx", "main.tsx", "connect.ts", "agent.test.tsx",
+  for (const file of ["agent.ts", "App.tsx", "main.tsx", "connect.ts", "agent.test.tsx", "attention.test.tsx",
     "entry.test.tsx", "project-entry.test.tsx"]) {
     required(desktop + "src/" + file, ["caller"], [], ["MOD-06"], ["IF-15"]);
   }
   for (const file of ["agent.ts", "main.tsx", "connect.ts"]) {
     required(desktop + "src/" + file, [], [], [], ["IF-13"]);
   }
+  required(desktop + "src/connect.ts", [], [], [], ["IF-16"]);
   required(desktop + "work/decision.ts", [], [], ["MOD-05"]);
   for (const name of ["package.json", "tsconfig.json"]) {
     required(desktop + "work/" + name, ["controls"], ["checks"], ["MOD-05"], ["IF-14"]);

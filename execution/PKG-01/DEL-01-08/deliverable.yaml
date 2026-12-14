@@ -93,6 +93,7 @@ code_paths:
   - apps/desktop/src/agent.ts
   - apps/desktop/src/connect.ts
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -136,3 +137,4 @@ checks:
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

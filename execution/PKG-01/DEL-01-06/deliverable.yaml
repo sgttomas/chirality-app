@@ -52,3 +52,4 @@ checks:
   - tools/test_control_trials.py
   - tools/tracked_inputs.py
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

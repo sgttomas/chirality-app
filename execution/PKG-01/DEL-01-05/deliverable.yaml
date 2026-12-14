@@ -55,3 +55,4 @@ checks:
   - apps/desktop/scripts/check-alternatives.mjs
   - apps/desktop/scripts/check-alternatives.test.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

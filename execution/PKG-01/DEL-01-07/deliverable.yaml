@@ -98,6 +98,7 @@ code_paths:
   - apps/desktop/src/agent.ts
   - apps/desktop/src/connect.ts
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
@@ -123,3 +124,4 @@ checks:
   - tools/test_native_window.py
   - apps/desktop/scripts/resources.test.mjs
   - apps/desktop/src/agent.test.tsx
+  - apps/desktop/src/attention.test.tsx

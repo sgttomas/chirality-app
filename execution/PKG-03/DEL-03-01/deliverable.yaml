@@ -56,3 +56,4 @@ checks:
   - tools/test_structure.py
   - apps/desktop/src/project-entry.test.tsx
   - .github/scripts/routing.test.mjs
+  - apps/desktop/src/attention.test.tsx
