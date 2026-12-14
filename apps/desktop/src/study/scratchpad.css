@@ -221,6 +221,7 @@
 
 .contribution { margin-top: 20px; }
 .contribution > button.quiet { color: var(--accent-ink); }
+.contribution > button[aria-expanded="true"] .icon { transform: rotate(90deg); }
 .contribution-content:not([hidden]) {
   background: var(--surface);
   margin-top: 10px;
