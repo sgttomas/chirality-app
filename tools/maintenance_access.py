@@ -288,8 +288,8 @@ def exercise(book):
     if not (script.parent / "node_modules/hyperformula/package.json").is_file():
         raise ValueError("Install the isolated comparison tools with npm ci --prefix tools/maintenance --ignore-scripts")
     output = subprocess.check_output(["node", script], input=json.dumps(matrix), text=True)
-    print("Independent, staggered and withdrawn rules, all three records, two rack widths and restoration agree.")
-    print("Rejected a smaller shared strip, a false fit and a missing rack on the staggered branch.")
+    print("Rules, guidance, records, both rack widths, both wider-strip cases and restoration agree.")
+    print("Rejected seven faulty formulas for strip width, fit, rack allowance and operating terms.")
     return json.loads(output)
 
 
