@@ -19,6 +19,7 @@ import { checkStaged, recover, stage } from "./library.mjs";
 export function team(path) {
   if (spawnSync("codesign", ["--verify", "--strict", path]).status !== 0) return null;
   const shown = spawnSync("codesign", ["-dv", "--verbose=2", path], { encoding: "utf8" });
+  if (shown.status !== 0) return null;
   return /^TeamIdentifier=(\S+)$/m.exec(shown.stderr ?? "")?.[1] ?? null;
 }
 
@@ -67,7 +68,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const source = process.env.CHIRALITY_CODEX;
   const target = checkTarget(process.env.TAURI_ENV_TARGET_TRIPLE, pin);
   if (target) throw new Error(target);
-  recover(dir, source);
+  recover(dir, source, pin);
   if (source) stageCodex(source, dir, pin);
   const problem = checkCodex(dir, pin);
   if (problem) throw new Error(source ? problem : `${problem}; set CHIRALITY_CODEX to ${pin.archive.name} or its extracted folder`);

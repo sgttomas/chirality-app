@@ -40,9 +40,14 @@ code_paths:
   - apps/desktop/work/src/index.ts
   - apps/desktop/work/package.json
   - apps/desktop/work/tsconfig.json
+  - tools/native_window.py
+  - tools/observe_window.swift
+  - tools/test_native_window.py
+  - apps/desktop/scripts/observe-window.mjs
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/work/tests/alternatives.test.ts
+  - tools/native_window.py
