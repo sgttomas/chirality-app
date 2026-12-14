@@ -45,6 +45,7 @@ async function observe() {
   }
   await frame();
   await report({ stage: "responsive", received, visible: await win.isVisible(), rendered: Boolean(root?.childElementCount) });
+  if (!root?.childElementCount) return;
   const permission = await refused(() => openPath(input.absent), /not allowed|denied/i);
   const destination = await refused(() => openUrl("chirality-invalid-fixture://no-destination"), /not allowed to open URL/i);
   await report({ stage: "grants", permission, destination });
@@ -58,6 +59,12 @@ async function observe() {
       return { codex: { state: "failed" } };
     });
     if (view && (codex.state === "ready" && setup && !setup.disabled || codex.state === "failed" && failed)) {
+      const content = codex.state === "ready" ? setup : failed;
+      if (!content.getClientRects().length) throw new Error("Hidden connection result");
+      const selection = window.getSelection();
+      selection.selectAllChildren(content);
+      if (!selection.toString().trim()) throw new Error("The visible result did not respond to selection");
+      selection.removeAllRanges();
       if (codex.state === "failed") {
         await frame();
         await report({ stage: "connected", connection: "failed", enabled: Boolean(setup && !setup.disabled),

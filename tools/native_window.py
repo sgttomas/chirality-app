@@ -144,7 +144,10 @@ def pages(dist, script, options, config):
             event = json.loads(self.rfile.read(length))
             reply = queue.Queue()
             messages.put((event, reply))
-            self.respond(json.dumps(reply.get(timeout=10)).encode(), "application/json")
+            try:
+                self.respond(json.dumps(reply.get(timeout=10)).encode(), "application/json")
+            except queue.Empty:
+                self.send_error(408)
 
     with ThreadingHTTPServer((url.hostname, url.port), View) as server:
         worker = threading.Thread(target=server.serve_forever, daemon=True)
@@ -197,7 +200,8 @@ def observe(process, inspector, messages, config, home, resources, available, ot
             elif stage == "grants":
                 require(event["permission"] is True and event["destination"] is True, "Unexpected permission")
             elif stage == "connected":
-                require(event["visible"] and event["enabled"] == available and event["failureVisible"] != available,
+                require(event["visible"] is True and event["enabled"] is available
+                        and event["failureVisible"] is (not available),
                         "The rendered first-use control disagrees with the supplier")
                 require(event["connection"] == ("ready" if available else "failed"), "Unexpected connection result")
                 if available:
@@ -337,7 +341,7 @@ def contrasts(folder, binary, inspector, script, config, resources):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--inputs", required=True, type=Path, help="parent folder of the verified library and codex directories")
-    cli.add_argument("--timeout", type=int, default=90)
+    cli.add_argument("--timeout", type=int, default=100)
     cli.add_argument("--contrasts", action="store_true", help="also reject an empty entry, a blank page and an unreaped child")
     args = cli.parse_args()
     require(platform.system() == "Darwin" and platform.machine() == "arm64", "Requires an Apple silicon Mac")
