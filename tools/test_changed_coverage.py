@@ -20,7 +20,8 @@ class ChangedCoverage(unittest.TestCase):
         self.web = "apps/desktop/src/entry.ts"
         self.native = "apps/desktop/src-tauri/src/main.rs"
         self.git("init", "-q", "-b", "main")
-        for file in (self.web, self.native):
+        self.work = "apps/desktop/work/src/index.ts"
+        for file in (self.web, self.native, self.work):
             self.write(file, "// earlier source\n")
         self.commit()
         self.git("switch", "-qc", "example")
@@ -98,6 +99,15 @@ class ChangedCoverage(unittest.TestCase):
         self.assertEqual(hunk_lines("@@ -3,0 +4,2 @@\n@@ -10 +11,0 @@\n"), ({4, 5}, {10}))
         with self.assertRaises(ValueError):
             Comparison.read(self.root, "missing")
+
+    def test_working_alternatives_in_the_denominator(self):
+        self.write(self.work, "export const ignored = false;\n")
+        self.commit()
+        diff = Comparison.read(self.root, "HEAD^")
+        self.assertEqual(coverage.selection(diff), {self.work: {1}})
+        self.assertEqual(coverage.previous_lines(diff), {self.work: [1]})
+        with self.assertRaisesRegex(ValueError, "population"):
+            coverage.assess(diff, coverage.selection(diff), [])
 
     def test_removal_whole_file_mixed_and_document_only(self):
         folder = self.root / "tools"

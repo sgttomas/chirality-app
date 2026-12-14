@@ -44,3 +44,29 @@ code_paths:
   - apps/desktop/package.json
   - apps/desktop/package-lock.json
   - apps/desktop/vite.config.ts
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
+  - tools/check_structure.py
+  - tools/changed_coverage.py
+  - tools/changed_mutations.py
+  - .github/scripts/review-routing.mjs
+  - .github/scripts/classify-changes.mjs
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
+  - tools/check_web.mjs
+checks:
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
+  - tools/test_structure.py
+  - tools/test_changed_coverage.py
+  - tools/test_changed_mutations.py
+  - .github/scripts/routing.test.mjs
+  - tools/harness.py
+  - tools/test_harness.py
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
+  - tools/check_web.mjs

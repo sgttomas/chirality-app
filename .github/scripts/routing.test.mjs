@@ -75,6 +75,17 @@ test("documentation, non-code readers and scripts select their actual routes", (
   assert.equal(route([host]).native, true);
   assert.equal(route([desktop + "src/main.test.tsx"]).coverage, false);
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
+  for (const input of ["work/src/index.ts", "work/src/nested/unit.ts", "work/tests/alternatives.test.ts",
+    "work/package.json", "work/tsconfig.json"]) {
+    const result = route([desktop + input]);
+    assert.equal(result.coverage, input.startsWith("work/src/"), input);
+    assert.ok(result.code && result.controls && result.review.required);
+    assert.ok(result.review.reasons.interfaces.some((row) => row.cause === "IF-14"));
+    assert.ok(result.review.reasons.consequential.some((row) => row.cause === "MOD-05"));
+    const configured = result.review.reasons.checks.some(row => row.cause === "check, fixture, configuration or embedded test");
+    assert.equal(configured, input.endsWith(".json") || input.endsWith(".test.ts"), input);
+    assert.deepEqual(result.review.uncertainty, []);
+  }
 });
 
 test("five referrals are observable separately, with overlapping reasons and when removed", () => {
@@ -249,5 +260,11 @@ test("each reader and review reason follows its own input even when another rule
   required(desktop + "src/pin.test.ts", ["identity"], [], [], ["IF-21"]);
   required(desktop + "index.html", ["caller"], [], ["MOD-06"], ["IF-16"]);
   required(desktop + "work/decision.ts", [], [], ["MOD-05"]);
+  for (const name of ["package.json", "tsconfig.json"]) {
+    required(desktop + "work/" + name, ["controls"], ["checks"], ["MOD-05"], ["IF-14"]);
+  }
+  for (const name of ["check-alternatives.mjs", "check-alternatives.test.mjs"]) {
+    required(desktop + "scripts/" + name, ["controls"], ["checks"], [], ["IF-14"]);
+  }
   required(host, [], [], [], ["IF-07", "IF-12", "IF-18", "IF-19", "IF-22"]);
 });

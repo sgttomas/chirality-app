@@ -86,6 +86,15 @@ class Mutations(unittest.TestCase):
         self.assertEqual([(v.name, v.line) for v in selected], [("omit call", boot)])
         self.assertEqual(mutations.choose(diff, {relative: {1}}), [])
 
+    def test_alternatives_are_selected_without_a_ui_import(self):
+        relative = "apps/desktop/work/src/index.ts"
+        diff = Comparison(mutations.ROOT, "base", "HEAD", ())
+        lines = (diff.root / relative).read_text().splitlines()
+        line, = [i for i, value in enumerate(lines, 1) if 'follow === "follow"' in value]
+        candidates = mutations.choose(diff, {relative: {line}})
+        self.assertTrue(candidates)
+        self.assertTrue(all(c.path == relative and c.line <= line <= c.last for c in candidates))
+
 
 if __name__ == "__main__":
     unittest.main()

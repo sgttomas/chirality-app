@@ -41,9 +41,18 @@ code_paths:
   - tools/README.md
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
+  - apps/desktop/work/src/index.ts
+  - apps/desktop/work/package.json
+  - apps/desktop/work/tsconfig.json
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
   - tools/check_web.mjs
   - tools/tracked_inputs.py
   - tools/test_control_trials.py
+  - apps/desktop/work/tests/alternatives.test.ts
+  - apps/desktop/scripts/check-alternatives.mjs
+  - apps/desktop/scripts/check-alternatives.test.mjs

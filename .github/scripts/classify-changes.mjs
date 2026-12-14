@@ -15,6 +15,7 @@ const known = [
   /^docs\/.+\.md$/, /^execution\/(?:PRODUCT_STRUCTURE\.md|_Decomposition\/[^/]+\.(?:csv|md)|PKG-\d+\/DEL-\d+-\d+\/(?:ScopeOfWork\.md|deliverable\.yaml))$/,
   /^\.github\/(?:workflows\/(?:checks|nightly)\.yml|scripts\/[^/]+\.mjs)$/, /^tools\/[^/]+\.(?:py|md|mjs|mts|rb)$/,
   /^apps\/desktop\/(?:README\.md|index\.html|(?:codex|library|tsconfig|package|package-lock)\.json|vite\.config\.ts)$/,
+  /^apps\/desktop\/work\/(?:package|tsconfig)\.json$/,
   /^apps\/desktop\/(?:scripts\/[^/]+\.mjs|licenses\/codex\/(?:LICENSE|NOTICE))$/,
   /^apps\/desktop\/src-tauri\/(?:\.gitignore|build\.rs|Cargo\.(?:toml|lock)|tauri(?:\.release)?\.conf\.json)$/,
   /^apps\/desktop\/src-tauri\/(?:capabilities\/[^/]+\.json|permissions\/[^/]+\.toml|tests\/.+\.rs|icons\/[^/]+\.(?:png|icns))$/,
