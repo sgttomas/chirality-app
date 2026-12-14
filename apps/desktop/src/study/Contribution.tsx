@@ -5,7 +5,7 @@ import type { AgentSession } from "../agent";
 import { message, passages, passageText, purposes, recipient, selected, type Recipient, type Shared } from "./passages";
 import { Address, Reply } from "./Reply";
 
-type Props = { session: AgentSession; pair: Pair; revision: number };
+type Props = { session: AgentSession; pair: Pair; revision: number; variation: string | null };
 type Review = { original: Offer; recipient: Recipient | null; duty: string; note: string };
 type Reason = Extract<Decision, { state: "pause" }>["reason"];
 
@@ -18,8 +18,9 @@ const pause: Record<Reason, string> = {
   source: "The source is unavailable.",
 };
 
-function ReviewCopy({ review, current, active, purpose, onShared }: {
+function ReviewCopy({ review, current, active, purpose, onShared, reselect }: {
   review: Review; current: Basis; active: Recipient | null; purpose: Purpose; onShared: (entry: Shared) => void;
+  reselect: () => void;
 }) {
   const [pending, setPending] = useState(review.original);
   const [follow, setFollow] = useState(false);
@@ -49,11 +50,13 @@ function ReviewCopy({ review, current, active, purpose, onShared }: {
         <span>{purposes[use.purpose]}</span>
       </div>
       {chosen ? <Address to={chosen} /> : <p>No conversation chosen</p>}
-      <p className="copy-limit">This is a saved copy. It gives no access to live data.</p>
-      <pre aria-label="Original selection">{passageText(pending.basis.subject)}</pre>
+      {(reason || decision.state !== "copy") && <>
+        <p className="copy-limit">This is a saved copy. It gives no access to live data.</p>
+        <pre aria-label="Original selection">{passageText(pending.basis.subject)}</pre>
+      </>}
       <label className="check-line">
         <input type="checkbox" checked={follow} onChange={e => setFollow(e.target.checked)} />
-        Show where the selection moves
+        Follow changes to the selection
       </label>
       {selection.kind === "candidate" && (
         <div><h4>New candidate</h4><pre aria-label="New candidate">{passageText(selection.basis.subject) || "No passages"}</pre></div>
@@ -61,12 +64,14 @@ function ReviewCopy({ review, current, active, purpose, onShared }: {
       {reason ? (
         <>
           <p role="status">{pause[reason]}</p>
+          {active && <Address to={active} />}
+          {active && <button disabled={!current.subject.id} onClick={reselect}>Review for this thread</button>}
           {use.permission && <button className="quiet" onClick={report}>I already shared the earlier copy</button>}
         </>
       ) : decision.state === "copy" ? (
         <div className="manual-copy">
           <label>Copy and paste into the chosen thread
-            <textarea value={copy} rows={5} readOnly onFocus={e => e.target.select()} />
+            <textarea value={copy} rows={8} readOnly autoFocus onFocus={e => e.target.select()} />
           </label>
           <div className="offer-actions">
             <button onClick={() => withdraw(true)}>Withdraw permission</button>
@@ -82,7 +87,7 @@ function ReviewCopy({ review, current, active, purpose, onShared }: {
   );
 }
 
-function Prepare({ pair, revision, session, onShared }: Props & { onShared: (entry: Shared) => void }) {
+function Prepare({ pair, variation, revision, session, onShared }: Props & { onShared: (entry: Shared) => void }) {
   const live = useSyncExternalStore(session.subscribe, session.current);
   const active = recipient(session, live);
   const [filter, setFilter] = useState("");
@@ -93,7 +98,7 @@ function Prepare({ pair, revision, session, onShared }: Props & { onShared: (ent
   const [duty, setDuty] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [version, setVersion] = useState(0);
-  const shown = passages(pair).filter(row => row.text.toLowerCase().includes(filter.trim().toLowerCase()));
+  const shown = passages(pair, variation).filter(row => row.text.toLowerCase().includes(filter.trim().toLowerCase()));
   const picked = shown.filter(row => chosen === "visible" || chosen.includes(row.id));
   const current = selected(picked, revision, filter, prompt);
   function prepare(target: Recipient | null) {
@@ -143,14 +148,15 @@ function Prepare({ pair, revision, session, onShared }: Props & { onShared: (ent
         </label>
       </div>
       <div className="choose-target">
-        <h3>Conversation</h3>
-        {active ? <Address to={active} /> : <p>Open a thread in Agent, or leave it open for now.</p>}
-        <div className="offer-actions">
-          <button disabled={!picked.length} onClick={() => prepare(null)}>Leave open</button>
-          {active && <button disabled={!picked.length} onClick={() => prepare(active)}>Review for this thread</button>}
-        </div>
-        {review && <ReviewCopy key={version} review={review} current={current} active={active}
-          purpose={purpose} onShared={onShared} />}
+        {review ? <ReviewCopy key={version} review={review} current={current} active={active}
+          purpose={purpose} onShared={onShared} reselect={() => prepare(active)} /> : <>
+          <h3>Conversation</h3>
+          {active ? <Address to={active} /> : <p>Open a thread in Agent, or leave the destination open.</p>}
+          <div className="offer-actions">
+            <button disabled={!picked.length} onClick={() => prepare(null)}>Leave open</button>
+            {active && <button disabled={!picked.length} onClick={() => prepare(active)}>Review for this thread</button>}
+          </div>
+        </>}
         {review && <button className="quiet" onClick={() => setReview(null)}>Discard review</button>}
       </div>
     </div>
@@ -171,7 +177,8 @@ export function Contribution(props: Props) {
           record(records => [...records, entry]);
           prepare(false);
         }} /> : <button onClick={() => prepare(true)}><Icon name="plus" /> New selection</button>}
-        {shared.map((entry, index) => <Reply key={index} entry={entry} pair={props.pair} revision={props.revision} />)}
+        {shared.map((entry, index) => <Reply key={index} entry={entry} pair={props.pair}
+          revision={props.revision} variation={props.variation} />)}
       </div>}
     </div>
   );

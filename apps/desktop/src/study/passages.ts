@@ -12,13 +12,14 @@ export const purposes: Record<Purpose, string> = {
   edit: "Request a change to the copy",
 };
 
-export function passages(pair: Pair) {
+export function passages(pair: Pair, variation: string | null) {
   const lines = (prefix: string, text: string) =>
     text.split("\n").map((value, i) => ({ id: prefix + (i + 1), text: value })).filter(row => row.text.trim());
   return [
     ...lines(pair.left.id, pair.left.text),
     ...lines(pair.right.id, pair.right.text),
-    ...lines("R", pair.relationship ?? ""),
+    ...lines("Relationship ", pair.relationship ?? ""),
+    ...lines("Variation ", variation ?? ""),
   ];
 }
 

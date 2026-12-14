@@ -149,7 +149,8 @@ separate simulated client exercise in the desktop tests.
 ### Ask about selected passages
 
 Open **Prepare for Agent** in the study. Each nonempty line from
-either account or the relationship can be chosen separately. Filter
+either account, the relationship or its variation can be chosen
+separately. Filter
 the passages and select the ones to include. Review without a
 destination, or open a conversation in **Agent** and return to review
 for that thread. Only the passages and note in the copy are intended

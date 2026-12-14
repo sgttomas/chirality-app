@@ -9,7 +9,9 @@ export function Address({ to }: { to: Recipient }) {
   </div>;
 }
 
-export function Reply({ entry, pair, revision }: { entry: Shared; pair: Pair; revision: number }) {
+export function Reply({ entry, pair, revision, variation }: {
+  entry: Shared; pair: Pair; revision: number; variation: string | null;
+}) {
   const [withdrawn, withdraw] = useState(entry.withdrawn);
   const [outcome, report] = useState("unknown");
   const [reply, edit] = useState("");
@@ -19,7 +21,7 @@ export function Reply({ entry, pair, revision }: { entry: Shared; pair: Pair; re
   function finish(retain: boolean) {
     const basis = original.basis;
     const ids = basis.subject.id.split(",");
-    const now = selected(passages(pair).filter(row => ids.includes(row.id)), revision, basis.filter!, entry.note);
+    const now = selected(passages(pair, variation).filter(row => ids.includes(row.id)), revision, basis.filter!, entry.note);
     const proposal = propose(original, reply);
     const result = retain ? keep(proposal, now) : decline(proposal, now);
     decide(result.state);

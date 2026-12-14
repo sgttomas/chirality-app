@@ -280,8 +280,7 @@
 .passage-id { color: var(--accent-ink); }
 .copy-address strong { font-weight: 500; color: var(--ink); }
 .copy-address span { color: var(--ink-faint); }
-.review-copy, .reply { padding-top: 20px; border-top: 1px solid var(--rule); margin-top: 8px; }
-.contribution .reply { margin-top: 22px; }
+.contribution .reply { padding-top: 20px; border-top: 1px solid var(--rule); margin-top: 22px; }
 .contribution .copy-meta { color: var(--ink-soft); font-size: 12px; }
 .copy-meta span + span { padding-left: 10px; border-left: 1px solid var(--rule-strong); }
 .contribution :is(pre, blockquote) {

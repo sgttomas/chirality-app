@@ -73,16 +73,16 @@ it("permits inspection with no chosen conversation or store and preserves the in
   expect(wanted).toBeChecked();
   fireEvent.click(wanted);
   expect(button("Leave open")).toBeDisabled();
-  fireEvent.click(screen.getByRole("checkbox", { name: /R1/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Relationship 1/ }));
   click("Leave open");
-  expect(pending().textContent).toBe("R1  " + relation);
+  expect(pending().textContent).toBe("Relationship 1  " + relation);
   expect(screen.getByText("No conversation chosen")).toBeVisible();
   cannotCopy();
   click("Clear");
   filter("missing");
   expect(screen.getByText("No passages")).toBeVisible();
   expect(screen.getByRole("status")).toHaveTextContent("Choose a passage");
-  fireEvent.click(screen.getByLabelText("Show where the selection moves"));
+  fireEvent.click(screen.getByLabelText("Follow changes to the selection"));
   expect(screen.getByLabelText("New candidate")).toHaveTextContent("No passages");
   click("Discard review");
   click("Prepare for Agent");
@@ -98,7 +98,7 @@ for (const follow of [false, true]) {
     click("Review for this thread");
     const originalSelection = pending().textContent;
     expect(originalSelection).toBe(["A1  " + common[0], "A2  " + common[1], "A3  " + east].join("\n"));
-    if (follow) fireEvent.click(screen.getByLabelText("Show where the selection moves"));
+    if (follow) fireEvent.click(screen.getByLabelText("Follow changes to the selection"));
     click("Allow this copy");
     expect(text(copyLabel).value).toContain(east);
     filter("west");
@@ -307,10 +307,31 @@ it("keeps a lost response unknown, keeps a reply separately and does not let a n
   expect(JSON.stringify([localStorage, sessionStorage])).toBe(before);
 });
 
+it("offers only the working variation and pauses if its terms change", async () => {
+  const { replay } = open();
+  click("Try a variation");
+  write("Alternative relationship", "Only during a planned shutdown");
+  await invite();
+  click("Prepare for Agent");
+  fireEvent.click(screen.getByRole("checkbox", { name: /Variation 1/ }));
+  click("Review for this thread");
+  expect(pending().textContent).toBe("Variation 1  Only during a planned shutdown");
+  click("Allow this copy");
+  expect(text(copyLabel).value).not.toContain(relation);
+  expect(text(copyLabel).value).not.toContain(unshared);
+  write("Alternative relationship", "Only in June");
+  cannotCopy();
+  expect(pending()).not.toHaveTextContent("Only in June");
+  expect(screen.getByRole("status")).toHaveTextContent("changed");
+  click("Discard");
+  expect(screen.getByRole("status")).toHaveTextContent("Choose a passage");
+  expect(replay.sent).toEqual([]);
+});
+
 it("keeps empty lines out without changing original line references", () => {
   const account = { kind: "item", id: "A", text: "one\n\nthree" } as const;
   const pair = { kind: "pair", id: "pair", left: account, right: { ...account, id: "B", text: "" }, relationship: null } as const;
-  const rows = passages(pair);
+  const rows = passages(pair, null);
   expect(rows.map(r => r.id)).toEqual(["A1", "A3"]);
   expect(selected(rows, 1, "", "").subject.id).toBe("A1,A3");
   expect(() => passageText(pair)).toThrow(/selection/);

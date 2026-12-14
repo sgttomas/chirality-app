@@ -153,7 +153,8 @@ export function Scratchpad({ session }: { session: AgentSession }) {
       {copies.map(copy => (
         <Kept key={copy.id} original={copy.value} remove={() => setCopies(list => list.filter(item => item.id !== copy.id))} />
       ))}
-      <Contribution pair={pair} revision={revision} session={session} />
+      <Contribution pair={pair} revision={revision} session={session}
+        variation={draft ? asPair(draft.alternative).relationship : null} />
     </div>
   );
 }
