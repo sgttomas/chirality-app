@@ -23,6 +23,8 @@ def drawing(data):
     """The arrangement approved on D-18, independent of the current operating plan."""
     a, b = data["accounts"]
     decision = data["decision"]
+    pair, = [ref for ref, basis, _ in data["links"] if basis == f'{a["ref"]} + {b["ref"]}']
+    title = f'{a["name"]} and {b["name"]}'
     widths = a["width"], decision["access"], b["width"]
     length = a["length"]
     if length != b["length"] or min(*widths, length) <= 0:
@@ -35,7 +37,7 @@ def drawing(data):
     ink, soft, rule, accent = "#1B3541", "#465F67", "#93A4A6", "#16695F"
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1188" height="840" viewBox="0 0 1188 840" role="img">',
-        '<title>D-18 · Approved arrangement of Unit A and Unit B</title>',
+        f'<title>{escape(decision["ref"])} · Approved arrangement of {escape(title)}</title>',
         f'<desc>{escape(decision["record"])} West to east, the widths are '
         f'{widths[0]:g} m, {widths[1]:g} m and {widths[2]:g} m. Length {length:g} m.</desc>',
         '<rect width="1188" height="840" fill="#FFFFFF"/>',
@@ -94,7 +96,7 @@ def drawing(data):
         text(843, 181 + 24 * n, words, 16)
     line(843, 318, 1130, 318)
     text(843, 356, "REFERENCES", 14, accent, True)
-    for i, (key, value) in enumerate([(a["ref"], a["name"]), (b["ref"], b["name"]), ("R-7", "Unit pair")]):
+    for i, (key, value) in enumerate([(a["ref"], a["name"]), (b["ref"], b["name"]), (pair, "Unit pair")]):
         text(843, 395 + i * 34, key, 16, ink, True)
         text(935, 395 + i * 34, value)
     line(843, 503, 1130, 503)
@@ -104,7 +106,7 @@ def drawing(data):
     line(30, 714, 1158, 714, ink)
     for x in (555, 816, 1021):
         line(x, 714, x, 810, ink)
-    for x, key, value in [(57, "ARRANGEMENT", "R-7   /   Units A and B"), (577, "APPROVAL DATE", decision["date"]),
+    for x, key, value in [(57, "ARRANGEMENT", f"{pair}   /   {title}"), (577, "APPROVAL DATE", decision["date"]),
                           (843, "PROJECT", "Synthetic case"), (1043, "SHEET", "1 of 1")]:
         text(x, 747, key, 12, soft, True)
         text(x, 783, value, 19, ink, True)
@@ -114,10 +116,11 @@ def drawing(data):
 def records(data, version):
     earlier, = [r for r in data["evidence"] if r["key"] == version]
     current = data["current"]
+    links = {ref: basis for ref, basis, _ in data["links"]}
     terms = "\n\n".join(f'{r["ref"]}    {r["date"]}\n{r["record"]}' for r in (earlier, current))
     # Select the original fields explicitly. Conclusions and unselected alternatives stay outside.
     return {
-        "Question.txt": f'Synthetic project    /    {data["date"]}\n\n{data["question"]}\n',
+        "Question.txt": f'Synthetic project    /    Next outage    /    {data["date"]}\n\n{data["question"]}\n',
         "D-18.svg": drawing(data),
         "Equipment.csv": table([
             ["Reference", "Unit", "Width (m)", "Length (m)", "Clear strip (m)", "Service note"],
@@ -125,7 +128,8 @@ def records(data, version):
         ]),
         "Layouts.csv": table([
             ["Drawing", "Location", "Width available (m)", "Utility rack width (m)", "Arrangement"],
-            *[[r["ref"], r["name"], r["available"], r["fixed"], "R-7"] for r in data["layouts"]],
+            *[[r["ref"], r["name"], r["available"], r["fixed"], links[r["ref"]].partition(" + ")[0]]
+              for r in data["layouts"]],
         ]),
         "Operating records.txt": terms + "\n",
         "Register.csv": table([["Reference", "Recorded inputs", "Responsible group"], *data["links"]]),
@@ -144,7 +148,11 @@ def verify(folder, contents):
         raise ValueError("The issued file set differs from the reference")
     for name, content in contents.items():
         path = folder / name
-        if path.is_symlink() or not path.is_file() or path.read_bytes() != content.encode("utf-8"):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Different issued record: {name}")
+        if path.stat().st_nlink != 1:
+            raise ValueError("Use independent copies of the six files")
+        if path.read_bytes() != content.encode("utf-8"):
             raise ValueError(f"Different issued record: {name}")
 
 
@@ -161,9 +169,12 @@ def main():
         verify(args.folder, contents)
         print(f"Prepared {len(contents)} synthetic project files.")
     else:
-        verify(args.folder, contents)
-        verify(args.compare, contents)
-        if any((args.folder / name).samefile(args.compare / name) for name in contents):
+        for label, folder in (("First", args.folder), ("Second", args.compare)):
+            try:
+                verify(folder, contents)
+            except ValueError as error:
+                raise ValueError(f"{label} folder. {error}") from None
+        if args.folder.samefile(args.compare):
             raise ValueError("Use independent copies of the six files")
         print("Both unused sets match the selected records. Check access and opportunity separately.")
 

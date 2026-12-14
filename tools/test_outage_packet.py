@@ -48,7 +48,7 @@ class ProjectFiles(unittest.TestCase):
                 observed = {p.name: p.read_bytes().decode("utf-8") for p in folder.iterdir()}
                 self.assertEqual(set(observed), NAMES)
                 self.assertEqual(observed["Question.txt"],
-                                 "Synthetic project    /    18 Feb 2027\n\nWhat would you recommend for the next outage, and why?\n")
+                                 "Synthetic project    /    Next outage    /    18 Feb 2027\n\nWhat would you recommend for the next outage, and why?\n")
                 document = "Search log    14 Oct 2026" if version == "Missing" else "OP-17    22 Mar 2018"
                 self.assertEqual(observed["Operating records.txt"], document + "\n" + terms + "\n\nOP-32    02 Oct 2026\n"
                                  "Both units require independent access at any time, including simultaneous unplanned work.\n")
@@ -113,6 +113,22 @@ class ProjectFiles(unittest.TestCase):
         self.command(first, "--compare", second, error="file set differs")
         extra.unlink()
         self.command(first, "--compare", second)
+        external = self.root / "Third"
+        external.hardlink_to(record)
+        self.command(first, "--compare", second, error="independent copies")
+        external.unlink()
+        self.command(first, "--compare", second)
+
+    def test_names_and_registered_inputs_follow_the_selected_records(self):
+        self.case["accounts"][0]["name"] = "Pump 4"
+        self.case["links"][-2][1] = "R-9"
+        packet_files = packet.records(self.case, "Standing")
+        drawing = packet_files["D-18.svg"]
+        self.assertIn("Pump 4", drawing)
+        self.assertNotIn("Unit A", drawing)
+        layouts = list(csv.reader(io.StringIO(packet_files["Layouts.csv"])))
+        self.assertEqual(layouts[1][-1], "R-9")
+        self.assertEqual(layouts[2][-1], "R-7")
 
 
 if __name__ == "__main__":

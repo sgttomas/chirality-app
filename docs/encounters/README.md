@@ -40,6 +40,11 @@ directory. Give each person just one unused folder. Keep the examiner's
 source, other versions, the worked workbook and the founding conversation
 out of both folders.
 
+The public repository includes the worked answer. Keep the exercise
+separate from the checkout, including any context available to an agent.
+If a person or their tools consult the worked answer, treat the remaining
+activity as replay. A clean file comparison cannot establish what they saw.
+
 ```sh
 place="$(mktemp -d)"
 python3 tools/outage_packet.py --record "Standing" "$place/First"
@@ -84,7 +89,7 @@ the two people could develop is no longer supported.
 | Rehearsal | What can be observed | What is still open |
 | --- | --- | --- |
 | Direct | Type a passage, change it and leave without saving. The study holds the edit in memory. | Whether anyone wanted to preserve it, and the effort of reconstructing it elsewhere. |
-| Interrupted | Stop after a completed change. Compare a disposable file with the returned history. | Only the program that owns the file can establish its current contents. A missing event leaves someone to check. |
+| Interrupted | Use a recorded turn with a disposable file or a separately authorized live turn. Stop after an edit and compare the file with the returned history. The scripted browser alone cannot do this. | The program that owns the file can establish its current contents. A missing event leaves someone to check. |
 | Handoff | Allow a copy, change recipient and revisit the earlier record. Compare the scripted receiving request with what the person chose. | The person does the copying and keeps any required records. A live recipient's use and later retention require separate evidence. |
 
 Where the person agrees, revisit one moment through the other route.
