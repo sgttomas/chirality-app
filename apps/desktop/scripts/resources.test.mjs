@@ -179,7 +179,7 @@ describe("resource commands", { timeout: 20_000 }, () => {
     const selected = join(root, lib.archive.name);
     const result = cli("resource-check.mjs", "--compare-library", selected);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(comparison.archive.name);
+    expect(result.stderr).toContain(`Wrong size for ${comparison.archive.name}`);
     expect(cli("resource-check.mjs", "--compare-library").status).toBe(1);
     expect(cli("resource-check.mjs", "--compare-library", selected, staged).status).toBe(1);
     expect(cli("resource-check.mjs", "--staged", staged).status).toBe(0);
