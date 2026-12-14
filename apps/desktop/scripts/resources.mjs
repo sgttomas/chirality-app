@@ -6,6 +6,7 @@ import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 import { featuredWorkflows } from "../src/workflows.ts";
 import { checkStaged, files } from "./library.mjs";
@@ -13,6 +14,21 @@ import { checkStaged, files } from "./library.mjs";
 export const desktop = fileURLToPath(new URL("../", import.meta.url));
 const json = (path) => JSON.parse(readFileSync(join(desktop, path), "utf8"));
 export const edition = json("library.json");
+
+// A released archive for the isolated compatibility trial. Only library.json selects the bundle.
+export const comparison = Object.freeze({
+  tag: "library-v4.0.1",
+  commit: "26469f9421b1fa3eb19fb5de391958f696005d77",
+  archive: Object.freeze({
+    name: "chirality-library-4.0.1-source.tar.gz",
+    root: "chirality-library-4.0.1",
+    size: 2042684,
+    sha256: "2474d76961696383f60b52a77f0ac213717670d6e65230e88d180f9dbdce63ad",
+  }),
+  files: 423,
+  digest: "e1bf1619e6561eae0de859258851c95be0a00f18d69a330678dcf2750838371a",
+});
+
 export const development = json("src-tauri/tauri.conf.json");
 export const release = json("src-tauri/tauri.release.conf.json");
 
@@ -112,14 +128,19 @@ function checkRetired(workflows, retired) {
   }
 }
 
+// The comparison only shares the selected catalogue for its exact release record.
+// A missing file or a new patch number alone never implies a retirement.
+export function retiredWorkflows(selection) {
+  return selection.tag === "library-v4.0.0" || isDeepStrictEqual(selection, comparison)
+    ? ["project-setup-retained", "review"] : [];
+}
+
 export function verifyLibrary(library, selection = edition) {
   const problem = checkStaged(library, selection);
   if (problem) throw new Error(problem);
   const root = join(library, selection.tag);
   assert.ok(bytes(join(root, "LICENSE.md")).length, "Empty Library licence");
-  // The picker filters the supplied catalogue by name. An explicit edition
-  // defines retirements. Never infer retirement from a missing file.
-  const retired = selection.tag === "library-v4.0.0" ? ["project-setup-retained", "review"] : [];
+  const retired = retiredWorkflows(selection);
   const workflows = join(root, "workflows");
   if (retired.length) checkRetired(workflows, retired);
   const featured = featuredWorkflows.filter(name => !retired.includes(name));

@@ -14,7 +14,7 @@ import { featuredWorkflows } from "../src/workflows.ts";
 import { stage } from "./library.mjs";
 import { inventory } from "./resource-check.mjs";
 import {
-  checkLicences, checkMappings, desktop, development, edition, release, verifyLibrary,
+  checkLicences, checkMappings, comparison, desktop, development, edition, release, retiredWorkflows, verifyLibrary,
 } from "./resources.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "resource test "));
@@ -115,6 +115,9 @@ describe("resource commands", { timeout: 20_000 }, () => {
     renameSync(tree, join(base, next));
     try {
       expect(() => verifyLibrary(base, { ...expected, tag: next })).toThrow(/project-setup-retained/);
+      // A different tree cannot claim the comparison catalogue by copying the tag and commit.
+      expect(() => verifyLibrary(base, { ...comparison, ...expected, tag: next })).toThrow(/project-setup-retained/);
+      expect(() => verifyLibrary(base, comparison)).toThrow(/files, digest/);
     } finally {
       renameSync(join(base, next), tree);
     }
@@ -161,6 +164,26 @@ describe("resource commands", { timeout: 20_000 }, () => {
     const run = cli("resource-check.mjs", "--library", join(root, lib.archive.name));
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toContain("five rejected replacements");
+  });
+
+  it("keeps the comparison archive separate from the selected Library", () => {
+    expect(edition.tag).toBe("library-v4.0.0");
+    expect(comparison.tag).toBe("library-v4.0.1");
+    expect(retiredWorkflows(structuredClone(comparison))).toEqual(retired);
+    for (const change of [
+      { tag: "library-v4.0.2" }, { commit: edition.commit }, { digest: edition.digest },
+      { archive: { ...comparison.archive, sha256: edition.archive.sha256 } },
+    ]) {
+      expect(retiredWorkflows({ ...comparison, ...change })).toEqual([]);
+    }
+    const selected = join(root, lib.archive.name);
+    const result = cli("resource-check.mjs", "--compare-library", selected);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(comparison.archive.name);
+    expect(cli("resource-check.mjs", "--compare-library").status).toBe(1);
+    expect(cli("resource-check.mjs", "--compare-library", selected, staged).status).toBe(1);
+    expect(cli("resource-check.mjs", "--staged", staged).status).toBe(0);
+    expect(cli("bundle-check.mjs", app).status).toBe(0);
   });
 
   it("checks staged and assembled trees and returns nonzero for a wrong archive or incomplete command", () => {

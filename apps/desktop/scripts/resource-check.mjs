@@ -12,10 +12,11 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { recover, stage } from "./library.mjs";
-import { checkLicences, checkMappings, edition, verifyLibrary, verifyResources } from "./resources.mjs";
+import { checkLicences, checkMappings, comparison, edition, verifyLibrary, verifyResources } from "./resources.mjs";
 
 const usage = `Usage from apps/desktop:
   node scripts/resource-check.mjs --library <Library.tar.gz>
+  node scripts/resource-check.mjs --compare-library <${comparison.archive.name}>
   node scripts/resource-check.mjs --staged <src-tauri directory>
   npm run check-bundle -- <assembled.app>`;
 
@@ -89,30 +90,30 @@ function exerciseLibrary(source, library, selection, reference) {
   return `${result}, five rejected replacements with original reopened, interrupted swap recovered`;
 }
 
-function trial(input) {
+function trial(input, selection) {
   const work = mkdtempSync(join(tmpdir(), "chirality-resources-"));
   try {
     const archive = join(work, "input");
     const extracted = join(work, "extracted");
     const staged = join(work, "library");
-    assert.ok(lstatSync(input).isFile(), `Expected a regular archive for ${edition.tag}`);
+    assert.ok(lstatSync(input).isFile(), `Expected a regular archive for ${selection.tag}`);
     copyFileSync(input, archive);
     // The private copy is also the independent extraction's source.
     const size = lstatSync(archive).size;
     const sha256 = createHash("sha256").update(readFileSync(archive)).digest("hex");
-    assert.equal(size, edition.archive.size, `Wrong size for ${edition.archive.name}`);
-    assert.equal(sha256, edition.archive.sha256, `Wrong SHA-256 for ${edition.archive.name}`);
-    stage(archive, staged, edition);
+    assert.equal(size, selection.archive.size, `Wrong size for ${selection.archive.name}`);
+    assert.equal(sha256, selection.archive.sha256, `Wrong SHA-256 for ${selection.archive.name}`);
+    stage(archive, staged, selection);
     mkdirSync(extracted);
     execFileSync("tar", ["-xf", archive, "-C", extracted]);
-    const wrapper = edition.archive.root;
+    const wrapper = selection.archive.root;
     assert.deepEqual(readdirSync(extracted), [wrapper], "Unexpected Library archive layout");
     const source = join(extracted, wrapper);
     assert.ok(lstatSync(source).isDirectory(), "Expected a Library directory");
     const reference = inventory(source);
-    assert.equal(reference.size, edition.files);
-    console.log(`${edition.archive.name} (${size} bytes, SHA-256 ${sha256})`);
-    console.log(exerciseLibrary(source, staged, edition, reference));
+    assert.equal(reference.size, selection.files);
+    console.log(`${selection.archive.name} (${size} bytes, SHA-256 ${sha256})`);
+    console.log(exerciseLibrary(source, staged, selection, reference));
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -122,11 +123,16 @@ function main(args) {
   const [mode, first] = args;
   if (mode === "--help" && args.length === 1) return console.log(usage);
   if (mode === "--staged" && args.length === 2) return console.log(verifyResources(resolve(first)));
+  if (mode === "--compare-library" && args.length === 2) {
+    trial(first, comparison);
+    console.log(`Compatibility check only. The App selects ${edition.tag}.`);
+    return;
+  }
   if (mode !== "--library" || args.length !== 2) throw new Error(usage);
   checkMappings();
   checkLicences();
   console.log("Development and release mappings and Engine UI font licence verified");
-  trial(first);
+  trial(first, edition);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
