@@ -175,9 +175,9 @@ class Checks(unittest.TestCase):
 
     def test_no_native_installer(self):
         version = "rustc 1.100.1\nhost: aarch64-apple-darwin\n"
-        with patch("harness.shutil.which", return_value=None), patch("harness.os.access", return_value=False), \
+        with patch("changed_coverage.shutil.which", return_value=None), patch("harness.os.access", return_value=False), \
                 patch("harness.subprocess.check_output", side_effect=[version, "/no-components"]) as checked:
-            self.assertFalse(harness.native_tools()["available"])
+            self.assertFalse(harness.coverage.native_tools()[1]["available"])
             self.assertEqual([call.args[0] for call in checked.call_args_list],
                              [["rustc", "-vV"], ["rustc", "--print", "sysroot"]])
 

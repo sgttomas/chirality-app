@@ -6,7 +6,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -19,7 +18,6 @@ from check_structure import require
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "apps/desktop"
-TARGET = "cargo-llvm-cov 0.8.7"
 
 
 def note(text, *, warning=False):
@@ -31,21 +29,8 @@ def note(text, *, warning=False):
             print(file=output)
 
 
-def native_tools():
-    rust = subprocess.check_output(["rustc", "-vV"], text=True).splitlines()
-    target = next(line.removeprefix("host: ") for line in rust if line.startswith("host: "))
-    sysroot = subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
-    directory = Path(sysroot) / "lib/rustlib" / target / "bin"
-    present = [tool for tool in ("llvm-profdata", "llvm-cov") if os.access(directory / tool, os.X_OK)]
-    provider = "absent"
-    if shutil.which("cargo-llvm-cov"):
-        provider = subprocess.check_output(["cargo", "llvm-cov", "--version"], text=True).strip()
-    return {"rust": rust[0], "host": target, "provider": provider, "rust_tools": present,
-            "available": provider == TARGET and len(present) == 2}
-
-
 def report_tools(head):
-    available = native_tools()
+    _, available = coverage.native_tools()
     print(json.dumps({"revision": head, "preinstalled_native_coverage": available}, sort_keys=True), flush=True)
     if not available["available"]:
         note(f"Native coverage provider unavailable at {head}. No installation was attempted.")
@@ -73,7 +58,7 @@ def changed_lines(diff, tools):
     missing = {} if tools["available"] else native
     measurable = {name: lines for name, lines in selected.items() if name not in missing}
     if missing:
-        note(f"Native coverage UNMEASURED at {diff.head}. The preinstalled Rust tools or {TARGET} are missing. "
+        note(f"Native coverage UNMEASURED at {diff.head}. The preinstalled Rust tools or {coverage.NATIVE_PROVIDER} are missing. "
              "Hold integration for local evidence and independent reproduction at this revision.", warning=True)
     if removed:
         note(f"Review removed product lines at {diff.base} separately from the new lines at {diff.head}.")
