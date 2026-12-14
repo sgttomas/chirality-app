@@ -3,8 +3,10 @@
 import copy
 import os
 from pathlib import Path
+import queue
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import Mock, patch
 
 import native_window as witness
 
@@ -74,6 +76,38 @@ class NativeWindow(unittest.TestCase):
         witness.check_shutdown([])
         with self.assertRaisesRegex(ValueError, "survived host exit"):
             witness.check_shutdown([os.getpid()])
+
+    def test_timeout_names_the_last_operation_and_progress_does_not_grant_readiness(self):
+        messages = queue.Queue()
+        response = queue.Queue()
+        messages.put(({"stage": "progress", "operation": "workflow discovery"}, response))
+        host = Mock()
+        host.poll.return_value = None
+        with patch.object(witness.time, "monotonic", side_effect=[0, 2, 3, 31]):
+            with self.assertRaisesRegex(ValueError, "Timed out waiting for .*window.* during workflow discovery"):
+                witness.observe(host, None, messages, self.config, None, None, True, False, None, "0", 30, None, False)
+        self.assertEqual(response.get_nowait(), {})
+
+    def test_diagnostic_survives_only_in_private_scratch(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with TemporaryDirectory(dir=root) as launch:
+                log = Path(launch) / "host.log"
+                log.write_text("test diagnostic")
+                saved = witness.preserve_failure(log, root)
+            self.assertEqual(saved.read_text(), "test diagnostic")
+            self.assertEqual(saved.parent.stat().st_mode & 0o077, 0)
+
+    def test_each_identity_reopens_its_own_project(self):
+        for own, other in (("/release", "/dev"), ("/dev", "/release")):
+            for reopen in (False, True):
+                event = {"before": [own] if reopen else [], "after": [own]}
+                witness.check_projects(event, Path(own), reopen)
+                for wrong in ([], [own], [other], [own, other]):
+                    for field in ("before", "after"):
+                        if wrong != event[field]:
+                            with self.subTest(field=field, wrong=wrong, own=own), self.assertRaises(ValueError):
+                                witness.check_projects({**event, field: wrong}, Path(own), reopen)
 
 
 if __name__ == "__main__":

@@ -95,22 +95,47 @@ def registered_controls(root):
         found = {p.relative_to(root).as_posix() for p in root.glob(pattern)}
         require(paths and paths == found, f"Check suite registration for {pattern}: {sorted(paths ^ found)}")
     python.remove("tools/test_project_entry.py")
-    return sorted(node), sorted(Path(name).stem for name in python)
+    desktop = {p.removeprefix("apps/desktop/") for p in checks if p.startswith("apps/desktop/")
+               and p.endswith((".test.mjs", ".test.ts", ".test.tsx"))}
+    required = {"scripts/workflow-choice.test.mjs", "src/project-entry.test.tsx", "src/pin.test.ts",
+                "scripts/check-alternatives.test.mjs", "work/tests/alternatives.test.ts"}
+    require(required <= desktop, f"Desktop suite registration missing {sorted(required - desktop)}")
+    for name in desktop:
+        require((root / "apps/desktop" / name).is_file(), f"Missing registered desktop control: {name}")
+    return sorted(node), sorted(Path(name).stem for name in python), sorted(desktop)
+
+
+def check_desktop_results(data, expected, desktop):
+    observed = set()
+    for file in data["testResults"]:
+        name = Path(file["name"]).relative_to(desktop).as_posix()
+        tests = file["assertionResults"]
+        require(tests and all(case["status"] == "passed" for case in tests),
+                f"Empty, skipped or failed desktop control: {name}")
+        observed.add(name)
+    require(observed == set(expected), f"Desktop controls differ from registration: {sorted(observed ^ set(expected))}")
+
+
+def desktop_controls(desktop, tests):
+    with TemporaryDirectory(prefix="desktop-controls-") as temp:
+        output = Path(temp) / "controls.json"
+        subprocess.run([desktop / "node_modules/.bin/vitest", "run", *tests, "--reporter=default", "--reporter=json",
+                        "--outputFile.json", output], cwd=desktop, check=True)
+        check_desktop_results(json.loads(output.read_text()), tests, desktop)
 
 
 def run_controls():
     from test_control_trials import ControlTrials
     loader = unittest.TestLoader()
     check_cases(loader.getTestCaseNames(ControlTrials))
-    node, python = registered_controls(ROOT)
+    node, python, desktop = registered_controls(ROOT)
     result = subprocess.run(["node", "--test", "--test-reporter=tap", *node], cwd=ROOT, stdout=subprocess.PIPE, text=True)
     print(result.stdout, flush=True)
     result.check_returncode()
     totals = {name: int(count) for name, count in re.findall(r"^# (pass|skipped|todo) (\d+)$", result.stdout, re.M)}
     require(totals.get("pass", 0) >= 8 and not totals.get("skipped") and not totals.get("todo"),
             "Missing or skipped routing and scheduling cases")
-    subprocess.run([DESKTOP / "node_modules/.bin/vitest", "run", "scripts/workflow-choice.test.mjs",
-                    "src/project-entry.test.tsx", "src/pin.test.ts"], cwd=DESKTOP, check=True)
+    desktop_controls(DESKTOP, desktop)
     suite = loader.loadTestsFromNames(python)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     require(result.wasSuccessful() and result.testsRun and not result.skipped, "Missing or failed control comparison")

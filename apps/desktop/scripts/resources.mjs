@@ -77,14 +77,12 @@ export function checkLicences(resources, source = desktop) {
   directory(join(source, "licenses"));
   directory(join(source, "licenses/codex"));
   assert.deepEqual(files(join(source, "licenses/codex")).sort(), ["LICENSE", "NOTICE"], "Incomplete or extra Codex source notices");
-  const ui = createRequire(import.meta.url).resolve(`@chirality/engine-ui/${font}`);
+  const ui = createRequire(join(source, "package.json")).resolve(`@chirality/engine-ui/${font}`);
   if (resources) {
     directory(resources);
     const names = readdirSync(resources);
     const icon = "icon.icns";
-    if (names.includes(icon)) {
-      assert.ok(bytes(join(resources, icon)).equals(bytes(join(source, "src-tauri/icons", icon))), "Unexpected Mac icon");
-    }
+    assert.ok(bytes(join(resources, icon)).equals(bytes(join(source, "src-tauri/icons", icon))), "Unexpected Mac icon");
     assert.deepEqual(names.filter((n) => n !== icon).sort(), ["codex", "library", "licenses"], "Unexpected resource roots");
     directory(join(resources, "licenses"));
     const expected = Object.values(licences).map((path) => path.slice("licenses/".length));

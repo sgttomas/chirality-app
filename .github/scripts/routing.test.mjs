@@ -82,6 +82,8 @@ test("documentation, non-code readers and scripts select their actual routes", (
     assert.ok(result.code && result.controls && result.review.required);
     assert.ok(result.review.reasons.interfaces.some((row) => row.cause === "IF-14"));
     assert.ok(result.review.reasons.consequential.some((row) => row.cause === "MOD-05"));
+    const configured = result.review.reasons.checks.some(row => row.cause === "check, fixture, configuration or embedded test");
+    assert.equal(configured, input.endsWith(".json") || input.endsWith(".test.ts"), input);
     assert.deepEqual(result.review.uncertainty, []);
   }
 });
@@ -250,6 +252,10 @@ test("each reader and review reason follows its own input even when another rule
     required(desktop + "scripts/" + file, ["caller"]);
   }
   required(desktop + "README.md", ["resources"], [], [], ["IF-18"]);
+  for (const name of ["bundle-check", "resources", "resource-check", "resources.test"]) {
+    required(desktop + "scripts/" + name + ".mjs", ["resources", "controls"], ["checks"], [],
+      ["IF-01", "IF-04", "IF-10", "IF-20"]);
+  }
   required(desktop + "library.json", ["resources", "caller"], [], ["MOD-02"], ["IF-04", "IF-18", "IF-20"]);
   required(desktop + "codex.json", ["resources"], [], ["MOD-01"], ["IF-01", "IF-18", "IF-20"]);
   required(desktop + "src-tauri/build.rs", ["resources"], ["checks"], ["MOD-07"], ["IF-01", "IF-04", "IF-18", "IF-20"]);
@@ -265,5 +271,11 @@ test("each reader and review reason follows its own input even when another rule
     required(desktop + "src/" + file, [], [], [], ["IF-13"]);
   }
   required(desktop + "work/decision.ts", [], [], ["MOD-05"]);
+  for (const name of ["package.json", "tsconfig.json"]) {
+    required(desktop + "work/" + name, ["controls"], ["checks"], ["MOD-05"], ["IF-14"]);
+  }
+  for (const name of ["check-alternatives.mjs", "check-alternatives.test.mjs"]) {
+    required(desktop + "scripts/" + name, ["controls"], ["checks"], [], ["IF-14"]);
+  }
   required(host, [], [], [], ["IF-07", "IF-12", "IF-18", "IF-19", "IF-22"]);
 });

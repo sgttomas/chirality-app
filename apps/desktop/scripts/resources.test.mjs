@@ -101,13 +101,13 @@ function cli(script, ...args) {
   });
 }
 
-describe("resource commands", () => {
+describe("resource commands", { timeout: 20_000 }, () => {
   it("exercises each stager against an independent extraction, including rejected replacements", () => {
     const run = cli("resource-check.mjs", "--archives", join(root, lib.archive.name), join(root, supplier.archive.name));
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toContain("five rejected replacements");
     expect(run.stdout).toContain("incomplete package rejected");
-  }, 20_000);
+  });
 
   it("checks staged and assembled trees and returns nonzero for a wrong archive or incomplete command", () => {
     for (const run of [cli("resource-check.mjs", "--staged", staged), cli("bundle-check.mjs", app)]) {
@@ -240,9 +240,15 @@ describe("complete resources", () => {
     }
   });
 
+  it("requires the selected icon alongside the assembled resources", () => {
+    const icon = join(installed, "icon.icns");
+    replace(icon, absent, licences, /icon\.icns is missing/);
+    replace(icon, alter, licences, /Unexpected Mac icon/);
+    replace(icon, linked, licences, /not a file/);
+  });
+
   it("rejects added licences, linked licence directories and unselected icons", () => {
     replace(join(installed, "licenses/codex"), linked, licences, /is a link/);
-    replace(join(installed, "icon.icns"), alter, licences, /Unexpected Mac icon/);
     for (const path of ["licenses/copied.txt", "other.icns"]) {
       put(join(installed, path), "extra");
       expect(licences).toThrow(/extra licences|Unexpected resource roots/);

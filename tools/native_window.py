@@ -19,7 +19,7 @@ import shutil
 import signal
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 import threading
 import time
 from urllib.parse import urlsplit
@@ -78,8 +78,9 @@ def output(*args, cwd=ROOT, env=None):
 
 def credential_free(home):
     codex = home / "codex-home"
-    codex.mkdir(parents=True)
-    (codex / "config.toml").write_text("[analytics]\nenabled = false\n")
+    if not codex.exists():
+        codex.mkdir(parents=True)
+        (codex / "config.toml").write_text("[analytics]\nenabled = false\n")
     return {"HOME": str(home), "CFFIXED_USER_HOME": str(home), "CODEX_HOME": str(codex),
             "TMPDIR": str(home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
             "HTTP_PROXY": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9",
@@ -145,7 +146,7 @@ def pages(dist, script, options, config):
             reply = queue.Queue()
             messages.put((event, reply))
             try:
-                self.respond(json.dumps(reply.get(timeout=10)).encode(), "application/json")
+                self.respond(json.dumps(reply.get(timeout=options["timeout"])).encode(), "application/json")
             except queue.Empty:
                 self.send_error(408)
 
@@ -169,14 +170,24 @@ def check_window(event, config, home, resources):
     require(Path(event["resources"]).resolve() == resources, "Unexpected resource path")
 
 
-def observe(process, inspector, messages, config, home, resources, available, other, workflow_root, version, timeout):
+def check_projects(event, project, reopen):
+    expected = [str(project)]
+    require(event["before"] == (expected if reopen else []), "Unexpected projects at startup for this identity")
+    require(event["after"] == expected, "Missing or unrelated project after opening this identity")
+
+
+def observe(process, inspector, messages, config, home, resources, available, other, workflow_root, version, timeout,
+            project, reopen):
     challenge = secrets.token_hex(16)
     stages = ["window", "responsive", "grants", "connected"]
     waiting_for_other = other
-    deadline = time.monotonic() + timeout
+    began = time.monotonic()
+    deadline = began + timeout
+    operation = "main window"
+    milestones = {}
     while stages or waiting_for_other:
         require(process.poll() is None, f"Host exited before readiness ({process.returncode})")
-        require(time.monotonic() < deadline, f"Timed out waiting for {stages or ['other']}")
+        require(time.monotonic() < deadline, f"Timed out waiting for {stages or ['other']} during {operation}")
         try:
             event, response = messages.get(timeout=0.1)
         except queue.Empty:
@@ -185,7 +196,14 @@ def observe(process, inspector, messages, config, home, resources, available, ot
         try:
             stage = event["stage"]
             if stage == "error":
-                raise ValueError("Observation failed: " + event["reason"])
+                raise ValueError(f"Observation failed during {operation}: " + event["reason"])
+            if stage == "progress":
+                operation = event["operation"]
+                require(operation in {"first frame", "supplier snapshot", "visible connection result",
+                                      "initial project list", "project selection", "workflow discovery",
+                                      "final frame", "first-use control"}, "Unknown observation operation")
+                milestones[operation] = round(time.monotonic() - began, 3)
+                continue
             if stage == "other" and waiting_for_other:
                 require(event["denied"] is True, "Other window gained access")
                 waiting_for_other = False
@@ -194,6 +212,7 @@ def observe(process, inspector, messages, config, home, resources, available, ot
             if stage == "window":
                 check_window(event, config, home, resources)
                 reply["challenge"] = challenge
+                reply["remainingMs"] = int(1000 * (deadline - time.monotonic()))
             elif stage == "responsive":
                 require(event["received"] == challenge and event["visible"] is True, "Webview challenge failed")
                 require(event["rendered"] is True, "Blank desktop webview")
@@ -206,12 +225,19 @@ def observe(process, inspector, messages, config, home, resources, available, ot
                 require(event["connection"] == ("ready" if available else "failed"), "Unexpected connection result")
                 if available:
                     require(version in event["version"], "Unexpected supplier version")
+                    check_projects(event, project, reopen)
                     require(event["roots"] == [str(workflow_root)], "Unexpected workflow roots")
                     require("software-prd" in event["methods"], "No software-prd method")
                 require(subprocess.run([inspector, str(process.pid), "visible"]).returncode == 0,
                         "macOS did not report the host's own on-screen window")
         finally:
             response.put(reply)
+    return {**milestones, "ready": round(time.monotonic() - began, 3)}
+
+
+def preserve_failure(log, directory=None):
+    scratch = Path(mkdtemp(prefix="chirality-window-failure-", dir=directory))
+    return shutil.copyfile(log, scratch / "host.log")
 
 
 def children(pid):
@@ -240,10 +266,14 @@ def check_shutdown(pids):
 
 
 def launch(binary, inspector, script, directory, config, resources, *, available, other, override, timeout,
-           dist=DESKTOP / "dist"):
-    home = directory / "home"
-    project = directory / "input"
-    project.mkdir(parents=True)
+           dist=DESKTOP / "dist", shared_home=None, previous=None, diagnostic=True):
+    directory.mkdir(parents=True)
+    home = shared_home or directory / "home"
+    project = previous or directory / "input"
+    if previous is None:
+        project.mkdir()
+    else:
+        require(project.is_dir() and home.is_dir(), "Missing prior project or home")
     env = credential_free(home)
     pin = read(DESKTOP / "codex.json")
     supplier = resources / "codex" / pin["tag"]
@@ -260,14 +290,15 @@ def launch(binary, inspector, script, directory, config, resources, *, available
         workflows = overridden
     if not available:
         env["CHIRALITY_CODEX_BIN"] = str(directory / "absent")
-    options = {"project": str(project), "absent": str(directory / "absent"), "id": secrets.token_hex(16)}
+    options = {"project": str(project), "absent": str(directory / "absent"), "id": secrets.token_hex(16),
+               "reopen": previous is not None, "timeout": timeout}
     with pages(dist, script, options, config) as messages:
         with (directory / "host.log").open("w") as log:
             process = subprocess.Popen([binary], env=env, cwd=directory, start_new_session=True,
                                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             try:
-                observe(process, inspector, messages, config, home, resources, available, other, workflows,
-                        pin["version"], timeout)
+                times = observe(process, inspector, messages, config, home, resources, available, other, workflows,
+                                pin["version"], timeout, project, previous is not None)
                 pids = children(process.pid)
                 require(len(pids) == int(available), "Unexpected supplier process population")
                 if available:
@@ -275,6 +306,11 @@ def launch(binary, inspector, script, directory, config, resources, *, available
                 status = subprocess.run([inspector, str(process.pid), "close"])
                 require(status.returncode == 0 and process.wait(timeout=20) == 0, "Host did not exit cleanly")
                 check_shutdown(pids)
+            except Exception as failure:
+                if diagnostic:
+                    saved = preserve_failure(directory / "host.log")
+                    failure.add_note(f'Private host log for {config["identifier"]} at {saved}')
+                raise
             finally:
                 if process.poll() is None:
                     subprocess.run([inspector, str(process.pid), "close"], check=False)
@@ -283,9 +319,14 @@ def launch(binary, inspector, script, directory, config, resources, *, available
                     except subprocess.TimeoutExpired:
                         os.killpg(process.pid, signal.SIGKILL)
                         process.wait(timeout=10)
+    if shared_home:
+        require((home / "Library/Application Support" / config["identifier"]).is_dir(),
+                "Missing application data directory for this identity")
     return {"identity": config["identifier"], "supplier": "ready" if available else "unavailable",
+            "profile": ("reopened" if previous else "first use") if shared_home else "isolated",
             "roots": ("override" if override else "default") if available else "not reachable",
-            "other_window": other, "shutdown": "clean", "binary_sha256": sha256(binary.read_bytes()).hexdigest()}
+            "other_window": other, "shutdown": "clean", "binary_sha256": sha256(binary.read_bytes()).hexdigest(),
+            "elapsed_seconds": times}
 
 
 def build(cargo_target, config, extra_window, native=NATIVE):
@@ -298,7 +339,7 @@ def build(cargo_target, config, extra_window, native=NATIVE):
     return cargo_target / "debug/chirality-app"
 
 
-def contrasts(folder, binary, inspector, script, config, resources):
+def contrasts(folder, binary, inspector, script, config, resources, timeout):
     def reject(label, reason, command):
         try:
             command()
@@ -311,7 +352,7 @@ def contrasts(folder, binary, inspector, script, config, resources):
 
     def probe(name, dist):
         launch(binary, inspector, script, folder / name, config, resources, available=False,
-               other=False, override=False, timeout=20, dist=dist)
+               other=False, override=False, timeout=timeout, dist=dist, diagnostic=False)
 
     blank = folder / "blank"
     blank.mkdir()
@@ -344,6 +385,7 @@ def main():
     cli.add_argument("--timeout", type=int, default=100)
     cli.add_argument("--contrasts", action="store_true", help="also reject an empty entry, a blank page and an unreaped child")
     args = cli.parse_args()
+    require(args.timeout > 0, "A positive launch timeout is required")
     require(platform.system() == "Darwin" and platform.machine() == "arm64", "Requires an Apple silicon Mac")
     head = clean_head(ROOT)
     print(json.dumps({"head": head, **verify_host()}), flush=True)
@@ -362,6 +404,8 @@ def main():
             subprocess.run(["cp", "-cR", args.inputs / name, resources / name], check=True)
         subprocess.run(["node", "scripts/resource-check.mjs", "--staged", resources], cwd=DESKTOP, check=True)
         config = read(NATIVE / "tauri.conf.json")
+        shared = folder / "shared"
+        identities = []
         for other in (True, False):
             effective = {**config, **(read(NATIVE / "tauri.release.conf.json") if other else {})}
             shutil.copy2(build(target, config, other), binary)
@@ -369,11 +413,26 @@ def main():
                 print("Launching", effective["identifier"], "available" if available else "missing",
                       "override" if override else "default", file=sys.stderr, flush=True)
                 directory = folder / f"window-{other}-{available}-{override}"
+                profile = shared if available and not override else None
                 result = launch(binary, inspector, script, directory, effective, resources,
-                                available=available, other=other, override=override, timeout=args.timeout)
+                                available=available, other=other, override=override, timeout=args.timeout,
+                                shared_home=profile)
                 print(json.dumps({"head": head, **result}), flush=True)
+                if profile:
+                    saved = folder / effective["identifier"]
+                    shutil.copy2(binary, saved)
+                    identities.append((saved, effective, other, directory / "input"))
+        # Reopen each identity after the other has written to the same Mac home.
+        # Only public snapshots establish which project came back.
+        require(len(identities) == 2 and identities[0][3] != identities[1][3], "Need distinct projects")
+        for saved, effective, other, project in identities:
+            shutil.copy2(saved, binary)
+            result = launch(binary, inspector, script, folder / f"return-{other}", effective, resources,
+                            available=True, other=other, override=False, timeout=args.timeout,
+                            shared_home=shared, previous=project)
+            print(json.dumps({"head": head, **result}), flush=True)
         if args.contrasts:
-            contrasts(folder, binary, inspector, script, config, resources)
+            contrasts(folder, binary, inspector, script, config, resources, args.timeout)
         require(clean_head(ROOT) == head, "The native checkout changed during the exercise")
 
 

@@ -91,6 +91,8 @@ code_paths:
   - tools/observe_window.swift
   - tools/test_native_window.py
   - apps/desktop/scripts/observe-window.mjs
+  - execution/PRODUCT_STRUCTURE.md
+  - .github/scripts/routing.test.mjs
 checks:
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts
@@ -101,4 +103,5 @@ checks:
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/scripts/resources.test.mjs
   - tools/native_window.py
+  - .github/scripts/routing.test.mjs
   - apps/desktop/src/agent.test.tsx

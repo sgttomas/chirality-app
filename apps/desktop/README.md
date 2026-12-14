@@ -81,12 +81,20 @@ The observer builds the actual host and serves the compiled frontend
 on its loopback development URL. A temporary script challenges the
 webview and checks the displayed connection result. A separate Mac
 process verifies the on-screen window and requests normal termination.
-The trials use fresh application and Codex homes, with no sign-in or
-turn. They check the selected command family and grants, try the default
+The trials use disposable homes with no sign-in or turn. Both app
+identities add different projects in one shared scratch home. Each
+reopens after both writes and must return only its own project through
+the public client. The other launches have fresh homes. The trials
+check the selected command family and grants, try the default
 and overridden roots, and compare the configured supplier with an absent
 one. The release identity trial adds a hidden window to check refusal
 outside the main window. The extra window and the observation script
 are confined to this exercise.
+
+The launch deadline (`--timeout` in seconds) covers the webview and
+the supplier together. A successful run reports elapsed times. An
+unexpected failure names the last operation and retains the host log
+in a private temporary directory. Keep that diagnostic local.
 
 `--contrasts` also checks rejection of a blank page, a leftover process
 and a newly compiled empty startup. For less frequent bundle checks,
