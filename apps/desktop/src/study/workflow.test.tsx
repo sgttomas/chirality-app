@@ -116,3 +116,41 @@ for (const attachments of [true, false]) {
     expect(first.body.workflow).toBe(old.path);
   });
 }
+
+it("keeps each recorded ID while the catalogue loads, then reads only the requested method", async () => {
+  const data = engineData("workflow_turn");
+  const recorded = data.reads[0]!.view;
+  const choice = data.workflows[0]!;
+  const item = recorded.turns[0]!.items[0]!;
+  if (item.body.kind !== "userMessage") throw Error("Missing message");
+  // Simulate a second message with a retained opaque ID and no available source.
+  recorded.turns.push({ id: "second", state: { state: "completed" }, items: [
+    { ...item, id: "other", body: { ...item.body, attachments: [], workflow: "unlisted", text: "Later turn" } },
+  ] });
+  const replay = new ReplayTransport(data, () => ({
+    ...data.after, account: { state: "signedIn", email: null, plan: null },
+  }));
+  replay.play();
+  let finish!: (workflows: typeof data.workflows) => void;
+  const listing = new Promise<typeof data.workflows>(resolve => { finish = resolve; });
+  vi.spyOn(replay.client, "workflows").mockReturnValue(listing);
+  const read = vi.spyOn(replay.client, "readWorkflow");
+  const session = new AgentSession(async () => ({
+    engine: replay.client, host: testHost, thread: recorded.summary.id, panel: "workflow",
+  }));
+  const u = userEvent.setup({ delay: null });
+  render(<AgentView session={session} visible />);
+  const panel = within(await screen.findByRole("complementary", { name: "Side panel" }));
+  expect(await panel.findByRole("heading", { name: "Recorded workflow" })).toBeVisible();
+  expect(panel.getByText("unlisted")).toBeVisible();
+  await act(async () => finish(data.workflows));
+  expect(panel.getByText("Workflow unavailable")).toBeVisible();
+  expect(read).not.toHaveBeenCalled();
+  await u.click(screen.getByRole("button", { name: "Recorded workflow · estimate" }));
+  expect(await panel.findByText(choice.path)).toBeVisible();
+  await u.click(screen.getByRole("button", { name: "Recorded workflow · unlisted" }));
+  expect(panel.getByText("unlisted")).toBeVisible();
+  expect(panel.queryByText(choice.path)).toBeNull();
+  expect(read.mock.calls).toEqual([[recorded.summary.project, choice.id]]);
+  expect(replay.sent).toEqual([]);
+});

@@ -1,5 +1,5 @@
 import {
-  Icon, standardTabs, usePanel, useStore, UserMessage,
+  Icon, standardTabs, usePanel, UserMessage,
   type Item, type ItemViewer, type PanelTabSpec, type ThreadView,
 } from "@chirality/engine-ui";
 
@@ -21,7 +21,7 @@ export const tabs: PanelTabSpec[] = standardTabs.map(tab => tab.tab !== "workflo
     if (!panel.workflows?.some(method => method.id === path)) {
       return (
         <div className="panel-workflow">
-          <h2>{panel.workflows ? "Workflow unavailable" : "Workflow"}</h2>
+          <h2>{panel.workflows ? "Workflow unavailable" : "Recorded workflow"}</h2>
           <code className="mono panel-workflow-path">{path}</code>
         </div>
       );
@@ -31,20 +31,19 @@ export const tabs: PanelTabSpec[] = standardTabs.map(tab => tab.tab !== "workflo
 });
 
 function WithWorkflow({ item, path }: { item: Item; path: string }) {
-  const methods = useStore(state => state.project ? state.workflows[state.project] : undefined);
   const panel = usePanel();
-  if (!methods || methods.some(method => method.id === path)) return <UserMessage item={item} workflows={methods ?? []} />;
-
-  // The ordinary chip requires a listed method when there are no attachments.
-  // Put the recorded path on one control, preserving attachments and mentions on the message.
+  const name = path.split("/").at(-2) || path;
+  // Show the recorded choice once, independently of today's list. Engine still renders
+  // the message, attachments and mentions. Only this presentation copy omits the chip.
   const text = { ...item, body: { ...item.body, workflow: null } };
   return (
     <>
-      <button className="quiet" style={{ justifySelf: "end" }} title={path}
+      <button className="chip chip--workflow" style={{ justifySelf: "end" }} title={path}
+        aria-label={"Recorded workflow · " + name}
         onClick={() => panel?.showWorkflow?.(path)}>
-        <Icon name="book" /> Recorded workflow · {path.split("/").at(-2) || path}
+        <Icon name="book" /> {name}
       </button>
-      <UserMessage item={text} workflows={methods} />
+      <UserMessage item={text} workflows={[]} />
     </>
   );
 }
