@@ -79,3 +79,6 @@ checks:
   - tools/test_hygiene.py
   - tools/changed_coverage.py
   - tools/test_changed_coverage.py
+  - tools/changed_mutations.py
+  - tools/web_variants.mjs
+  - tools/test_changed_mutations.py

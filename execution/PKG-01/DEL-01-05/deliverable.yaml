@@ -30,6 +30,9 @@ code_paths:
   - apps/desktop/src-tauri/src/*
   - apps/desktop/work/*
   - tools/changes.py
+  - tools/changed_mutations.py
+  - tools/web_variants.mjs
+  - tools/test_changed_mutations.py
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
@@ -37,3 +40,6 @@ checks:
   - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/src/entry.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
+  - tools/changed_mutations.py
+  - tools/web_variants.mjs
+  - tools/test_changed_mutations.py
