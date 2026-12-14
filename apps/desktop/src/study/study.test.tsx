@@ -31,6 +31,7 @@ it("compares a reversed pair, restores a variation and discards without losing c
   const session = new AgentSession(connect);
   open(session);
   expect(session.current()).toBeNull();
+  expect(document.title).toBe("Scratchpad · Chirality");
   expect(session.state().phase).toBe("idle");
   expect(button("Try a variation")).toBeDisabled();
   write("Account A", "One");
@@ -42,6 +43,10 @@ it("compares a reversed pair, restores a variation and discards without losing c
   expect(inputs()).toEqual([second, first, relation]);
   click("Try a variation");
   const preview = screen.getByRole("region", { name: "Variation" });
+  for (const field of screen.getAllByRole("textbox")) {
+    expect(field).toHaveAttribute("autocomplete", "off");
+    expect(field).toHaveAttribute("spellcheck", "false");
+  }
   expect(within(preview).getAllByRole("blockquote").map(node => node.textContent)).toEqual(["B" + second, "A" + first]);
   expect(field("Alternative relationship")).toHaveFocus();
   expect(button("Try a variation")).toBeDisabled();
@@ -58,7 +63,7 @@ it("compares a reversed pair, restores a variation and discards without losing c
   write("Alternative relationship", "");
   expect(field("Alternative relationship")).toHaveValue("");
   click("Discard");
-  expect(button("Try a variation")).toHaveFocus();
+  expect(field("Relationship")).toHaveFocus();
   expect(screen.queryByRole("region")).toBeNull();
   expect(inputs()).toEqual(["The clock stopped.", second, "During the storm"]);
   click("Withdraw relationship");
@@ -84,6 +89,8 @@ it("keeps independent copies, changes one in place, and relaunches with no saved
   write("Account B", "New observation");
   click("Keep a copy");
   const original = screen.getByRole("region", { name: "Kept copy" });
+  expect(field("Relationship")).toHaveFocus();
+  expect(field("Relationship in kept copy")).toHaveAttribute("spellcheck", "false");
   expect(within(original).getByText(second)).toBeVisible();
   expect(field("Relationship in kept copy")).toHaveValue("A different hour");
   write("Relationship in kept copy", "A second time");
@@ -160,7 +167,9 @@ for (const name of ["interrupt", "question", "file_change"]) {
     expect(screen.getByRole("main")).toBeVisible();
     expect(screen.getByRole("complementary", { name: "Side panel" })).toBeVisible();
     const pending = active.store.get().model!.snapshot.pending;
+    expect(document.title).not.toBe("Scratchpad · Chirality");
     await u.click(button("Scratchpad"));
+    expect(document.title).toBe("Scratchpad · Chirality");
     expect(button("Agent")).toHaveAttribute("title", "Return to conversation");
     for (const key of ["1", "Enter", "Escape"]) fireEvent.keyDown(document.body, { key });
     write("Relationship", "Something changed");

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@chirality/engine-ui";
 import {
   compare, decline, keep, offer, propose, vary,
@@ -10,6 +10,8 @@ const blank: Pair = {
   left: { kind: "item", id: "A", text: "" },
   right: { kind: "item", id: "B", text: "" },
 };
+
+const writing = { autoComplete: "off", spellCheck: false } as const;
 
 function basis(subject: Pair, revision: number): Basis {
   return {
@@ -27,7 +29,7 @@ function Account({ item, onEdit }: { item: Item; onEdit: (item: Item) => void })
   return (
     <label className="account">
       <span className="account-label">Account <span className="account-letter">{item.id}</span></span>
-      <textarea aria-label={"Account " + item.id} autoComplete="off" spellCheck={false}
+      <textarea aria-label={"Account " + item.id} {...writing}
         placeholder="Write or paste a passage…" value={item.text}
         onChange={e => onEdit({ ...item, text: e.target.value })} />
     </label>
@@ -56,7 +58,7 @@ function Kept({ original, remove }: { original: Pair; remove: () => void }) {
         <button className="quiet" onClick={remove}><Icon name="x" /> Remove copy</button>
       </header>
       <Snapshot pair={copy} />
-      <textarea aria-label="Relationship in kept copy" placeholder="No relationship" value={copy.relationship ?? ""}
+      <textarea aria-label="Relationship in kept copy" {...writing} placeholder="No relationship" value={copy.relationship ?? ""}
         onChange={e => edit(asPair(vary(copy, e.target.value)))} />
     </section>
   );
@@ -70,16 +72,8 @@ export function Scratchpad() {
   const [draft, setDraft] = useState<Proposal | null>(null);
   const [copies, setCopies] = useState<Copy[]>([]);
   const next = useRef(0);
-  const start = useRef<HTMLButtonElement>(null);
-  const returning = useRef(false);
+  const relationship = useRef<HTMLTextAreaElement>(null);
   const current = basis(pair, revision);
-
-  useLayoutEffect(() => {
-    if (returning.current) {
-      returning.current = false;
-      start.current!.focus();
-    }
-  }, [draft]);
 
   function edit(value: Pair) {
     setPair(value);
@@ -96,8 +90,8 @@ export function Scratchpad() {
       const saved = { id: ++next.current, value: asPair(result.copy) };
       setCopies(previous => [saved, ...previous]);
     }
-    returning.current = true;
     setDraft(null);
+    relationship.current!.focus();
   }
 
   return (
@@ -121,14 +115,14 @@ export function Scratchpad() {
       <div className="relationship">
         <label htmlFor="relationship">Relationship</label>
         <div className="relation-input">
-          <textarea id="relationship" placeholder="How do they relate?" rows={2}
+          <textarea id="relationship" ref={relationship} {...writing} placeholder="How do they relate?" rows={2}
             value={pair.relationship ?? ""} onChange={e => edit(asPair(vary(pair, e.target.value)))} />
           {pair.relationship && (
             <button className="quiet" aria-label="Withdraw relationship" title="Withdraw relationship"
               onClick={() => edit(asPair(vary(pair, "")))}><Icon name="x" /></button>
           )}
         </div>
-        <button ref={start} className="primary" onClick={begin}
+        <button className="primary" onClick={begin}
           disabled={!!draft || !pair.left.text.trim() || !pair.right.text.trim()}>
           <Icon name="fork" /> Try a variation
         </button>
@@ -141,7 +135,7 @@ export function Scratchpad() {
             {compare(draft.offer, current).decision.state === "pause" && <span role="status">Based on an earlier version</span>}
           </header>
           <Snapshot pair={asPair(draft.alternative)} />
-          <textarea aria-label="Alternative relationship" autoFocus placeholder="Try another relationship…"
+          <textarea aria-label="Alternative relationship" {...writing} autoFocus placeholder="Try another relationship…"
             value={asPair(draft.alternative).relationship ?? ""}
             onChange={e => setDraft(propose(draft.offer, e.target.value))} />
           <div className="variation-actions">
