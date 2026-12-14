@@ -146,10 +146,10 @@ def check_npm(manifest, lock, revision):
     for path, item in packages.items():
         label = f"package-lock.json {path or 'root'}"
         dependencies(item, label)
-        named_ui = path.endswith("node_modules/" + UI)
+        named_ui = path == "node_modules/" + UI or path.endswith("/node_modules/" + UI)
         if named_ui or item.get("name") == UI or engine_source(item.get("resolved")):
             expect(not item.get("link"), f"{label}: unexpected Engine link")
-            expect(not named_ui or item.get("name", UI) == UI, f"{label}: unexpected package name")
+            expect(named_ui and item.get("name", UI) == UI, f"{label}: unexpected package name")
             require_spec(item.get("resolved"), label)
 
 
