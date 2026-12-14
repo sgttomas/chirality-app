@@ -15,6 +15,7 @@ import { AgentView } from "../src/App";
 import { Study } from "../src/study/Study";
 import edition from "../library.json";
 import supplier from "../codex.json";
+import { exerciseMethod } from "./method-reuse.mjs";
 
 const { RECEIPT_ROOT: root, RECEIPT_BIN: binary, RECEIPT_INPUTS: inputs } = process.env;
 const name = "software-prd";
@@ -158,12 +159,12 @@ async function compareDiscovery(client, library, own, body) {
   return active.length;
 }
 
-function verifyRequest({ lines, project }, prompt, path, body, excluded) {
+function verifyRequest({ lines, project }, prompt, path, body, excluded, method = name) {
   expect(project).toBe(true);
   const selected = lines.filter(line => line?.startsWith("<workflow>"));
   expect(lines.filter(line => line === prompt)).toHaveLength(1);
   expect(lines.join("\n")).not.toContain(excluded.trim());
-  expect(selected).toEqual(["<workflow>\n<name>" + name + "</name>\n<path>" + path + "</path>\n" + body.trimEnd() + "\n</workflow>"]);
+  expect(selected).toEqual(["<workflow>\n<name>" + method + "</name>\n<path>" + path + "</path>\n" + body.trimEnd() + "\n</workflow>"]);
 }
 
 it("compares preview, receipt and restored history on the pinned supplier", { timeout: 180_000 }, async () => {
@@ -183,6 +184,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
   let client;
   let saved;
   let methodsChecked;
+  let reuse;
   try {
     client = await start(port, library);
     methodsChecked = await compareDiscovery(client, library, own, projectBody("Discovery control."));
@@ -303,6 +305,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     expect(requests).toHaveLength(4);
     expect(read(supplied)).toBe(reference);
     expect(client.sends).toHaveLength(0);
+    reuse = await exerciseMethod({ client, requests, library, mount, verifyRequest });
   } finally {
     try {
       if (client) await client.stop();
@@ -310,5 +313,5 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
       receiver.close();
     }
   }
-  writeFileSync(join(root, "observations.json"), JSON.stringify({ methodsChecked, observations }), { flag: "wx" });
+  writeFileSync(join(root, "observations.json"), JSON.stringify({ methodsChecked, observations, reuse }), { flag: "wx" });
 });

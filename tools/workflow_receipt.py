@@ -100,6 +100,9 @@ def run(inputs):
         require(actual == expected, "Incomplete or wrong receipt observations")
         for row in observations:
             print(json.dumps(row))
+        require(report["reuse"] == ["draft outside discovery", "refused and used prior", "retained and used revision"],
+                "Project method exercise incomplete")
+        print(json.dumps({"project_method": report["reuse"]}))
     require(clean_head(ROOT) == head, "Source changed during comparison")
     print(f"Verified local workflow receipt at {head}")
 

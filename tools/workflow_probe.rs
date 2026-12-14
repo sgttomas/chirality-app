@@ -19,6 +19,10 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
             Ok(json!(engine.read_workflow(&project(), &id).await?))
         }
         "read_thread" => Ok(json!(engine.read_thread(&thread()).await?)),
+        "read_file" => {
+            let path = PathBuf::from(args["path"].as_str().unwrap());
+            Ok(json!(engine.read_file(&project(), path).await?))
+        }
         "mark_read" => {
             engine.mark_read(&thread());
             Ok(Value::Null)
