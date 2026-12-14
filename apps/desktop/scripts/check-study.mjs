@@ -15,7 +15,7 @@ assert.equal(manifest.scripts["build:study"], "vite build --mode study");
 assert.equal(manifest.scripts["dev:study"], "vite --mode study --host 127.0.0.1");
 for (const config of [native.build, { ...native.build, ...release.build }]) {
   assert.equal(resolve("src-tauri", config.frontendDist), resolve("dist"));
-  assert.equal(config.beforeBuildCommand, "npm run library && npm run codex && npm run build");
+  assert.equal(config.beforeBuildCommand, "npm run library && npm run build");
 }
 
 function files(dir) {

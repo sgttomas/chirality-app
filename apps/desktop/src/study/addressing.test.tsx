@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { remembered, type Host } from "@chirality/engine-ui";
-import { engineData, ReplayTransport, testHost, type EngineData } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, testHost, type EngineData } from "@chirality/engine-ui/testing";
 
 import { AgentSession } from "../agent";
 import { Study } from "./Study";
@@ -20,7 +20,7 @@ afterEach(() => vi.restoreAllMocks());
 
 // Start a fresh client at the final public snapshot. Additional events below are labelled variations.
 function replayAfter(data: EngineData) {
-  const replay = new ReplayTransport(data, () => ({ ...structuredClone(data.after), account }));
+  const replay = new ReplayTransport(data, () => codexAccount(structuredClone(data.after), account));
   replay.play();
   return replay;
 }
@@ -56,7 +56,7 @@ it("addresses the recorded deck with an attachment, another project's mention an
   expect(main().queryByText("clearance.csv")).toBeNull();
   await click(nav().getByRole("button", { name: /^Deck survey/ }));
   expect(main().getByRole("textbox")).toHaveValue("Check @Steel estimate ");
-  const settings = { model: "gpt-6.2-astra", effort: "high", access: "readOnly" };
+  const settings = { values: { model: "gpt-6.2-astra", effort: "high" }, access: "readOnly" };
   for (const [title, option] of [["Model", /^GPT-6.2-Astra$/], ["Reasoning", /^High$/], ["Access", /^Read only/]] as const) {
     await click(main().getByTitle(title));
     await click(screen.getByRole("option", { name: option }));

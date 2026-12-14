@@ -11,9 +11,10 @@ vi.mock("../connect", () => ({ connect: vi.fn() }));
 
 it("starts on a fresh profile, keeps both accounts through simulated sign-in and cancellation, then edits again", async () => {
   const data = engineData("text_turn");
+  const codex = data.before.harnesses.find(h => h.harness === "codex")!;
   data.events.unshift(
-    { type: "account", account: { state: "signingIn", url: "https://example.invalid/sign-in" } },
-    { type: "account", account: { state: "signedOut" } },
+    { type: "harness", state: { ...codex, account: { state: "signingIn", url: "https://example.invalid/sign-in" } } },
+    { type: "harness", state: codex },
   );
   const replay = new ReplayTransport(data);
   const requests = vi.spyOn(replay, "invoke");
@@ -42,13 +43,13 @@ it("starts on a fresh profile, keeps both accounts through simulated sign-in and
 
   await u.click(screen.getByRole("button", { name: "Agent" }));
   await u.click(screen.getByRole("button", { name: "Sign in" }));
-  await act(async () => void replay.play(event => event.type === "account"));
+  await act(async () => void replay.play(event => event.type === "harness"));
   await u.click(screen.getByRole("button", { name: "Scratchpad" }));
   expect(a).toBeVisible();
   fireEvent.change(a, { target: { value: "A late train" } });
   await u.click(screen.getByRole("button", { name: "Agent" }));
   await u.click(screen.getByRole("button", { name: "Cancel" }));
-  await act(async () => void replay.play(event => event.type === "account"));
+  await act(async () => void replay.play(event => event.type === "harness"));
   await u.click(screen.getByRole("button", { name: "Scratchpad" }));
   expect(screen.getAllByRole("textbox").slice(0, 2)).toEqual([b, a]);
   expect(a).toHaveValue("A late train");

@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
 
 import { AgentSession } from "../agent";
 import { AgentView } from "../App";
@@ -18,9 +18,7 @@ for (const mode of ["ordinary", "study"]) {
       const own = data.workflows.find(w => w.source === "project" && w.name === "estimate")!;
       data.workflows.push({ ...own, id: path, source, path, summary: "Use the earlier estimate." });
       data.instructions[path] = "Use the office estimate.";
-      const replay = new ReplayTransport(data, s => ({
-        ...s, account: { state: "signedIn", email: null, plan: null },
-      }));
+      const replay = new ReplayTransport(data, s => codexAccount(s, { state: "signedIn", email: null, plan: null }));
       const connect = vi.fn(async () => ({ engine: replay.client, host: testHost }));
       const session = new AgentSession(connect);
       const u = userEvent.setup({ delay: null });
@@ -77,9 +75,7 @@ for (const attachments of [true, false]) {
     // A later message has no choice. It must not hide the earlier recorded path.
     recorded.turns.push({ id: "later", items: [{ ...first, id: "later-message",
       body: { ...first.body, text: "Another question", workflow: null, attachments: [] } }], state: { state: "completed" } });
-    const replay = new ReplayTransport(data, () => ({
-      ...data.after, account: { state: "signedIn", email: null, plan: null },
-    }));
+    const replay = new ReplayTransport(data, () => codexAccount(data.after, { state: "signedIn", email: null, plan: null }));
     replay.play();
     const read = vi.spyOn(replay.client, "readWorkflow");
     const session = new AgentSession(async () => ({
@@ -129,9 +125,7 @@ it("keeps each recorded ID while the catalogue loads, then reads only the reques
   recorded.turns.push({ id: "second", state: { state: "completed" }, items: [
     { ...item, id: "other", body: { ...item.body, attachments: [], workflow: "unlisted", text: "Later turn" } },
   ] });
-  const replay = new ReplayTransport(data, () => ({
-    ...data.after, account: { state: "signedIn", email: null, plan: null },
-  }));
+  const replay = new ReplayTransport(data, () => codexAccount(data.after, { state: "signedIn", email: null, plan: null }));
   replay.play();
   let finish!: (workflows: typeof data.workflows) => void;
   const listing = new Promise<typeof data.workflows>(resolve => { finish = resolve; });
@@ -169,9 +163,7 @@ it("uses the listed name for the recorded path even when another method has its 
   data.instructions[otherPath] = "The wrong method";
   data.instructions[picked.id] = "The selected file";
   body.threads = [{ thread: "missing-peer", title: "Pile plan" }];
-  const replay = new ReplayTransport(data, () => ({
-    ...data.after, account: { state: "signedIn", email: null, plan: null },
-  }));
+  const replay = new ReplayTransport(data, () => codexAccount(data.after, { state: "signedIn", email: null, plan: null }));
   replay.play();
   const read = vi.spyOn(replay.client, "readWorkflow");
   const session = new AgentSession(async () => ({ engine: replay.client, host: testHost, thread: recorded.summary.id }));

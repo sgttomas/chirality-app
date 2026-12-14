@@ -58,22 +58,21 @@ needs:
       comparison are required. Qualification confers no publication authority.
     evidence: execution/_Decomposition/DECOMPOSITION.md::H3
 code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - apps/desktop/src-tauri/permissions/engine.toml
   - apps/desktop/README.md
   - apps/desktop/src-tauri/tauri.conf.json
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/build.rs
   - apps/desktop/src-tauri/capabilities/default.json
   - apps/desktop/src-tauri/icons/*
-  - apps/desktop/licenses/codex/*
   - apps/desktop/library.json
-  - apps/desktop/codex.json
   - apps/desktop/package.json
   - apps/desktop/package-lock.json
   - apps/desktop/src-tauri/Cargo.toml
   - apps/desktop/src-tauri/Cargo.lock
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/scripts/library.mjs
-  - apps/desktop/scripts/codex.mjs
   - apps/desktop/vite.config.ts
   - THIRD_PARTY_NOTICES.md
   - apps/desktop/src/*
@@ -86,7 +85,6 @@ code_paths:
   - apps/desktop/scripts/resource-check.mjs
   - apps/desktop/scripts/resources.test.mjs
   - apps/desktop/scripts/library.test.mjs
-  - apps/desktop/scripts/codex.test.mjs
   - tools/native_window.py
   - tools/observe_window.swift
   - tools/test_native_window.py
@@ -109,6 +107,7 @@ code_paths:
   - apps/desktop/scripts/method-reuse.mjs
   - apps/desktop/scripts/method-reuse.test.mjs
 checks:
+  - apps/desktop/scripts/safety-scan.test.mjs
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts
   - apps/desktop/src/App.test.tsx

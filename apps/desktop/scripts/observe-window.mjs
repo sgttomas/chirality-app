@@ -101,53 +101,74 @@ async function observe() {
   let waiting = false;
   while (performance.now() < deadline) {
     const view = document.querySelector("main.first-use");
-    const setup = button("Sign in");
-    const failed = document.querySelector(".first-use-error, .first-use [role=alert]");
-    const { codex } = await tauriEngine.snapshot().catch((error) => {
-      if (error?.kind !== "codexUnavailable") throw error;
-      return { codex: { state: "failed" } };
+    const { harnesses, projects } = await tauriEngine.snapshot();
+    const names = { codex: "Codex", claudeCode: "Claude Code", antigravity: "Antigravity" };
+    const rows = [...(view?.querySelectorAll(".first-use-harnesses li") ?? [])];
+    const visible = element => Boolean(element?.getClientRects().length);
+    const choice = Object.hasOwn(names, input.case) ? input.case : "codex";
+    const chosen = harnesses.find(h => h.harness === choice);
+    const install = chosen.install;
+    const row = rows.find(node => node.querySelector(".first-use-harness")?.textContent === names[choice]);
+    const empty = input.case === "empty";
+    const missing = input.case === "missing";
+    const setup = choice === "codex" ? button("Sign in") : row?.querySelector(`button[aria-label="Sign in to ${names[choice]}"]`);
+    const installs = Object.fromEntries(harnesses.map(h => [h.harness, h.install.state]));
+    const managed = Object.fromEntries(harnesses.map(h => [h.harness, h.managed]));
+    const complete = harnesses.length === 3 && rows.length === 3 && harnesses.every(h => {
+      const label = names[h.harness];
+      const element = rows.find(node => node.querySelector(".first-use-harness")?.textContent === label);
+      if (!visible(element) || h.install.state === "checking") return false;
+      if (h.install.state !== "notInstalled") return true;
+      const action = element.querySelector(`button[aria-label="Install ${label}"]`);
+      return visible(action) && !action.disabled;
     });
-    if (view && (codex.state === "ready" && setup && !setup.disabled || codex.state === "failed" && failed)) {
+    const status = row?.querySelector(".faint");
+    const failed = install.state === "failed" && visible(status) && status.textContent === install.message;
+    const ready = install.state === "ready" && visible(setup) && !setup.disabled && status?.textContent === install.version;
+    if (complete && (empty ? install.state === "notInstalled" : missing ? failed : ready)) {
       await progress("visible connection result");
-      const content = codex.state === "ready" ? setup : failed;
-      if (!content.getClientRects().length) throw new Error("Hidden connection result");
+      const content = ready ? setup : status;
+      if (!visible(content)) throw new Error("Hidden connection result");
       const selection = window.getSelection();
       selection.selectAllChildren(content);
       if (!selection.toString().trim()) throw new Error("The visible result did not respond to selection");
       selection.removeAllRanges();
-      if (codex.state === "failed") {
+      const result = { stage: "connected", connection: install.state, version: install.version,
+        enabled: Boolean(setup && !setup.disabled), failureVisible: failed, visible: await win.isVisible(), installs, managed };
+      if (!ready || returnToWork) {
         await frame();
-        await report({ stage: "connected", connection: "failed", enabled: Boolean(setup && !setup.disabled),
-          failureVisible: Boolean(failed.textContent.trim()), visible: await win.isVisible() });
-        if (returnToWork) await returnToWork();
-        return;
-      }
-      if (returnToWork) {
-        await report({ stage: "connected", connection: codex.state, version: codex.version,
-          enabled: !setup.disabled, failureVisible: Boolean(failed), visible: await win.isVisible() });
-        await returnToWork();
-        const snapshot = await tauriEngine.snapshot();
-        await report({ stage: "idle", projects: snapshot.projects.length,
-          threads: snapshot.threads.length, requests: snapshot.pending.length });
+        await report(result);
+        if (returnToWork) {
+          await returnToWork();
+          const snapshot = await tauriEngine.snapshot();
+          await report({ stage: "idle", projects: snapshot.projects.length,
+            threads: snapshot.threads.length, requests: snapshot.pending.length });
+        }
         return;
       }
       await progress("initial project list");
-      const before = (await tauriEngine.snapshot()).projects.map(item => item.path);
+      const before = projects.map(item => item.path);
       await progress("project selection");
       if (!input.reopen && before.length === 0) await tauriEngine.addProject(input.project);
-      const projects = (await tauriEngine.snapshot()).projects;
-      const project = projects.find((item) => item.path === input.project);
+      const after = (await tauriEngine.snapshot()).projects;
+      const project = after.find((item) => item.path === input.project);
       if (!project) throw new Error("Missing scratch project");
       await progress("workflow discovery");
       const workflows = await tauriEngine.workflows(project.id);
       const roots = [...new Set(workflows.map((workflow) => workflow.source))];
-      await progress("final frame");
-      await frame();
-      await report({ stage: "connected", connection: codex.state, version: codex.version,
-        enabled: Boolean(setup && !setup.disabled), failureVisible: Boolean(failed && failed.textContent.trim()),
-        visible: await win.isVisible(), before, after: projects.map(item => item.path),
-        roots, methods: workflows.map((workflow) => workflow.name) });
-      return;
+      while (performance.now() < deadline) {
+        const current = (await tauriEngine.snapshot()).harnesses.find(h => h.harness === "codex");
+        if (current.runtime.state === "failed") throw new Error("Codex could not start after adding the project");
+        if (current.runtime.state === "running" && current.runningVersion === install.version) {
+          await progress("final frame");
+          await frame();
+          await report({ ...result, before, after: after.map(item => item.path),
+            roots, methods: workflows.map((workflow) => workflow.name) });
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      throw new Error("Codex did not become ready in this project");
     }
     if (!waiting) {
       await progress("first-use control");

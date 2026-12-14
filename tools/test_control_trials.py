@@ -145,12 +145,12 @@ from engine_commands import check_commands
 print(len(check_commands(Path('../../engine'), Path('../apps/desktop/node_modules/@chirality/engine-ui'))))
 """]
         cwd = self.root / "tools"
-        self.assertEqual(self.trial(check, cwd=cwd).strip(), "19")
-        client = "apps/desktop/node_modules/@chirality/engine-ui/src/engine/client.ts"
+        self.assertEqual(self.trial(check, cwd=cwd).strip(), "27")
+        client = "apps/desktop/node_modules/@chirality/engine-ui/src/engine/commands.ts"
         with self.change(client, "request: RequestId", "request: ThreadId"):
             self.trial(check, cwd=cwd, error="Client signature differs for answer")
             with self.change("tools/engine_commands.py", "expect(arguments(js_args) ==", "expect(True or arguments(js_args) =="):
-                self.assertEqual(self.trial(check, cwd=cwd).strip(), "19")
+                self.assertEqual(self.trial(check, cwd=cwd).strip(), "27")
 
     def test_real_caller_and_ineffective_assertion(self):
         output = self.root.parent / "caller.json"

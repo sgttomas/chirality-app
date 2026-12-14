@@ -6,8 +6,7 @@ uses Node 24 (24.15 or newer for jsdom), `npm ci` in `apps/desktop` and a
 locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML.
 `tools/test_project_entry.py` needs `LIBRARY_ROOT` exported as the absolute path to
 the separate Library checkout in
-[the project instructions](../AGENTS.md). Leave staged supplier and
-Library trees out of the checkout used for project queries.
+[the project instructions](../AGENTS.md). Leave staged Library trees out of the checkout used for project queries.
 The native build creates ignored resource directories even with an
 external Cargo target directory. For a read-only source checkout use a
 disposable clone at the same revision. Install desktop dependencies
@@ -52,9 +51,11 @@ preview and a later edit. No result here establishes live supplier
 behaviour, sign-in or choice between multiple harnesses.
 
 For the separate receipt comparison on an Apple silicon Mac, use an
-absolute path to the authorized, staged parent containing `library/`
-and `codex/` from the [resource check](../apps/desktop/README.md#check-local-resources-and-native-readiness).
-Keep those trees outside this checkout and use a populated Cargo cache.
+absolute path to the parent containing the staged `library/` from the
+[resource check](../apps/desktop/README.md#check-local-resources-and-native-readiness).
+Keep it outside this checkout and use a populated Cargo cache.
+Set `CHIRALITY_TEST_CODEX` to the absolute path of the approved Codex
+0.174.0 executable. The probe checks it against Engine’s tested version.
 
 ```sh
 python3 tools/workflow_receipt.py --inputs "$STAGED_INPUTS"
@@ -63,7 +64,7 @@ python3 tools/workflow_receipt.py --inputs "$STAGED_INPUTS"
 This local command checks the staged inputs on both sides of the
 trial. It compiles a disposable caller offline against the selected
 Engine and dependency versions. A simulated signed-in view drives the
-public client through a private process. The pinned Codex executable
+public client through a private process. The separately installed Codex executable
 uses a new home, read-only turns and a scripted receiver on loopback.
 No account or external model is used.
 

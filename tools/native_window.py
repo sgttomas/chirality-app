@@ -37,7 +37,7 @@ def read(path):
 
 def check_registration(source, capability, config, overlay):
     expected = [
-        "core:default", "dialog:allow-open", "notification:allow-is-permission-granted",
+        "core:default", "allow-engine", "dialog:allow-open", "notification:allow-is-permission-granted",
         "notification:allow-request-permission", "notification:allow-notify",
         {"identifier": "opener:allow-open-url", "allow": [{"url": "https://*"}, {"url": "http://*"}]},
     ]
@@ -56,15 +56,26 @@ def check_registration(source, capability, config, overlay):
             '.plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_notification::init())'
             '.plugin(tauri_plugin_opener::init()).run(tauri::generate_context!()).expect("theappstarts");',
             "Reconcile native startup, plugins and the registered Engine commands")
-    for field in ["tools: None", "codex_home: None", "state_dir: app.path().app_data_dir()?"]:
-        require(source.count(field + ",") == 1, f"Review native Engine configuration for {field.split(':')[0]}")
+    setup = source.split("#[cfg(test)]", 1)[0]
+    for field in ["tools: None,", "external: Vec::new(),", "None => app.path().app_data_dir()?,",
+                  "config_from(app, app.path().resource_dir(), |name| std::env::var_os(name))", "harnesses: harnesses_from(get),",
+                  'managed_dir: non_empty_path(&get, "CHIRALITY_HARNESSES_DIR"),',
+                  'None => library(&resources?.join("library")),']:
+        require(setup.count(field) == 1, f"Review native Engine configuration for {field}")
+
+
+def check_permissions(directory, adapter):
+    acl = directory / "engine.toml"
+    require(list(directory.iterdir()) == [acl] and not acl.is_symlink()
+            and acl.read_bytes() == adapter.read_bytes(), "Reconcile the Engine permission set")
 
 
 def verify_host():
     identity = read_desktop(DESKTOP)
     engine = cargo_checkout(DESKTOP, identity)
     operations = check_commands(engine, DESKTOP / "node_modules/@chirality/engine-ui")
-    require(len(operations) == 19, "Recheck the selected command set")
+    check_permissions(NATIVE / "permissions", engine / "crates/tauri/permissions/engine.toml")
+    require(len(operations) == 27, "Recheck the selected command set")
     allowed = NATIVE / "capabilities/default.json"
     require(list(allowed.parent.iterdir()) == [allowed], "Reconcile additional capability files")
     check_registration((NATIVE / "src/lib.rs").read_text(), read(allowed), read(NATIVE / "tauri.conf.json"),
@@ -82,7 +93,8 @@ def credential_free(home):
         codex.mkdir(parents=True)
         (codex / "config.toml").write_text("[analytics]\nenabled = false\n")
     return {"HOME": str(home), "CFFIXED_USER_HOME": str(home), "CODEX_HOME": str(codex),
-            "TMPDIR": str(home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+            "CLAUDE_CONFIG_DIR": str(home / "claude"), "GEMINI_CLI_HOME": str(home),
+            "DISABLE_AUTOUPDATER": "1", "TMPDIR": str(home), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
             "HTTP_PROXY": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9",
             "NO_PROXY": "localhost,127.0.0.1"}
 
@@ -188,12 +200,29 @@ def check_projects(event, project, reopen):
     require(event["after"] == expected, "Missing or unrelated project after opening this identity")
 
 
-def observe(process, inspector, messages, config, home, resources, available, other, workflow_root, version, timeout,
+HARNESSES = {"codex": "CODEX", "antigravity": "AGY", "claudeCode": "CLAUDE"}
+
+
+def check_connection(event, case, version):
+    expected = {"missing": "failed", "empty": "notInstalled"}.get(case, "ready")
+    require(event["connection"] == expected and event["visible"] is True, "Unexpected connection result")
+    require(event["enabled"] is (expected == "ready") and event["failureVisible"] is (expected == "failed"),
+            "The rendered first-use control disagrees with the supplier")
+    chosen = case if case in HARNESSES else "codex"
+    states = {key: expected if key == chosen else "notInstalled" for key in HARNESSES}
+    require(event["installs"] == states, "Unexpected harness availability")
+    managed = {key: case == "empty" or key != chosen for key in HARNESSES}
+    require(event["managed"] == managed, "Unexpected managed harness")
+    if expected == "ready":
+        require(event["version"] == version, "Unexpected supplier version")
+
+
+def observe(process, inspector, messages, config, home, resources, case, other, workflow_root, version, timeout,
             project, reopen, study=False):
     challenge = secrets.token_hex(16)
     stages = ["window", "responsive", "grants"]
     stages.extend(["before", "connected", "after"] if study else ["connected"])
-    if study and available:
+    if study:
         stages.append("idle")
     waiting_for_other = other
     began = time.monotonic()
@@ -237,16 +266,13 @@ def observe(process, inspector, messages, config, home, resources, available, ot
             elif stage in {"before", "after", "idle"}:
                 check_work(event, challenge)
             elif stage == "connected":
-                require(event["visible"] is True and event["enabled"] is available
-                        and event["failureVisible"] is (not available),
-                        "The rendered first-use control disagrees with the supplier")
-                require(event["connection"] == ("ready" if available else "failed"), "Unexpected connection result")
-                if available:
-                    require(version in event["version"], "Unexpected supplier version")
-                if available and not study:
+                check_connection(event, case, version)
+                if case == "codex" and not study:
                     check_projects(event, project, reopen)
                     require(event["roots"] == [str(workflow_root)], "Unexpected workflow roots")
-                    require("software-prd" in event["methods"], "No software-prd method")
+                    expected = sorted(p.parent.name for p in workflow_root.glob("*/WORKFLOW.md"))
+                    require("software-prd" in expected and sorted(event["methods"]) == expected,
+                            "The native workflow list differs from the active root")
                 require(subprocess.run([inspector, str(process.pid), "visible"]).returncode == 0,
                         "macOS did not report the host's own on-screen window")
         finally:
@@ -284,7 +310,7 @@ def check_shutdown(pids):
     require(not any(present(pid) for pid in pids), "A supplier process survived host exit")
 
 
-def launch(binary, inspector, script, directory, config, resources, *, available, other, override, timeout,
+def launch(binary, inspector, script, directory, config, resources, *, case, other, override, timeout,
            dist=DESKTOP / "dist", shared_home=None, previous=None, diagnostic=True, study=False):
     directory.mkdir(parents=True)
     home = shared_home or directory / "home"
@@ -297,34 +323,43 @@ def launch(binary, inspector, script, directory, config, resources, *, available
     if study:
         untouched.write_text("Unshared project material")
     env = credential_free(home)
-    pin = read(DESKTOP / "codex.json")
-    supplier = resources / "codex" / pin["tag"]
     tag = read(DESKTOP / "library.json")["tag"]
     workflows = resources / "library" / tag / "workflows"
+    version = None
+    if case in HARNESSES:
+        key = HARNESSES[case]
+        variable = "CHIRALITY_TEST_" + key
+        supplier = Path(os.environ.get(variable, ""))
+        require(supplier.is_absolute() and supplier.is_file(), f"Set {variable} to an approved executable")
+        supplier = supplier.resolve()
+        env[f"CHIRALITY_{key}_BIN"] = str(supplier)
+        version = output(supplier, "--version", cwd=directory, env=env)
+        version = version.removeprefix("codex-cli ").split()[0]
+    elif case == "missing":
+        env["CHIRALITY_CODEX_BIN"] = str(directory / "absent")
+    else:
+        require(case == "empty", "Unknown native case")
     if override:
-        alternative = directory / "supplier"
-        subprocess.run(["cp", "-cR", supplier, alternative], check=True)
-        supplier = alternative
-        env["CHIRALITY_CODEX_BIN"] = str(supplier / pin["entrypoint"])
+        env["CHIRALITY_HARNESSES_DIR"] = str(directory / "managed")
+        env["CHIRALITY_STATE_DIR"] = str(directory / "state")
         overridden = directory / "alternate"
         shutil.copytree(workflows / "software-prd", overridden / "software-prd")
         env["CHIRALITY_WORKFLOW_ROOTS"] = str(overridden)
         workflows = overridden
-    if not available:
-        env["CHIRALITY_CODEX_BIN"] = str(directory / "absent")
     options = {"project": str(project), "absent": str(directory / "absent"), "id": secrets.token_hex(16),
-               "reopen": previous is not None, "timeout": timeout, "study": study}
+               "case": case, "reopen": previous is not None, "timeout": timeout, "study": study}
     with pages(dist, script, options, config) as messages:
         with (directory / "host.log").open("w") as log:
             process = subprocess.Popen([binary], env=env, cwd=directory, start_new_session=True,
                                        stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             try:
-                times = observe(process, inspector, messages, config, home, resources, available, other, workflows,
-                                pin["version"], timeout, project, previous is not None, study)
+                times = observe(process, inspector, messages, config, home, resources, case, other, workflows,
+                                version, timeout, project, previous is not None, study)
                 pids = children(process.pid)
-                require(len(pids) == int(available), "Unexpected supplier process population")
-                if available:
-                    require(process_binary(pids[0]) == supplier / pin["entrypoint"], "Unexpected supplier entrypoint")
+                running = case == "codex" and not study
+                require(len(pids) == int(running), "Unexpected supplier process population")
+                if running:
+                    require(process_binary(pids[0]) == supplier, "Unexpected supplier entrypoint")
                 status = subprocess.run([inspector, str(process.pid), "close"])
                 require(status.returncode == 0 and process.wait(timeout=20) == 0, "Host did not exit cleanly")
                 check_shutdown(pids)
@@ -347,10 +382,12 @@ def launch(binary, inspector, script, directory, config, resources, *, available
     if shared_home:
         require((home / "Library/Application Support" / config["identifier"]).is_dir(),
                 "Missing application data directory for this identity")
-    return {"identity": config["identifier"], "supplier": "ready" if available else "unavailable",
+    if override:
+        require((directory / "state").is_dir(), "Missing overridden project state")
+    return {"identity": config["identifier"], "case": case, "version": version,
             "profile": ("reopened" if previous else "first use") if shared_home else "isolated",
             "frontend": "study" if study else "ordinary", "edited_before_and_after": study,
-            "roots": "no project" if study else ("override" if override else "default") if available else "not reachable",
+            "roots": "no project" if study else ("override" if override else "default") if case == "codex" else "not reached",
             "other_window": other, "shutdown": "clean", "binary_sha256": sha256(binary.read_bytes()).hexdigest(),
             "elapsed_seconds": times}
 
@@ -377,7 +414,7 @@ def contrasts(folder, binary, inspector, script, config, resources, timeout):
         raise ValueError(f"The native witness missed {label}")
 
     def probe(name, dist):
-        launch(binary, inspector, script, folder / name, config, resources, available=False,
+        launch(binary, inspector, script, folder / name, config, resources, case="missing",
                other=False, override=False, timeout=timeout, dist=dist, diagnostic=False)
 
     blank = folder / "blank"
@@ -392,9 +429,8 @@ def contrasts(folder, binary, inspector, script, config, resources, timeout):
     desktop = folder / "no-start"
     native = desktop / "src-tauri"
     shutil.copytree(NATIVE, native, ignore=shutil.ignore_patterns("target", "gen", "library", "codex"))
-    for name in ("library.json", "codex.json", "package.json"):
+    for name in ("library.json", "package.json"):
         shutil.copyfile(DESKTOP / name, desktop / name)
-    shutil.copytree(DESKTOP / "licenses", desktop / "licenses")
     (desktop / "node_modules").symlink_to(DESKTOP / "node_modules", target_is_directory=True)
     source = native / "src/lib.rs"
     before, marker, body = source.read_text().partition("pub fn run() {")
@@ -407,11 +443,13 @@ def contrasts(folder, binary, inspector, script, config, resources, timeout):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--inputs", required=True, type=Path, help="parent folder of the verified library and codex directories")
+    cli.add_argument("--inputs", required=True, type=Path, help="parent of the verified library directory")
     cli.add_argument("--timeout", type=int, default=100)
     cli.add_argument("--study", action="store_true", help="also exercise direct work with and without a supplier")
+    cli.add_argument("--all-harnesses", action="store_true", help="also check Claude Code and Antigravity separately in the study")
     cli.add_argument("--contrasts", action="store_true", help="also reject an empty entry, a blank page and an unreaped child")
     args = cli.parse_args()
+    require(not args.all_harnesses or args.study, "Use --all-harnesses with --study")
     require(args.timeout > 0, "A positive launch timeout is required")
     require(platform.system() == "Darwin" and platform.machine() == "arm64", "Requires an Apple silicon Mac")
     head = clean_head(ROOT)
@@ -427,8 +465,7 @@ def main():
         resources.mkdir(parents=True)
         binary = folder / "Contents/MacOS/chirality-app"
         binary.parent.mkdir()
-        for name in ("library", "codex"):
-            subprocess.run(["cp", "-cR", args.inputs / name, resources / name], check=True)
+        subprocess.run(["cp", "-cR", args.inputs / "library", resources / "library"], check=True)
         subprocess.run(["node", "scripts/resource-check.mjs", "--staged", resources], cwd=DESKTOP, check=True)
         config = read(NATIVE / "tauri.conf.json")
         shared = folder / "shared"
@@ -436,31 +473,37 @@ def main():
         for other in (True, False):
             effective = {**config, **(read(NATIVE / "tauri.release.conf.json") if other else {})}
             shutil.copy2(build(target, config, other), binary)
-            for available, override in ((True, False), (True, True), (False, False)):
-                print("Launching", effective["identifier"], "available" if available else "missing",
+            for case, override in (("empty", False), ("codex", False), ("codex", True), ("missing", False)):
+                print("Launching", effective["identifier"], case,
                       "override" if override else "default", file=sys.stderr, flush=True)
-                directory = folder / f"window-{other}-{available}-{override}"
-                profile = shared if available and not override else None
+                directory = folder / f"window-{other}-{case}-{override}"
+                profile = shared if case == "codex" and not override else None
                 result = launch(binary, inspector, script, directory, effective, resources,
-                                available=available, other=other, override=override, timeout=args.timeout,
+                                case=case, other=other, override=override, timeout=args.timeout,
                                 shared_home=profile)
                 print(json.dumps({"head": head, **result}), flush=True)
                 if args.study and not override:
-                    result = launch(binary, inspector, script, folder / f"study-{other}-{available}", effective,
-                                    resources, available=available, other=other, override=False, timeout=args.timeout,
+                    result = launch(binary, inspector, script, folder / f"study-{other}-{case}", effective,
+                                    resources, case=case, other=other, override=False, timeout=args.timeout,
                                     dist=DESKTOP / "dist-study", study=True)
                     print(json.dumps({"head": head, **result}), flush=True)
                 if profile:
                     saved = folder / effective["identifier"]
                     shutil.copy2(binary, saved)
                     identities.append((saved, effective, other, directory / "input"))
+            if args.all_harnesses:
+                for case in ("claudeCode", "antigravity"):
+                    result = launch(binary, inspector, script, folder / f"study-{other}-{case}", effective,
+                                    resources, case=case, other=other, override=False, timeout=args.timeout,
+                                    dist=DESKTOP / "dist-study", study=True)
+                    print(json.dumps({"head": head, **result}), flush=True)
         # Reopen each identity after the other has written to the same Mac home.
         # Only public snapshots establish which project came back.
         require(len(identities) == 2 and identities[0][3] != identities[1][3], "Need distinct projects")
         for saved, effective, other, project in identities:
             shutil.copy2(saved, binary)
             result = launch(binary, inspector, script, folder / f"return-{other}", effective, resources,
-                            available=True, other=other, override=False, timeout=args.timeout,
+                            case="codex", other=other, override=False, timeout=args.timeout,
                             shared_home=shared, previous=project)
             print(json.dumps({"head": head, **result}), flush=True)
         if args.contrasts:

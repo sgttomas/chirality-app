@@ -131,14 +131,20 @@ def pack(folder, destination, expected, integrity, node=None):
 def generate_bindings(engine, ui):
     folder = engine / "generated"
     env = {**os.environ, "TS_RS_EXPORT_DIR": str(folder), "CODEX_HOME": str(engine / "home")}
-    subprocess.run(["cargo", "test", "--offline", "--locked", "-p", "chirality-engine", "--lib", "export_bindings"],
+    subprocess.run(["cargo", "test", "--offline", "--locked", "-p", "chirality-engine-core", "--lib", "export_bindings"],
                    cwd=engine, env=env, check=True, stdout=sys.stderr)
+    metadata = folder / "operations.json"
+    metadata.rename(engine / "packages/ui/src/engine/bindings/operations.json")
     generated = files(folder)
     expect(generated and all(name.endswith(".ts") for name in generated), "No usable Rust exports")
     compare(generated, files(ui / "src/engine/bindings"), "Generated bindings")
+    native = files(engine / "crates/tauri")
     subprocess.run(["node", "scripts/bindings-index.mjs"], cwd=engine / "packages/ui", env=env, check=True)
-    index = "src/engine/types.ts"
-    compare({index: (engine / "packages/ui" / index).read_bytes()}, {index: (ui / index).read_bytes()}, "Binding index")
+    for index in ("src/engine/types.ts", "src/engine/commands.ts"):
+        compare({index: (engine / "packages/ui" / index).read_bytes()}, {index: (ui / index).read_bytes()}, "Binding index")
+    for name in ("src/commands.rs", "permissions/engine.toml"):
+        relative = "crates/tauri/" + name
+        expect((engine / relative).read_bytes() == native[name], f"Regenerated {relative} differs")
     return len(generated)
 
 
@@ -159,6 +165,8 @@ def verify(app, also_pack_with=None):
         expected = ui_sources(root / "packages/ui")
         compare(expected, files(ui, skip_dependencies=True), "Installed UI")
         commands = check_commands(root, ui)
+        expect((app / "src-tauri/permissions/engine.toml").read_bytes()
+               == (root / "crates/tauri/permissions/engine.toml").read_bytes(), "Engine permissions differ")
         packages = [pack(root / "packages/ui", root, expected, integrity)]
         if also_pack_with:
             packages.append(pack(root / "packages/ui", root, expected, integrity, also_pack_with))

@@ -21,7 +21,7 @@ const matches = (path, rules) => rules.some((rule) => rule.endsWith("/") ? path.
 export const readers = {
   structure: [structure, "tools/check_structure.py", "tools/check_web.mjs", "apps/desktop/"],
   entry: ["AGENTS.md", "execution/", "tools/test_project_entry.py"],
-  identity: [...pins.map((p) => app + p), app + "src/pin.test.ts", ".github/scripts/safety-scan.mjs",
+  identity: [...pins.map((p) => app + p), app + "src-tauri/permissions/", app + "scripts/safety-scan.test.mjs", app + "src/pin.test.ts", ".github/scripts/safety-scan.mjs",
     "tools/engine_commands.py", "tools/engine_pins.py", "tools/engine_pins.mjs", "tools/engine_pins.d.mts",
     "tools/test_engine_identity.py", "tools/test_engine_pins.py", "tools/verify_engine.py"],
   resources: ["THIRD_PARTY_NOTICES.md", app + "README.md", app + "library.json", app + "codex.json",
@@ -33,7 +33,7 @@ export const readers = {
 };
 
 export const moduleInputs = {
-  "MOD-01": ["codex.json"],
+  "MOD-01": [...pins, "src-tauri/src/lib.rs", "codex.json"],
   "MOD-02": ["library.json"],
   "MOD-03": [...tauri, ...pins],
   "MOD-04": [...pins, "src-tauri/permissions/"],
@@ -43,6 +43,9 @@ export const moduleInputs = {
 };
 
 const companions = {
+  // Retain the review route for removals and any attempted return of bundled suppliers.
+  "IF-01": ["codex.json", "scripts/codex.mjs", "licenses/codex/"],
+  "IF-20": ["codex.json"],
   "IF-07": ["src-tauri/src/lib.rs"],
   "IF-09": [...pins, "src-tauri/permissions/", "src/", "src-tauri/tests/", "scripts/return.test.mjs",
     "tools/workflow_probe.rs", "tools/workflow_receipt.py", "scripts/workflow-receipt.mjs"],
@@ -51,8 +54,8 @@ const companions = {
   "IF-14": ["work/", "src/study/"],
   "IF-15": ["src/study/"],
   "IF-16": ["src/study/", "work/", "scripts/observe-window.mjs", "scripts/check-study.mjs"],
-  "IF-18": ["README.md"],
-  "IF-19": pins,
+  "IF-18": ["README.md", "codex.json"],
+  "IF-19": [...pins, "src-tauri/permissions/", "tools/native_window.py"],
   "IF-21": ["src/pin.test.ts"],
   "IF-22": ["src-tauri/permissions/"],
 };

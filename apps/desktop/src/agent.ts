@@ -18,9 +18,13 @@ function selected(view: View): Selection {
   if (view.phase !== "ready") return null;
   const { model, project, thread } = view.store.get();
   const { snapshot } = model!;
-  if (snapshot.account.state !== "signedIn" || !project || !snapshot.projects.some(p => p.id === project)) return null;
-  const present = snapshot.threads.some(t => t.id === thread && t.project === project);
-  return Object.freeze({ project, thread: present ? thread : null });
+  if (!project || !snapshot.projects.some(p => p.id === project)) return null;
+  const current = snapshot.threads.find(t => t.id === thread && t.project === project);
+  // An account on a different harness cannot make this conversation available.
+  const available = snapshot.harnesses.some(h =>
+    (!current || current.harness === h.harness) && h.install.state === "ready" &&
+    (h.account.state === "signedIn" || (h.harness !== "codex" && h.account.state === "unknown")));
+  return available ? Object.freeze({ project, thread: current?.id ?? null }) : null;
 }
 
 /** Own the connection outside the panels. Reading the selection never opens a session. */

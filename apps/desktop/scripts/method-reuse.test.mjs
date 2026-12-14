@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { createElement } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
 import { AgentSession } from "../src/agent";
 import { AgentView } from "../src/App";
 import { fileReview, snapshot } from "./method-reuse.mjs";
@@ -16,9 +16,7 @@ const proposed = read(join(process.cwd(), "../../docs/examples/maintenance-acces
 async function mount({ engine }) {
   const session = new AgentSession(async () => ({
     host: testHost,
-    engine: { ...engine, snapshot: async () => ({
-      ...await engine.snapshot(), account: { state: "signedIn", email: null, plan: null },
-    }) },
+    engine: { ...engine, snapshot: async () => codexAccount(await engine.snapshot(), { state: "signedIn", email: null, plan: null }) },
   }));
   const ui = render(createElement(AgentView, { session, visible: true }));
   await screen.findByRole("navigation", { name: "Projects" });
@@ -145,9 +143,7 @@ it("follows the active request through two long proposals without deciding eithe
     entry.request.files[0].diff = proposed + "\nFinal line " + i + "\n";
     return entry;
   });
-  const replay = new ReplayTransport(data, () => ({
-    ...data.after, account: { state: "signedIn", email: null, plan: null },
-  }));
+  const replay = new ReplayTransport(data, () => codexAccount(data.after, { state: "signedIn", email: null, plan: null }));
   replay.play();
   const session = new AgentSession(async () => ({
     engine: replay.client, host: testHost, thread: lead.id, panel: "changes",
@@ -184,9 +180,7 @@ it("preserves the exact pending text and leaves a subagent request undecided whi
     { path: dir + "/notes.txt", diff: "# Notes\n@@ see the marked rows\n- keep 3.0 m clear\n--- old heading\nlast line\n" },
   ];
   data.after.pending = [request];
-  const replay = new ReplayTransport(data, () => ({
-    ...data.after, account: { state: "signedIn", email: null, plan: null },
-  }));
+  const replay = new ReplayTransport(data, () => codexAccount(data.after, { state: "signedIn", email: null, plan: null }));
   replay.play();
   const session = new AgentSession(async () => ({
     engine: replay.client, host: testHost, thread: lead.id, panel: "changes",

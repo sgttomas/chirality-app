@@ -18,6 +18,9 @@ needs:
       pin or its verification can be relied on.
     evidence: AGENTS.md::Git, PRs and merging
 code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/permissions/engine.toml
   - .github/scripts/safety-scan.mjs
   - apps/desktop/src/pin.test.ts
   - apps/desktop/package.json
@@ -36,6 +39,8 @@ code_paths:
   - tools/verify_engine.py
   - tools/test_control_trials.py
 checks:
+  - tools/engine_commands.py
+  - apps/desktop/scripts/safety-scan.test.mjs
   - .github/scripts/safety-scan.mjs
   - apps/desktop/src/pin.test.ts
   - tools/test_engine_pins.py

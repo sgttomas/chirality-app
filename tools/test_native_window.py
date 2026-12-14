@@ -20,14 +20,17 @@ class NativeWindow(unittest.TestCase):
 
     def test_registration(self):
         observed = witness.verify_host()
-        self.assertEqual(len(observed["registered"]), 19)
+        self.assertEqual(len(observed["registered"]), 27)
         self.assertIn("read_workflow", observed["registered"])
+        self.assertIn("install_harness", observed["registered"])
         for old, new in [
             (".plugin(tauri_plugin_dialog::init())", ""),
             (".plugin(tauri_plugin_notification::init())", ""),
             (".plugin(tauri_plugin_opener::init())", ""),
             ("commands(|_| false)", "commands(other_handler)"),
             ("tools: None", "tools: Some(operations)"),
+            ("external: Vec::new()", "external: servers"),
+            ("CHIRALITY_HARNESSES_DIR", "UNSELECTED"),
             ("app.path().app_data_dir()?", "other_directory"),
         ]:
             with self.subTest(removed=old), self.assertRaises(ValueError):
@@ -35,6 +38,39 @@ class NativeWindow(unittest.TestCase):
         without_start = self.host.split("pub fn run() {")[0] + "pub fn run() {\n}\n"
         with self.assertRaisesRegex(ValueError, "startup"):
             witness.check_registration(without_start, self.grants, self.config, self.overlay)
+
+    def test_managed_install_and_independent_harnesses(self):
+        for case in [*witness.HARNESSES, "empty", "missing"]:
+            state = {"empty": "notInstalled", "missing": "failed"}.get(case, "ready")
+            keys = ["codex", "antigravity", "claudeCode"]
+            installs = {key: "notInstalled" for key in keys}
+            managed = {key: True for key in keys}
+            if case != "empty":
+                key = "codex" if case == "missing" else case
+                installs[key], managed[key] = state, False
+            event = {"visible": True, "connection": state, "enabled": state == "ready", "version": "test",
+                     "failureVisible": state == "failed", "installs": installs, "managed": managed}
+            witness.check_connection(event, case, "test")
+            for field in event:
+                if field == "version" and case not in keys:
+                    continue
+                with self.subTest(case=case, field=field), self.assertRaises(ValueError):
+                    witness.check_connection({**event, field: "other"}, case, "test")
+
+    def test_generated_engine_grants(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            actual = witness.NATIVE / "permissions/engine.toml"
+            copy = directory / "engine.toml"
+            copy.write_bytes(actual.read_bytes())
+            witness.check_permissions(directory, actual)
+            (directory / "additional.toml").touch()
+            with self.assertRaises(ValueError):
+                witness.check_permissions(directory, actual)
+            (directory / "additional.toml").unlink()
+            copy.write_text(actual.read_text().replace("engine:answer", "engine:other"))
+            with self.assertRaises(ValueError):
+                witness.check_permissions(directory, actual)
 
     def test_effective_grants(self):
         for change in ("window", "plugin", "url", "overlay", "security"):
@@ -96,7 +132,7 @@ class NativeWindow(unittest.TestCase):
         host.poll.return_value = None
         with patch.object(witness.time, "monotonic", side_effect=[0, 2, 3, 31]):
             with self.assertRaisesRegex(ValueError, "Timed out waiting for .*window.* during workflow discovery"):
-                witness.observe(host, None, messages, self.config, None, None, True, False, None, "0", 30, None, False)
+                witness.observe(host, None, messages, self.config, None, None, "codex", False, None, "0", 30, None, False)
         self.assertEqual(response.get_nowait(), {})
 
     def test_diagnostic_survives_only_in_private_scratch(self):

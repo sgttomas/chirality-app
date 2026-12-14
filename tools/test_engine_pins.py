@@ -16,7 +16,10 @@ FILES = {"cargoToml": "apps/desktop/src-tauri/Cargo.toml",
          "npmLock": "apps/desktop/package-lock.json"}
 ENGINE = "https://github.com/sgttomas/chirality-engine.git"
 UI = "@chirality/engine-ui"
-CRATES = {"chirality-engine", "chirality-engine-embedded", "chirality-engine-tauri"}
+CRATES = {
+    "chirality-engine", "chirality-engine-tauri", "chirality-engine-core", "chirality-engine-adapters",
+    "chirality-engine-anchor", "chirality-engine-install", "chirality-engine-mcp",
+}
 
 
 def inputs():
@@ -66,16 +69,17 @@ def variants(base):
             yield f"{name} {label}", {**base, "cargoLock": lock.replace("[[package]]" + block, change)}, "Cargo.lock"
 
     fourth = '\n[[package]]\nname = "new-client"\nversion = "1.0.0"\nsource = "' + source + '"\n'
-    yield "additional valid crate", {**base, "cargoLock": lock + fourth}, None
+    yield "undeclared same-revision crate", {**base, "cargoLock": lock + fourth}, "unexpected chirality-engine crate"
     declared = original.replace("chirality-engine-tauri =", "new-client =")
-    valid = manifest + declared + "\n"
+    valid = manifest.replace(original, original + "\n" + declared)
+    yield "additional valid crate", {**base, "cargoToml": valid, "cargoLock": lock + fourth}, None
     local = 'new-client = { path = "../local" }'
     foreign = declared.replace(ENGINE, "https://example.invalid/local.git").replace(rev, other)
     for label, cargo in [
         ("patch source", valid + f'\n[patch."{ENGINE}"]\n' + local),
         ("patch unknown", manifest + f'\n[patch."{ENGINE}"]\nside = {{ path = "../side" }}'),
         ("override after", valid + "\n[dev-dependencies]\n" + local),
-        ("override before", manifest + local + "\n[dev-dependencies]\n" + declared),
+        ("override before", manifest.replace(original, original + "\n" + local) + "\n[dev-dependencies]\n" + declared),
         ("foreign source", manifest + "\n[dev-dependencies]\n" + foreign),
         ("target", valid + "\n[target.'cfg(unix)'.dependencies]\n" + local),
         ("renamed", valid + '\n[dev-dependencies]\nsecondary = { package = "new-client", path = "../local" }'),

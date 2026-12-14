@@ -1,6 +1,5 @@
 // @vitest-environment node
-// Disposable archives and an assembled tree. The CLI uses local substitutes
-// for codesign and lipo here. Only the archive trial on a Mac checks OpenAI.
+// A disposable Library archive and a bundle with no supplier executable.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -12,11 +11,10 @@ import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { featuredWorkflows } from "../src/workflows.ts";
-import { stageCodex } from "./codex.mjs";
 import { stage } from "./library.mjs";
 import { inventory } from "./resource-check.mjs";
 import {
-  checkLicences, checkMappings, desktop, development, edition, pin, release, verifyCodex, verifyLibrary,
+  checkLicences, checkMappings, desktop, development, edition, release, verifyLibrary,
 } from "./resources.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "resource test "));
@@ -25,9 +23,7 @@ const staged = join(source, "src-tauri");
 const app = join(root, "Chirality Dev.app");
 const installed = join(app, "Contents/Resources");
 const library = `library/${edition.tag}`;
-const codex = `codex/${pin.tag}`;
 const font = "LICENSE-IBM-Plex-OFL.txt";
-const notices = ["licenses/codex/LICENSE", "licenses/codex/NOTICE"];
 const ui = "node_modules/@chirality/engine-ui";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 
@@ -66,36 +62,18 @@ const active = [
 const retired = ["project-setup-retained", "review"];
 
 let lib;
-let supplier;
 beforeAll(() => {
   for (const path of [
-    ...notices, `${ui}/${font}`, `${ui}/package.json`, "src/workflows.ts", "src-tauri/icons/icon.icns",
+    `${ui}/${font}`, `${ui}/package.json`, "src/workflows.ts", "src-tauri/icons/icon.icns",
     "src-tauri/tauri.conf.json", "src-tauri/tauri.release.conf.json",
-    ...["library", "codex", "bundle-check", "resource-check", "resources"].map((script) => `scripts/${script}.mjs`),
+    ...["library", "bundle-check", "resource-check", "resources"].map((script) => `scripts/${script}.mjs`),
   ]) put(join(source, path), readFileSync(join(desktop, path)));
   lib = fixture("library", edition, [
     ["LICENSE.md", "Library licence"],
     ["tools/validation/validate_enum.py", "import sys\nsys.exit(0 if sys.argv[1:] == ['BASIS_OF_ESTIMATE', 'QUOTE'] else 1)\n", 0o755],
     ...active.map((name) => [`workflows/${name}/WORKFLOW.md`, `---\nname: ${name}\n---\n# Example\n`]),
   ]);
-  const { version, target, entrypoint, layoutVersion } = pin;
-  supplier = fixture("codex", { ...pin, team: "FIXTURE" }, [
-    ["codex-package.json", JSON.stringify({ version, target, entrypoint, layoutVersion })],
-    [entrypoint, `#!/bin/sh
-test "$1" = --version && test "$CODEX_HOME" = "$HOME" && test -d "$CODEX_HOME" || exit 1
-echo "codex-cli ${version}"`, 0o755],
-    ["codex-resources/voice/NOTICE.md", "Package notice"],
-    ["codex-resources/voice/licenses/zlib.txt", "Package licence"],
-  ]);
-  put(join(root, "bin/codesign"), `#!/bin/sh
-case "$1" in
-  --verify) grep -q '^#!/bin/sh' "$3" ;;
-  -dv) echo TeamIdentifier=FIXTURE >&2 ;;
-  *) exit 1 ;;
-esac`, 0o755);
-  put(join(root, "bin/lipo"), '#!/bin/sh\ntest "$1" = -archs && echo arm64', 0o755);
   stage(join(root, lib.archive.name), join(staged, "library"), lib);
-  stageCodex(join(root, supplier.archive.name), join(staged, "codex"), supplier, () => supplier.team);
   for (const [input, output] of Object.entries(development.bundle.resources)) {
     const to = join(installed, output);
     mkdirSync(dirname(to), { recursive: true });
@@ -179,11 +157,10 @@ describe("resource commands", { timeout: 20_000 }, () => {
     }
   });
 
-  it("exercises each stager against an independent extraction, including rejected replacements", () => {
-    const run = cli("resource-check.mjs", "--archives", join(root, lib.archive.name), join(root, supplier.archive.name));
+  it("exercises the Library stager against an independent extraction, including rejected replacements", () => {
+    const run = cli("resource-check.mjs", "--library", join(root, lib.archive.name));
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toContain("five rejected replacements");
-    expect(run.stdout).toContain("incomplete package rejected");
   });
 
   it("checks staged and assembled trees and returns nonzero for a wrong archive or incomplete command", () => {
@@ -191,13 +168,13 @@ describe("resource commands", { timeout: 20_000 }, () => {
       expect(run.status, run.stderr).toBe(0);
       expect(run.stdout).toContain("development and release mappings");
     }
-    const wrong = cli("resource-check.mjs", "--library", join(root, supplier.archive.name));
+    const wrong = cli("resource-check.mjs", "--library", join(source, "library.json"));
     expect(wrong.status).toBe(1);
     expect(wrong.stderr).toContain(lib.archive.name);
-    expect(cli("resource-check.mjs", "--archives", join(root, lib.archive.name)).status).toBe(1);
+    expect(cli("resource-check.mjs", "--library").status).toBe(1);
   });
 
-  it.each([library, codex])("fails the staged command on the native build's empty %s placeholder", (path) => {
+  it.each([library])("fails the staged command on the native build's empty %s placeholder", (path) => {
     const current = join(staged, path);
     const saved = join(root, "saved");
     renameSync(current, saved);
@@ -217,7 +194,7 @@ describe("resource commands", { timeout: 20_000 }, () => {
     const config = join(staged, "tauri.release.conf.json");
     const original = readFileSync(config);
     try {
-      const bundle = { resources: { "../licenses/codex/NOTICE": "wrong" } };
+      const bundle = { resources: { [`${library}/`]: "wrong" } };
       put(config, JSON.stringify({ ...release, bundle }));
       const result = cli("bundle-check.mjs", app);
       expect(result.status).toBe(1);
@@ -228,8 +205,20 @@ describe("resource commands", { timeout: 20_000 }, () => {
     expect(cli("bundle-check.mjs", app).status).toBe(0);
   });
 
-  it("rejects an unrelated study file in the assembled app even with both selected trees intact", () => {
-    const extra = join(installed, "study.js");
+  it.each(["codex", "claude-code", "antigravity"])("refuses a harness staged beside the Library (%s)", (name) => {
+    const extra = join(staged, name);
+    mkdirSync(extra);
+    try {
+      const result = cli("resource-check.mjs", "--staged", staged);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Unexpected bundled harness");
+    } finally {
+      rmSync(extra, { recursive: true });
+    }
+  });
+
+  it.each(["study.js", "codex", "claude-code", "antigravity"])("rejects an unexpected %s resource", (name) => {
+    const extra = join(installed, name);
     put(extra, "unrelated");
     const run = cli("bundle-check.mjs", app);
     rmSync(extra);
@@ -242,7 +231,7 @@ describe("resource commands", { timeout: 20_000 }, () => {
 describe("effective identity mappings", () => {
   it("checks the current identities and inherited resources under a partial release overlay", () => {
     checkMappings();
-    checkMappings(development, { ...release, bundle: { resources: { "../licenses/codex/LICENSE": notices[0] } } });
+    checkMappings(development, { ...release, bundle: { resources: { [`${library}/`]: `${library}/` } } });
     expect(() => checkMappings(development, { ...release, identifier: development.identifier })).toThrow();
   });
 
@@ -282,30 +271,29 @@ const absent = () => {};
 const alter = (path) => put(path, "changed");
 const linked = (path, saved) => symlinkSync(saved, path);
 const licences = () => checkLicences(installed, source);
-const supplierCheck = (dir) => verifyCodex(join(dir, "codex"), supplier, () => supplier.team, () => "arm64");
 const libraryCheck = (dir) => verifyLibrary(join(dir, "library"), lib);
 
 describe("complete resources", () => {
-  it.each([...notices, `licenses/${font}`])("checks missing and altered %s on each side", (output) => {
+  it.each([`licenses/${font}`])("checks missing and altered %s on each side", (output) => {
     const input = output.endsWith(font) ? `${ui}/${font}` : output;
     for (const path of [join(source, input), join(installed, output)]) {
-      replace(path, absent, licences, /missing|Incomplete|resolve|find module/);
+      replace(path, absent, licences, /missing|empty folder|Incomplete|resolve|find module/);
       replace(path, alter, licences, /Changed/);
       replace(path, linked, licences, /not a file|is a link/);
     }
   });
 
-  it.each([`${library}/LICENSE.md`, `${codex}/codex-resources/voice/NOTICE.md`, `${codex}/codex-resources/voice/licenses/zlib.txt`])(
+  it.each([`${library}/LICENSE.md`, `${library}/workflows/software-prd/WORKFLOW.md`])(
     "rejects missing or changed package content at %s", (path) => {
-      const check = () => path.startsWith(library) ? libraryCheck(installed) : supplierCheck(installed);
+      const check = () => libraryCheck(installed);
       replace(join(installed, path), absent, check, /files, digest|empty folder/);
       replace(join(installed, path), alter, check, /files, digest/);
     },
   );
 
-  it.each([library, codex])("rejects placeholders, empty parents and another edition for %s", (path) => {
+  it.each([library])("rejects placeholders, empty parents and another edition for %s", (path) => {
     for (const dir of [staged, installed]) {
-      const check = () => path === library ? libraryCheck(dir) : supplierCheck(dir);
+      const check = () => libraryCheck(dir);
       const group = join(dir, dirname(path));
       replace(group, (p) => mkdirSync(p), check, /missing/);
       replace(join(dir, path), (p) => mkdirSync(p), check, /empty folder/);
@@ -325,7 +313,7 @@ describe("complete resources", () => {
   });
 
   it("rejects added licences, linked licence directories and unselected icons", () => {
-    replace(join(installed, "licenses/codex"), linked, licences, /is a link/);
+    replace(join(installed, "licenses"), linked, licences, /not a directory/);
     for (const path of ["licenses/copied.txt", "other.icns"]) {
       put(join(installed, path), "extra");
       expect(licences).toThrow(/extra licences|Unexpected resource roots/);
@@ -334,23 +322,12 @@ describe("complete resources", () => {
     }
   });
 
-  it("checks the actual executable architecture and reported version independently of the digest", () => {
-    const dir = join(installed, "codex");
-    expect(() => verifyCodex(dir, supplier, () => supplier.team, () => "x86_64")).toThrow(/Apple silicon/);
-    const entry = join(installed, codex, pin.entrypoint);
-    replace(entry, (path) => put(path, "#!/bin/sh\necho codex-cli 9.9.9\n", 0o755), () => {
-      const meta = { ...supplier, digest: treeDigest(join(installed, codex)) };
-      verifyCodex(dir, meta, () => supplier.team, () => "arm64");
-    }, /codex-cli 9.9.9/);
-    supplierCheck(installed);
-  });
-
   it("checks file counts, entry mode and each featured name", () => {
     expect(() => verifyLibrary(join(installed, "library"), { ...lib, files: 1 })).toThrow(/files, digest/);
-    replace(join(installed, codex, pin.entrypoint), (path, saved) => {
+    replace(join(installed, library, "tools/validation/validate_enum.py"), (path, saved) => {
       copyFileSync(saved, path);
       chmodSync(path, 0o644);
-    }, () => supplierCheck(installed), /files, digest/);
+    }, () => libraryCheck(installed), /files, digest/);
     const workflow = join(installed, library, "workflows", featuredWorkflows.at(-1), "WORKFLOW.md");
     replace(workflow, absent, () => libraryCheck(installed), /empty folder/);
     replace(workflow, alter, () => {

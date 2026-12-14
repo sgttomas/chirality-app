@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
 import { AgentSession } from "../agent";
 import { Study } from "./Study";
 import { passageText, passages, selected } from "./passages";
@@ -36,8 +36,8 @@ function open(selectThread = true) {
   const second = { id: "north", name: "North", path: "/sample/north" };
   const other = { ...original, project: second.id, id: "north-thread" };
   const replay = new ReplayTransport(data, () => ({
-    ...data.after, projects: [...data.after.projects, second], threads: [original, other],
-    account: { state: "signedIn", email: null, plan: null },
+    ...codexAccount(data.after, { state: "signedIn", email: null, plan: null }),
+    projects: [...data.after.projects, second], threads: [original, other],
   }));
   replay.play();
   data.reads.push({ afterEvents: data.events.length, view: { ...data.reads[0]!.view, summary: other } });

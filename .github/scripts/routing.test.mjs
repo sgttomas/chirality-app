@@ -173,7 +173,7 @@ test("five referrals are observable separately, with overlapping reasons and whe
 });
 
 test("every real root has an independent reason and the ordinary fixture still requires review", () => {
-  const real = ["codex.json", "library.json", "src-tauri/Cargo.lock", "package.json", "work/decision.ts",
+  const real = ["src-tauri/src/lib.rs", "library.json", "src-tauri/Cargo.lock", "package.json", "work/decision.ts",
     "src/App.tsx", "src-tauri/src/main.rs"];
   assert.equal(Object.keys(moduleInputs).length, real.length);
   for (const [index, input] of real.entries()) {
@@ -235,7 +235,7 @@ test("each reader and review reason follows its own input even when another rule
   const named = ["execution/PKG-03/DEL-03-04/deliverable.yaml", "execution/PKG-03/DEL-03-02/deliverable.yaml",
     "execution/PKG-01/DEL-01-06/deliverable.yaml", "execution/PKG-01/DEL-01-08/deliverable.yaml"];
   const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
-  const examples = [...config, "work/decision.ts", "src-tauri/tests/smoke.rs", "src/new/logic.ts", "src-tauri/src/new.rs"];
+  const examples = [...config, "codex.json", "work/decision.ts", "src-tauri/tests/smoke.rs", "src/new/logic.ts", "src-tauri/src/new.rs"];
   const inputs = new Set([...tracked, ...examples.map((path) => desktop + path)]);
   const results = new Map([...inputs].map((path) => [path, route([path])]));
 
@@ -285,8 +285,8 @@ test("each reader and review reason follows its own input even when another rule
   required(".github/scripts/safety-scan.mjs", ["identity"]);
 
   for (const file of pinned) {
-    required(desktop + file, ["identity", "caller"], ["checks"], ["MOD-03", "MOD-04"],
-      ["IF-08", "IF-09", "IF-10", "IF-11", "IF-12", "IF-13", "IF-19"]);
+    required(desktop + file, ["identity", "caller"], ["checks"], ["MOD-01", "MOD-03", "MOD-04"],
+      ["IF-01", "IF-02", "IF-03", "IF-08", "IF-09", "IF-10", "IF-11", "IF-12", "IF-13", "IF-19"]);
   }
   for (const file of config) required(desktop + file, ["resources"], ["checks"], ["MOD-03", "MOD-07"]);
   for (const file of ["tsconfig.json", "vite.config.ts"]) required(desktop + file, ["caller"], ["checks"]);
@@ -301,7 +301,9 @@ test("each reader and review reason follows its own input even when another rule
   required(desktop + "library.json", ["resources", "caller"], [], ["MOD-02"], ["IF-04", "IF-18", "IF-20"]);
   required(desktop + "codex.json", ["resources"], [], ["MOD-01"], ["IF-01", "IF-18", "IF-20"]);
   required(desktop + "src-tauri/build.rs", ["resources"], ["checks"], ["MOD-07"], ["IF-01", "IF-04", "IF-18", "IF-20"]);
-  required(desktop + "src-tauri/permissions/engine.toml", [], [], ["MOD-04"], ["IF-09", "IF-22"]);
+  required(desktop + "src-tauri/permissions/engine.toml", ["identity"], [], ["MOD-04"], ["IF-09", "IF-19", "IF-22"]);
+  required(desktop + "scripts/safety-scan.test.mjs", ["identity", "controls"], ["checks"]);
+  required("tools/native_window.py", ["controls"], ["checks"], [], ["IF-01", "IF-18", "IF-19"]);
   required(desktop + "src-tauri/tests/smoke.rs", [], ["checks"], [], ["IF-09", "IF-12"]);
   required(desktop + "src/pin.test.ts", ["identity"], [], [], ["IF-21"]);
   required(desktop + "index.html", ["caller"], [], ["MOD-06"], ["IF-16"]);

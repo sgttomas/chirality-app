@@ -9,12 +9,11 @@ import { createElement } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { createEngineClient, remember } from "@chirality/engine-ui";
-import { testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, testHost } from "@chirality/engine-ui/testing";
 import { AgentSession } from "../src/agent";
 import { AgentView } from "../src/App";
 import { Study } from "../src/study/Study";
 import edition from "../library.json";
-import supplier from "../codex.json";
 import { comparePatches, compareReopened, patchRequest } from "./patch-receipt.mjs";
 import { exerciseMethod } from "./method-reuse.mjs";
 
@@ -59,7 +58,7 @@ function localReceiver(requests, results) {
 }
 
 async function start(port, library) {
-  const codex = join(inputs, "codex", supplier.tag, supplier.entrypoint);
+  const codex = process.env.CHIRALITY_TEST_CODEX;
   const env = {
     HOME: root, CFFIXED_USER_HOME: root, TMPDIR: root, CODEX_HOME: join(root, "codex-home"),
     PATH: "/usr/bin:/bin:/usr/sbin:/sbin", NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost",
@@ -108,8 +107,11 @@ async function start(port, library) {
   try {
     expect(await receive()).toEqual({ ready: true });
     const snapshot = await engine.snapshot();
-    expect(snapshot.codex).toMatchObject({ state: "ready", version: expect.stringContaining(supplier.version) });
-    expect(snapshot.account.state).not.toBe("signedIn");
+    const ready = snapshot.harnesses.filter(state => state.install.state === "ready");
+    expect(ready).toHaveLength(1);
+    expect(ready[0]).toMatchObject({ harness: "codex", managed: false, runtime: { state: "running" },
+      runningVersion: ready[0].testedVersion, install: { version: ready[0].testedVersion } });
+    expect(ready[0].account.state).not.toBe("signedIn");
     expect(snapshot.projects).toHaveLength(1);
     const project = snapshot.projects[0];
     expect(project.path).toBe(join(root, "project"));
@@ -126,9 +128,7 @@ async function mount(client, study, thread) {
   const { engine } = client;
   // The same simulated signed-in view used by the recorded caller. The supplier has no account.
   const session = new AgentSession(async () => ({
-    engine: { ...engine, snapshot: async () => ({
-      ...await engine.snapshot(), account: { state: "signedIn", email: null, plan: null },
-    }) },
+    engine: { ...engine, snapshot: async () => codexAccount(await engine.snapshot(), { state: "signedIn", email: null, plan: null }) },
     host: testHost, thread, panel: thread ? "workflow" : undefined,
   }));
   const ui = render(createElement(study ? Study : AgentView, { session, visible: true }));
@@ -215,7 +215,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
   try {
     client = await start(port, library);
     methodsChecked = await compareDiscovery(client, library, own, projectBody("Discovery control."));
-    remember({ model: "gpt-6.2-sol", effort: "low", access: "readOnly" });
+    remember({ values: { model: "gpt-6.2-sol", effort: "low" }, access: "readOnly" });
     const cases = [
       ["Project", "Project", "same"], [edition.tag, "Project", "changed"],
       ["Project", edition.tag, "same"], [edition.tag, edition.tag, "same"],
@@ -256,7 +256,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
         result = await client.result().catch(error => error);
       });
       expect(client.sends).toHaveLength(sent + 1);
-      expect(client.sends.at(-1)).toMatchObject({ project: client.project.id, message: { text: prompt, workflow: path } });
+      expect(client.sends.at(-1)).toMatchObject({ project: client.project.id, harness: "codex", message: { text: prompt, workflow: path } });
       if (change === "deleted") {
         expect(result).toMatchObject({ kind: "notFound", what: expect.stringContaining(own) });
         expect(screen.getByRole("alert")).toHaveTextContent("Not found");

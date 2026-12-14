@@ -19,7 +19,7 @@ where a change lands outside product code.
 
 | ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MOD-01 | Supplier session | Run the selected Codex app-server and retain supplier history. | Supplier protocol implementation and account handling. | PKG-02 | none | Child process | external | yes | External · codex.json | Codex 0.171.0 on Apple silicon. |
+| MOD-01 | Supplier sessions | Run the harness selected for each thread and retain supplier history. | Supplier protocols, installation and account handling. | PKG-02 | none | Child processes | external | yes | Engine pin and managed harness directory | Codex, Claude Code and Antigravity on Apple silicon. |
 | MOD-02 | Supplied methods | Publish the selected Library edition and its methods. | Method content, roles, tools and catalogue maintenance. | PKG-02 | none | Resource files and separately invoked tools | external | yes | External · library.json | 4.0.0 in the desktop. Authoring uses 3.11.0. |
 | MOD-03 | Desktop runtime | Provide the window, webview, IPC, resources and system integration. | Tauri, WebKit and native plugin implementations. | PKG-02 | none | macOS and webview | external | yes | External · Tauri and plugins | Versions from the paired dependency locks. |
 | MOD-04 | Engine | Mediate agent work and supply the adapter and composable interface. | Process protocol, event reconciliation, thread routing and client bindings. | PKG-02 | MOD-01, MOD-02, MOD-03 | Native and webview | external | yes | External · Engine pin | One versioned public boundary. Reads methods by convention, without a Library build dependency. |
@@ -57,7 +57,7 @@ disposition. An unrecognized path requires examination.
 | --- | --- |
 | Development and delivery | `.github/`, `tools/`, root `.gitignore` |
 | Instructions, notices and project records | `AGENTS.md`, `CLAUDE.md`, `init-prompt.md`, `README.md`, `LICENSE.md`, `THIRD_PARTY_NOTICES.md`, `docs/`, `execution/`, `apps/desktop/README.md` |
-| Desktop test and build inputs under `apps/desktop/` | `scripts/`, dedicated `src/**/*.test.ts`, `src/**/*.test.tsx` and `src/test-setup.ts`, including tests directly under `src/`. Also `work/tests/*.test.ts`, `work/package.json`, `work/tsconfig.json`, `tsconfig.json`, `vite.config.ts`, `package.json`, `package-lock.json`, `codex.json`, `library.json` |
+| Desktop test and build inputs under `apps/desktop/` | `scripts/`, dedicated `src/**/*.test.ts`, `src/**/*.test.tsx` and `src/test-setup.ts`, including tests directly under `src/`. Also `work/tests/*.test.ts`, `work/package.json`, `work/tsconfig.json`, `tsconfig.json`, `vite.config.ts`, `package.json`, `package-lock.json` and `library.json` |
 | Native inputs under `apps/desktop/src-tauri/` | `.gitignore`, `Cargo.toml`, `Cargo.lock`, `build.rs`, `tauri.conf.json`, `tauri.release.conf.json`, `capabilities/`, generated permission inputs under `permissions/` and separate integration tests under `tests/` when present |
 
 Route an input with everything that reads it, including documentation.
@@ -76,26 +76,26 @@ to be examined. Preserve the owning program’s rules through each route.
 
 | InterfaceID | ProviderModuleID | Kind | Offers | MustHold | DefinedBy | ChangeRule | Standing | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| IF-01 | MOD-01 | command line | Codex executable and version | Use the selected target, package entry and verified team. Tests use a scratch home. | OpenAI rust-v0.171.0 macOS arm64 package | in step | exists | Routed with: codex.json, scripts/codex.mjs, src-tauri/build.rs, scripts/bundle-check.mjs, scripts/resources.mjs, scripts/resource-check.mjs, scripts/resources.test.mjs, licenses/codex/ |
-| IF-02 | MOD-01 | process | Codex app-server over standard streams | The configured supplier interprets turns, access settings and requests. Engine handles the wire protocol. | OpenAI rust-v0.171.0 app-server protocol | in step | exists | Paired with Engine. Do not extend supplier authority. |
-| IF-03 | MOD-01 | process | Supplier sign-in and resumed conversation history | Credentials and history stay supplier-owned. Missing streamed text may remain missing. | OpenAI Codex 0.171.0 | in step | exists | Access through Engine only. No App reader of the private layout. Routed with: src/history.tsx, scripts/return.test.mjs, scripts/patch-receipt.mjs, scripts/workflow-receipt.mjs, tools/workflow_receipt.py, tools/workflow_probe.rs |
+| IF-01 | MOD-01 | command line | Harness installation and executable selection | Use Engine’s verified managed install for the platform. Explicit development overrides are separate. Tests use scratch homes. | Engine pin crates/install/src/versions.rs | in step | exists | Routed with: src-tauri/src/lib.rs, src-tauri/build.rs, scripts/bundle-check.mjs, scripts/resources.mjs, scripts/resource-check.mjs, scripts/resources.test.mjs, tools/native_window.py, scripts/observe-window.mjs, tools/workflow_probe.rs, tools/workflow_receipt.py |
+| IF-02 | MOD-01 | process | Harness sessions and supported controls | Each harness interprets its own settings, turns and requests. Engine handles the wire protocols. | Engine pin docs/harnesses.md | in step | exists | Do not extend supplier authority. Routed with: src-tauri/src/lib.rs, scripts/workflow-receipt.mjs, tools/workflow_probe.rs, src/study/addressing.test.tsx |
+| IF-03 | MOD-01 | process | Supplier sign-in and resumed conversation history | Credentials and history stay supplier-owned. Missing streamed text may remain missing. | Engine pin crates/core/src/routing.rs | in step | exists | Access through Engine only. No App reader of the private layout. Routed with: src/history.tsx, scripts/return.test.mjs, scripts/patch-receipt.mjs, scripts/workflow-receipt.mjs, tools/workflow_receipt.py, tools/workflow_probe.rs |
 | IF-04 | MOD-02 | cross-repository | Bundled Library tree and licence | One selected edition, whole, with executable bits, names and required resources preserved. | Library 4.0.0 release definition | in step | exists | Routed with: library.json, src/workflows.ts, scripts/library.mjs, src-tauri/build.rs, src-tauri/tauri.conf.json, scripts/bundle-check.mjs, scripts/resources.mjs, scripts/resource-check.mjs, scripts/resources.test.mjs |
 | IF-05 | MOD-02 | command line | Queries over project records when invoked by practitioners | Use the selected tool revision on the stated project basis. Unknown or failed reads confer no assurance. | Library 4.0.0 tools/deliverables/README.md | in step | exists | Outside the running UI. Rehearsals name the edition actually invoked. |
 | IF-06 | MOD-03 | process | Native window and webview bridge | Only registered commands and allowed webview resources are available. Distinguish the browser test transport. | Tauri 2.12.7 runtime API | in step | exists | Routed with: src-tauri/Cargo.lock, src-tauri/tauri.conf.json |
 | IF-07 | MOD-03 | process | Dialog, notification and opener plugin APIs | Expose only the operations the host enables. Return refusal to the caller. | Tauri 2.12.7 plugin ACL specification | in step | exists | Dialog 2.8.4, notification 2.8.1, opener 2.7.3. Routed with: src-tauri/Cargo.lock, package-lock.json and plugin registration. |
 | IF-08 | MOD-04 | cross-repository | Rust adapter, configuration and lifecycle | Use one Engine revision. Configure state roots per application identity. Only explicitly supplied App operations can be admitted. | Engine pin crates/tauri/src/lib.rs | in step | exists | Routed with: src-tauri/Cargo.toml, src-tauri/Cargo.lock, package.json, package-lock.json, src-tauri/src/ |
-| IF-09 | MOD-04 | process | Typed commands, events, marks and answers | Command names, bindings, request identities and event sequence agree across the bridge. Check effects after a gap. | Engine pin crates/engine/src/api.rs | in step | exists | Routed with: scripts/patch-receipt.mjs, scripts/method-reuse.mjs, scripts/method-reuse.test.mjs, Engine pins, adapter command list, generated UI bindings and App integration tests. |
+| IF-09 | MOD-04 | process | Typed commands, events, marks and answers | Command names, bindings, request identities and event sequence agree across the bridge. Check effects after a gap. | Engine pin crates/core/src/api.rs | in step | exists | Routed with: scripts/patch-receipt.mjs, scripts/method-reuse.mjs, scripts/method-reuse.test.mjs, Engine pins, adapter command list, generated UI bindings and App integration tests. |
 | IF-10 | MOD-04 | cross-repository | UI exports, Tauri client, testing entry, styles and fonts | Use public exports at the same pin, ship the font licence and keep replay separate from real traffic. | Engine pin packages/ui/package.json | in step | exists | Routed with: package.json, package-lock.json, scripts/bundle-check.mjs, scripts/resources.mjs, scripts/resource-check.mjs, scripts/resources.test.mjs, src-tauri/tauri.conf.json |
 | IF-11 | MOD-04 | extension point | Standard layout, panel and item views | Installation of a view adds no authority. First use can precede any panel. | Engine pin packages/ui/src/ui/StandardLayout.tsx | in step | exists | Routed with: scripts/patch-receipt.mjs, scripts/method-reuse.mjs, scripts/method-reuse.test.mjs, src/App.tsx, src/history.tsx, src/study/workflow.test.tsx, scripts/return.test.mjs, scripts/workflow-receipt.mjs |
-| IF-12 | MOD-04 | stored format | Project and configured workflow roots with WORKFLOW.md | Read the selected source and path in its project. A new read may differ. History by path cannot certify the earlier instructions. | Engine pin crates/engine/src/workflows.rs | in step | exists | Routed with: scripts/method-reuse.mjs, scripts/method-reuse.test.mjs, src/workflows.ts, src/history.tsx, src-tauri/src/lib.rs, scripts/workflow-receipt.mjs, scripts/receipt.config.mjs, tools/workflow_receipt.py, tools/workflow_probe.rs and integration tests. |
+| IF-12 | MOD-04 | stored format | Project and configured workflow roots with WORKFLOW.md | Read the selected source and path in its project. A new read may differ. History by path cannot certify the earlier instructions. | Engine pin crates/core/src/workflows.rs | in step | exists | Routed with: scripts/method-reuse.mjs, scripts/method-reuse.test.mjs, src/workflows.ts, src/history.tsx, src-tauri/src/lib.rs, scripts/workflow-receipt.mjs, scripts/receipt.config.mjs, tools/workflow_receipt.py, tools/workflow_probe.rs and integration tests. |
 | IF-13 | MOD-04 | cross-repository | Projects, thread reads and current selection through the public client | Read through snapshots, events and the client. Never infer an earlier result from a fresh read or read private state by location. | Engine pin packages/ui/src/engine/client.ts | in step | exists | Routed with: scripts/patch-receipt.mjs, scripts/method-reuse.mjs, scripts/method-reuse.test.mjs, src/main.tsx, src/connect.ts, src/agent.ts, src/history.tsx, src/study/addressing.test.tsx, scripts/return.test.mjs, scripts/workflow-receipt.mjs, tools/workflow_receipt.py, tools/workflow_probe.rs and the paired Engine pins. Private storage stays inside Engine. |
 | IF-14 | MOD-05 | in-process | Offer, compare, decline or keep a separate alternative | Bind indicated subject and basis, intended use, explicit versus inferred origin, source limits, copy versus live status and optional project/thread destination. A changed or ambiguous target needs a fresh choice. Keep intervening edits. Distinguish refused, applied and unknown effects. | work/src/index.ts | free | exists | No authority to disclose or write follows. No external write is implemented. Exercise an item and a pair. Routed with: work/package.json, work/tsconfig.json, scripts/check-alternatives.mjs, scripts/check-alternatives.test.mjs |
 | IF-15 | MOD-06 | in-process | Agent view lifetime and active project and thread | Expose current identity or absence to the caller, independently of the destination it chose. Hiding cannot signal Stop, cancellation, acceptance or loss of direct work. | src/agent.ts | free | exists | Routed with: src/App.tsx, src/connect.ts, src/main.tsx, src/agent.test.tsx, src/attention.test.tsx, src/entry.test.tsx and src/project-entry.test.tsx. The direct interaction need not wait for supplier availability. |
 | IF-16 | MOD-06 | process | Compiled webview entry and local assets | Use only local assets and admitted connections. Include study controls only on explicit opt-in. Production output must exclude study code and entry paths. | index.html | in step | exists | Routed with: src/main.tsx, src/connect.ts, src/study/, package.json, vite.config.ts, src-tauri/tauri.conf.json |
 | IF-17 | MOD-06 | in-process | User-mediated selection and return for a saved copy | Present only the part chosen through IF-14, with its limits and IF-15 destination. Present uncertainty and refusal from IF-14 unchanged. No independent targeting rule in the view. | src/study/Contribution.tsx | free | exists | Manual copying only. No file access, live endpoint or implicit dispatch. Routed with: src/study/, src/agent.ts, work/src/index.ts, scripts/check-study.mjs |
-| IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Select the edition and harness roots, keeping application data directories distinct by build identity. No agent signs in. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, codex.json and desktop guide. |
+| IF-18 | MOD-07 | command line | Native entry, resource roots and environment overrides | Select the edition and harness roots, keeping application data directories distinct by build identity. No agent signs in. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/build.rs, library.json, tools/native_window.py, scripts/observe-window.mjs and desktop guide. |
 | IF-19 | MOD-07 | process | Host admission and shutdown | Register only the chosen adapter and plugins. Use IF-22 for host grants. No added App tools or custom commands. Distinguish connection failure from host failure. | src-tauri/src/lib.rs | in step | exists | Routed with: src-tauri/capabilities/default.json, src-tauri/tauri.conf.json and dependency pins. Failure behaviour needs examination. |
-| IF-20 | MOD-07 | stored format | Installed resource layout, icons and notices | The bundle carries the intended edition, verified supplier resources and licences. Match identity and Apple silicon target to the build. | src-tauri/tauri.conf.json | in step | exists | Routed with: library.json, codex.json, src-tauri/build.rs, scripts/, licenses/, src-tauri/icons/ and THIRD_PARTY_NOTICES.md at repository root. |
+| IF-20 | MOD-07 | stored format | Installed resource layout, icons and notices | The bundle carries the intended edition and font licence. Harnesses remain outside the bundle. Match identity and Apple silicon target to the build. | src-tauri/tauri.conf.json | in step | exists | Routed with: library.json, src-tauri/build.rs, scripts/, licenses/, src-tauri/icons/ and THIRD_PARTY_NOTICES.md at repository root. |
 | IF-21 | MOD-07 | stored format | Release identity overlay | Keep release identity distinct from development. Reject an experimental bundle even if its name and version look right. | src-tauri/tauri.release.conf.json | in step | exists | Routed with: src-tauri/tauri.conf.json, package.json, src-tauri/Cargo.toml and identity tests. |
 | IF-22 | MOD-07 | process | Application grants to the main window | Apply the App capability allowlist independently of what the plugins support. A new host operation requires owner review. | src-tauri/capabilities/default.json | in step | exists | Routed with: src-tauri/src/lib.rs, src-tauri/tauri.conf.json and generated permission inputs if present. |
 
@@ -220,14 +220,13 @@ deliverables at setup. The following shared inputs require coordination.
   Frontend build order: DEL-04-01 > DEL-03-01 > DEL-04-02 > DEL-04-03.
 - **Generated inputs.** Regenerate locks from integrated manifests with
   their own tools. Recheck HTTPS, sources and content. Never hand-merge
-  generated files. Engine supplies bindings. If #437 lands, route
+  generated files. Engine supplies bindings. Route
   `src-tauri/permissions/` with IF-19 and IF-22 and compare
   `engine.toml` to the pinned generator output, capability reference
   and both command lists.
 - **Captured data.** Keep the supplier recordings at the pin. The
-  current UI exports twelve recordings, including assignment, subagent,
-  interruption and workflow cases. Decline, expiry, restart and subagent
-  Stop lack their own complete recordings here. Use explicitly labelled
+  selected UI exports harness lifecycle, restart, assignment, subagent,
+  interruption and workflow cases. Use explicitly labelled
   variations of Engine data to check client behaviour or seek new exports
   from Engine for supplier claims. Replacing a recording reopens affected
   comparisons. Keep other fixtures in their own files.
@@ -259,20 +258,17 @@ deliverables at setup. The following shared inputs require coordination.
 
 ### Taking a different Engine revision
 
-The build at the [decomposition basis](_Decomposition/DECOMPOSITION.md#basis)
-offers a single bundled Codex with model, reasoning and
-access settings. It has no managed installer or per-thread harness field.
-A single available option cannot demonstrate choosing between harnesses.
-Keep the current evidence for the paths it actually exercises. There is
-no pin change in this decomposition.
+Engine v0.5.0 supplies managed harnesses, per-thread routing and one
+generated command family. The previous build bundled Codex. It remains
+the reference for earlier thread lists. Engine v0.5.0 does not import the
+earlier routing index or externally created Codex root conversations.
 
-If the owner takes #437 or another suitable revision, first reconcile
-the actual host rules, resources, bindings, tests, workflow roots, locks
-and build order against that change. Recheck MOD-01, MOD-04, MOD-06 and
-MOD-07, update the affected contracts under the applicable authority, and
-repeat the pin, staging, routing, startup, client and release comparisons
-before relying on the new result. Do not test for a removed bundled
-supplier as if it still shipped. Keep the previous path supported until
-its replacement is qualified or an interruption is expressly accepted.
-Without a capable approved build, the relevant desktop claims remain
-open under [B2](_Decomposition/DECOMPOSITION.md#open-issues). No fresh supplier implementation belongs to App.
+Recheck MOD-01, MOD-04, MOD-06 and MOD-07 together. Repeat the pin,
+resource, routing, startup, client and release comparisons before
+relying on each affected result. The supplier archive comparison in
+DEL-02-02 applies when a supplier ships in the bundle. For this build,
+verify that no harness ships and examine the managed selection through
+Engine. Keep the earlier path available until its replacement is
+qualified or the owner accepts an interruption. Live account and
+release claims remain open until witnessed under
+[H3 and B2](_Decomposition/DECOMPOSITION.md#open-issues).

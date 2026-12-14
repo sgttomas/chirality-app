@@ -17,7 +17,7 @@ git rev-parse HEAD
 git fetch origin refs/heads/main:refs/remotes/origin/main &&
   git rev-parse origin/main &&
   git rev-list --left-right --count HEAD...origin/main &&
-  git diff --stat HEAD origin/main -- init-prompt.md AGENTS.md README.md apps/desktop/README.md docs/PRD.md execution/_Decomposition execution/PRODUCT_STRUCTURE.md apps/desktop/package.json apps/desktop/src-tauri/Cargo.toml apps/desktop/library.json apps/desktop/codex.json
+  git diff --stat HEAD origin/main -- init-prompt.md AGENTS.md README.md apps/desktop/README.md docs/PRD.md execution/_Decomposition execution/PRODUCT_STRUCTURE.md apps/desktop/package.json apps/desktop/src-tauri/Cargo.toml apps/desktop/library.json
 ```
 
 After a successful fetch, if off main and local main exists, compare it

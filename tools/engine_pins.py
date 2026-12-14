@@ -11,7 +11,10 @@ import tomllib
 REPOSITORY = "https://github.com/sgttomas/chirality-engine.git"
 UI = "@chirality/engine-ui"
 ADAPTER = "chirality-engine-tauri"
-REQUIRED = {ADAPTER, "chirality-engine", "chirality-engine-embedded"}
+REQUIRED = {
+    ADAPTER, "chirality-engine", "chirality-engine-core", "chirality-engine-adapters",
+    "chirality-engine-anchor", "chirality-engine-install", "chirality-engine-mcp",
+}
 FILES = {
     "cargoToml": "src-tauri/Cargo.toml", "cargoLock": "src-tauri/Cargo.lock",
     "npmPackage": "package.json", "npmLock": "package-lock.json",
@@ -105,11 +108,16 @@ def read_cargo(manifest, lock):
                f"{where}: expected the Engine HTTPS Git repository only")
         expect(item.get("rev") == revision, f"{where}: conflicting Engine revision")
 
+    # A future directly declared client must agree with both locks. A stray member in the
+    # lock alone cannot extend the reviewed family or reintroduce the retired embedded crate.
+    declared = {package for _, _, package, item, _ in declarations if item.get("git") == REPOSITORY}
     locked = Counter()
     expected_source = f"git+{REPOSITORY}?rev={revision}#{revision}"
     for entry in entries:
         name, source = entry["name"], entry.get("source")
         if name in members:
+            expect(name in REQUIRED or (name in declared and name != "chirality-engine-embedded"),
+                   f"Cargo.lock: unexpected chirality-engine crate {name}")
             expect(source == expected_source,
                    f"Cargo.lock: {name} must use the HTTPS repository and full Cargo.toml revision in query and fragment")
             locked[name] += 1

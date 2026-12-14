@@ -1,7 +1,8 @@
 //! A test client for the desktop's locked Engine. Only the disposable caller can reach it over stdio.
 use chirality_engine::{
-    Access, Answer, Engine, EngineConfig, EngineError, Event, Message, ProjectId, Request,
-    RequestId, ThreadId, TurnSettings, TurnState, WorkflowId,
+    Access, Answer, Engine, EngineConfig, EngineError, Event, Harness, HarnessConfig,
+    HarnessesConfig, Message, ProjectId, Request, RequestId, ThreadId, TurnSettings, TurnState,
+    WorkflowId,
 };
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
@@ -13,6 +14,11 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
     let thread = || ThreadId(args["thread"].as_str().unwrap().to_owned());
     match name {
         "snapshot" => Ok(json!(engine.snapshot())),
+        "check_harness_updates" => {
+            // No channel access in the local receiver trial, even when the view opens.
+            engine.check_harness_updates().await?;
+            Ok(Value::Null)
+        }
         "workflows" => Ok(json!(engine.workflows(&project()).await?)),
         "read_workflow" => {
             let id = WorkflowId(args["workflow"].as_str().unwrap().to_owned());
@@ -58,6 +64,7 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
             Ok(Value::Null)
         }
         "start_thread" => {
+            assert_eq!(args["harness"], "codex");
             let message: Message = serde_json::from_value(args["message"].clone()).unwrap();
             let settings: TurnSettings = serde_json::from_value(args["settings"].clone()).unwrap();
             assert_eq!(settings.access, Access::ReadOnly);
@@ -80,13 +87,17 @@ async fn dispatch(engine: &Engine, name: &str, args: &Value) -> Result<Value, En
                     "Local file declined" | "Local file allowed" | "Local file stopped"
                 ));
                 return Ok(json!(
-                    engine.start_thread(&project(), message, settings).await?
+                    engine
+                        .start_thread(&project(), Harness::Codex, message, settings)
+                        .await?
                 ));
             } else {
                 assert!(message.text.starts_with("Local receipt "));
             }
             let mut events = engine.subscribe();
-            let id = engine.start_thread(&project(), message, settings).await?;
+            let id = engine
+                .start_thread(&project(), Harness::Codex, message, settings)
+                .await?;
             tokio::time::timeout(Duration::from_secs(40), async {
                 loop {
                     if let Event::TurnEnded { thread, state, .. } =
@@ -117,19 +128,32 @@ async fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     assert_eq!(args.len(), 3);
     let port: u16 = args[2].to_str().unwrap().parse().unwrap();
-    let config = EngineConfig {
-        codex_bin: PathBuf::from(&args[0]),
-        codex_home: Some(root.join("codex-home")),
-        state_dir: root.join("state"),
-        workflow_roots: vec![PathBuf::from(&args[1])],
-        codex_settings: vec![
+    let codex = HarnessConfig {
+        path_override: Some(PathBuf::from(&args[0])),
+        home: Some(root.join("codex-home")),
+        settings: vec![
             "analytics.enabled=false".into(),
             "model_provider=\"openai\"".into(),
             format!("openai_base_url=\"http://127.0.0.1:{port}/v1\""),
         ],
-        tools: None,
+        ..HarnessConfig::default()
     };
-    let engine = Engine::start(config).await.unwrap();
+    let config = EngineConfig {
+        harnesses: HarnessesConfig {
+            managed_dir: Some(root.join("empty-harnesses")),
+            allow_managed_installs: false,
+            check_updates: false,
+            each: [(Harness::Codex, codex)].into(),
+        },
+        state_dir: root.join("state"),
+        workflow_roots: vec![PathBuf::from(&args[1])],
+        tools: None,
+        external: Vec::new(),
+    };
+    let engine = tokio::time::timeout(Duration::from_secs(40), chirality_engine::start(config))
+        .await
+        .expect("Codex startup timed out")
+        .expect("Cannot start the selected local Codex");
     let folder = root.join("project");
     if engine.snapshot().projects.is_empty() {
         engine.add_project(folder.clone()).await.unwrap();

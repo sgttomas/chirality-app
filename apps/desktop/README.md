@@ -3,10 +3,9 @@
 The [App](../../docs/PRD.md) uses Chirality Engine for its agent workspace.
 The desktop shows projects and their threads on
 the left, the conversation in the centre (a composer with attachments, `@`
-thread mentions, the workflow picker, model, reasoning and access), the side
-panel on the right (the thread's changes as diffs, the workflow in use, a
-preview of a changed file), and first use (sign in, add a project folder,
-start). Workflows come from the bundled Library edition and the project's own
+thread mentions, the workflow picker, harness, model, reasoning and access), the side
+panel on the right (the thread's changes, workflow and file preview),
+and first use (install a harness, sign in and add a project). Workflows come from the bundled Library edition and the project's own
 `.chirality/workflows`. The app bundles the complete
 [Library 4.0.0 release](https://github.com/sgttomas/chirality-library/releases/tag/library-v4.0.0)
 named in `library.json`. Engine searches its 21 active methods under
@@ -21,18 +20,28 @@ archive. For either input it rejects links and checks all paths, contents
 and owner execute bits before replacing the staged edition. The fonts'
 licence (SIL OFL, with the IBM Plex copyright notices) is bundled under `licenses/`.
 
-The app bundles the Codex `codex.json` names (0.171.0, OpenAI's release
-package for Apple Silicon), whole with its layout, notices and licences, and
-runs its `bin/codex`. `npm run codex` stages it from the archive or its
-extracted folder, checking the archive's size and digest, the package's version
-and target, every file against `codex.json`'s digest, and OpenAI's signature.
-A build for any other target is refused. Codex's licence and notice (from its
-source at `rust-v0.171.0`) are bundled under `licenses/codex/`.
+Engine v0.5.0 manages Codex, Claude Code and Antigravity in the shared
+user folder `~/Library/Application Support/Chirality/harnesses`. Install
+a harness from first use or manage it from **Harnesses** in a project.
+Each supplier handles its own sign-in. No harness is bundled. For a new
+thread, choose among the ready harnesses. Returning to a thread keeps
+its original harness. If that harness cannot steer a running turn, the
+composer queues the next message.
+
+### Opening earlier work
+
+Engine v0.5.0 uses a new thread index. Threads from the earlier index
+and root conversations created by another Codex client do not appear in
+the new list. The upgrade leaves supplier transcripts on disk. Keep the
+[previous App release](https://github.com/sgttomas/chirality-app/releases/tag/v4.1.0)
+available for earlier work. Use an isolated state folder to test the upgrade.
 
 It is built from the engine's parts (`sgttomas/chirality-engine`): the crate
 `chirality-engine-tauri` and the package `@chirality/engine-ui`, both at one
 engine revision named in `src-tauri/Cargo.toml` and `package.json` (a test
-checks they agree). Both are fetched from GitHub over https.
+checks they agree). Both are fetched from GitHub over HTTPS. The main
+window has the generated `allow-engine` permission. Its 27 commands
+must match the Engine adapter and UI exactly.
 
 Development builds are `Chirality Dev`, version `4.0.0-dev`, with the bundle
 identifier `com.chirality.app.dev`, apart from an installed Chirality's name,
@@ -45,11 +54,10 @@ it replaces Chirality 3 in place.
 ```sh
 npm ci
 CHIRALITY_LIBRARY="/path/to/chirality-library-4.0.0-source.tar.gz" npm run library   # once
-CHIRALITY_CODEX=<codex-package-aarch64-apple-darwin.tar.gz, or its extracted folder> npm run codex   # once
 npm run typecheck && npm test
-(cd src-tauri && cargo test)
+(cd src-tauri && cargo test --locked)
 npx tauri build --bundles app
-npm run check-bundle   # the built bundle's Library, a workflow step run from it, its Codex and that version, the fonts' licence
+npm run check-bundle   # check the Library, font licence and absence of a bundled harness
 ```
 
 A release build, signed with a Developer ID Application identity from the
@@ -62,26 +70,26 @@ npm run check-bundle -- src-tauri/target/release/bundle/macos/Chirality.app
 
 ## Check local resources and native readiness
 
-Use authorized local archives and a scratch Codex home. From this
-directory, compare both release inputs and exercise failed replacements.
-The comparison extracts separate reference trees. Set the two variables
-to the absolute paths of the pinned Library and Codex archives.
+On an Apple silicon Mac with a graphical session and a populated Cargo
+cache, use the approved Library archive and the executable for Engine’s
+tested Codex version (0.174.0). Use a disposable checkout with desktop
+dependencies installed and leave development port 1420 free.
 
 ```sh
 export CODEX_HOME="$(mktemp -d)"
-node scripts/resource-check.mjs --archives "$CHIRALITY_LIBRARY" "$CHIRALITY_CODEX"
-```
-
-To run the native comparison on an Apple silicon Mac, use a clean App
-checkout with desktop dependencies installed, a populated locked Cargo
-cache, Swift and a graphical session. Stage the selected trees in a
-disposable checkout. Leave the local development port 1420 available.
-
-```sh
-npm run library && npm run codex
+export CHIRALITY_LIBRARY="/path/to/chirality-library-4.0.0-source.tar.gz"
+export CHIRALITY_TEST_CODEX="/absolute/path/to/bin/codex"
+node scripts/resource-check.mjs --library "$CHIRALITY_LIBRARY"
+npm run library
 node scripts/resource-check.mjs --staged src-tauri
 python3 ../../tools/native_window.py --inputs "$PWD/src-tauri" --contrasts
 ```
+
+For separate first-use checks with Claude Code and Antigravity, set
+`CHIRALITY_TEST_CLAUDE` and `CHIRALITY_TEST_AGY` to their approved
+executables. Add `--study --all-harnesses` to the last command. The
+output identifies each version. Engine’s reference versions are
+Claude Code 2.1.337 and Antigravity 1.5.22.
 
 The observer builds the actual host and serves the compiled frontend
 on its loopback development URL. A temporary script challenges the
@@ -110,16 +118,24 @@ requirements.
 
 ## Run
 
-Open the built app; it runs its bundled Codex with your Codex home, or
-`CODEX_HOME`:
+Open the built application and choose the supplier yourself. To run a
+development build from a terminal, use its executable.
 
 ```sh
-CODEX_HOME=<a Codex home> \
-  "src-tauri/target/release/bundle/macos/Chirality Dev.app/Contents/MacOS/chirality-app"
+"src-tauri/target/release/bundle/macos/Chirality Dev.app/Contents/MacOS/chirality-app"
 ```
 
-`CHIRALITY_CODEX_BIN` runs another Codex instead.
-`CHIRALITY_WORKFLOW_ROOTS` (`:`-separated) replaces the bundled Library.
+Development and qualification overrides are optional.
+
+- `CHIRALITY_CODEX_BIN`, `CHIRALITY_CLAUDE_BIN` and `CHIRALITY_AGY_BIN`
+  name individual unmanaged executables. Leave a variable unset for
+  Engine to manage that harness.
+- `CHIRALITY_HARNESSES_DIR` selects a managed installation directory.
+  `CHIRALITY_STATE_DIR` selects separate Engine project and thread state.
+  Neither isolates the suppliers’ own profiles. Tests use scratch homes.
+- `CHIRALITY_WORKFLOW_ROOTS` replaces the bundled method root with
+  a colon-separated list of directories.
+
 `npm run dev` runs the interface in a browser on a scripted engine
 (`?scene=firstUse|empty|running|approval|question|diff|fork|home`).
 
@@ -289,13 +305,13 @@ For a digest discrepancy, repeat with
 `--also-pack-with /path/to/another/bin/node`. The report preserves
 both results. It requires the locked digest from at least one packing
 and identical uncompressed tar bytes across both, in addition to the
-file comparisons. Node 24.22.1 with npm 11.21.3 reproduces the present
-lock. Node 24.5.0 with the same npm produces a different gzip stream
-for the same tar. Recheck on a pin or toolchain change.
+file comparisons. Repeat the comparison when the toolchain or pin changes.
 
 ## Moving the engine pin
 
-Change the revision in `src-tauri/Cargo.toml` and `package.json`, then
-`npm install` and `cargo update -p chirality-engine-tauri` (in `src-tauri`).
-npm writes the engine's `resolved` line in `package-lock.json` as `git+ssh`; put it
-back to `git+https` (the pin test fails until it is).
+Update `src-tauri/Cargo.toml` and `package.json` together. Regenerate both
+locks and keep the Git references on HTTPS. Copy the selected adapter’s
+`crates/tauri/permissions/engine.toml` into `src-tauri/permissions/`.
+Check the entire crate family, generated bindings, permission set and
+command list with the commands above. Repeat the native comparisons
+before relying on the new revision.

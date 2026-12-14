@@ -3,14 +3,14 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import type { Event, Snapshot } from "@chirality/engine-ui";
-import { engineData, ReplayTransport, settle, testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, settle, testHost } from "@chirality/engine-ui/testing";
 
 import { AgentSession, type Selection, type Start } from "./agent";
 import { AgentView } from "./App";
 import { connect } from "./connect";
 
 const account = { state: "signedIn", email: "visitor@example.invalid", plan: null } as const;
-const signedIn = (s: Snapshot) => ({ ...s, account });
+const signedIn = (s: Snapshot) => codexAccount(s, account);
 const button = (name: string) => screen.getByRole("button", { name });
 const user = () => userEvent.setup({ delay: null });
 const note = () => screen.getByRole("textbox", { name: "Adjacent work" });
@@ -62,9 +62,10 @@ it("reading before entry leaves the connection and an independent destination al
 it("simulates sign-in, cancel, failure, retry, folder selection, first reply and renewal over text_turn", async () => {
   const data = engineData("text_turn");
   const project = data.after.projects[0]!;
-  const signing: Event = { type: "account", account: { state: "signingIn", url: "https://example.invalid/sign-in" } };
-  const signed: Event = { type: "account", account };
-  const expired: Event = { type: "account", account: { state: "signedOut" } };
+  const codex = data.before.harnesses.find(h => h.harness === "codex")!;
+  const signing: Event = { type: "harness", state: { ...codex, account: { state: "signingIn", url: "https://example.invalid/sign-in" } } };
+  const signed: Event = { type: "harness", state: { ...codex, account } };
+  const expired: Event = { type: "harness", state: { ...codex, account: { state: "signedOut" } } };
   data.events.unshift(signing, expired, signing, signed);
   data.events.push(expired, signing, signed);
   const replay = new ReplayTransport(data);
@@ -81,7 +82,7 @@ it("simulates sign-in, cancel, failure, retry, folder selection, first reply and
   await u.type(note(), "First");
   await u.click(button("Open"));
   await u.click(button("Sign in"));
-  await play(replay, "account");
+  await play(replay, "harness");
   expect(button("Open sign-in page")).toBeVisible();
   const store = storeOf(session);
   await u.click(button("Hide"));
@@ -92,17 +93,17 @@ it("simulates sign-in, cancel, failure, retry, folder selection, first reply and
   expect(replay.calls).toEqual(["sign_in"]);
   expect(openUrl).not.toHaveBeenCalled();
   await u.click(button("Cancel"));
-  await play(replay, "account");
+  await play(replay, "harness");
   expect(replay.calls).toEqual(["sign_in", "cancel_sign_in"]);
   replay.refuse.set("sign_in", { kind: "invalid", message: "Simulated outage" });
   await u.click(button("Sign in"));
   expect(screen.getByRole("alert")).toHaveTextContent("Simulated outage");
   replay.refuse.clear();
   await u.click(button("Sign in"));
-  await play(replay, "account");
+  await play(replay, "harness");
   await u.click(button("Open sign-in page"));
   expect(openUrl).toHaveBeenCalledExactlyOnceWith("https://example.invalid/sign-in");
-  await play(replay, "account");
+  await play(replay, "harness");
   await u.click(button("Choose folder"));
   expect(pickFolder).toHaveBeenCalledTimes(1);
   expect(addProject).toHaveBeenCalledExactlyOnceWith(project.path);
@@ -114,16 +115,43 @@ it("simulates sign-in, cancel, failure, retry, folder selection, first reply and
   expect(session.current()).toEqual(active);
   await play(replay, "turnEnded");
   expect(screen.getByText("Hello from the stub.")).toBeVisible();
-  await play(replay, "account");
+  await play(replay, "harness");
   expect(session.current()).toBeNull();
   await u.click(button("Sign in"));
   await play(replay);
-  expect(replay.calls).toEqual(["sign_in", "cancel_sign_in", "sign_in", "sign_in"]);
+  expect(replay.calls).toEqual(["sign_in", "cancel_sign_in", "sign_in", "check_harness_updates", "sign_in", "check_harness_updates"]);
   expect(session.current()).toEqual(active);
   expect(screen.getByText("Hello from the stub.")).toBeVisible();
   expect(connect).toHaveBeenCalledTimes(1);
   expect(subscribe).toHaveBeenCalledTimes(1);
   expect(note()).toHaveValue("First second");
+});
+
+it("tracks the selected thread’s harness when the other account stays available", async () => {
+  const data = engineData("assignment_cross_harness");
+  const replay = new ReplayTransport(data, () => structuredClone(data.after));
+  replay.play();
+  const codex = data.after.harnesses.find(h => h.harness === "codex")!;
+  const claude = data.after.harnesses.find(h => h.harness === "claudeCode")!;
+  const first = data.after.threads.find(t => t.harness === "codex")!;
+  const other = data.after.threads.find(t => t.harness === "claudeCode")!;
+  const { session } = beside({ engine: replay.client, host: testHost, thread: first.id });
+  await user().click(button("Open"));
+  expect(session.current()?.thread).toBe(first.id);
+  const expire = (state: typeof codex) =>
+    act(() => replay.emit({ type: "harness", state: { ...state, account: { state: "signedOut" } } }));
+  expire(codex);
+  expect(session.current()).toBeNull();
+  await act(() => storeOf(session).selectThread(other.id));
+  expect(session.current()).toEqual({ project: other.project, thread: other.id });
+  act(() => replay.emit({ type: "harness", state: codex }));
+  expire(claude);
+  expect(session.current()).toBeNull();
+  act(() => replay.emit({ type: "harness", state: { ...claude, account } }));
+  expect(session.current()?.thread).toBe(other.id);
+  act(() => replay.emit({ type: "harness", state: { ...claude, install: { state: "notInstalled" } } }));
+  expect(session.current()).toBeNull();
+  expect(replay.sent).toEqual([]);
 });
 
 it("keeps the exact selection for similar names and reports removal from the live model", async () => {
@@ -199,7 +227,7 @@ for (const name of ["interrupt", "question", "file_change"]) {
       expect(subscribe).toHaveBeenCalledTimes(1);
       expect(note()).toHaveValue("Draft two");
       expect(replay.answers).toEqual([]);
-      expect(replay.calls).toEqual([]);
+      expect(replay.calls).toEqual(["check_harness_updates"]);
       if (name === "question") expect(screen.getByLabelText("Your answer")).toHaveValue("Violet");
       if (explicit) {
         if (name === "interrupt") {
@@ -218,14 +246,14 @@ for (const name of ["interrupt", "question", "file_change"]) {
       expect(session.state().phase).toBe("idle");
       expect(replay.sent).toEqual([]);
       expect(replay.answers).toHaveLength(Number(explicit && name !== "interrupt"));
-      expect(replay.calls).toEqual(explicit && name === "interrupt" ? ["interrupt"] : []);
+      expect(replay.calls).toEqual(["check_harness_updates", ...(explicit && name === "interrupt" ? ["interrupt"] : [])]);
     });
   }
 }
 
 it("keeps working after a failed start and retries the same connection only on request", async () => {
   const replay = new ReplayTransport(engineData("text_turn"));
-  replay.refuse.set("snapshot", { kind: "codexUnavailable", message: "Unavailable" });
+  replay.refuse.set("snapshot", { kind: "unavailable", harness: "codex", message: "Unavailable" });
   const { connect, subscribe, session } = beside({ engine: replay.client, host: testHost });
   const u = user();
   await u.click(button("Open"));
@@ -247,7 +275,7 @@ it("keeps working after a failed start and retries the same connection only on r
 
 it("can unmount during simulated sign-in without cancelling it", async () => {
   const data = engineData("text_turn");
-  data.before.account = { state: "signingIn", url: "https://example.invalid/sign-in" };
+  data.before = codexAccount(data.before, { state: "signingIn", url: "https://example.invalid/sign-in" });
   const replay = new ReplayTransport(data);
   const { unmount } = beside({ engine: replay.client, host: testHost });
   await user().click(button("Open"));
@@ -274,7 +302,7 @@ it("detaches the old store when a mounted view takes a new session", async () =>
   expect(detach).toHaveBeenCalledTimes(1);
   expect(first.state().phase).toBe("idle");
   expect(nextSnapshot).toHaveBeenCalledTimes(1);
-  expect(storeOf(next).get().model!.snapshot.account).toEqual(account);
+  expect(storeOf(next).get().model!.snapshot.harnesses.find(h => h.harness === "codex")!.account).toEqual(account);
   view.unmount();
   await settle();
   expect(next.state().phase).toBe("idle");
@@ -367,7 +395,7 @@ for (const point of ["connect", "snapshot", "read", "rejection"]) {
     await settle();
     const current = storeOf(session);
     expect(nextSnapshot).toHaveBeenCalledTimes(1);
-    expect(current.get().model!.snapshot.account.state).toBe("signedOut");
+    expect(current.get().model!.snapshot.harnesses.find(h => h.harness === "codex")!.account.state).toBe("signedOut");
     if (point === "rejection") wait.reject(new Error("Previous session failed"));
     else wait.resolve();
     await settle();

@@ -43,6 +43,8 @@ path = "main.rs"
 chirality-engine = {{ git = "{adapter["git"]}", rev = "{adapter["rev"]}" }}
 tokio = {{ version = "={locked("tokio")}", features = ["full"] }}
 serde_json = "={locked("serde_json")}"
+[profile.dev.package.sha2]
+opt-level = 3
 """)
     host, = [line[6:] for line in subprocess.check_output(["rustc", "-vV"], text=True).splitlines() if line.startswith("host: ")]
     subprocess.run(["cargo", "metadata", "--format-version", "1", "--offline", "--filter-platform", host], cwd=crate,
@@ -73,6 +75,8 @@ def compare(env):
 
 def run(inputs):
     head = clean_head(ROOT)
+    codex = Path(os.environ.get("CHIRALITY_TEST_CODEX", ""))
+    require(codex.is_absolute() and codex.is_file(), "Set CHIRALITY_TEST_CODEX to an approved Codex executable")
     subprocess.run(["node", "scripts/resource-check.mjs", "--staged", inputs], cwd=DESKTOP, check=True)
     with TemporaryDirectory(prefix="workflow-receipt-") as tmp:
         root = Path(tmp).resolve()
@@ -116,5 +120,5 @@ def run(inputs):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--inputs", required=True, type=Path, help="Verified local Library and Codex parent directory")
+    cli.add_argument("--inputs", required=True, type=Path, help="Parent of the staged Library directory")
     run(cli.parse_args().inputs.resolve())

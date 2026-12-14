@@ -31,12 +31,15 @@ needs:
       to work. A scripted expiry tests only the client.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-03
 code_paths:
+  - apps/desktop/src-tauri/Cargo.lock
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/permissions/engine.toml
   - apps/desktop/src/main.tsx
   - apps/desktop/src/App.tsx
   - apps/desktop/src-tauri/tauri.conf.json
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/src/lib.rs
-  - apps/desktop/codex.json
   - apps/desktop/README.md
   - apps/desktop/src/agent.ts
   - apps/desktop/src/connect.ts

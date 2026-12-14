@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
 import { AgentSession } from "../src/agent";
 import { Study } from "../src/study/Study";
 
@@ -58,9 +58,7 @@ function scene(kind, directory) {
 }
 
 async function open(data, directory, thread) {
-  const replay = new ReplayTransport(data, () => ({
-    ...structuredClone(data.after), account: { state: "signedIn", email: null, plan: null },
-  }));
+  const replay = new ReplayTransport(data, () => codexAccount(structuredClone(data.after), { state: "signedIn", email: null, plan: null }));
   replay.play();
   const current = join(directory, target);
   const respond = replay.client.answer;

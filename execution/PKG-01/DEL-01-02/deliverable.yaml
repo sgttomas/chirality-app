@@ -14,6 +14,7 @@ needs:
       Keep unsupported forms explicit when a native lint cannot decide.
     evidence: execution/PRODUCT_STRUCTURE.md::Ownership outside product code
 code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
   - execution/PRODUCT_STRUCTURE.md
   - apps/desktop/src/*
   - apps/desktop/src-tauri/src/*

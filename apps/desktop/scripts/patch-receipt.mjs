@@ -5,7 +5,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { expect } from "vitest";
 
 const cases = ["declined", "allowed", "stopped"];
-const settings = { model: "gpt-6.2-sol", effort: "low", access: "readOnly" };
+const settings = { values: { model: "gpt-6.2-sol", effort: "low" }, access: "readOnly" };
 const timeout = { timeout: 20_000 };
 const contents = name => "local " + name;
 const file = name => name + ".txt";
@@ -64,7 +64,7 @@ export async function comparePatches(client, results, mount) {
     const path = join(client.project.path, file(name));
     expect(read(path)).toBeNull();
     const prompt = { text: "Local file " + name, attachments: [], workflow: null, threads: [] };
-    const id = await client.engine.startThread(client.project.id, prompt, settings);
+    const id = await client.engine.startThread(client.project.id, "codex", prompt, settings);
     await expect.poll(async () => (await client.engine.snapshot()).pending.map(p => p.thread), timeout).toEqual([id]);
     const [pending] = (await client.engine.snapshot()).pending;
     expect(pending.request).toMatchObject({ kind: "fileChange", files: [{ path, diff: contents(name) + "\n" }] });

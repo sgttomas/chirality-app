@@ -2,7 +2,7 @@
 // src-tauri/library/<tag> holds the edition's source archive extracted (its workflows, the tools and
 // files they run, its licence), with edition-relative paths kept. From that archive, or a folder it
 // was extracted to:
-//   CHIRALITY_LIBRARY=<chirality-library-…-source.tar, or its extracted folder> npm run library
+//   CHIRALITY_LIBRARY=<chirality-library-…-source.tar.gz, or the inner release directory> npm run library
 // The archive is checked against library.json's archive digest, and every file of the edition against
 // library.json's digest of the whole tree (each file's bytes, and whether it is executable), before
 // staging and again after; links and empty folders are refused. It is staged beside the resources and
@@ -218,6 +218,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   recover(library, source, edition);
   if (source) stage(source, library, edition);
   const problem = checkStaged(library, edition);
-  if (problem) throw new Error(source ? problem : `${problem}; set CHIRALITY_LIBRARY to ${edition.archive.name} or its extracted folder`);
+  if (problem) throw new Error(source ? problem : `${problem}; set CHIRALITY_LIBRARY to ${edition.archive.name} or the directory containing LICENSE.md`);
   console.log(`${edition.tag} (${edition.commit}) is in ${relative(here, join(library, edition.tag))}, whole, and nothing else is`);
 }

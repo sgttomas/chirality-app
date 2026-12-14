@@ -31,6 +31,7 @@ needs:
     when: When exercising the cross-harness cases
     evidence: execution/_Decomposition/DECOMPOSITION.md::B2
 code_paths:
+  - apps/desktop/src-tauri/permissions/engine.toml
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/src-tauri/capabilities/default.json
   - apps/desktop/package.json

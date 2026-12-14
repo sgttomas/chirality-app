@@ -14,6 +14,8 @@ needs:
       build and target differences when comparing roots.
     evidence: apps/desktop/src-tauri/Cargo.toml
 code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
+  - apps/desktop/src-tauri/permissions/engine.toml
   - execution/PRODUCT_STRUCTURE.md
   - apps/desktop/package.json
   - apps/desktop/package-lock.json
@@ -30,14 +32,12 @@ code_paths:
   - apps/desktop/src/*
   - apps/desktop/src-tauri/src/*
   - apps/desktop/src-tauri/icons/*
-  - apps/desktop/licenses/codex/*
   - apps/desktop/work/*
   - tools/check_structure.py
   - tools/test_structure.py
   - tools/check_web.mjs
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/library.json
-  - apps/desktop/codex.json
   - tools/README.md
   - tools/tracked_inputs.py
   - tools/test_control_trials.py

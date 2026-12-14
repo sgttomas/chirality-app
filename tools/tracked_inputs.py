@@ -51,12 +51,11 @@ def check_inputs(root: Path):
     require(graph[HOST] == {"MOD-01", "MOD-02", "MOD-03", "MOD-04", WEB}, "Unexpected native providers")
     guide = (root / "apps/desktop/README.md").read_text()
     notices = (root / "THIRD_PARTY_NOTICES.md").read_text()
-    codex = json.loads((root / "apps/desktop/codex.json").read_text())
     library = json.loads((root / "apps/desktop/library.json").read_text())
-    for required in (codex["version"], codex["archive"]["name"], library["archive"]["name"],
-                     "licenses/codex/", "npm run check-bundle", "CHIRALITY_WORKFLOW_ROOTS"):
+    for required in ("Codex", "Claude Code", "Antigravity", library["archive"]["name"],
+                     "CHIRALITY_HARNESSES_DIR", "npm run check-bundle", "CHIRALITY_WORKFLOW_ROOTS"):
         require(required in guide, f"Check desktop guide against the selected inputs: {required}")
-    for required in ("apps/desktop/README.md", "licenses/codex/", "IBM Plex", "Codex"):
+    for required in ("apps/desktop/README.md", "licenses/", "IBM Plex", "Chirality Library"):
         require(required in notices, f"Check release notices for {required}")
     entry = (root / "AGENTS.md").read_text()
     require('`<query>` is `PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project .`, '

@@ -21,6 +21,7 @@ ROOTS = {
     HOST: "apps/desktop/src-tauri/src/, apps/desktop/src-tauri/icons/, apps/desktop/licenses/",
 }
 DOCUMENTS = {"AGENTS.md", "CLAUDE.md", "init-prompt.md", "README.md", "LICENSE.md", "THIRD_PARTY_NOTICES.md"}
+# Keep the former supplier selection classified when examining its removal from the base.
 INPUTS = {"README.md", "tsconfig.json", "vite.config.ts", "package.json", "package-lock.json", "library.json", "codex.json"}
 NATIVE_INPUTS = {".gitignore", "Cargo.toml", "Cargo.lock", "build.rs", "tauri.conf.json", "tauri.release.conf.json"}
 
@@ -172,14 +173,11 @@ def check_imports(owners):
 
 def check_resources(config, overlay):
     expected = {
-        "../licenses/codex/LICENSE": "licenses/codex/LICENSE",
-        "../licenses/codex/NOTICE": "licenses/codex/NOTICE",
         "../node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt",
     }
-    for group in ("library", "codex"):
-        tag = json.loads((DESKTOP / f"{group}.json").read_text())["tag"]
-        location = f"{group}/{tag}/"
-        expected[location] = location
+    tag = json.loads((DESKTOP / "library.json").read_text())["tag"]
+    location = f"library/{tag}/"
+    expected[location] = location
     resources = config["bundle"]["resources"]
     require(resources == expected, "Check selected bundle resources, licences and destinations")
     override = overlay.get("bundle", {})

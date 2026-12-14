@@ -8,6 +8,6 @@ target/
 dist/
 /apps/desktop/dist-study/
 
-# The pinned Codex: its archive and an unpacked package are never committed.
+# Keep local supplier packages out of source control.
 codex-package-aarch64-apple-darwin.tar.gz
 pkg/

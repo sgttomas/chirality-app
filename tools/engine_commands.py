@@ -22,7 +22,9 @@ def names(text, label, *, quoted=True):
 
 def to_web(rust):
     if rust.startswith("Vec<") and rust.endswith(">"):
-        return to_web(rust[4:-1]) + "[]"
+        return f"Array<{to_web(rust[4:-1])}>"
+    if rust.startswith("Option<") and rust.endswith(">"):
+        return to_web(rust[7:-1]) + " | null"
     return {"PathBuf": "string", "String": "string", "()": "void"}.get(rust, rust)
 
 
@@ -46,11 +48,12 @@ def key(name):
 def check_commands(engine: Path, ui: Path):
     native = (engine / "crates/tauri/src/lib.rs").read_text()
     handlers = (engine / "crates/tauri/src/commands.rs").read_text()
-    api = (engine / "crates/engine/src/lib.rs").read_text()
+    api = (engine / "crates/core/src/engine.rs").read_text()
     commands = (ui / "src/engine/commands.ts").read_text()
     client = (ui / "src/engine/client.ts").read_text()
     transport = (ui / "src/tauri/index.ts").read_text()
-    count, values = capture(r"^pub const COMMANDS: \[&str; (\d+)\] = \[(.*?)\];", native, "native command list")
+    count, values = capture(r"^pub const COMMANDS: \[&str; (\d+)\] = \[(.*?)\];", handlers, "native command list")
+    capture(r"^pub use commands::COMMANDS;$", native, "adapter command export")
     family = names(values, "native command list")
     expect(int(count) == len(family), "Native command count changed")
     registered = capture(r"tauri::generate_handler!\[(.*?)\];", handlers, "adapter registrations")
@@ -75,14 +78,17 @@ def check_commands(engine: Path, ui: Path):
     expect(len(functions) == len(family) == handlers.count("#[tauri::command")
            and {row[0] for row in functions} == family, "Adapter commands and handlers differ")
 
-    interface = capture(r"^export interface EngineClient \{(.*?)^\}", client, "EngineClient")
+    interface = capture(r"^export interface Operations \{(.*?)^\}", commands, "Operations")
+    extension = capture(r"^export interface EngineClient extends Operations \{(.*?)^\}", client, "EngineClient")
+    capture(r"^    \.\.\.operations\(t\),$", client, "client operations")
+    interface += extension
     methods = re.findall(r"^  (\w+)\(([^\n]*)\): Promise<([^\n]+)>;", interface, re.M)
     expected = {key(name) for name in family} | {"subscribe"}
     expect({method for method, *_ in methods} == expected and len(methods) == len(expected),
            "EngineClient and command list differ")
     signatures = {method: (args, result) for method, args, result in methods}
-    calls = re.findall(r'^    (\w+): \(([^)]*)\) => t\.invoke\("(\w+)"(?:, \{ ([^}]+) \})?\),', client, re.M)
-    expect(len(calls) == len(family) == client.count("t.invoke(")
+    calls = re.findall(r'^    (\w+): \(([^)]*)\) => t\.invoke\("(\w+)"(?:, \{ ([^}]+) \})?\),', commands, re.M)
+    expect(len(calls) == len(family) == commands.count("t.invoke(")
            and {row[2] for row in calls} == family, "Client invokes a different command set")
     forwards = {name: (method, params, sent) for method, params, name, sent in calls}
     for name, function, params, result, body in functions:
@@ -93,13 +99,18 @@ def check_commands(engine: Path, ui: Path):
         method = key(name)
         expect(forwards[name] == (method, wire, wire), f"Client forwards different arguments to {name}, expected {wire}")
         js_args, js_result = signatures[method]
-        expect(arguments(js_args) == [(key(param), to_web(kind)) for param, kind in args]
-               and js_result == to_web(result), f"Client signature differs for {name}")
+        web_args = [(key(param) + "?", "TurnSettings") if kind == "Option<TurnSettings>"
+                    else (key(param), to_web(kind)) for param, kind in args]
+        expect(arguments(js_args) == web_args and js_result == to_web(result), f"Client signature differs for {name}")
 
         actual, output = capture(rf"^    pub (?:async )?fn {name}\(&self([^)]*)\)(?: -> ([^\n]+))? \{{",
                                  api, f"Engine method {name}")
         bare = output[7:-1] if output.startswith("Result<") and output.endswith(">") else output or "()"
-        expect(arguments(actual.removeprefix(", ")) == args and bare == result, f"Engine signature differs for {name}")
-        passed = capture(rf"started\(&s\)\.await\?\.{name}\(([^)]*)\)", body, f"forwarding site for {name}")
-        expect(passed.replace("&", "") == names_only, f"Adapter forwards different arguments to {name}")
+        core = [(arg, {"str": "String", "Option<&ThreadId>": "Option<ThreadId>"}.get(kind, kind))
+                for arg, kind in arguments(actual.removeprefix(", "))]
+        expect(core == args and bare == result, f"Engine signature differs for {name}")
+        passed = capture(rf"started\(&s\)\.await\?\.{name}\(((?:[a-z_, &]|\.as_ref\(\))*)\)", body,
+                         f"forwarding site for {name}")
+        expect(passed.replace("&", "").replace(".as_ref()", "") == names_only,
+               f"Adapter forwards different arguments to {name}")
     return sorted(family)

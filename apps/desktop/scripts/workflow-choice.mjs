@@ -11,7 +11,7 @@ import { digest as treeDigest } from "./library.mjs";
 
 const desktop = fileURLToPath(new URL("../", import.meta.url));
 const recording = "node_modules/@chirality/engine-ui/src/testing/engine-data/workflow_turn.json";
-const recordingHash = "b51b226a7163ee6a40b4e3ad2f2417789bc34b8f171f59bc71db6e8d684c4fd8";
+const recordingHash = "3901e578f0f71112560f77bab5e95868774839405c5c5e89d7e39d2173046671";
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 export function basis(directory) {

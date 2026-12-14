@@ -53,7 +53,7 @@ class Structure(unittest.TestCase):
             with self.subTest(missing=name), self.assertRaisesRegex(ValueError, "bundle resources"):
                 subset = {k: v for k, v in resources.items() if k != name}
                 layout.check_resources({"bundle": {"resources": subset}}, {})
-        for name in ["library/library-v3.11.0/", "../work/leaked.js", "../../../docs/"]:
+        for name in ["library/library-v3.11.0/", "codex/codex-0.174.0/", "../work/leaked.js", "../../../docs/"]:
             bundle = {"resources": {**resources, name: name}}
             with self.subTest(extra=name), self.assertRaisesRegex(ValueError, "bundle resources"):
                 layout.check_resources({"bundle": bundle}, {})
@@ -64,7 +64,9 @@ class Structure(unittest.TestCase):
 
     def test_licence_inputs(self):
         resources = json.loads((layout.NATIVE / "tauri.conf.json").read_text())["bundle"]["resources"]
-        sources = ["apps/desktop/licenses/codex/LICENSE", "apps/desktop/licenses/codex/NOTICE"]
+        # Exercise the ownership rule on a synthetic local licence alongside the actual UI licence.
+        resources["../licenses/example/LICENSE"] = "licenses/example/LICENSE"
+        sources = ["apps/desktop/licenses/example/LICENSE"]
         owners = {name: layout.HOST for name in sources}
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

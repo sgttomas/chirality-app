@@ -18,6 +18,7 @@ needs:
       Hosted timing and authority remain necessary to choose the placement of the slower checks.
     evidence: execution/_Decomposition/DECOMPOSITION.md::H1
 code_paths:
+  - apps/desktop/scripts/safety-scan.test.mjs
   - execution/PRODUCT_STRUCTURE.md
   - apps/desktop/tsconfig.json
   - apps/desktop/vite.config.ts
@@ -57,10 +58,10 @@ code_paths:
   - apps/desktop/scripts/method-reuse.mjs
   - apps/desktop/scripts/method-reuse.test.mjs
 checks:
+  - apps/desktop/scripts/safety-scan.test.mjs
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/pin.test.ts
   - apps/desktop/scripts/library.test.mjs
-  - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/src/entry.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
   - tools/changed_mutations.py

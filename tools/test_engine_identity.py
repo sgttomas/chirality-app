@@ -28,7 +28,7 @@ class EngineIdentity(unittest.TestCase):
         native = files(self.root / "crates")
         compare(native, files(self.cargo / "crates"), "native")
         for basis, file in [(reference, "src/engine/bindings/RequestId.ts"),
-                            (native, "engine/src/api.rs"), (native, "tauri/src/commands.rs")]:
+                            (native, "core/src/api.rs"), (native, "tauri/src/commands.rs")]:
             for label, changed in (
                 ("extra", {**basis, "added.ts": b""}),
                 ("missing", {path: content for path, content in basis.items() if path != file}),
@@ -41,18 +41,18 @@ class EngineIdentity(unittest.TestCase):
         expected = check_commands(self.root, self.ui)
         self.assertIn("start_thread", expected)
         self.assertIn("answer", expected)
-        self.assertEqual(len(expected), 19)
+        self.assertEqual(len(expected), 27)
         cases = [
-            ("crates/tauri/src/lib.rs", '"start_thread",', '"misroute",', "registrations"),
+            ("crates/tauri/src/commands.rs", '"start_thread",', '"misroute",', "registrations"),
             ("crates/tauri/src/commands.rs", "        send,", "        other,", "registrations"),
             ("crates/tauri/src/commands.rs", '"engine:sign_in"', '"engine:sign_out"', "handlers"),
             ("crates/tauri/src/commands.rs", "request: RequestId", "request: ThreadId", "signature"),
-            ("crates/engine/src/lib.rs", "request: &RequestId", "request: &ThreadId", "Engine signature"),
+            ("crates/core/src/engine.rs", "request: &RequestId", "request: &ThreadId", "Engine signature"),
             ("packages/ui/src/engine/commands.ts", '"send",', '"other",', "UI command list"),
             ("packages/ui/src/engine/commands.ts", '"engine:"', '"other:"', "PREFIX"),
-            ("packages/ui/src/engine/client.ts", "request: RequestId", "request: ThreadId", "Client signature"),
-            ("packages/ui/src/engine/client.ts", 't.invoke("sign_in")', 't.invoke("sign_out")', "invokes"),
-            ("packages/ui/src/engine/client.ts", '{ request, answer }', '{ answer, request }', "forwards"),
+            ("packages/ui/src/engine/commands.ts", "request: RequestId", "request: ThreadId", "Client signature"),
+            ("packages/ui/src/engine/commands.ts", 't.invoke("sign_in",', 't.invoke("sign_out",', "invokes"),
+            ("packages/ui/src/engine/commands.ts", '{ request, answer }', '{ answer, request }', "forwards"),
             ("packages/ui/src/tauri/index.ts", 'enginePrefix + command', 'command', "transport"),
             ("packages/ui/src/tauri/index.ts", 'handler(e.payload)', 'handler(null)', "transport listener"),
             ("packages/ui/src/engine/client.ts", 'last: number;', 'last: string;', "client mark"),
@@ -73,8 +73,8 @@ class EngineIdentity(unittest.TestCase):
 
     def test_tauri_argument_keys(self):
         adapter = self.root / "crates/tauri/src/commands.rs"
-        engine = self.root / "crates/engine/src/lib.rs"
-        client = self.ui / "src/engine/client.ts"
+        engine = self.root / "crates/core/src/engine.rs"
+        client = self.ui / "src/engine/commands.ts"
         originals = {p: p.read_text() for p in (adapter, engine, client)}
         try:
             for path, source in originals.items():

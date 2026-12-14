@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, testHost } from "@chirality/engine-ui/testing";
 
 import { AgentSession } from "../agent";
 import { Study } from "./Study";
@@ -112,7 +112,7 @@ it("keeps independent copies, changes one in place, and relaunches with no saved
 
 it("continues through a simulated connection failure without rebuilding either the work or the proposal", async () => {
   const replay = new ReplayTransport(engineData("text_turn"));
-  replay.refuse.set("snapshot", { kind: "codexUnavailable", message: "No supplier" });
+  replay.refuse.set("snapshot", { kind: "unavailable", harness: "codex", message: "No supplier" });
   const factory = vi.fn(async () => ({ engine: replay.client, host: testHost }));
   const u = userEvent.setup({ delay: null });
   open(new AgentSession(factory));
@@ -149,9 +149,7 @@ it("keeps the first control responsive while a supplier has not answered", async
 for (const name of ["interrupt", "question", "file_change"]) {
   it("keeps the direct entry independent during a recorded " + name, async () => {
     const data = engineData(name);
-    const replay = new ReplayTransport(data, s => ({
-      ...s, account: { state: "signedIn", email: "reader@example.invalid", plan: null },
-    }));
+    const replay = new ReplayTransport(data, s => codexAccount(s, { state: "signedIn", email: "reader@example.invalid", plan: null }));
     const session = new AgentSession(async () => ({ engine: replay.client, host: testHost, panel: "workflow" }));
     const u = userEvent.setup({ delay: null });
     const { unmount } = open(session);
@@ -183,7 +181,7 @@ for (const name of ["interrupt", "question", "file_change"]) {
     await u.click(button("Scratchpad"));
     expect(inputs()).toEqual([second, first, "Something changed"]);
     unmount();
-    expect(replay.calls).toEqual([]);
+    expect(replay.calls).toEqual(["check_harness_updates"]);
     expect(replay.sent).toEqual([]);
     expect(replay.answers).toEqual([]);
   });
@@ -198,8 +196,8 @@ for (const failure of ["snapshot", "pending"]) {
     // Deliberately violate the typed Engine contract at render, after startup has resolved.
     const data = engineData("question");
     const replay = new ReplayTransport(data, s => {
-      if (failure === "snapshot") return { ...s, codex: undefined } as never;
-      return { ...s, account: { state: "signedIn", email: null, plan: null } };
+      if (failure === "snapshot") return { ...s, harnesses: undefined } as never;
+      return codexAccount(s, { state: "signedIn", email: null, plan: null });
     });
     const replacement = new ReplayTransport(engineData("text_turn"));
     const connect = vi.fn()
@@ -242,7 +240,7 @@ for (const failure of ["snapshot", "pending"]) {
     expect(connect).toHaveBeenCalledTimes(2);
     click("Scratchpad");
     expect(inputs()).toEqual([first + " Later", second, relation, "Tentative interpretation", "First interpretation"]);
-    expect(replay.calls).toEqual([]);
+    expect(replay.calls).toEqual(failure === "pending" ? ["check_harness_updates"] : []);
     expect(replay.sent).toEqual([]);
     expect(replay.answers).toEqual([]);
   });

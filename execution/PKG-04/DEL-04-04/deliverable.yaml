@@ -24,6 +24,7 @@ needs:
     when: When execution against actual work is proposed
     evidence: docs/PRD.md::OQ-03
 code_paths:
+  - apps/desktop/src-tauri/permissions/engine.toml
   - docs/PRD.md
   - execution/PRODUCT_STRUCTURE.md
   - apps/desktop/src-tauri/capabilities/default.json

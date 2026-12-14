@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { engineData, ReplayTransport, settle, testHost } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, ReplayTransport, settle, testHost } from "@chirality/engine-ui/testing";
 import { AgentSession } from "./agent";
 import { AgentView } from "./App";
 
@@ -42,7 +42,7 @@ for (const [name, message] of [["question", "Has a question"], ["file_change", "
     expect(mark).not.toHaveBeenCalled();
     for (const key of ["1", "Enter", "Escape"]) fireEvent.keyDown(document.body, { key });
     expect(replay.answers).toEqual([]);
-    expect(replay.calls).toEqual([]);
+    expect(replay.calls).toEqual(["check_harness_updates"]);
     show(true);
     expect(screen.getByRole("dialog")).toBeVisible();
     expect(mark).toHaveBeenCalledExactlyOnceWith(thread);
@@ -125,5 +125,5 @@ it("moves visibility to a second session that was already waiting for an answer"
 });
 
 function signedIn(snapshot: import("@chirality/engine-ui").Snapshot) {
-  return { ...snapshot, account: { state: "signedIn" as const, email: null, plan: null } };
+  return codexAccount(snapshot, { state: "signedIn" as const, email: null, plan: null });
 }

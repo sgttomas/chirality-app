@@ -2,7 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it } from "vitest";
 
-import { engineData, mount, ReplayTransport, settle } from "@chirality/engine-ui/testing";
+import { codexAccount, engineData, mount, ReplayTransport, settle } from "@chirality/engine-ui/testing";
 import edition from "../library.json";
 import { App } from "./App";
 
@@ -35,7 +35,7 @@ function replayWithSyntheticLibrary(suppliedFirst: boolean, omitRecordedChoice =
       if (body.kind === "userMessage") body.workflow = null;
     }
   }
-  return new ReplayTransport(data, (s) => ({ ...s, account: { state: "signedIn", email: "test@example.invalid", plan: null } }));
+  return new ReplayTransport(data, (s) => codexAccount(s, { state: "signedIn", email: "test@example.invalid", plan: null }));
 }
 
 beforeEach(() => localStorage.clear());
@@ -90,6 +90,7 @@ for (const suppliedFirst of [true, false]) {
       const { command, args } = transport.sent[0]!;
       expect(command).toBe("start_thread");
       expect(args.project).toBe("project-1");
+      expect(args.harness).toBe("codex");
       expect(args.message).toMatchObject({ workflow: choice.path, text: "Try this method" });
       if (!args.message || typeof args.message !== "object" || !("workflow" in args.message)) {
         throw new Error("Missing workflow in the outgoing message");

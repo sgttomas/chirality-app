@@ -11,13 +11,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { stageCodex } from "./codex.mjs";
 import { recover, stage } from "./library.mjs";
-import { checkLicences, checkMappings, edition, pin, verifyCodex, verifyLibrary, verifyResources } from "./resources.mjs";
+import { checkLicences, checkMappings, edition, verifyLibrary, verifyResources } from "./resources.mjs";
 
 const usage = `Usage from apps/desktop:
   node scripts/resource-check.mjs --library <Library.tar.gz>
-  node scripts/resource-check.mjs --archives <Library.tar.gz> <Codex.tar.gz>
   node scripts/resource-check.mjs --staged <src-tauri directory>
   npm run check-bundle -- <assembled.app>`;
 
@@ -91,72 +89,44 @@ function exerciseLibrary(source, library, selection, reference) {
   return `${result}, five rejected replacements with original reopened, interrupted swap recovered`;
 }
 
-function exerciseSupplier(source, codex, selection, reference) {
-  const root = join(codex, selection.tag);
-  const reopen = () => {
-    compare(root, reference);
-    return verifyCodex(codex, selection);
-  };
-  const reject = (pattern) => {
-    assert.throws(() => stageCodex(source, codex, selection), pattern);
-    reopen();
-  };
-  const result = reopen();
-  change(source, "codex-package.json", (path, saved) => {
-    const meta = JSON.parse(readFileSync(saved, "utf8"));
-    writeFileSync(path, JSON.stringify({ ...meta, target: "x86_64-apple-darwin" }));
-  }, () => reject(/for x86_64-apple-darwin/));
-  change(source, selection.entrypoint, (path) => writeFileSync(path, "changed", { mode: 0o755 }), () => reject(/is not signed by/));
-  const notice = [...reference.keys()].find((path) => /(?:^|[\/_-])NOTICES?\b/i.test(path));
-  assert.ok(notice, "Missing Codex package notice");
-  change(source, notice, () => {}, () => reject(/files, digest|empty folder/));
-  compare(source, reference);
-  return `${result}, wrong target, altered entry and incomplete package rejected`;
-}
-
-function trial(input, group, selection, stager, exercise) {
+function trial(input) {
   const work = mkdtempSync(join(tmpdir(), "chirality-resources-"));
   try {
     const archive = join(work, "input");
     const extracted = join(work, "extracted");
-    const staged = join(work, group);
-    assert.ok(lstatSync(input).isFile(), `Expected a regular archive for ${selection.tag}`);
+    const staged = join(work, "library");
+    assert.ok(lstatSync(input).isFile(), `Expected a regular archive for ${edition.tag}`);
     copyFileSync(input, archive);
     // The private copy is also the independent extraction's source.
     const size = lstatSync(archive).size;
     const sha256 = createHash("sha256").update(readFileSync(archive)).digest("hex");
-    assert.equal(size, selection.archive.size, `Wrong size for ${selection.archive.name}`);
-    assert.equal(sha256, selection.archive.sha256, `Wrong SHA-256 for ${selection.archive.name}`);
-    stager(archive, staged, selection);
+    assert.equal(size, edition.archive.size, `Wrong size for ${edition.archive.name}`);
+    assert.equal(sha256, edition.archive.sha256, `Wrong SHA-256 for ${edition.archive.name}`);
+    stage(archive, staged, edition);
     mkdirSync(extracted);
     execFileSync("tar", ["-xf", archive, "-C", extracted]);
-    let source = extracted;
-    if (group === "library") {
-      const wrapper = selection.archive.root;
-      assert.deepEqual(readdirSync(extracted), [wrapper], "Unexpected Library archive layout");
-      source = join(extracted, wrapper);
-      assert.ok(lstatSync(source).isDirectory(), "Expected a Library directory");
-    }
+    const wrapper = edition.archive.root;
+    assert.deepEqual(readdirSync(extracted), [wrapper], "Unexpected Library archive layout");
+    const source = join(extracted, wrapper);
+    assert.ok(lstatSync(source).isDirectory(), "Expected a Library directory");
     const reference = inventory(source);
-    assert.equal(reference.size, selection.files);
-    console.log(`${selection.archive.name} (${size} bytes, SHA-256 ${sha256})`);
-    console.log(exercise(source, staged, selection, reference));
+    assert.equal(reference.size, edition.files);
+    console.log(`${edition.archive.name} (${size} bytes, SHA-256 ${sha256})`);
+    console.log(exerciseLibrary(source, staged, edition, reference));
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
 }
 
 function main(args) {
-  const [mode, first, second] = args;
+  const [mode, first] = args;
   if (mode === "--help" && args.length === 1) return console.log(usage);
   if (mode === "--staged" && args.length === 2) return console.log(verifyResources(resolve(first)));
-  if (!(mode === "--archives" && args.length === 3 || mode === "--library" && args.length === 2)) throw new Error(usage);
+  if (mode !== "--library" || args.length !== 2) throw new Error(usage);
   checkMappings();
   checkLicences();
-  console.log("Development and release mappings, Codex source licence and notice, Engine UI font licence verified");
-  trial(first, "library", edition, stage, exerciseLibrary);
-  if (mode === "--archives") trial(second, "codex", pin, stageCodex, exerciseSupplier);
-  else console.log("Library only. Codex package and assembled resources remain unchecked.");
+  console.log("Development and release mappings and Engine UI font licence verified");
+  trial(first);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

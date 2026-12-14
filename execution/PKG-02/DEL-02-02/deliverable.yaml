@@ -9,13 +9,9 @@ needs:
     condition: An authorized copy of the exact shipped edition, including licence and workflow tool
       sources, is needed for an authentic staging and failed-replacement comparison.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-04
-  - from: doc:apps/desktop/codex.json
-    condition: The approved package name, version, entry point, architecture, archive size and digest,
-      tree digest and signing team constrain supplier staging.
-    evidence: apps/desktop/codex.json
-  - from: external:Supplier release
-    condition: A verified release package for Apple silicon and its matching notices are needed to compare
-      real staged content. Obtain approval before downloading a binary or archive.
+  - from: external:Engine managed installations
+    condition: The selected Engine identifies the supported harnesses and resolves their executables
+      separately from the bundle. No supplier binary or supplier staging directory belongs in the resources.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-01
   - from: external:Engine
     condition: The font licence from the selected UI source must be available for the independent comparison
@@ -23,19 +19,19 @@ needs:
     evidence: execution/PRODUCT_STRUCTURE.md::IF-10
   - from: doc:apps/desktop/src-tauri/tauri.conf.json
     condition: Actual source and destination mappings under both application identities identify the
-      outputs to inspect, including staged copies under apps/desktop/src-tauri/library/ and the bundled
-      supplier where selected.
+      outputs to inspect, including the staged edition under apps/desktop/src-tauri/library/ and the font
+      licence from the Engine UI package.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-20
 code_paths:
+  - apps/desktop/src-tauri/Cargo.lock
+  - apps/desktop/src-tauri/Cargo.toml
+  - apps/desktop/src-tauri/capabilities/default.json
+  - apps/desktop/src-tauri/permissions/engine.toml
   - apps/desktop/library.json
-  - apps/desktop/codex.json
   - apps/desktop/scripts/library.mjs
   - apps/desktop/scripts/library.test.mjs
-  - apps/desktop/scripts/codex.mjs
-  - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src-tauri/build.rs
-  - apps/desktop/licenses/codex/*
   - apps/desktop/src-tauri/tauri.conf.json
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/src/lib.rs
@@ -64,7 +60,6 @@ code_paths:
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/scripts/library.test.mjs
-  - apps/desktop/scripts/codex.test.mjs
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts
   - tools/check_structure.py
