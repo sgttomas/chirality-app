@@ -80,7 +80,10 @@ code_paths:
   - apps/desktop/src-tauri/src/*
   - apps/desktop/index.html
   - apps/desktop/work/*
+  - tools/verify_engine.py
+  - tools/engine_commands.py
 checks:
   - apps/desktop/scripts/bundle-check.mjs
   - apps/desktop/src/pin.test.ts
   - apps/desktop/src/App.test.tsx
+  - tools/verify_engine.py

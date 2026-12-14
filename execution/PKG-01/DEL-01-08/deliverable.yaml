@@ -62,6 +62,7 @@ code_paths:
   - apps/desktop/scripts/workflow-choice.test.mjs
   - apps/desktop/src/entry.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
+  - apps/desktop/src/pin.test.ts
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -82,3 +83,6 @@ checks:
   - tools/changed_mutations.py
   - tools/web_variants.mjs
   - tools/test_changed_mutations.py
+  - tools/test_engine_pins.py
+  - tools/test_engine_identity.py
+  - tools/verify_engine.py
