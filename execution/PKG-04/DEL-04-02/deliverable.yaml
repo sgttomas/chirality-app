@@ -64,6 +64,7 @@ code_paths:
   - apps/desktop/README.md
   - tools/test_changed_coverage.py
   - tools/check_web.mjs
+  - .gitignore
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx

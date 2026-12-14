@@ -55,6 +55,7 @@ code_paths:
   - apps/desktop/src/study/study.test.tsx
   - apps/desktop/src/study/workflow.test.tsx
   - apps/desktop/scripts/check-study.mjs
+  - .gitignore
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
