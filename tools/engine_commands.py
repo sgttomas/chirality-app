@@ -38,6 +38,7 @@ def arguments(text):
 
 
 def key(name):
+    expect(re.fullmatch("[a-z]+(?:_[a-z]+)*", name), f"Check Tauri's camel-case mapping for {name}")
     prefix, *rest = name.split("_")
     return prefix + "".join(word.capitalize() for word in rest)
 
@@ -62,8 +63,11 @@ def check_commands(engine: Path, ui: Path):
         rust = capture(rf'^pub const {constant}: &str = "([^"]+)";', native, constant)
         web = capture(rf'^export const {prop} = "([^"]+)";', commands, prop)
         expect(rust == web == value, f"Unexpected {constant} or {prop}")
-    expect("invoke<T>(enginePrefix + command, args)" in transport, "Check transport command and arguments")
-    expect("t.listen<Numbered | Mark>(engineEvent," in client, "Check the event and mark transport")
+    capture(r"^  invoke: [^\n]+ => invoke<T>\(enginePrefix \+ command, args\),$", transport, "transport invocation")
+    capture(r"^  listen: [^\n]+ => listen<T>\(event, \(e\) => handler\(e.payload\)\),$", transport, "transport listener")
+    capture(r"^    subscribe: \(onEvent, onMark\) => t\.listen<Numbered \| Mark>\(engineEvent,", client, "event listener")
+    capture(r"^pub struct Mark \{\s*pub last: u64,\s*\}", native, "native mark")
+    capture(r"^export interface Mark \{\s*last: number;\s*\}", client, "client mark")
 
     functions = re.findall(
         r'^#\[tauri::command\(rename = "engine:(\w+)"\)\]\s*async fn (\w+)\(s: S<\'_>([^)]*)\)'
@@ -85,10 +89,11 @@ def check_commands(engine: Path, ui: Path):
         expect(function == name, f"Renamed adapter command {name}")
         args = arguments(params.removeprefix(", "))
         names_only = ", ".join(arg for arg, _ in args)
+        wire = ", ".join(key(arg) for arg, _ in args)
         method = key(name)
-        expect(forwards[name] == (method, names_only, names_only), f"Client forwards different arguments to {name}")
+        expect(forwards[name] == (method, wire, wire), f"Client forwards different arguments to {name}, expected {wire}")
         js_args, js_result = signatures[method]
-        expect(arguments(js_args) == [(param, to_web(kind)) for param, kind in args]
+        expect(arguments(js_args) == [(key(param), to_web(kind)) for param, kind in args]
                and js_result == to_web(result), f"Client signature differs for {name}")
 
         actual, output = capture(rf"^    pub (?:async )?fn {name}\(&self([^)]*)\)(?: -> ([^\n]+))? \{{",

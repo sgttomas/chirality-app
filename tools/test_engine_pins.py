@@ -67,6 +67,21 @@ def variants(base):
 
     fourth = '\n[[package]]\nname = "new-client"\nversion = "1.0.0"\nsource = "' + source + '"\n'
     yield "additional valid crate", {**base, "cargoLock": lock + fourth}, None
+    declared = original.replace("chirality-engine-tauri =", "new-client =")
+    valid = manifest + declared + "\n"
+    local = 'new-client = { path = "../local" }'
+    foreign = declared.replace(ENGINE, "https://example.invalid/local.git").replace(rev, other)
+    for label, cargo in [
+        ("patch source", valid + f'\n[patch."{ENGINE}"]\n' + local),
+        ("patch unknown", manifest + f'\n[patch."{ENGINE}"]\nside = {{ path = "../side" }}'),
+        ("override after", valid + "\n[dev-dependencies]\n" + local),
+        ("override before", manifest + local + "\n[dev-dependencies]\n" + declared),
+        ("foreign source", manifest + "\n[dev-dependencies]\n" + foreign),
+        ("target", valid + "\n[target.'cfg(unix)'.dependencies]\n" + local),
+        ("renamed", valid + '\n[dev-dependencies]\nsecondary = { package = "new-client", path = "../local" }'),
+        ("registry", manifest.replace(original, original[:-2] + ', registry-index = "https://example.invalid" }')),
+    ]:
+        yield label, {**base, "cargoToml": cargo, "cargoLock": lock + fourth}, "Cargo.toml"
     for label, old, new in (("revision", rev, other), ("transport", "https:", "ssh:")):
         yield "extra locked " + label, {**base, "cargoLock": lock + fourth.replace(old, new)}, "Cargo.lock"
         for group in ("build-dependencies", "dev-dependencies"):
@@ -90,6 +105,29 @@ def variants(base):
 
     shadow = {**npm, "devDependencies": {**npm["devDependencies"], UI: spec.replace(rev, other)}}
     yield "extra npm", {**base, "npmPackage": json.dumps(shadow)}, "package.json"
+    for label, entry in [
+        ("unselected subpath", spec.replace("#" + rev, "")),
+        ("npm alias", "npm:" + UI + "@0.1.0"),
+        ("npm alias without version", "npm:" + UI),
+        ("github shorthand", "github:sgttomas/chirality-engine#other"),
+    ]:
+        for group in ("dependencies", "devDependencies", "overrides"):
+            value = {**npm, group: {**npm.get(group, {}), "alternate": entry}}
+            yield label + " " + group, {**base, "npmPackage": json.dumps(value)}, "package.json"
+        value = json.loads(base["npmLock"])
+        value["packages"][""]["devDependencies"]["alternate"] = entry
+        yield label + " locked", {**base, "npmLock": json.dumps(value)}, "package-lock.json"
+    for label, content in [("linked", {"link": True}), ("renamed npm", {"name": "other"})]:
+        value = json.loads(base["npmLock"])
+        value["packages"]["node_modules/" + UI].update(content)
+        yield label, {**base, "npmLock": json.dumps(value)}, "package-lock.json"
+    yield "second lock tree", {**base, "npmLock": json.dumps({**resolved, "dependencies": {UI: {}}})}, "package-lock.json"
+    yield "unknown lock format", {**base, "npmLock": json.dumps({**resolved, "lockfileVersion": 2})}, "package-lock.json"
+    yield "empty lock", {**base, "cargoLock": ""}, "Cargo.lock"
+    yield "array root", {**base, "npmPackage": "[]"}, "package.json"
+    value = json.loads(base["npmLock"])
+    value["packages"]["node_modules/other"] = None
+    yield "missing record", {**base, "npmLock": json.dumps(value)}, "package-lock.json"
     resolved["packages"]["node_modules/lib/" + ui_entry] = {"resolved": spec.replace(rev, other)}
     yield "extra npm locked", {**base, "npmLock": json.dumps(resolved)}, "package-lock.json"
     duplicated = base["npmPackage"].replace('"dependencies": {', '"dependencies": {}, "dependencies": {')
