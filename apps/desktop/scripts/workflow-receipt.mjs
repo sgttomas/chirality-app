@@ -32,7 +32,8 @@ function localReceiver(requests) {
     const data = Buffer.concat(chunks);
     const body = JSON.parse(req.headers["content-encoding"] === "zstd" ? zstdDecompressSync(data) : data);
     const lines = body.input.filter(item => item.role === "user").flatMap(item => item.content.map(piece => piece.text));
-    requests.push({ lines, project: JSON.stringify(body.input).includes(join(root, "project")) });
+    const project = lines.some(line => line?.includes("<cwd>" + join(root, "project") + "</cwd>"));
+    requests.push({ lines, project });
     const id = "receipt_" + requests.length;
     const item = { type: "message", id: "msg_" + id, role: "assistant",
       content: [{ type: "output_text", text: "Local response " + requests.length, annotations: [] }] };
@@ -256,6 +257,7 @@ it("compares preview, receipt and restored history on the pinned supplier", { ti
     expect(earlier.workflow).toBe(own);
     expect(earlier.text).toBe("Local receipt 1");
     expect(JSON.stringify(earlier)).not.toContain("Use the new operating terms.");
+    expect(JSON.stringify(earlier)).not.toContain("Later instructions after restart.");
     const returned = await mount(client, true, saved);
     const panel = within(screen.getByRole("complementary", { name: "Side panel" }));
     expect(await panel.findByText("Later instructions after restart.", {}, timeout)).toBeVisible();
