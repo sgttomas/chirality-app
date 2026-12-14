@@ -3,7 +3,7 @@
 Run from the App root on a clean, committed branch. Fetch the base first.
 Use a scratch Codex home. Keep reports outside the checkout. The desktop
 uses Node 24 (24.15 or newer for jsdom), `npm ci` in `apps/desktop` and a
-locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML. The
+locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML.
 `tools/test_project_entry.py` needs `LIBRARY_ROOT` exported as the absolute path to
 the separate Library checkout in
 [the project instructions](../AGENTS.md). Leave staged supplier and
@@ -90,7 +90,10 @@ Code changes, inputs to additional checks and uncertain changes retain
 the desktop builds and typecheck, then exercise the source rules and
 the workflow caller. Check and configuration changes also exercise
 the controls on disposable copies. Full nightly and manual runs include
-that exercise. The workflow checker uses the system Ruby YAML parser.
+that exercise. It times a fixed change in each language on a disposable
+copy. This measures the cost of a baseline, a variant and restoration
+without selecting the placement of general diff-scoped mutation runs.
+The workflow checker uses the system Ruby YAML parser.
 The separate Library query exercise remains local.
 
 Run these from the clean repository root with the desktop dependencies

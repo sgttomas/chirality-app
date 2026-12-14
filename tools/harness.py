@@ -91,6 +91,7 @@ def changed_lines(diff, tools):
 CASES = {
     "test_order_and_forbidden_comment", "test_real_caller_and_ineffective_assertion", "test_request_binding",
     "test_review_signal_independence", "test_safety_and_warrants", "test_unimported_change_and_removal",
+    "test_comparable_variants",
 }
 
 

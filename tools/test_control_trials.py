@@ -8,8 +8,10 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 import unittest
 
+import changed_mutations
 from check_structure import ROOT
 from engine_pins import read_desktop
 from verify_engine import APP, cargo_checkout, export_engine
@@ -154,6 +156,33 @@ print(len(check_commands(Path('../../engine'), Path('../apps/desktop/node_module
                 self.assertTrue(weakened["success"])
                 observations = [test["meta"]["observation"] for test in weakened["testResults"][0]["assertionResults"]]
                 self.assertEqual([row["workflow"] for row in observations if "chosen" in row], ["other"] * 4)
+
+    def test_comparable_variants(self):
+        env = {**self.env, "CARGO_INCREMENTAL": "0", "CARGO_TERM_COLOR": "never",
+               "CARGO_TARGET_DIR": str(self.root.parent / "native-target")}
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        cases = [
+            ("web", "apps/desktop/src/workflows.ts", '"software-decomp",', '"missing-method",', "estimate"),
+            ("rust", "apps/desktop/src-tauri/src/lib.rs", "vec![workflows]", "vec![]", "pinned_editions"),
+        ]
+        for language, file, before, after, witness in cases:
+            with self.subTest(language=language):
+                times = {}
+
+                def run(phase):
+                    start = time.monotonic()
+                    outcome, tests = changed_mutations.trial(self.root, language, env, 480)
+                    times[phase] = round(time.monotonic() - start, 3)
+                    return outcome, tests
+
+                self.assertEqual(run("baseline"), ("passed", []))
+                with self.change(file, before, after):
+                    outcome, failures = run("variant")
+                    self.assertEqual(outcome, "caught")
+                    self.assertTrue(any(witness in test for test in failures))
+                self.assertEqual(run("restored"), ("passed", []))
+                print("Mutation timing " + json.dumps({"head": head, "language": language, "seconds": times}),
+                      flush=True)
 
     def test_unimported_change_and_removal(self):
         file = "apps/desktop/src/unreached.ts"
