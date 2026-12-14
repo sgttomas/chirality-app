@@ -49,9 +49,18 @@ code_paths:
   - apps/desktop/src-tauri/tauri.release.conf.json
   - apps/desktop/src-tauri/capabilities/default.json
   - init-prompt.md
+  - tools/engine_pins.py
+  - tools/engine_pins.mjs
+  - tools/engine_pins.d.mts
+  - tools/engine_commands.py
+  - tools/test_engine_pins.py
+  - tools/test_engine_identity.py
+  - tools/verify_engine.py
+  - apps/desktop/src/pin.test.ts
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
   - .github/scripts/classify-changes.mjs
   - .github/scripts/safety-scan.mjs
   - tools/check_web.mjs
+  - tools/test_engine_pins.py
