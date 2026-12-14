@@ -10,7 +10,7 @@ const sources = /\.(?:[cm]?[jt]sx?|py|rs)$/;
 const rust = /^apps\/desktop\/src-tauri\/src\/.*\.rs$/;
 const web = /^apps\/desktop\/(?:src|work)\/.*\.tsx?$/;
 const known = [
-  /^tools\/workflow_probe\.rs$/,
+  /^tools\/(?:workflow|conversation)_probe\.rs$/,
   /^tools\/maintenance\/(?:compare\.mjs|package(?:-lock)?\.json)$/,
   /^docs\/examples\/maintenance-access\/case\.json$/,
   /^apps\/desktop\/src\/study\/scratchpad\.css$/,

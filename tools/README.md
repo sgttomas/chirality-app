@@ -115,6 +115,41 @@ client and temporary files. The separate local command is needed to
 observe actual discovery and receipt. Neither exercise registers a
 method for a person or establishes a live agent's response to it.
 
+## Conversation upgrades
+
+Before an Engine upgrade, compare the App's earlier and candidate pins.
+Use a clean checkout with Git history, a populated offline Cargo cache for
+both revisions, Node 24 and approved local executables. Set
+`CHIRALITY_TEST_CODEX`, `CHIRALITY_TEST_CLAUDE` and `CHIRALITY_TEST_AGY`
+to their absolute paths. Use the App commit or tag immediately before the
+upgrade for `PREVIOUS_APP`. Repeat `--previous` for other starting versions.
+
+```sh
+python3 tools/conversation_upgrade.py --previous "$PREVIOUS_APP"
+```
+
+The command always includes the first App main commit with Engine 0.5.0
+(`c0ebd5b2f`), even when checking a later starting version. It builds two
+clients of Engine's public API from the respective App pins and locks.
+Equal Engine pins give a restart comparison only. Keep the App revisions,
+Engine revisions and observed harness versions with the result.
+
+Each supplier runs in a disposable profile against a local scripted model.
+Each starts a different conversation in the same project. A fresh App
+profile must neither list nor open them. With the original App state, the
+candidate must restore all three IDs, their harnesses, settings and messages.
+The receiver checks the order, roles and content of the earlier exchange
+and follow-up, and rejects another thread's answers. Both turns must reopen
+again. A missing starting revision, executable or cache leaves the comparison
+open.
+
+This local command holds the supplier executables fixed. It does not test
+the installed App's state location, a supplier update or a real account.
+For release, repeat the upgrade in the packaged App with the owner under
+[DEL-03-05](../execution/PKG-03/DEL-03-05/ScopeOfWork.md), including any
+supplier update and a skipped App version when available. Use isolated
+profiles and keep the evidence private.
+
 ## Changed product source
 
 These commands use the merge base with HEAD. For a main push use

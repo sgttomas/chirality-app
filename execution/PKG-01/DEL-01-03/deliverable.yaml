@@ -26,6 +26,9 @@ needs:
       including a documentation-only change.
     evidence: AGENTS.md::Git, PRs and merging
 code_paths:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
   - apps/desktop/scripts/safety-scan.test.mjs
   - apps/desktop/src-tauri/permissions/engine.toml
   - tools/outage_packet.py

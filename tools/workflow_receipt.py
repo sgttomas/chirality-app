@@ -10,16 +10,19 @@ from tempfile import TemporaryDirectory
 import tomllib
 
 from changes import clean_head
-from check_structure import DESKTOP, NATIVE, ROOT, require
+from check_structure import DESKTOP, ROOT, require
 from engine_pins import read_desktop
 
 
-def compile_probe(target):
-    pin = read_desktop(DESKTOP)
-    manifest = tomllib.loads((NATIVE / "Cargo.toml").read_text())
+def compile_probe(target, *, desktop=DESKTOP, probe="workflow"):
+    """Compile the selected caller offline using only this desktop's locked dependencies."""
+    pin = read_desktop(desktop)
+    native = desktop / "src-tauri"
+    binary_name = f"{probe}-probe"
+    manifest = tomllib.loads((native / "Cargo.toml").read_text())
     adapter = manifest["dependencies"]["chirality-engine-tauri"]
     require(adapter["rev"] == pin["revision"], "Unexpected Engine revision")
-    lock = tomllib.loads((NATIVE / "Cargo.lock").read_text())["package"]
+    lock = tomllib.loads((native / "Cargo.lock").read_text())["package"]
     def versions(packages):
         return {(p["name"], p["version"], p.get("source"), p.get("checksum")) for p in packages}
     def locked(name):
@@ -27,17 +30,17 @@ def compile_probe(target):
         return version
     crate = target / "probe"
     crate.mkdir()
-    (crate / "Cargo.lock").write_bytes((NATIVE / "Cargo.lock").read_bytes())
-    (crate / "main.rs").write_bytes((ROOT / "tools/workflow_probe.rs").read_bytes())
+    (crate / "Cargo.lock").write_bytes((native / "Cargo.lock").read_bytes())
+    (crate / "main.rs").write_bytes((ROOT / "tools" / f"{probe}_probe.rs").read_bytes())
     (crate / "Cargo.toml").write_text(f"""
 [package]
-name = "workflow-probe"
+name = "{binary_name}"
 version = "0.0.0"
 edition = "2024"
 publish = false
 [workspace]
 [[bin]]
-name = "workflow-probe"
+name = "{binary_name}"
 path = "main.rs"
 [dependencies]
 chirality-engine = {{ git = "{adapter["git"]}", rev = "{adapter["rev"]}" }}
@@ -51,11 +54,11 @@ opt-level = 3
                    check=True, stdout=subprocess.DEVNULL)
     actual = tomllib.loads((crate / "Cargo.lock").read_text())["package"]
     extras = versions(actual) - versions(lock)
-    require(extras == {("workflow-probe", "0.0.0", None, None)}, f"Probe introduced another dependency: {extras}")
+    require(extras == {(binary_name, "0.0.0", None, None)}, f"Probe introduced another dependency: {extras}")
     artifacts = subprocess.check_output(["cargo", "build", "--offline", "--locked", "--message-format=json-render-diagnostics"],
                                         cwd=crate, text=True)
     binary, = [row["executable"] for row in map(json.loads, artifacts.splitlines())
-               if row["reason"] == "compiler-artifact" and row.get("executable") and row["target"]["name"] == "workflow-probe"]
+               if row["reason"] == "compiler-artifact" and row.get("executable") and row["target"]["name"] == binary_name]
     return binary
 
 

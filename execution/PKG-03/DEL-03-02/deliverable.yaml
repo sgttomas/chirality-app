@@ -25,12 +25,23 @@ needs:
     condition: Typed client recordings and actual supplier history exposed by Engine must support comparison
       of targets, visible changes and restored state. Missing history limits the conclusion.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-09
+  - from: external:Engine
+    condition: The candidate must reopen App conversations from the earlier pins with their original
+      harness and available history through the public client. Compare both pins against the same profiles.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-13
   - from: external:Approved harness build
     condition: Multiple offerings and settings are needed to compare cross-harness choices. A simulated
       client variation alone cannot verify recovery on that build.
     when: When exercising the cross-harness cases
     evidence: execution/_Decomposition/DECOMPOSITION.md::B2
 code_paths:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
+  - tools/README.md
+  - tools/engine_pins.py
+  - apps/desktop/package-lock.json
+  - apps/desktop/src-tauri/Cargo.lock
   - apps/desktop/src-tauri/permissions/engine.toml
   - apps/desktop/src-tauri/src/lib.rs
   - apps/desktop/src-tauri/capabilities/default.json
@@ -58,6 +69,9 @@ code_paths:
   - apps/desktop/scripts/receipt.config.mjs
   - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs

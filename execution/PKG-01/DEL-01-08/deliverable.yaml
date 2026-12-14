@@ -44,6 +44,9 @@ needs:
       change of checks or authority.
     evidence: AGENTS.md::Git, PRs and merging
 code_paths:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
   - apps/desktop/scripts/safety-scan.test.mjs
   - apps/desktop/src-tauri/capabilities/default.json
   - apps/desktop/src-tauri/permissions/engine.toml
@@ -128,6 +131,9 @@ code_paths:
   - apps/desktop/scripts/method-reuse.test.mjs
   - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
   - apps/desktop/scripts/safety-scan.test.mjs
   - tools/test_outage_packet.py
   - tools/check_structure.py

@@ -34,6 +34,9 @@ needs:
       run. Without these observations keep live scheduling and disarming claims open.
     evidence: .github/workflows/nightly.yml::workflow_dispatch
 code_paths:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
   - apps/desktop/scripts/safety-scan.test.mjs
   - apps/desktop/src-tauri/capabilities/default.json
   - apps/desktop/src-tauri/permissions/engine.toml
@@ -133,6 +136,9 @@ code_paths:
   - apps/desktop/scripts/method-reuse.test.mjs
   - docs/examples/maintenance-access/reconciliation/WORKFLOW.md
 checks:
+  - tools/conversation_upgrade.py
+  - tools/conversation_upgrade.mjs
+  - tools/conversation_probe.rs
   - apps/desktop/scripts/safety-scan.test.mjs
   - tools/test_outage_packet.py
   - .github/workflows/checks.yml
