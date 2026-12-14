@@ -75,6 +75,15 @@ test("documentation, non-code readers and scripts select their actual routes", (
   assert.equal(route([host]).native, true);
   assert.equal(route([desktop + "src/main.test.tsx"]).coverage, false);
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
+  for (const file of ["main.tsx", "Study.tsx", "scratchpad.css", "study.test.tsx"]) {
+    const result = route([desktop + "src/study/" + file]);
+    assert.ok(result.code && result.controls);
+    assert.equal(result.coverage, ["main.tsx", "Study.tsx"].includes(file));
+    assert.deepEqual(result.review.uncertainty, []);
+    for (const id of ["IF-14", "IF-15", "IF-16"]) {
+      assert.ok(result.review.reasons.interfaces.some(reason => reason.cause === id));
+    }
+  }
   for (const input of ["work/src/index.ts", "work/src/nested/unit.ts", "work/tests/alternatives.test.ts",
     "work/package.json", "work/tsconfig.json"]) {
     const result = route([desktop + input]);
@@ -252,6 +261,10 @@ test("each reader and review reason follows its own input even when another rule
     required(desktop + "scripts/" + file, ["caller"]);
   }
   required(desktop + "README.md", ["resources"], [], [], ["IF-18"]);
+  for (const name of ["bundle-check", "resources", "resource-check", "resources.test"]) {
+    required(desktop + "scripts/" + name + ".mjs", ["resources", "controls"], ["checks"], [],
+      ["IF-01", "IF-04", "IF-10", "IF-20"]);
+  }
   required(desktop + "library.json", ["resources", "caller"], [], ["MOD-02"], ["IF-04", "IF-18", "IF-20"]);
   required(desktop + "codex.json", ["resources"], [], ["MOD-01"], ["IF-01", "IF-18", "IF-20"]);
   required(desktop + "src-tauri/build.rs", ["resources"], ["checks"], ["MOD-07"], ["IF-01", "IF-04", "IF-18", "IF-20"]);
@@ -259,6 +272,13 @@ test("each reader and review reason follows its own input even when another rule
   required(desktop + "src-tauri/tests/smoke.rs", [], ["checks"], [], ["IF-09", "IF-12"]);
   required(desktop + "src/pin.test.ts", ["identity"], [], [], ["IF-21"]);
   required(desktop + "index.html", ["caller"], [], ["MOD-06"], ["IF-16"]);
+  for (const file of ["agent.ts", "App.tsx", "main.tsx", "connect.ts", "agent.test.tsx",
+    "entry.test.tsx", "project-entry.test.tsx"]) {
+    required(desktop + "src/" + file, ["caller"], [], ["MOD-06"], ["IF-15"]);
+  }
+  for (const file of ["agent.ts", "main.tsx", "connect.ts"]) {
+    required(desktop + "src/" + file, [], [], [], ["IF-13"]);
+  }
   required(desktop + "work/decision.ts", [], [], ["MOD-05"]);
   for (const name of ["package.json", "tsconfig.json"]) {
     required(desktop + "work/" + name, ["controls"], ["checks"], ["MOD-05"], ["IF-14"]);

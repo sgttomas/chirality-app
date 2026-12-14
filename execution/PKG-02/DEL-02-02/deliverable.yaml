@@ -44,6 +44,11 @@ code_paths:
   - THIRD_PARTY_NOTICES.md
   - tools/check_structure.py
   - tools/tracked_inputs.py
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/scripts/resources.test.mjs
+  - execution/PRODUCT_STRUCTURE.md
+  - .github/scripts/routing.test.mjs
 checks:
   - apps/desktop/scripts/library.test.mjs
   - apps/desktop/scripts/codex.test.mjs
@@ -51,3 +56,7 @@ checks:
   - apps/desktop/src/pin.test.ts
   - tools/check_structure.py
   - tools/tracked_inputs.py
+  - apps/desktop/scripts/resources.mjs
+  - apps/desktop/scripts/resource-check.mjs
+  - apps/desktop/scripts/resources.test.mjs
+  - .github/scripts/routing.test.mjs

@@ -42,7 +42,7 @@ def check_inputs(root: Path):
             and owners.get("apps/desktop/work/src/index.ts") == WORK,
             "Reconcile IF-14 with the tracked alternatives entry")
     check_workflow_links(root, structure)
-    require(graph[WEB] == {"MOD-02", "MOD-03", "MOD-04"}, "Unexpected desktop providers")
+    require(graph[WEB] == {"MOD-02", "MOD-03", "MOD-04", "MOD-05"}, "Unexpected desktop providers")
     require(graph[HOST] == {"MOD-01", "MOD-02", "MOD-03", "MOD-04", WEB}, "Unexpected native providers")
     guide = (root / "apps/desktop/README.md").read_text()
     notices = (root / "THIRD_PARTY_NOTICES.md").read_text()

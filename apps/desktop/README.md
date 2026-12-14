@@ -54,6 +54,54 @@ APPLE_SIGNING_IDENTITY=<the identity> npx tauri build --bundles app,dmg --config
 npm run check-bundle -- src-tauri/target/release/bundle/macos/Chirality.app
 ```
 
+## Check local resources and native readiness
+
+Use authorized local archives and a scratch Codex home. From this
+directory, compare both release inputs and exercise failed replacements.
+The comparison extracts separate reference trees. Set the two variables
+to the absolute paths of the pinned Library and Codex archives.
+
+```sh
+export CODEX_HOME="$(mktemp -d)"
+node scripts/resource-check.mjs --archives "$CHIRALITY_LIBRARY" "$CHIRALITY_CODEX"
+```
+
+To run the native comparison on an Apple silicon Mac, use a clean App
+checkout with desktop dependencies installed, a populated locked Cargo
+cache, Swift and a graphical session. Stage the selected trees in a
+disposable checkout. Leave the local development port 1420 available.
+
+```sh
+npm run library && npm run codex
+node scripts/resource-check.mjs --staged src-tauri
+python3 ../../tools/native_window.py --inputs "$PWD/src-tauri" --contrasts
+```
+
+The observer builds the actual host and serves the compiled frontend
+on its loopback development URL. A temporary script challenges the
+webview and checks the displayed connection result. A separate Mac
+process verifies the on-screen window and requests normal termination.
+The trials use disposable homes with no sign-in or turn. Both app
+identities add different projects in one shared scratch home. Each
+reopens after both writes and must return only its own project through
+the public client. The other launches have fresh homes. The trials
+check the selected command family and grants, try the default
+and overridden roots, and compare the configured supplier with an absent
+one. The release identity trial adds a hidden window to check refusal
+outside the main window. The extra window and the observation script
+are confined to this exercise.
+
+The launch deadline (`--timeout` in seconds) covers the webview and
+the supplier together. A successful run reports elapsed times. An
+unexpected failure names the last operation and retains the host log
+in a private temporary directory. Keep that diagnostic local.
+
+`--contrasts` also checks rejection of a blank page, a leftover process
+and a newly compiled empty startup. For less frequent bundle checks,
+use `npm run check-bundle` on the assembled application. Distribution,
+live account behavior and signed release qualification have separate
+requirements.
+
 ## Run
 
 Open the built app; it runs its bundled Codex with your Codex home, or
@@ -68,6 +116,35 @@ CODEX_HOME=<a Codex home> \
 `CHIRALITY_WORKFLOW_ROOTS` (`:`-separated) replaces the bundled Library.
 `npm run dev` runs the interface in a browser on a scripted engine
 (`?scene=firstUse|empty|running|approval|question|diff|fork|home`).
+
+## Try two accounts
+
+With desktop dependencies installed, run `npm run dev:study` in this
+directory. Open the local address it prints. Enter two passages, reverse
+their order and try a variation of the relationship. You can still edit
+the originals. Keep a copy for this session or discard the variation.
+Closing or reloading the page clears the comparison.
+
+For an optional worked example, [compare two maintenance access
+needs](../../docs/examples/maintenance-access/README.md). The workbook
+does the arithmetic. Bring only the two passages you want to compare.
+
+**Agent** opens the same three panels as the ordinary desktop. The
+browser uses a scripted client. Add `?scene=firstUse` to try setup.
+**Scratchpad** returns to the comparison. Moving between views leaves
+the agent session running and sends none of the passages.
+
+`npm run build:study` writes only to `dist-study/`. Run
+`npm run check:study` to rebuild and compare the ordinary, study and
+ordinary outputs in sequence. The normal desktop still packages
+`dist/` and starts with the agent view. Neither native configuration
+selects the study.
+
+On the isolated Mac setup above, add `--study` to the native comparison.
+It also opens the study build with and without Codex, enters both
+accounts, visits agent setup, returns and edits again. It leaves
+setup before sign-in. The cancellation of a pending sign-in is a
+separate simulated client exercise in the desktop tests.
 
 ## Check a workflow choice
 

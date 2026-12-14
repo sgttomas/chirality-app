@@ -7,9 +7,14 @@ import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, re
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkStaged, digest, files, recover, stage } from "./library.mjs";
+
+vi.mock("node:fs", async (original) => {
+  const fs = await original();
+  return { ...fs, renameSync: vi.fn(fs.renameSync) };
+});
 
 const statMode = (path) => statSync(path).mode;
 
@@ -201,6 +206,38 @@ describe("staging the Library edition", () => {
     expect(() => stage(source, library, meta)).toThrow(/is not library-v0\.0\.1/);
     expect(checkStaged(library, meta)).toBeNull();
     expect(readdirSync(join(library, ".."))).toEqual(["library"]);
+  });
+
+  it.each([false, true])("keeps the prior tree after a failed install (rollback also fails: %s)", async (rollbackFails) => {
+    const { source, library, meta } = edition();
+    stage(source, library, meta);
+    const original = await vi.importActual("node:fs");
+    renameSync.mockImplementationOnce(original.renameSync)
+      .mockImplementationOnce(() => { throw new Error("install failed"); });
+    if (rollbackFails) renameSync.mockImplementationOnce(() => { throw new Error("rollback failed"); });
+    expect(() => stage(source, library, meta)).toThrow(rollbackFails ? /rollback failed/ : /install failed/);
+    expect(existsSync(library)).toBe(!rollbackFails);
+    recover(library, source, meta);
+    expect(checkStaged(library, meta)).toBeNull();
+    expect(readdirSync(join(library, ".."))).toEqual(["library"]);
+    expect(execFileSync("python3", ["tools/validation/validate_enum.py", "BASIS_OF_ESTIMATE", "QUOTE"],
+      { cwd: join(library, meta.tag), encoding: "utf8" })).toBe("valid\n");
+  });
+
+  it("never clears a nonempty build placeholder or one holding the replacement source", () => {
+    const { source, library, meta } = edition();
+    stage(source, library, meta);
+    const work = join(library, "..", ".library-staging-stopped");
+    mkdirSync(work);
+    renameSync(library, join(work, "previous"));
+    const tag = join(library, meta.tag);
+    mkdirSync(tag, { recursive: true });
+    recover(library, tag, meta);
+    expect(readdirSync(tag)).toEqual([]);
+    writeFileSync(join(tag, "kept"), "kept");
+    recover(library, source, meta);
+    expect(readFileSync(join(tag, "kept"), "utf8")).toEqual("kept");
+    expect(checkStaged(join(work, "previous"), meta)).toBeNull();
   });
 
   it("replaces whatever was staged before", () => {

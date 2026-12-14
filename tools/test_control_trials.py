@@ -77,7 +77,7 @@ class ControlTrials(unittest.TestCase):
         with self.change("execution/PRODUCT_STRUCTURE.md", "| work/src/index.ts | free | exists |",
                          "| work/src/missing.ts | free | exists |"):
             self.trial(structure, error="Reconcile IF-14")
-        with self.change("execution/PRODUCT_STRUCTURE.md", "| MOD-02, MOD-03, MOD-04 | React",
+        with self.change("execution/PRODUCT_STRUCTURE.md", "| MOD-02, MOD-03, MOD-04, MOD-05 | React",
                          "| MOD-07 | React"):
             self.trial(structure, error="depends on a missing or later unit")
             with self.change("tools/check_structure.py", "require(providers <= edges.keys(),",

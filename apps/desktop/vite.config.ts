@@ -3,12 +3,16 @@ import react from "@vitejs/plugin-react";
 import { parseSync, Visitor, type Plugin } from "vite";
 
 const desktop = new URL("./", import.meta.url);
-const directory = decodeURIComponent(desktop.pathname).toLowerCase();
+const root = decodeURIComponent(desktop.pathname);
+const directory = root.toLowerCase();
+const ordinary = "/src/main.tsx";
+const experiment = "/src/study/main.tsx";
 
 function checkInput(id: string) {
   // Module IDs are absolute. Vite reports original asset names relative to the desktop.
   const path = decodeURIComponent(new URL(id, desktop).pathname).toLowerCase();
   if (path.startsWith(directory + "work/")) throw Error("Working alternatives entered production: " + id);
+  if (path.startsWith(directory + "src/study/")) throw Error("Study input entered production: " + id);
 }
 
 function ordinaryDesktop(): Plugin {
@@ -42,20 +46,45 @@ function ordinaryDesktop(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), ordinaryDesktop()],
-  worker: { plugins: () => [ordinaryDesktop()] },
-  publicDir: false,
-  // Keep the original filename visible to the output check even for small URL assets.
-  build: { assetsInlineLimit: 0 },
-  clearScreen: false,
-  // src-tauri holds the staged Library and Cargo's output, none of it the interface's source.
-  server: { host: "127.0.0.1", port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
-  test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: ["src/test-setup.ts"],
-    // The engine's interface parts come as TypeScript source.
-    server: { deps: { inline: [/@chirality\/engine-ui/] } },
-  },
+export default defineConfig(({ mode }) => {
+  const study = mode === "study";
+  return {
+    plugins: [react(), !study && ordinaryDesktop(), {
+      name: "desktop-entry",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html) {
+          if (!html.includes(ordinary)) throw Error("Missing ordinary desktop entry");
+          return study ? html.replace(ordinary, experiment) : html;
+        },
+      },
+      configResolved(config) {
+        if (study && config.build.outDir !== "dist-study") throw Error("Use a separate study output");
+      },
+      generateBundle(_, bundle) {
+        if (!study) return;
+        const ids = new Set(this.getModuleIds());
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type === "chunk") for (const id of Object.keys(chunk.modules)) ids.add(id);
+        }
+        for (const path of [experiment.slice(1), "work/src/index.ts"]) {
+          if (!ids.has(root + path)) this.error("Missing study input: " + path);
+        }
+        if (ids.has(root + ordinary.slice(1))) this.error("Ordinary entry started in the study");
+      },
+    }],
+    worker: { plugins: () => study ? [] : [ordinaryDesktop()] },
+    build: { outDir: study ? "dist-study" : "dist", assetsInlineLimit: 0 },
+    publicDir: false,
+    clearScreen: false,
+    // src-tauri holds the staged Library and Cargo's output, none of it the interface's source.
+    server: { host: "127.0.0.1", port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
+    test: {
+      environment: "jsdom",
+      globals: true,
+      setupFiles: ["src/test-setup.ts"],
+      // The engine's interface parts come as TypeScript source.
+      server: { deps: { inline: [/@chirality\/engine-ui/] } },
+    },
+  };
 });
