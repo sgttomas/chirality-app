@@ -35,11 +35,11 @@ export function classifyFiles(files, { root = process.cwd(), lines = new Map(), 
   const review = reviewFor(files, readStructure(root), lines);
   review.uncertainty = uncertain;
   const affected = new Set(Object.values(review.readers).flat());
-  const code = Boolean(uncertain.length || affected.size || files.some((name) => !isDocOnlyPath(name)));
   const controls = Boolean(uncertain.length || affected.has("controls") || review.reasons.checks.length);
   const native = files.some((path) => rust.test(path));
   const coverage = Boolean(uncertain.length || native || files.some((path) =>
     web.test(path) && !/\.test\.tsx?$|\/test-setup\.ts$/.test(path)));
+  const code = Boolean(controls || coverage || affected.size || files.some((name) => !isDocOnlyPath(name)));
   const reason = uncertain.length ? uncertain.join(", ") :
     code ? "code, configuration or input to " + (Array.from(affected).join(", ") || "the desktop") : "documentation only";
   return { code, controls, native, coverage, review, reason, files };

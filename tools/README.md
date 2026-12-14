@@ -8,6 +8,10 @@ locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML.
 the separate Library checkout in
 [the project instructions](../AGENTS.md). Leave staged supplier and
 Library trees out of the checkout used for project queries.
+The native build creates ignored resource directories even with an
+external Cargo target directory. For a read-only source checkout use a
+disposable clone at the same revision. Install desktop dependencies
+before invoking Cargo so the font licence is present.
 
 ```sh
 export CODEX_HOME="$(mktemp -d)"
@@ -89,20 +93,25 @@ The short route checks safety, tracked inputs and required steps.
 Code changes, inputs to additional checks and uncertain changes retain
 the desktop builds and typecheck, then exercise the source rules and
 the workflow caller. Check and configuration changes also exercise
-the controls on disposable copies. Full nightly and manual runs include
-that exercise. It times a fixed change in each language on a disposable
+the controls on disposable copies. Rust files can contain inline tests,
+so every Rust change selects this exercise. A path referral calls for
+inspection. Judge high-consequence effects from the actual change.
+Full nightly and manual runs include that exercise. It times a
+fixed change in each language on a disposable
 copy. This measures the cost of a baseline, a variant and restoration
 without selecting the placement of general diff-scoped mutation runs.
 The workflow checker uses the system Ruby YAML parser.
 The separate Library query exercise remains local.
 
 Run these from the clean repository root with the desktop dependencies
-and locked native build already present.
+and locked native build already present. Set `base_ref=main` to use
+the local branch in a standalone checkout without a remote. Confirm
+the printed base and head before relying on the result.
 
 ```sh
 head=$(git rev-parse HEAD)
-base=$(git merge-base origin/main HEAD)
-GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main node .github/scripts/classify-changes.mjs
+base=$(git merge-base "${base_ref:-origin/main}" HEAD)
+GITHUB_EVENT_NAME=pull_request GITHUB_BASE_SHA="$base" node .github/scripts/classify-changes.mjs
 node .github/scripts/safety-scan.mjs
 python3 tools/check_workflows.py
 python3 tools/tracked_inputs.py
@@ -119,6 +128,9 @@ measure the same revision locally. A missing base requires the actual
 comparison before integration. An uncovered measured line, failed
 comparison or missing report fails the job. Native measurement uses
 only preinstalled tools. No provider is installed by the check.
+Report an unavailable local mutation tool as an unperformed comparison.
+Mutation placement is still open. A missing tool supplies no evidence
+that the tests detect an incorrect result.
 
 The full-suite job checks the tested commit before marking it verified.
 On a main failure the existing reporting job owns the failure notice.

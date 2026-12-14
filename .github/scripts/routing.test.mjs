@@ -18,6 +18,7 @@ const structure = "execution/PRODUCT_STRUCTURE.md";
 function route(files, lines = new Map()) {
   const result = classifyFiles(files, { root, lines });
   assert.equal(result.review.required, true);
+  if (result.controls || result.coverage) assert.ok(result.code, "desktop dependencies must be available");
   return result;
 }
 
@@ -64,6 +65,10 @@ test("documentation, non-code readers and scripts select their actual routes", (
     for (const reader of readers) assert.ok(result.review.readers[file]?.includes(reader), file + " " + reader);
   }
   assert.equal(route(["README.md", web]).coverage, true);
+  for (const name of ["docs/fixtures/guide.md", "docs/expected/work.md", "docs/example.test.md"]) {
+    const result = route([name]);
+    assert.ok(result.controls && result.code, name);
+  }
   assert.equal(route([host]).native, true);
   assert.equal(route([desktop + "src/main.test.tsx"]).coverage, false);
   assert.equal(route([desktop + "src/deep/entry.ts"]).coverage, true);
