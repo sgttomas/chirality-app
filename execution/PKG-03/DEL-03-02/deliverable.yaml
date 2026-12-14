@@ -37,8 +37,12 @@ code_paths:
   - apps/desktop/src-tauri/Cargo.toml
   - apps/desktop/src/*
   - apps/desktop/index.html
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/workflow-choice.test.tsx
   - apps/desktop/scripts/workflow-choice.mjs
   - apps/desktop/src/project-entry.test.tsx
+  - tools/tracked_inputs.py
+  - tools/test_control_trials.py

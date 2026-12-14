@@ -232,7 +232,8 @@ coverage. A missing base or native provider leaves affected lines
 unmeasured. Use only preinstalled native coverage tools. Obtain the
 same-revision local comparison and its independent reproduction before
 integrating affected changes. Examine removed behavior separately.
-Keep mutation runs local pending the hosted timing and placement decision.
+The controls include a fixed mutation trial in each language. Keep
+general diff-scoped mutation runs local pending the placement decision.
 
 ### Merge order and `main` health
 

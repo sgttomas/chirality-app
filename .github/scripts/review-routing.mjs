@@ -27,8 +27,7 @@ export const readers = {
   caller: [app + "index.html", app + "src/", app + "library.json", app + "scripts/workflow-choice.mjs",
     app + "scripts/workflow-choice.test.mjs", app + "scripts/library.mjs", app + "vite.config.ts",
     app + "tsconfig.json", ...pins.map((p) => app + p)],
-  controls: [".github/", "tools/", "execution/", "AGENTS.md", app + "scripts/", app + "vite.config.ts",
-    app + "tsconfig.json", ...pins.map((p) => app + p)],
+  controls: [".github/", "tools/", "execution/", "AGENTS.md", "THIRD_PARTY_NOTICES.md", app],
 };
 
 export const moduleInputs = {
@@ -98,6 +97,12 @@ export function reviewFor(files, interfaces, changed = new Map(), roots = module
     }
     if (directive.test(changed.get(path) ?? "")) {
       reasons.checks.push({ path, cause: "suppression or test selection" });
+    }
+    if (/^execution\/PKG-\d{2}\/(?:DEL-01-06|DEL-03-02|DEL-03-04)\/deliverable\.yaml$/.test(path)) {
+      reasons.checks.push({ path, cause: "workflow choice reconciliation control" });
+    }
+    if (path === "execution/PKG-01/DEL-01-08/deliverable.yaml") {
+      reasons.checks.push({ path, cause: "verification suite registration" });
     }
     if (path === structure) reasons.interfaces.push({ path, cause: "structure or dependency rule" });
     for (const [id, inputs] of interfaces) {

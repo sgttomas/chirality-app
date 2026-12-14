@@ -36,7 +36,9 @@ code_paths:
   - apps/desktop/src/workflow-choice.test.tsx
   - tools/README.md
   - tools/tracked_inputs.py
+  - tools/test_control_trials.py
 checks:
   - tools/test_project_entry.py
   - apps/desktop/src/workflow-choice.test.tsx
   - tools/tracked_inputs.py
+  - tools/test_control_trials.py

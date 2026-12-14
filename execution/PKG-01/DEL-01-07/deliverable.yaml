@@ -74,6 +74,9 @@ code_paths:
   - apps/desktop/README.md
   - THIRD_PARTY_NOTICES.md
   - tools/review-markers.json
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.tsx
 checks:
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml

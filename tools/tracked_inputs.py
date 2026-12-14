@@ -5,12 +5,38 @@ import sys
 from pathlib import Path
 
 from check_structure import ROOT, WEB, HOST, inventory, live_dependencies, output, require
+from check_workflows import parse, resolve
+
+
+def check_workflow_links(root, structure):
+    """Keep the corrected selection and request evidence distinct when the Library is external."""
+    expected = {
+        "DEL-03-02": [("DEL-01-06", "AC-003")],
+        "DEL-03-04": [("DEL-01-06", "AC-002"), ("DEL-01-06", "AC-003")],
+        "DEL-01-06": [("external:Engine", "IF-09"), ("external:Engine", "IF-12")],
+    }
+    for consumer, links in expected.items():
+        path = root / "execution" / ("PKG-" + consumer[4:6]) / consumer / "deliverable.yaml"
+        declaration = parse(path.read_text())
+        require(declaration.get("id") == consumer, f"Wrong consumer in {path.name}: expected {consumer}")
+        for provider, ref in links:
+            if ref.startswith("IF-"):
+                location = "execution/PRODUCT_STRUCTURE.md"
+                require(structure.count("| " + ref + " | MOD-04 |") == 1, f"Check Engine interface {ref}")
+            else:
+                location = f"execution/PKG-{provider[4:6]}/{provider}/ScopeOfWork.md"
+                resolve(root, provider + "/" + ref)
+            matches = [need for need in declaration["needs"] if need.get("from") == provider and
+                       need.get("evidence") == location + "::" + ref and need.get("condition", "").strip()]
+            require(len(matches) == 1, f"{consumer} needs one workflow link to {provider} {ref}")
 
 
 def check_inputs(root: Path):
     tracked = output(root, "git", "ls-files", "-z").split("\0")
     owners = inventory(filter(None, tracked))
-    graph = live_dependencies((root / "execution/PRODUCT_STRUCTURE.md").read_text())
+    structure = (root / "execution/PRODUCT_STRUCTURE.md").read_text()
+    graph = live_dependencies(structure)
+    check_workflow_links(root, structure)
     require(graph[WEB] == {"MOD-02", "MOD-03", "MOD-04"}, "Unexpected desktop providers")
     require(graph[HOST] == {"MOD-01", "MOD-02", "MOD-03", "MOD-04", WEB}, "Unexpected native providers")
     guide = (root / "apps/desktop/README.md").read_text()
@@ -23,7 +49,8 @@ def check_inputs(root: Path):
     for required in ("apps/desktop/README.md", "licenses/codex/", "IBM Plex", "Codex"):
         require(required in notices, f"Check release notices for {required}")
     entry = (root / "AGENTS.md").read_text()
-    require('PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project .' in entry,
+    require('`<query>` is `PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project .`, '
+            'run from the App repository root' in entry,
             "Reconcile the project query with the selected checkout")
     require("All seven" in entry and "No exception for ordinary changes is active." in entry,
             "Reconcile independent review with the project instructions")
@@ -33,5 +60,5 @@ def check_inputs(root: Path):
 if __name__ == "__main__":
     try:
         print(f"Checked {check_inputs(ROOT)} tracked paths, project entry and release references")
-    except (ValueError, OSError, KeyError, IndexError) as error:
+    except (ValueError, OSError, KeyError, IndexError, TypeError, AttributeError) as error:
         sys.exit(f"Input check failed: {error}")

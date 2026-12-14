@@ -69,6 +69,9 @@ code_paths:
   - apps/desktop/src/project-entry.test.tsx
   - apps/desktop/README.md
   - THIRD_PARTY_NOTICES.md
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py

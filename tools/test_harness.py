@@ -81,10 +81,23 @@ class Checks(unittest.TestCase):
             ("steps.changes.outputs.coverage", "steps.changes.outputs.code"),
             ("steps.changes.outputs.base", "github.sha"),
             ("name: Check source and suppression hygiene", "name: Check source and suppression hygiene\n        if: false"),
+            ("run: npm run typecheck", "shell: 'true {0}'\n        run: npm run typecheck"),
+            ("working-directory: apps/desktop\n    steps:", "shell: 'true {0}'\n        working-directory: apps/desktop\n    steps:"),
+            ("name: checks\n", "name: checks\ndefaults:\n  run:\n    shell: 'true {0}'\n"),
         ]:
             self.assertIn(before, self.source)
             with self.subTest(change=after), self.assertRaises(ValueError):
                 workflows.check_steps(ROOT, self.source.replace(before, after))
+
+    def test_step_purpose_includes_all_callers(self):
+        for command, old in [("node .github/scripts/safety-scan.mjs", "DEL-02-01/AC-001"),
+                             ("actions/setup-node@v4", "DEL-01-04/AC-003"),
+                             ("npm ci", "DEL-01-04/AC-003")]:
+            step, = [s for s in self.steps if s.get("run", s.get("uses")) == command]
+            line = self.source.splitlines()[step["__line"] - 1]
+            self.assertIn("DEL-01-07/AC-001", line)
+            with self.subTest(command=command), self.assertRaisesRegex(ValueError, "expected DEL-01-07"):
+                workflows.check_steps(ROOT, self.source.replace(line, line.replace("DEL-01-07/AC-001", old)))
 
     def test_required_steps_by_route(self):
         always = {"node .github/scripts/safety-scan.mjs", "node .github/scripts/classify-changes.mjs",
@@ -142,6 +155,33 @@ class Checks(unittest.TestCase):
             with self.subTest(kind=kind), self.assertRaises(ValueError):
                 workflows.check_main(checks, nightly)
 
+    def test_disabled_execution(self):
+        for name in ["nightly shell", "nightly default", "gate ignored", "gate skipped", "yearly",
+                     "report never", "report ignored", "nightly report never", "marker skipped"]:
+            checks, nightly = copy.deepcopy((self.document, self.nightly))
+            job = nightly["jobs"]["nightly"]
+            gate, = [s for s in job["steps"] if s.get("id") == "gate"]
+            if name == "nightly shell":
+                step, = [s for s in job["steps"] if s.get("run") == "npm test"]
+                step["shell"] = "true {0}"
+            elif name == "nightly default":
+                job["defaults"]["run"]["shell"] = "true {0}"
+            elif name == "gate ignored":
+                gate["continue-on-error"] = "true"
+            elif name == "gate skipped":
+                gate["if"] = "false"
+            elif name == "yearly":
+                nightly["on"]["schedule"][0]["cron"] = "0 9 1 1 *"
+            elif name == "marker skipped":
+                job["steps"][-1]["if"] = "false"
+            elif name == "report ignored":
+                checks["jobs"]["report-main-failure"]["steps"][0]["continue-on-error"] = "true"
+            else:
+                report = nightly["jobs"]["report-failure"] if name.startswith("nightly") else checks["jobs"]["report-main-failure"]
+                report["if"] = "false && " + report["if"]
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                workflows.check_main(checks, nightly)
+
     def test_cannot_use_another_revision(self):
         wrong = "0" * 40
         with TemporaryDirectory() as tmp:
@@ -163,16 +203,19 @@ class Checks(unittest.TestCase):
         for source in ("checks", "nightly"):
             state = {"checks": "success", "nightly": "success"}
             state[source] = "failure"
-            wrong = workflows.landing_plan(**state, armed=[1, 2], overlapping=[3])
+            wrong = workflows.landing_plan(**state, armed=[1, 2], overlap_order=[(1, 3)])
             self.assertEqual(wrong, {"reports": [source], "disarm": [1, 2], "repair_only": True,
                                      "keep_unarmed": [3], "ready": False})
             repaired = workflows.landing_plan("success", "success", open_reports=[source])
-            self.assertTrue(repaired["repair_only"])
+            self.assertFalse(repaired["repair_only"])
             self.assertFalse(repaired["ready"])
-            healthy = workflows.landing_plan("success", "success", overlapping=[3])
+            healthy = workflows.landing_plan("success", "success", armed=[1, 2, 3], overlap_order=[(1, 3)],
+                                             open_reports=[source], reviewed_reports=[source])
             self.assertTrue(healthy["ready"])
             self.assertFalse(healthy["repair_only"])
             self.assertEqual(healthy["keep_unarmed"], [3])
+            self.assertEqual(healthy["disarm"], [3])
+        self.assertTrue(workflows.landing_plan("success", "startup_failure")["repair_only"])
         self.assertFalse(workflows.landing_plan("pending", "success")["ready"])
         self.assertEqual(workflows.landing_plan("failure", "failure")["reports"], ["checks", "nightly"])
 
@@ -219,6 +262,21 @@ class Checks(unittest.TestCase):
         for name in harness.CASES:
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
                 harness.check_cases([case for case in methods if case != name])
+
+    def test_registered_suites(self):
+        node, python = harness.registered_controls(ROOT)
+        self.assertIn("test_hygiene", python)
+        self.assertIn(".github/scripts/routing.test.mjs", node)
+        self.assertIn(".github/scripts/nightly.test.mjs", node)
+        location = ROOT / "execution/PKG-01/DEL-01-08/deliverable.yaml"
+        record = location.read_text()
+        for path in ("tools/test_hygiene.py", ".github/scripts/nightly.test.mjs"):
+            before, checks = record.split("\nchecks:\n")
+            changed = before + "\nchecks:\n" + checks.replace("  - " + path + "\n", "")
+            self.assertNotEqual(record, changed)
+            with self.subTest(missing=path), patch.object(Path, "read_text", return_value=changed), \
+                    self.assertRaisesRegex(ValueError, "suite registration"):
+                harness.registered_controls(ROOT)
 
 
 if __name__ == "__main__":

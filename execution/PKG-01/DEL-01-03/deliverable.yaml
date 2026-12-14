@@ -71,6 +71,9 @@ code_paths:
   - tools/README.md
   - CLAUDE.md
   - tools/review-markers.json
+  - apps/desktop/src/main.tsx
+  - apps/desktop/src/workflows.ts
+  - apps/desktop/src/App.tsx
 checks:
   - tools/check_structure.py
   - tools/test_structure.py
@@ -87,3 +90,4 @@ checks:
   - tools/tracked_inputs.py
   - tools/harness.py
   - tools/test_harness.py
+  - tools/test_control_trials.py

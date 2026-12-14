@@ -40,6 +40,7 @@ code_paths:
   - tools/test_control_trials.py
   - .github/workflows/checks.yml
   - .github/workflows/nightly.yml
+  - tools/tracked_inputs.py
 checks:
   - apps/desktop/src/App.test.tsx
   - apps/desktop/src/entry.test.tsx
@@ -49,3 +50,4 @@ checks:
   - apps/desktop/src/project-entry.test.tsx
   - tools/harness.py
   - tools/test_control_trials.py
+  - tools/tracked_inputs.py

@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -76,7 +77,7 @@ def changed_lines(diff, tools):
 CASES = {
     "test_order_and_forbidden_comment", "test_real_caller_and_ineffective_assertion", "test_request_binding",
     "test_review_signal_independence", "test_safety_and_warrants", "test_unimported_change_and_removal",
-    "test_comparable_variants",
+    "test_comparable_variants", "test_restored_workflow_dependencies",
 }
 
 
@@ -84,17 +85,33 @@ def check_cases(methods):
     require(CASES <= set(methods), f"Missing control comparisons: {sorted(CASES - set(methods))}")
 
 
+def registered_controls(root):
+    from check_workflows import parse
+    record = root / "execution/PKG-01/DEL-01-08/deliverable.yaml"
+    checks = parse(record.read_text())["checks"]
+    python = {p for p in checks if p.startswith("tools/test_") and p.endswith(".py")}
+    node = {p for p in checks if p.startswith(".github/scripts/") and p.endswith(".test.mjs")}
+    for pattern, paths in (("tools/test_*.py", python), (".github/scripts/*.test.mjs", node)):
+        found = {p.relative_to(root).as_posix() for p in root.glob(pattern)}
+        require(paths and paths == found, f"Check suite registration for {pattern}: {sorted(paths ^ found)}")
+    python.remove("tools/test_project_entry.py")
+    return sorted(node), sorted(Path(name).stem for name in python)
+
+
 def run_controls():
     from test_control_trials import ControlTrials
     loader = unittest.TestLoader()
     check_cases(loader.getTestCaseNames(ControlTrials))
-    subprocess.run(["node", "--test", ".github/scripts/routing.test.mjs", ".github/scripts/nightly.test.mjs"],
-                   cwd=ROOT, check=True)
+    node, python = registered_controls(ROOT)
+    result = subprocess.run(["node", "--test", "--test-reporter=tap", *node], cwd=ROOT, stdout=subprocess.PIPE, text=True)
+    print(result.stdout, flush=True)
+    result.check_returncode()
+    totals = {name: int(count) for name, count in re.findall(r"^# (pass|skipped|todo) (\d+)$", result.stdout, re.M)}
+    require(totals.get("pass", 0) >= 8 and not totals.get("skipped") and not totals.get("todo"),
+            "Missing or skipped routing and scheduling cases")
     subprocess.run([DESKTOP / "node_modules/.bin/vitest", "run", "scripts/workflow-choice.test.mjs",
                     "src/project-entry.test.tsx", "src/pin.test.ts"], cwd=DESKTOP, check=True)
-    suite = loader.loadTestsFromNames(["test_structure", "test_hygiene", "test_changed_coverage",
-                                       "test_changed_mutations", "test_engine_pins", "test_engine_identity",
-                                       "test_harness", "test_control_trials"])
+    suite = loader.loadTestsFromNames(python)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     require(result.wasSuccessful() and result.testsRun and not result.skipped, "Missing or failed control comparison")
 

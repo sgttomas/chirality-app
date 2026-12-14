@@ -60,17 +60,17 @@ class Step:
 HARNESS = (
     Step("actions/checkout@v4", "DEL-01-03/AC-001"),
     Step("node .github/scripts/classify-changes.mjs", "DEL-01-03/AC-004", directory="."),
-    Step("node .github/scripts/safety-scan.mjs", "DEL-02-01/AC-001", directory="."),
+    Step("node .github/scripts/safety-scan.mjs", "DEL-01-07/AC-001", directory="."),
     Step("python3 tools/check_workflows.py", "DEL-01-03/AC-002", directory="."),
     Step("python3 tools/tracked_inputs.py", "DEL-01-01/AC-001", directory="."),
-    Step("actions/setup-node@v4", "DEL-01-04/AC-003", "code"),
+    Step("actions/setup-node@v4", "DEL-01-07/AC-001", "code"),
     Step("actions/cache@v4", "DEL-01-07/AC-001", "code"),
-    Step("npm ci", "DEL-01-04/AC-003", "code"),
+    Step("npm ci", "DEL-01-07/AC-001", "code"),
     Step("npm run typecheck", "DEL-01-07/AC-001", "code"),
     Step("npm run build", "DEL-01-07/AC-001", "code"),
     Step("cargo check --locked", "DEL-01-07/AC-001", "code", "apps/desktop/src-tauri"),
     Step("python3 tools/check_structure.py", "DEL-01-01/AC-002", "code", "."),
-    Step("python3 tools/source_hygiene.py", "DEL-01-02/AC-001", "code", "."),
+    Step("python3 tools/source_hygiene.py", "DEL-01-02/REQ-001", "code", "."),
     Step("python3 tools/harness.py caller", "DEL-01-06/AC-003", "code", "."),
     Step("python3 tools/harness.py coverage", "DEL-01-04/AC-001", "coverage", "."),
     Step("python3 tools/harness.py controls", "DEL-01-08/AC-003", "controls", "."),
@@ -89,12 +89,31 @@ def resolve(root, address):
         raise ValueError(f"Unresolved or ambiguous warrant {address}")
 
 
+def check_execution(document, name):
+    job = document["jobs"][name]
+    for scope in (document, job):
+        defaults = scope.get("defaults", {}).get("run", {})
+        if defaults.get("shell", "bash") != "bash":
+            raise ValueError(f"{name}: unexpected default shell")
+    if job.get("continue-on-error", "false") != "false":
+        raise ValueError(f"{name}: job must propagate failure")
+    for step in job["steps"]:
+        label = step.get("name", step.get("uses", name))
+        if step.get("shell", "bash") != "bash":
+            raise ValueError(f"{label}: unexpected step shell")
+        if step.get("continue-on-error", "false") != "false":
+            raise ValueError(f"{label}: failure cannot be ignored")
+        if ("uses" in step) == ("run" in step):
+            raise ValueError(f"{label}: expected a single command or action")
+
+
 def check_steps(root, text):
     document = parse(text)
+    check_execution(document, "harness")
     job = document["jobs"]["harness"]
     if job["name"] != "harness" or job["defaults"]["run"]["working-directory"] != "apps/desktop":
         raise ValueError("Check the harness name and desktop directory")
-    if job.get("if") or job.get("continue-on-error", "false") != "false":
+    if job.get("if"):
         raise ValueError("The required job must propagate failures")
     steps = job["steps"]
     lines = text.splitlines()
@@ -120,8 +139,6 @@ def check_steps(root, text):
         condition = f"steps.changes.outputs.{rule.route} == 'true'" if rule.route else ""
         if step.get("if", "") != condition or step.get("working-directory", "") != rule.directory:
             raise ValueError(f"{name}: wrong route or working directory")
-        if step.get("continue-on-error", "false") != "false":
-            raise ValueError(f"{name}: failure cannot be ignored")
     if len(steps) < len(HARNESS):
         raise ValueError(f"Missing required check {HARNESS[len(steps)].command}")
     if warrants != {i for i, line in enumerate(lines) if line.strip().startswith("# Warrant:")}:
@@ -149,33 +166,47 @@ def check_main(checks, nightly):
     changes = triggers["pull_request"]
     if set(changes) != {"__line", "types"} or not {"opened", "synchronize", "reopened", "edited"} <= set(changes["types"]):
         raise ValueError("Missing PR checks")
-    if not nightly["on"]["schedule"] or "workflow_dispatch" not in nightly["on"]:
+    schedule = nightly["on"].get("schedule", [])
+    if (len(schedule) != 1 or not re.fullmatch(r"[0-5]?\d (?:[01]?\d|2[0-3]) \* \* \*", schedule[0].get("cron", ""))
+            or "workflow_dispatch" not in nightly["on"]):
         raise ValueError("Missing nightly schedule or manual dispatch")
+    check_execution(nightly, "nightly")
     job = nightly["jobs"]["nightly"]
     steps = job["steps"]
+    if job["defaults"]["run"].get("working-directory") != "apps/desktop":
+        raise ValueError("Nightly must use the desktop directory")
     gate = [step for step in steps if step.get("id") == "gate"]
-    if len(gate) != 1 or gate[0].get("run") != "node .github/scripts/nightly-should-run.mjs":
+    if (len(gate) != 1 or gate[0].get("run") != "node .github/scripts/nightly-should-run.mjs" or
+            gate[0].get("if") or gate[0].get("working-directory") != "." or
+            job.get("outputs", {}).get("head_sha") != "${{ steps.gate.outputs.head_sha }}"):
         raise ValueError("Missing scheduled run decision")
     required = ["npm ci", "npm run typecheck", "npm test", "npm run build", "cargo test --locked",
                 "python3 tools/harness.py controls"]
-    if job.get("if") or job.get("continue-on-error", "false") != "false":
+    if job.get("if"):
         raise ValueError("Nightly must propagate failures")
+    selected = "steps.gate.outputs.run == 'true'"
     for command in required:
         matching = [step for step in steps if step.get("run") == command]
-        if len(matching) != 1 or matching[0].get("if") != "steps.gate.outputs.run == 'true'" or (
-                matching[0].get("continue-on-error", "false") != "false"):
+        directory = {"cargo test --locked": "apps/desktop/src-tauri", "python3 tools/harness.py controls": "."}
+        if (len(matching) != 1 or matching[0].get("if") != selected
+                or matching[0].get("working-directory", "") != directory.get(command, "")):
             raise ValueError(f"Missing or optional full-suite command: {command}")
     target = "${{ steps.gate.outputs.head_sha }}"
-    if not any(s.get("uses") == "actions/checkout@v4" and s.get("with", {}).get("ref") == target for s in steps):
+    if not any(s.get("uses") == "actions/checkout@v4" and s.get("with", {}).get("ref") == target
+               and s.get("if") == selected for s in steps):
         raise ValueError("Missing checkout of selected nightly revision")
     marker = steps[-1]
     if (marker.get("name") != "Tested commit " + target or marker.get("env", {}).get("VERIFIED_HEAD") != target or
-            'test "$(git rev-parse HEAD)" = "$VERIFIED_HEAD"' not in marker.get("run", "")):
+            marker.get("if") != selected or marker.get("working-directory") != "." or
+            marker.get("run", "").splitlines()[:1] != ['test "$(git rev-parse HEAD)" = "$VERIFIED_HEAD"']):
         raise ValueError("Nightly must verify the tested commit before recording success")
     for doc, name, needs in ((checks, "report-main-failure", "harness"), (nightly, "report-failure", "nightly")):
+        check_execution(doc, name)
         report = doc["jobs"][name]
-        if report.get("needs") != needs or report.get("permissions", {}).get("issues") != "write" or (
-                "failure()" not in report["if"] or "refs/heads/main" not in report["if"]):
+        origin = "github.event_name == 'push' && " if needs == "harness" else ""
+        if (report.get("needs") != needs or report.get("permissions", {}).get("issues") != "write" or
+                report.get("if") != f"failure() && {origin}github.ref == 'refs/heads/main'" or
+                len(report["steps"]) != 1 or report["steps"][0].get("if")):
             raise ValueError(f"Check {name} referral")
         if "nightly" not in report["steps"][0]["run"] or "gh issue" not in report["steps"][0]["run"]:
             raise ValueError(f"Missing {name} issue target")
@@ -184,14 +215,15 @@ def check_main(checks, nightly):
                 raise ValueError(f"Unexpected {needs} permissions")
 
 
-def landing_plan(checks, nightly, *, armed=(), open_reports=(), overlapping=()):
+def landing_plan(checks, nightly, *, armed=(), open_reports=(), reviewed_reports=(), overlap_order=()):
     """Rehearse the integrator's decisions without touching pull requests or issues."""
     failures = {name for name, state in (("checks", checks), ("nightly", nightly))
-                if state in ("failure", "cancelled", "timed_out", "action_required")}
-    holds = failures | set(open_reports)
-    return {"reports": sorted(failures), "disarm": sorted(armed) if holds else [],
-            "repair_only": bool(holds), "keep_unarmed": sorted(overlapping),
-            "ready": not holds and checks == nightly == "success"}
+                if state in ("failure", "cancelled", "timed_out", "action_required", "startup_failure")}
+    later = {candidate for earlier, candidate in overlap_order if earlier != candidate}
+    unread = set(open_reports) - set(reviewed_reports)
+    return {"reports": sorted(failures), "disarm": sorted(armed if failures else later.intersection(armed)),
+            "repair_only": bool(failures), "keep_unarmed": sorted(later),
+            "ready": not unread and checks == nightly == "success"}
 
 
 def main():

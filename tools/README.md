@@ -92,16 +92,22 @@ with no special reason.
 The short route checks safety, tracked inputs and required steps.
 Code changes, inputs to additional checks and uncertain changes retain
 the desktop builds and typecheck, then exercise the source rules and
-the workflow caller. Check and configuration changes also exercise
-the controls on disposable copies. Rust files can contain inline tests,
-so every Rust change selects this exercise. A path referral calls for
-inspection. Judge high-consequence effects from the actual change.
-Full nightly and manual runs include that exercise. It times a
-fixed change in each language on a disposable
-copy. This measures the cost of a baseline, a variant and restoration
+the workflow caller. The control suite reads desktop code, configuration,
+release notices and project records. Changes to those inputs run the
+suite, including when an ordinary refactor changes the source used in
+a negative example. Judge high-consequence effects from the actual change.
+Full nightly and manual runs include that exercise. It times a fixed
+change in each language on a disposable copy. This measures the cost
+of a baseline, a variant and restoration
 without selecting the placement of general diff-scoped mutation runs.
-The workflow checker uses the system Ruby YAML parser.
-The separate Library query exercise remains local.
+The workflow checker uses the system Ruby YAML parser. The control
+runner checks the Node and Python suites against the
+[verification checks](../execution/PKG-01/DEL-01-08/deliverable.yaml)
+before it runs them.
+Hosted checks verify the project query's working directory and the
+workflow links used to distinguish a preview, its selected destination
+and the available history. The complete query exercise against the
+separately selected Library remains local.
 
 Run these from the clean repository root with the desktop dependencies
 and locked native build already present. Set `base_ref=main` to use

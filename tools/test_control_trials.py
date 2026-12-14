@@ -114,6 +114,22 @@ class ControlTrials(unittest.TestCase):
                              "if not found: continue\n        if len(found[2].split()) < 4:"):
                 self.trial(workflow)
 
+    def test_restored_workflow_dependencies(self):
+        command = [sys.executable, "tools/tracked_inputs.py"]
+        self.trial(command)
+        for consumer, ref in [("03-04", "AC-003"), ("03-04", "AC-002"), ("03-02", "AC-003"),
+                              ("01-06", "IF-09"), ("01-06", "IF-12")]:
+            name = f"execution/PKG-{consumer[:2]}/DEL-{consumer}/deliverable.yaml"
+            target = "execution/" + ("PRODUCT_STRUCTURE.md" if ref.startswith("IF-")
+                                     else "PKG-01/DEL-01-06/ScopeOfWork.md") + "::" + ref
+            with self.subTest(consumer=consumer, ref=ref), self.change(name, target, target + "-other"):
+                self.trial(command, error=f"DEL-{consumer} needs one workflow link")
+                with self.change("tools/tracked_inputs.py", "    check_workflow_links(root, structure)", ""):
+                    self.trial(command)
+        with self.change("AGENTS.md", "run from the App repository root", "run from the selected Library root"):
+            self.trial(command, error="Reconcile the project query")
+        self.trial(command)
+
     def test_request_binding(self):
         engine = self.root.parent / "engine"
         pin = read_desktop(APP)

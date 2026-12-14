@@ -42,7 +42,7 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: node .github/scripts/classify-changes.mjs
 
-      # Warrant: DEL-02-01/AC-001 — Reject unsafe tracked inputs and conflicting Engine revisions before installation.
+      # Warrant: DEL-01-07/AC-001 — Run the safety scan on every route for forbidden inputs, conflict markers and Engine pin drift.
       - name: Safety scan
         working-directory: .
         run: node .github/scripts/safety-scan.mjs
@@ -57,7 +57,7 @@ jobs:
         working-directory: .
         run: python3 tools/tracked_inputs.py
 
-      # Warrant: DEL-01-04/AC-003 — Use the supported Node line and the desktop lock for the coverage provider.
+      # Warrant: DEL-01-07/AC-001 — Use the supported Node line for desktop typecheck, build and verification commands.
       - name: Setup Node
         if: steps.changes.outputs.code == 'true'
         uses: actions/setup-node@v4
@@ -80,7 +80,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-check-
 
-      # Warrant: DEL-01-04/AC-003 — Install the locked desktop and measurement dependencies from a clean tree.
+      # Warrant: DEL-01-07/AC-001 — Install locked inputs for the typecheck, production build, caller and applicable tests.
       - name: Install npm dependencies
         if: steps.changes.outputs.code == 'true'
         run: npm ci
@@ -107,7 +107,7 @@ jobs:
         working-directory: .
         run: python3 tools/check_structure.py
 
-      # Warrant: DEL-01-02/AC-001 — Detect prohibited source comments and refer suppressions for review.
+      # Warrant: DEL-01-02/REQ-001 — Detect prohibited source comments and refer suppressions for review.
       - name: Check source and suppression hygiene
         if: steps.changes.outputs.code == 'true'
         working-directory: .

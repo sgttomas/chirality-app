@@ -173,3 +173,81 @@ test("real Git history preserves removals, moves, changed markers and exact push
   assert.throws(() => classifyFromEnv(push, dir), /checkout/);
   full(classifyFromEnv({ ...push, GITHUB_SHA: head, GITHUB_EVENT_BEFORE: "f".repeat(40) }, dir));
 });
+
+test("each reader and review reason follows its own input even when another rule selects the same job", () => {
+  const pinned = ["package.json", "package-lock.json", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock"];
+  const config = ["src-tauri/tauri.conf.json", "src-tauri/tauri.release.conf.json",
+    "src-tauri/capabilities/default.json", "src-tauri/permissions/engine.toml"];
+  const docs = ["AGENTS.md", "CLAUDE.md", "init-prompt.md", "docs/PRD.md"];
+  const named = ["execution/PKG-03/DEL-03-04/deliverable.yaml", "execution/PKG-03/DEL-03-02/deliverable.yaml",
+    "execution/PKG-01/DEL-01-06/deliverable.yaml", "execution/PKG-01/DEL-01-08/deliverable.yaml"];
+  const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+  const examples = [...config, "work/decision.ts", "src-tauri/tests/smoke.rs", "src/new/logic.ts", "src-tauri/src/new.rs"];
+  const inputs = new Set([...tracked, ...examples.map((path) => desktop + path)]);
+  const results = new Map([...inputs].map((path) => [path, route([path])]));
+
+  function required(path, readers, reasons = [], modules = [], interfaces = []) {
+    const result = results.get(path);
+    assert.ok(result, "missing probe " + path);
+    for (const name of readers) {
+      assert.ok(result.review.readers[path]?.includes(name), path + " lost reader " + name);
+      if (name === "controls") assert.ok(result.controls && result.code, path + " lost control checks");
+    }
+    for (const name of reasons) {
+      assert.ok(result.review.reasons[name].some((row) => row.path === path), path + " lost " + name);
+    }
+    for (const [group, expected] of [["consequential", modules], ["interfaces", interfaces]]) {
+      const found = result.review.reasons[group].map((r) => r.cause);
+      for (const id of expected) assert.ok(found.includes(id), path + " lost " + id);
+    }
+  }
+
+  for (const path of inputs) {
+    if (path.startsWith(desktop)) required(path, ["structure", "controls"]);
+    if (path.startsWith("execution/")) required(path, ["entry", "controls"]);
+    if (path.startsWith("execution/_Decomposition/")) required(path, [], ["scope", "authority"]);
+    if (path.endsWith("/ScopeOfWork.md")) required(path, [], ["scope"]);
+    if (path.startsWith("tools/") || path.startsWith(".github/")) required(path, ["controls"], ["checks"]);
+    if (path.startsWith(".github/workflows/")) required(path, [], ["authority"]);
+    if (path.startsWith(desktop + "src/")) {
+      required(path, ["caller"], [], ["MOD-06"], ["IF-09", "IF-12"]);
+      if (path.includes(".test.") || path.endsWith("/test-setup.ts")) required(path, [], ["checks"]);
+    }
+    if (path.startsWith(desktop + "src-tauri/src/")) required(path, [], ["checks"], ["MOD-07"], ["IF-08"]);
+    if (path.startsWith(desktop + "scripts/")) required(path, ["resources"], ["checks"], [], ["IF-20"]);
+    if (path.startsWith(desktop + "licenses/") || path.startsWith(desktop + "src-tauri/icons/")) {
+      required(path, ["resources"], [], ["MOD-07"], ["IF-20"]);
+    }
+  }
+  for (const path of docs) required(path, [], ["authority"]);
+  for (const path of named) required(path, ["entry"], ["checks"]);
+  required("docs/PRD.md", [], ["scope"]);
+  required("AGENTS.md", ["entry", "controls"]);
+  required("THIRD_PARTY_NOTICES.md", ["resources", "controls"], [], [], ["IF-20"]);
+  required(structure, ["structure"], ["interfaces"]);
+  for (const path of ["tools/check_structure.py", "tools/check_web.mjs"]) required(path, ["structure"]);
+  required("tools/test_project_entry.py", ["entry"]);
+  for (const name of ["engine_commands.py", "engine_pins.py", "engine_pins.mjs", "engine_pins.d.mts",
+    "test_engine_identity.py", "test_engine_pins.py", "verify_engine.py"]) required("tools/" + name, ["identity"]);
+  required(".github/scripts/safety-scan.mjs", ["identity"]);
+
+  for (const file of pinned) {
+    required(desktop + file, ["identity", "caller"], ["checks"], ["MOD-03", "MOD-04"],
+      ["IF-08", "IF-09", "IF-10", "IF-11", "IF-12", "IF-13", "IF-19"]);
+  }
+  for (const file of config) required(desktop + file, ["resources"], ["checks"], ["MOD-03", "MOD-07"]);
+  for (const file of ["tsconfig.json", "vite.config.ts"]) required(desktop + file, ["caller"], ["checks"]);
+  for (const file of ["library.mjs", "workflow-choice.mjs", "workflow-choice.test.mjs"]) {
+    required(desktop + "scripts/" + file, ["caller"]);
+  }
+  required(desktop + "README.md", ["resources"], [], [], ["IF-18"]);
+  required(desktop + "library.json", ["resources", "caller"], [], ["MOD-02"], ["IF-04", "IF-18", "IF-20"]);
+  required(desktop + "codex.json", ["resources"], [], ["MOD-01"], ["IF-01", "IF-18", "IF-20"]);
+  required(desktop + "src-tauri/build.rs", ["resources"], ["checks"], ["MOD-07"], ["IF-01", "IF-04", "IF-18", "IF-20"]);
+  required(desktop + "src-tauri/permissions/engine.toml", [], [], ["MOD-04"], ["IF-09", "IF-22"]);
+  required(desktop + "src-tauri/tests/smoke.rs", [], ["checks"], [], ["IF-09", "IF-12"]);
+  required(desktop + "src/pin.test.ts", ["identity"], [], [], ["IF-21"]);
+  required(desktop + "index.html", ["caller"], [], ["MOD-06"], ["IF-16"]);
+  required(desktop + "work/decision.ts", [], [], ["MOD-05"]);
+  required(host, [], [], [], ["IF-07", "IF-12", "IF-18", "IF-19", "IF-22"]);
+});
