@@ -130,3 +130,5 @@ checks:
   - apps/desktop/scripts/check-alternatives.test.mjs
   - tools/test_native_window.py
   - apps/desktop/scripts/resources.test.mjs
+  - apps/desktop/scripts/library.test.mjs
+  - apps/desktop/scripts/codex.test.mjs
