@@ -13,21 +13,11 @@ import { checkStaged, files } from "./library.mjs";
 
 export const desktop = fileURLToPath(new URL("../", import.meta.url));
 const json = (path) => JSON.parse(readFileSync(join(desktop, path), "utf8"));
+// The isolated comparison and App staging use the same release.
 export const edition = json("library.json");
-
-// A released archive for the isolated compatibility trial. Only library.json selects the bundle.
-export const comparison = Object.freeze({
-  tag: "library-v4.0.1",
-  commit: "26469f9421b1fa3eb19fb5de391958f696005d77",
-  archive: Object.freeze({
-    name: "chirality-library-4.0.1-source.tar.gz",
-    root: "chirality-library-4.0.1",
-    size: 2042684,
-    sha256: "2474d76961696383f60b52a77f0ac213717670d6e65230e88d180f9dbdce63ad",
-  }),
-  files: 423,
-  digest: "e1bf1619e6561eae0de859258851c95be0a00f18d69a330678dcf2750838371a",
-});
+Object.freeze(edition.archive);
+Object.freeze(edition);
+export { edition as comparison };
 
 export const development = json("src-tauri/tauri.conf.json");
 export const release = json("src-tauri/tauri.release.conf.json");
@@ -128,10 +118,11 @@ function checkRetired(workflows, retired) {
   }
 }
 
-// The comparison only shares the selected catalogue for its exact release record.
+// Library 4.0.1 shares the 4.0.0 catalogue only for the exact pinned release.
 // A missing file or a new patch number alone never implies a retirement.
 export function retiredWorkflows(selection) {
-  return selection.tag === "library-v4.0.0" || isDeepStrictEqual(selection, comparison)
+  const pinned = selection.tag === "library-v4.0.1" && isDeepStrictEqual(selection, edition);
+  return selection.tag === "library-v4.0.0" || pinned
     ? ["project-setup-retained", "review"] : [];
 }
 

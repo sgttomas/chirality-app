@@ -26,7 +26,7 @@ async function open(name: string, transport = signedIn(name)) {
 beforeEach(() => localStorage.clear());
 
 // Synthetic Library listings over the recorded picker. Project methods keep their own names.
-for (const tag of ["library-v3.8.0", "library-v4.0.0"]) {
+for (const tag of ["library-v3.8.0", "library-v4.0.0", "library-v4.0.1"]) {
   it("features the supplied methods available in " + tag + " and keeps project review separate", async () => {
     const common = [
       "create-workflow", "prepare-sources-and-dbm", "project-decomp", "project-setup", "reconciliation",

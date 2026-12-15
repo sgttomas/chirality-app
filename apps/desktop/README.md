@@ -7,14 +7,14 @@ thread mentions, the workflow picker, harness, model, reasoning and access), the
 panel on the right (the thread's changes, workflow and file preview),
 and first use (install a harness, sign in and add a project). Workflows come from the bundled Library edition and the project's own
 `.chirality/workflows`. The app bundles the complete
-[Library 4.0.0 release](https://github.com/sgttomas/chirality-library/releases/tag/library-v4.0.0)
+[Library 4.0.1 release](https://github.com/sgttomas/chirality-library/releases/tag/library-v4.0.1)
 named in `library.json`. Engine searches its 21 active methods under
 `workflows/`. The picker features 14 of them. The preserved methods under
 `preserved/workflows/` travel with the edition and stay outside discovery.
 Project methods such as `review` remain available from the project.
 
 Use the release asset below or point `CHIRALITY_LIBRARY` at the extracted
-`chirality-library-4.0.0` directory containing `LICENSE.md`. The stager
+`chirality-library-4.0.1` directory containing `LICENSE.md`. The stager
 checks the archive size, SHA-256 and enclosing directory when given the
 archive. For either input it rejects links and checks all paths, contents
 and owner execute bits before replacing the staged edition. The fonts'
@@ -60,7 +60,7 @@ it replaces Chirality 3 in place.
 
 ```sh
 npm ci
-CHIRALITY_LIBRARY="/path/to/chirality-library-4.0.0-source.tar.gz" npm run library   # once
+CHIRALITY_LIBRARY="/path/to/chirality-library-4.0.1-source.tar.gz" npm run library   # once
 npm run typecheck && npm test
 (cd src-tauri && cargo test --locked)
 npx tauri build --bundles app
@@ -84,7 +84,7 @@ dependencies installed and leave development port 1420 free.
 
 ```sh
 export CODEX_HOME="$(mktemp -d)"
-export CHIRALITY_LIBRARY="/path/to/chirality-library-4.0.0-source.tar.gz"
+export CHIRALITY_LIBRARY="/path/to/chirality-library-4.0.1-source.tar.gz"
 export CHIRALITY_TEST_CODEX="/absolute/path/to/bin/codex"
 node scripts/resource-check.mjs --library "$CHIRALITY_LIBRARY"
 npm run library
@@ -92,17 +92,17 @@ node scripts/resource-check.mjs --staged src-tauri
 python3 ../../tools/native_window.py --inputs "$PWD/src-tauri" --contrasts
 ```
 
-To check the [Library 4.0.1 release](https://github.com/sgttomas/chirality-library/releases/tag/library-v4.0.1)
-for compatibility, use its exact source archive in a separate trial.
+To check the same 4.0.1 archive without staging it in the desktop, run
+the isolated comparison.
 
 ```sh
-node scripts/resource-check.mjs --compare-library /path/to/chirality-library-4.0.1-source.tar.gz
+node scripts/resource-check.mjs --compare-library "$CHIRALITY_LIBRARY"
 ```
 
-The comparison uses a temporary directory. It checks the archive, complete
-tree, executable bits, enum tool, 14 featured methods, two retirements and
-replacement recovery. App staging and both bundle identities still require
-4.0.0 from `library.json`.
+Both commands use the release in `library.json` and check the archive,
+complete tree, executable bits, enum tool, 14 featured methods, two
+retirements and replacement recovery. The `--library` command also checks
+the desktop resource mappings and font licence.
 
 For separate first-use checks with Claude Code and Antigravity, set
 `CHIRALITY_TEST_CLAUDE` and `CHIRALITY_TEST_AGY` to their approved

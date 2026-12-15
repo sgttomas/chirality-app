@@ -90,7 +90,7 @@ function cli(script, ...args) {
 }
 
 describe("resource commands", { timeout: 20_000 }, () => {
-  it("checks both selected catalogues without borrowing a featured method from a preserved copy", () => {
+  it("checks the selected and earlier catalogues without borrowing a featured method from a preserved copy", () => {
     const base = join(root, "projection");
     const tag = "library-v4.0.0";
     const tree = join(base, tag);
@@ -103,7 +103,7 @@ describe("resource commands", { timeout: 20_000 }, () => {
     const selected = () => ({ tag, files: inventory(tree).size, digest: treeDigest(tree) });
     const expected = selected();
     expect(verifyLibrary(base, expected)).toContain("14 featured workflows");
-    expect(verifyLibrary(join(installed, "library"), lib)).toContain("14 featured workflows");
+    expect(libraryCheck(installed)).toContain("14 featured workflows");
     const legacyTag = "library-v3.8.0";
     const prior = join(root, "prior");
     const legacy = join(prior, legacyTag);
@@ -153,7 +153,7 @@ describe("resource commands", { timeout: 20_000 }, () => {
   it("rejects a different effective featured name even if the first name matches", () => {
     const dir = join(installed, library);
     const chosen = join(dir, "workflows/software-prd/WORKFLOW.md");
-    const verify = () => verifyLibrary(join(installed, "library"), { ...lib, digest: treeDigest(dir) });
+    const verify = () => libraryCheck(installed, { ...lib, digest: treeDigest(dir) });
     for (const text of ["---\nname: software-prd\nname: another\n---", "---\nname: another\n---\nname: software-prd",
       "# No front matter\nname: software-prd"]) {
       replace(chosen, path => put(path, text), verify, /wrong featured workflow/);
@@ -166,20 +166,46 @@ describe("resource commands", { timeout: 20_000 }, () => {
     expect(run.stdout).toContain("five rejected replacements");
   });
 
-  it("keeps the comparison archive separate from the selected Library", () => {
-    expect(edition.tag).toBe("library-v4.0.0");
-    expect(comparison.tag).toBe("library-v4.0.1");
+  it("uses the exact 4.0.1 release for staging and isolated comparisons", () => {
+    expect(edition).toEqual({
+      tag: "library-v4.0.1", commit: "26469f9421b1fa3eb19fb5de391958f696005d77",
+      archive: {
+        name: "chirality-library-4.0.1-source.tar.gz", root: "chirality-library-4.0.1", size: 2042684,
+        sha256: "2474d76961696383f60b52a77f0ac213717670d6e65230e88d180f9dbdce63ad",
+      },
+      files: 423, digest: "e1bf1619e6561eae0de859258851c95be0a00f18d69a330678dcf2750838371a",
+    });
+    expect(comparison).toEqual(edition);
+    expect(Object.isFrozen(comparison)).toBe(true);
+    expect(Object.isFrozen(comparison.archive)).toBe(true);
     expect(retiredWorkflows(structuredClone(comparison))).toEqual(retired);
     for (const change of [
-      { tag: "library-v4.0.2" }, { commit: edition.commit }, { digest: edition.digest },
-      { archive: { ...comparison.archive, sha256: edition.archive.sha256 } },
+      { tag: "library-v4.0.2" }, { commit: "0".repeat(40) }, { digest: "0".repeat(64) },
+      { archive: { ...comparison.archive, sha256: "0".repeat(64) } },
     ]) {
       expect(retiredWorkflows({ ...comparison, ...change })).toEqual([]);
     }
+  });
+
+  it("compares the pinned archive in isolation and refuses substitutes on both routes", () => {
     const selected = join(root, lib.archive.name);
     const result = cli("resource-check.mjs", "--compare-library", selected);
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain(`Wrong size for ${comparison.archive.name}`);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("14 featured workflows");
+    expect(result.stdout).toContain("Compatibility check only. The App selects library-v4.0.1.");
+    const other = join(root, "chirality-library-4.0.0-source.tar.gz");
+    const changed = readFileSync(selected);
+    changed[0] ^= 1;
+    for (const mode of ["--library", "--compare-library"]) {
+      put(other, "wrong size");
+      const wrongSize = cli("resource-check.mjs", mode, other);
+      expect(wrongSize.status).toBe(1);
+      expect(wrongSize.stderr).toContain(`Wrong size for ${lib.archive.name}`);
+      put(other, changed);
+      const mismatch = cli("resource-check.mjs", mode, other);
+      expect(mismatch.status).toBe(1);
+      expect(mismatch.stderr).toContain(`Wrong SHA-256 for ${lib.archive.name}`);
+    }
     expect(cli("resource-check.mjs", "--compare-library").status).toBe(1);
     expect(cli("resource-check.mjs", "--compare-library", selected, staged).status).toBe(1);
     expect(cli("resource-check.mjs", "--staged", staged).status).toBe(0);
@@ -294,7 +320,20 @@ const absent = () => {};
 const alter = (path) => put(path, "changed");
 const linked = (path, saved) => symlinkSync(saved, path);
 const licences = () => checkLicences(installed, source);
-const libraryCheck = (dir) => verifyLibrary(join(dir, "library"), lib);
+// A synthetic edition must be checked against its own pin. For catalogue tests only,
+// repin the disposable copy to isolate name validation from a changed tree digest.
+function libraryCheck(dir, selection = lib) {
+  const pin = join(source, "library.json");
+  const original = readFileSync(pin);
+  try {
+    if (selection !== lib) put(pin, JSON.stringify(selection));
+    const result = cli("resource-check.mjs", "--staged", dir);
+    if (result.status !== 0) throw new Error(result.stderr);
+    return result.stdout;
+  } finally {
+    if (selection !== lib) writeFileSync(pin, original);
+  }
+}
 
 describe("complete resources", () => {
   it.each([`licenses/${font}`])("checks missing and altered %s on each side", (output) => {
@@ -320,7 +359,7 @@ describe("complete resources", () => {
       const group = join(dir, dirname(path));
       replace(group, (p) => mkdirSync(p), check, /missing/);
       replace(join(dir, path), (p) => mkdirSync(p), check, /empty folder/);
-      const stale = join(group, "unselected");
+      const stale = join(group, "library-v4.0.0");
       mkdirSync(stale);
       expect(check).toThrow(/holds more than/);
       rmSync(stale, { recursive: true });
@@ -354,7 +393,7 @@ describe("complete resources", () => {
     const workflow = join(installed, library, "workflows", featuredWorkflows.at(-1), "WORKFLOW.md");
     replace(workflow, absent, () => libraryCheck(installed), /empty folder/);
     replace(workflow, alter, () => {
-      verifyLibrary(join(installed, "library"), { ...lib, digest: treeDigest(join(installed, library)) });
+      libraryCheck(installed, { ...lib, digest: treeDigest(join(installed, library)) });
     }, /wrong featured workflow/);
   });
 });

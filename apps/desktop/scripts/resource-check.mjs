@@ -12,11 +12,11 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { recover, stage } from "./library.mjs";
-import { checkLicences, checkMappings, comparison, edition, verifyLibrary, verifyResources } from "./resources.mjs";
+import { checkLicences, checkMappings, edition, verifyLibrary, verifyResources } from "./resources.mjs";
 
 const usage = `Usage from apps/desktop:
   node scripts/resource-check.mjs --library <Library.tar.gz>
-  node scripts/resource-check.mjs --compare-library <${comparison.archive.name}>
+  node scripts/resource-check.mjs --compare-library <${edition.archive.name}>
   node scripts/resource-check.mjs --staged <src-tauri directory>
   npm run check-bundle -- <assembled.app>`;
 
@@ -124,7 +124,7 @@ function main(args) {
   if (mode === "--help" && args.length === 1) return console.log(usage);
   if (mode === "--staged" && args.length === 2) return console.log(verifyResources(resolve(first)));
   if (mode === "--compare-library" && args.length === 2) {
-    trial(first, comparison);
+    trial(first, edition);
     console.log(`Compatibility check only. The App selects ${edition.tag}.`);
     return;
   }

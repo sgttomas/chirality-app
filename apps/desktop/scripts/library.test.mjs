@@ -79,7 +79,7 @@ describe("staging the Library edition", () => {
   it("unwraps exactly the pinned archive directory and keeps the prior tree on failure", () => {
     const { source, archive, library, meta } = edition();
     const parent = join(root, "release");
-    const name = "chirality-library-4.0.0";
+    const name = "chirality-library-4.0.1";
     const folder = join(parent, name);
     cpSync(source, folder, { recursive: true });
     function packed() {
