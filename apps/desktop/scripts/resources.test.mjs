@@ -6,6 +6,7 @@ import {
   chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync,
   renameSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -61,7 +62,7 @@ const active = [
 ];
 const retired = ["project-setup-retained", "review"];
 
-let lib;
+let lib, verifyFixture;
 beforeAll(() => {
   for (const path of [
     `${ui}/${font}`, `${ui}/package.json`, "src/workflows.ts", "src-tauri/icons/icon.icns",
@@ -73,6 +74,8 @@ beforeAll(() => {
     ["tools/validation/validate_enum.py", "import sys\nsys.exit(0 if sys.argv[1:] == ['BASIS_OF_ESTIMATE', 'QUOTE'] else 1)\n", 0o755],
     ...active.map((name) => [`workflows/${name}/WORKFLOW.md`, `---\nname: ${name}\n---\n# Example\n`]),
   ]);
+  // Load the verifier beside the synthetic pin once for all unchanged-pin checks.
+  verifyFixture = createRequire(import.meta.url)(join(source, "scripts/resources.mjs")).verifyLibrary;
   stage(join(root, lib.archive.name), join(staged, "library"), lib);
   for (const [input, output] of Object.entries(development.bundle.resources)) {
     const to = join(installed, output);
@@ -153,7 +156,7 @@ describe("resource commands", { timeout: 20_000 }, () => {
   it("rejects a different effective featured name even if the first name matches", () => {
     const dir = join(installed, library);
     const chosen = join(dir, "workflows/software-prd/WORKFLOW.md");
-    const verify = () => libraryCheck(installed, { ...lib, digest: treeDigest(dir) });
+    const verify = () => checkRepinnedCatalogue(installed);
     for (const text of ["---\nname: software-prd\nname: another\n---", "---\nname: another\n---\nname: software-prd",
       "# No front matter\nname: software-prd"]) {
       replace(chosen, path => put(path, text), verify, /wrong featured workflow/);
@@ -320,18 +323,18 @@ const absent = () => {};
 const alter = (path) => put(path, "changed");
 const linked = (path, saved) => symlinkSync(saved, path);
 const licences = () => checkLicences(installed, source);
-// A synthetic edition must be checked against its own pin. For catalogue tests only,
-// repin the disposable copy to isolate name validation from a changed tree digest.
-function libraryCheck(dir, selection = lib) {
+const libraryCheck = dir => verifyFixture(join(dir, "library"));
+
+// Give the CLI a fresh pin to test a bad method name independently of the changed tree digest.
+function checkRepinnedCatalogue(dir) {
   const pin = join(source, "library.json");
   const original = readFileSync(pin);
   try {
-    if (selection !== lib) put(pin, JSON.stringify(selection));
+    put(pin, JSON.stringify({ ...lib, digest: treeDigest(join(dir, library)) }));
     const result = cli("resource-check.mjs", "--staged", dir);
     if (result.status !== 0) throw new Error(result.stderr);
-    return result.stdout;
   } finally {
-    if (selection !== lib) writeFileSync(pin, original);
+    writeFileSync(pin, original);
   }
 }
 
@@ -392,8 +395,6 @@ describe("complete resources", () => {
     }, () => libraryCheck(installed), /files, digest/);
     const workflow = join(installed, library, "workflows", featuredWorkflows.at(-1), "WORKFLOW.md");
     replace(workflow, absent, () => libraryCheck(installed), /empty folder/);
-    replace(workflow, alter, () => {
-      libraryCheck(installed, { ...lib, digest: treeDigest(join(installed, library)) });
-    }, /wrong featured workflow/);
+    replace(workflow, alter, () => checkRepinnedCatalogue(installed), /wrong featured workflow/);
   });
 });
