@@ -261,14 +261,18 @@ def collect(diff: Comparison, selected, *, web_tests=()):
             else:
                 output = folder / "rust.json"
                 lines = folder / "rust.lcov"
-                directory, tools = native_tools()
+                try:
+                    directory, tools = native_tools()
+                except (StopIteration, IndexError, subprocess.CalledProcessError) as exc:
+                    raise ValueError("Native provider probe failed") from exc
                 require(tools["available"], f"Need preinstalled {NATIVE_PROVIDER} and matching Rust LLVM tools: {tools}")
                 env.update(LLVM_COV=str(directory / "llvm-cov"), LLVM_PROFDATA=str(directory / "llvm-profdata"))
                 subprocess.run(["cargo", "llvm-cov", "--locked", "--offline", "--json", "--output-path", output],
                                cwd=root / NATIVE, env=env, check=True, stdout=sys.stderr)
                 counts = read_native(root, output.read_text())
-                subprocess.run(["cargo", "llvm-cov", "report", "--lcov", "--output-path", lines],
-                               cwd=root / NATIVE, env=env, check=True, stdout=sys.stderr)
+                report = subprocess.run(["cargo", "llvm-cov", "report", "--lcov", "--output-path", lines],
+                                        cwd=root / NATIVE, env=env, stdout=sys.stderr)
+                require(report.returncode == 0, "LLVM line report unavailable")
                 compare_native_lines(root, counts, lines.read_text())
                 require(counts.keys() == {p for p, k in sources.items() if k == "rust"},
                         "LLVM did not account for the complete native product")
@@ -279,7 +283,7 @@ def collect(diff: Comparison, selected, *, web_tests=()):
     return reports
 
 
-def main():
+def main(*, web_tests=()):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--base", required=True)
     cli.add_argument("--direct", action="store_true", help="compare the exact before commit of a push")
@@ -288,7 +292,7 @@ def main():
     diff = Comparison.read(ROOT, args.base, merge_base=not args.direct)
     selected = selection(diff, args.all_lines)
     removed = previous_lines(diff)
-    rows = assess(diff, selected, collect(diff, selected))
+    rows = assess(diff, selected, collect(diff, selected, web_tests=web_tests))
     diff.confirm_head()
     print(json.dumps({"base": diff.base, "head": diff.head, "tree": git(ROOT, "rev-parse", "HEAD^{tree}").strip(),
                       "selection": "all" if args.all_lines else "diff", "files": rows,

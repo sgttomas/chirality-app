@@ -74,6 +74,8 @@ class ControlTrials(unittest.TestCase):
     def test_order_and_forbidden_comment(self):
         structure = [sys.executable, "tools/tracked_inputs.py"]
         self.trial(structure)
+        with self.change("AGENTS.md", "Every pull request receives", "Some pull requests receive"):
+            self.trial(structure, error="Reconcile independent review")
         for contract, name in [("IF-14", "work/src/index.ts"), ("IF-15", "src/agent.ts"),
                                ("IF-17", "src/study/Contribution.tsx")]:
             with self.change("execution/PRODUCT_STRUCTURE.md", f"| {name} | free | exists |",
@@ -178,7 +180,8 @@ print(len(check_commands(Path('../../engine'), Path('../apps/desktop/node_module
                 observations = [test["meta"]["observation"] for test in weakened["testResults"][0]["assertionResults"]]
                 self.assertEqual([row["workflow"] for row in observations if "chosen" in row], ["other"] * 4)
 
-    def test_comparable_variants(self):
+    def compare_variants(self):
+        """Explicit local trial only. The baseline and restoration each run both language suites."""
         env = {**self.env, "CARGO_INCREMENTAL": "0", "CARGO_TERM_COLOR": "never",
                "CARGO_TARGET_DIR": str(self.root.parent / "native-target")}
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -207,22 +210,28 @@ print(len(check_commands(Path('../../engine'), Path('../apps/desktop/node_module
 
     def test_unimported_change_and_removal(self):
         file = "apps/desktop/src/unreached.ts"
-        coverage = [sys.executable, "tools/changed_coverage.py", "--base", "main"]
-        self.assertFalse(json.loads(self.trial(coverage))["files"])
+
+        # One real test is enough to show whether V8 accounts for a file it never imports.
+        def report(error=None):
+            exercise = "import changed_coverage as c; raise SystemExit(c.main(web_tests=('src/pin.test.ts',)))"
+            command = [sys.executable, "-c", exercise, "--base", "main"]
+            return json.loads(self.trial(command, cwd=self.root / "tools", error=error))["files"]
+
+        self.assertFalse(report())
         (self.root / file).write_text("export const result = 42;\n")
         self.git("add", file)
         self.git("commit", "-qm", "Add untested line")
         try:
-            rows = json.loads(self.trial(coverage, error="uncovered"))["files"]
+            rows = report(error="uncovered")
             self.assertEqual([(row["path"], row["uncovered"]) for row in rows], [(file, [1])])
             with self.change("tools/changed_coverage.py", "if counts[n] == 0", "if False"):
                 self.git("commit", "-qam", "Omit missed lines")
-                self.assertFalse(json.loads(self.trial(coverage))["files"][0]["uncovered"])
+                self.assertFalse(report()[0]["uncovered"])
         finally:
             self.git("rm", "-q", file)
             self.git("restore", "--source=main", "--staged", "--worktree", "tools/changed_coverage.py")
             self.git("commit", "-qm", "Restore the control")
-        self.assertFalse(json.loads(self.trial(coverage))["files"])
+        self.assertFalse(report())
 
     def test_review_signal_independence(self):
         file = ".github/scripts/review-routing.mjs"

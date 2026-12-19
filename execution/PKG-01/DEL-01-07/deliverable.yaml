@@ -18,8 +18,8 @@ needs:
       live build unit.
     evidence: execution/PKG-01/DEL-01-04/ScopeOfWork.md::AC-001
   - from: DEL-01-05
-    condition: Comparable timings and the tested revision determine whether focused mutation can fit
-      on PRs or needs local pre-PR and every main push.
+    condition: The local opt-in trial reports comparable timings and the tested revision so that a
+      proposed required run can be assessed against its cost and an alternative direct check.
     evidence: execution/PKG-01/DEL-01-05/ScopeOfWork.md::AC-003
   - from: DEL-01-06
     condition: A real selection and request comparison is bound to the examined head for the integrated

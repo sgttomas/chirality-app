@@ -106,9 +106,8 @@ them. Whoever owns a result owns its repair. When the owner's steering changes
 an undertaking's scope or how it fits with other work, a Type 1 tells Agent 0
 and whoever integrates the affected work.
 
-No agent approves its own work. Every pull request is reviewed before it
-merges; the only exception is the one the project's verification rules state
-for ordinary within-boundary code pull requests under an owner-accepted gate.
+No agent approves its own work. Every pull request receives independent
+review before merge. Routing selects checks and directs reviewer attention.
 The owner's steering says how many reviewers. Each review uses a fresh agent
 that did not write the work, examines the artifacts and what governs them
 directly and not the author's account, builds and runs the code where
@@ -209,7 +208,7 @@ PRs are change records, not test gates. Three things before a PR merges:
    independent review. On code, affected build inputs or uncertainty
    run `npm run typecheck`, `npm run build`, `cargo check --locked`,
    the build boundary and source checks and the desktop workflow caller.
-   Check changed product lines. Exercise the verification controls on
+   Report changed-line coverage for review. Exercise the verification controls on
    changes to the checks and their inputs. Ordinary documentation keeps
    the short route. The router reports the compared commits and reasons.
 2. **Evidence by use:** the author exercises the app or change locally at the
@@ -225,26 +224,32 @@ PRs are change records, not test gates. Three things before a PR merges:
 
 When an interface changes, the independent reviewer checks the affected
 `MustHold` conditions against the actual provider and callers. All seven
-module roots retain review. No exception for ordinary changes is active.
+module roots retain review.
 
-Check [the verification commands](tools/README.md) before relying on
-coverage. A missing base or native provider leaves affected lines
-unmeasured. Use only preinstalled native coverage tools. Obtain the
-same-revision local comparison and its independent reproduction before
-integrating affected changes. Examine removed behavior separately.
-The controls include a fixed mutation trial in each language. Keep
-general diff-scoped mutation runs local pending the placement decision.
+Changed-line coverage is advisory. Review gaps, unavailable measurements
+and removed behaviour. Use only preinstalled native coverage tools. A failed
+test or missing required evidence still blocks reliance. Use mutation
+locally for a specific risk or disputed assertion. No routine mutation
+run is required. Prefer a direct regression for a known fault.
+
+Budget six minutes for each PR or main harness and ten minutes for a full
+nightly, excluding queue time. Follow [the verification commands](tools/README.md#hosted-verification)
+for measurement and overruns. Keep required evidence due even on overrun.
 
 ### Merge order and `main` health
 
 Agent 0 manages landing order and assigns conflict repair. These rules bind
 both merging and arming auto-merge:
 
-- **Failing `main` comes first:** before merging or arming auto-merge, Agent 0
-  reads any open `nightly`-labelled issue and checks the latest `checks` and
-  `nightly` runs on `main`; a failure in either run is a failing `main`. A
-  failing `main` is repaired or reverted before anything else merges or is
-  armed, and already-armed PRs are disarmed. Only the repairing PR may merge.
+- Before merging or arming, read open `nightly` issues and the latest
+  `checks` and `nightly` runs on `main`, including cancellations and timeouts.
+  Disarm queued work covered by a hold. A regression, reported violation,
+  failed test or unexplained crash holds all work during investigation.
+  Only a reviewed repair or revert meeting normal requirements may proceed.
+- For a diagnosed interruption, hold changes missing required evidence
+  and their dependents. Hold all if exposure is uncertain. An incomplete
+  optional check alone needs reporting but creates no hold. Follow the
+  [recovery procedure](tools/README.md#main-recovery) before lifting a hold.
 - **Clean merges stay put:** a PR that merges cleanly is not updated or re-run
   merely because another PR touched the same file, **except** for overlapping
   high-consequence changes (staging/digest, pinning, capabilities/CSP/bootstrap,
@@ -256,15 +261,14 @@ both merging and arming auto-merge:
 
 ### Post-merge, nightly and release qualification
 
-- `checks.yml` (`harness`) runs again on every push to `main` and opens or
-  updates a `nightly`-labelled failure issue if it fails on `main`.
+- `checks.yml` (`harness`) runs again on every push to `main`. For both
+  workflows, failed and cancelled main jobs trigger a `nightly` issue
+  report naming the commit and run URL. Check for missing reports.
 - `nightly.yml` runs the full suite (`npm test`, `cargo test --locked`, plus
   typecheck, build and verification controls) on `main` nightly and on Agent 0's dispatch after a
   batch of merges. A scheduled run skips only when the most recently finished
   `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
-  by a failure at the same head does not skip; manual dispatch never skips). A
-  failure opens or updates a `nightly`-labelled issue naming the commit and run
-  URL.
+  by a failure at the same head does not skip; manual dispatch never skips).
 - **Heavy qualification:** full staged `.app` build
   (`npx tauri build --bundles app`), `npm run check-bundle`, and live
   verification of shipped controls run once per release candidate, not per PR.

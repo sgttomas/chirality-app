@@ -219,6 +219,24 @@ class Checks(unittest.TestCase):
         self.assertFalse(workflows.landing_plan("pending", "success")["ready"])
         self.assertEqual(workflows.landing_plan("failure", "failure")["reports"], ["checks", "nightly"])
 
+    def test_interruption_is_scoped_only_after_diagnosis(self):
+        for state in ("timed_out", "cancelled", "failure"):
+            unknown = workflows.landing_plan(state, "success", armed=[1, 2])
+            self.assertEqual(unknown["disarm"], [1, 2])
+            self.assertTrue(unknown["repair_only"])
+            scoped = workflows.landing_plan(state, "success", armed=[1, 2, 3], interruptions={"checks": [1, 3]})
+            self.assertTrue(scoped["ready"])
+            self.assertEqual(scoped["disarm"], [1, 3])
+            self.assertEqual(scoped["keep_unarmed"], [1, 3])
+            other = workflows.landing_plan(state, "failure", interruptions={"checks": [1]})
+            self.assertTrue(other["repair_only"])
+        optional = workflows.landing_plan("success", "cancelled", interruptions={"nightly": []})
+        self.assertTrue(optional["ready"])
+        self.assertEqual(optional["reports"], ["nightly"])
+        later = workflows.landing_plan("success", "success", armed=[2], interruptions={"checks": [2]})
+        self.assertEqual(later["disarm"], [2])
+        self.assertTrue(workflows.landing_plan("success", "success", investigating=True)["repair_only"])
+
     def test_missing_native_does_not_hide_web(self):
         class Diff:
             head = "head"
@@ -234,18 +252,30 @@ class Checks(unittest.TestCase):
                 patch.object(harness.coverage, "selection", return_value=changes), \
                 patch.object(harness.coverage, "previous_lines", return_value={}), \
                 patch.object(harness.coverage, "collect", return_value=[]) as collect, \
-                patch.object(harness.coverage, "assess", return_value=[{"uncovered": []}]) as assess:
+                patch.object(harness.coverage, "assess", return_value=[{"path": web, "uncovered": [], "outside_execution_map": []}]) as assess:
             diff = Diff()
             result = harness.changed_lines(diff, {"available": False})
             self.assertIn("Native coverage UNMEASURED", log.getvalue())
             self.assertEqual(result["unmeasured_native"], {native: [4]})
             collect.assert_called_once_with(diff, {web: {51}})
-            assess.return_value = [{"uncovered": [51]}]
-            with self.assertRaisesRegex(ValueError, "Uncovered"):
-                harness.changed_lines(diff, {"available": False})
-            assess.return_value = [{"uncovered": []}]
+            assess.return_value = [{"path": web, "uncovered": [51], "outside_execution_map": [52]}]
+            harness.changed_lines(diff, {"available": False})
+            self.assertIn(f"::warning::{web} at head: uncovered [51], outside execution map [52]", log.getvalue())
             harness.changed_lines(diff, {"available": True})
             collect.assert_called_with(diff, changes)
+
+    def test_missing_coverage_warns_but_failed_tests_still_stop_the_job(self):
+        with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}), patch("sys.stdout", new_callable=io.StringIO) as log, \
+                patch.object(harness.Comparison, "read") as read, patch.object(harness, "report_tools"), \
+                patch.object(harness, "changed_lines", side_effect=ValueError("stale report")) as measure:
+            harness.coverage_advice("head", "")
+            read.assert_not_called()
+            read.return_value.head = "head"
+            harness.coverage_advice("head", "base")
+            self.assertIn("Coverage UNMEASURED for base..head: stale report", log.getvalue())
+            measure.side_effect = subprocess.CalledProcessError(1, ["vitest", "run"])
+            with self.assertRaises(subprocess.CalledProcessError):
+                harness.coverage_advice("head", "base")
 
     def test_no_native_installer(self):
         version = "rustc 1.100.1\nhost: aarch64-apple-darwin\n"
@@ -258,6 +288,9 @@ class Checks(unittest.TestCase):
     def test_dropped_negative_case(self):
         from test_control_trials import ControlTrials
         methods = unittest.TestLoader().getTestCaseNames(ControlTrials)
+        self.assertNotIn("compare_variants", methods)
+        self.assertNotIn("test_comparable_variants", methods)
+        self.assertTrue(callable(ControlTrials.compare_variants))
         harness.check_cases(methods)
         for name in harness.CASES:
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):

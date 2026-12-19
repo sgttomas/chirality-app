@@ -118,7 +118,7 @@ jobs:
     name: report-failure
     needs: nightly
     # Report main failures only; ignore manual dispatches on feature branches.
-    if: failure() && github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main' && (needs.nightly.result == 'failure' || needs.nightly.result == 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -130,6 +130,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           TARGET_SHA: ${{ needs.nightly.outputs.head_sha }}
+          OUTCOME: ${{ needs.nightly.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WORKFLOW_NAME: ${{ github.workflow }}
         run: |
@@ -138,7 +139,7 @@ jobs:
           gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "B60205" --description "Nightly full-suite failure" --force >/dev/null
           SHORT_SHA="${COMMIT_SHA:0:7}"
           PREFIX="nightly failed"
-          BODY=$(printf 'Workflow `%s` failed on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$COMMIT_SHA" "$RUN_URL")
+          BODY=$(printf 'Workflow `%s` concluded `%s` on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$OUTCOME" "$COMMIT_SHA" "$RUN_URL")
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 50 --json number,title \
             | jq -r --arg p "$PREFIX" '[.[] | select(.title | startswith($p))] | .[0].number // empty')
           if [ -n "$EXISTING" ]; then

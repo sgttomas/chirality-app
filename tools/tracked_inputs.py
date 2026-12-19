@@ -61,7 +61,8 @@ def check_inputs(root: Path):
     require('`<query>` is `PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project .`, '
             'run from the App repository root' in entry,
             "Reconcile the project query with the selected checkout")
-    require("All seven" in entry and "No exception for ordinary changes is active." in entry,
+    require("All seven" in entry and "Every pull request receives independent review before merge."
+            in " ".join(entry.split()),
             "Reconcile independent review with the project instructions")
     return len(owners)
 

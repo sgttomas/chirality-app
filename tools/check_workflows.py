@@ -203,9 +203,10 @@ def check_main(checks, nightly):
     for doc, name, needs in ((checks, "report-main-failure", "harness"), (nightly, "report-failure", "nightly")):
         check_execution(doc, name)
         report = doc["jobs"][name]
-        origin = "github.event_name == 'push' && " if needs == "harness" else ""
+        condition = ("always() && github.ref == 'refs/heads/main' && "
+                     f"(needs.{needs}.result == 'failure' || needs.{needs}.result == 'cancelled')")
         if (report.get("needs") != needs or report.get("permissions", {}).get("issues") != "write" or
-                report.get("if") != f"failure() && {origin}github.ref == 'refs/heads/main'" or
+                report.get("if") != condition or
                 len(report["steps"]) != 1 or report["steps"][0].get("if")):
             raise ValueError(f"Check {name} referral")
         if "nightly" not in report["steps"][0]["run"] or "gh issue" not in report["steps"][0]["run"]:
@@ -215,15 +216,26 @@ def check_main(checks, nightly):
                 raise ValueError(f"Unexpected {needs} permissions")
 
 
-def landing_plan(checks, nightly, *, armed=(), open_reports=(), reviewed_reports=(), overlap_order=()):
-    """Rehearse the integrator's decisions without touching pull requests or issues."""
-    failures = {name for name, state in (("checks", checks), ("nightly", nightly))
+def landing_plan(checks, nightly, *, armed=(), open_reports=(), reviewed_reports=(), overlap_order=(),
+                 interruptions=None, investigating=False):
+    """Rehearse holds. A diagnosed interruption maps to exposed PRs including dependents, or None if unknown."""
+    states = {"checks": checks, "nightly": nightly}
+    failures = {name for name, state in states.items()
                 if state in ("failure", "cancelled", "timed_out", "action_required", "startup_failure")}
     later = {candidate for earlier, candidate in overlap_order if earlier != candidate}
     unread = set(open_reports) - set(reviewed_reports)
-    return {"reports": sorted(failures), "disarm": sorted(armed if failures else later.intersection(armed)),
-            "repair_only": bool(failures), "keep_unarmed": sorted(later),
-            "ready": not unread and checks == nightly == "success"}
+    hold_all = investigating
+    held = set(later)
+    for name in failures | set(interruptions or {}):
+        exposed = (interruptions or {}).get(name)
+        if exposed is None:
+            hold_all = True
+        else:
+            held.update(exposed)
+    settled = all(state == "success" or name in failures for name, state in states.items())
+    return {"reports": sorted(failures), "disarm": sorted(armed if hold_all else held.intersection(armed)),
+            "repair_only": hold_all, "keep_unarmed": sorted(held),
+            "ready": not unread and settled and not hold_all}
 
 
 def main():

@@ -218,10 +218,15 @@ the workflow caller. The control suite reads desktop code, configuration,
 release notices and project records. Changes to those inputs run the
 suite, including when an ordinary refactor changes the source used in
 a negative example. Judge high-consequence effects from the actual change.
-Full nightly and manual runs include that exercise. It times a fixed
-change in each language on a disposable copy. This measures the cost
-of a baseline, a variant and restoration
-without selecting the placement of general diff-scoped mutation runs.
+Full nightly and manual runs include the controls. To compare a specific
+Library selection fault in both languages on a disposable copy, run
+`PYTHONPATH=tools python3 -m unittest test_control_trials.ControlTrials.compare_variants`
+from the root. This optional trial times baseline, variant and restoration.
+Keep it and general diff mutations out of routine PR, push and nightly jobs.
+Use them locally when a consequential assertion is in doubt. Before making
+any such run required, bring the owner its distinct findings, equivalent
+variants, timeouts, repeat cost and the direct regression alternative.
+
 The workflow checker uses the system Ruby YAML parser. The control
 runner checks the Node and Python suites against the
 [verification checks](../execution/PKG-01/DEL-01-08/deliverable.yaml)
@@ -248,21 +253,34 @@ python3 tools/harness.py coverage --head "$head" --base "$base"
 python3 tools/harness.py controls --head "$head"
 ```
 
-Read the coverage result and the job summary. Missing native tools
-produce an **unmeasured** warning with the revision and affected files
-in the log. This does not fail the hosted job. It leaves a merge hold
-for the integrator until the author and an independent reviewer can
-measure the same revision locally. A missing base requires the actual
-comparison before integration. An uncovered measured line, failed
-comparison or missing report fails the job. Native measurement uses
-only preinstalled tools. No provider is installed by the check.
-Report an unavailable local mutation tool as an unperformed comparison.
-Mutation placement is still open. A missing tool supplies no evidence
-that the tests detect an incorrect result.
+Use the log and job summary to examine uncovered, unmapped and unmeasured
+changes. A missing base, tool or invalid report confers no coverage credit.
+Coverage gaps and unavailable measurements are advisory. The local commands
+keep diagnostic exit codes. A failing test command still fails the job.
+Require the decisive behavioural evidence regardless of measured coverage.
 
-The full-suite job checks the tested commit before marking it verified.
-On a main failure the existing reporting job owns the failure notice.
-The App integrator checks the notice, disarms queued work and holds
-other changes until the repair or revert has restored health. No new
-workflow permission is granted. Follow [the project’s merge
-rules](../AGENTS.md#git-prs-and-merging) for overlapping changes.
+Measure elapsed time from job start to finish on GitHub, excluding the
+queue. Compare each harness to six minutes and each full nightly to ten.
+Record queueing, retries, runner time and maintenance separately when
+assessing cost. The 45-minute runner timeout is an emergency limit.
+Report overruns to the owner. Investigate duplication or a concrete defect
+within existing authority. Before adding required time, changing obligations
+or attempting a second cost or reliability repair to a control within 30
+days, bring the owner the failure protected, unique findings, measured
+costs and alternatives. Reassess controls at phase close.
+
+## Main recovery
+
+The reporting jobs request a `nightly` issue for failed or cancelled main
+jobs. Cancellation can prevent reporting. Check runs directly as well,
+preserve the original result and alert the owner if a notice is missing.
+The integrator disarms affected PRs under the [merge rules](../AGENTS.md#merge-order-and-main-health).
+All existing main harness and full-suite obligations remain required.
+
+For a diagnosed interruption allow one retry at the same revision. A timeout
+never passes. Diagnose another failure and recover missing inputs or runners.
+Restore evidence at the original revision where possible. If a repair or
+revert is required, exercise its new revision. Lift a hold only when the
+verified tree contains the change and covers every missed obligation,
+including affected diff ranges and exact artifacts. A later unrelated pass
+cannot clear it. Release qualification remains due at release.
