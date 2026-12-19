@@ -210,22 +210,28 @@ print(len(check_commands(Path('../../engine'), Path('../apps/desktop/node_module
 
     def test_unimported_change_and_removal(self):
         file = "apps/desktop/src/unreached.ts"
-        coverage = [sys.executable, "tools/changed_coverage.py", "--base", "main"]
-        self.assertFalse(json.loads(self.trial(coverage))["files"])
+
+        # One real test is enough to show whether V8 accounts for a file it never imports.
+        def report(error=None):
+            exercise = "import changed_coverage as c; raise SystemExit(c.main(web_tests=('src/pin.test.ts',)))"
+            command = [sys.executable, "-c", exercise, "--base", "main"]
+            return json.loads(self.trial(command, cwd=self.root / "tools", error=error))["files"]
+
+        self.assertFalse(report())
         (self.root / file).write_text("export const result = 42;\n")
         self.git("add", file)
         self.git("commit", "-qm", "Add untested line")
         try:
-            rows = json.loads(self.trial(coverage, error="uncovered"))["files"]
+            rows = report(error="uncovered")
             self.assertEqual([(row["path"], row["uncovered"]) for row in rows], [(file, [1])])
             with self.change("tools/changed_coverage.py", "if counts[n] == 0", "if False"):
                 self.git("commit", "-qam", "Omit missed lines")
-                self.assertFalse(json.loads(self.trial(coverage))["files"][0]["uncovered"])
+                self.assertFalse(report()[0]["uncovered"])
         finally:
             self.git("rm", "-q", file)
             self.git("restore", "--source=main", "--staged", "--worktree", "tools/changed_coverage.py")
             self.git("commit", "-qm", "Restore the control")
-        self.assertFalse(json.loads(self.trial(coverage))["files"])
+        self.assertFalse(report())
 
     def test_review_signal_independence(self):
         file = ".github/scripts/review-routing.mjs"

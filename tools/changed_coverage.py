@@ -283,7 +283,7 @@ def collect(diff: Comparison, selected, *, web_tests=()):
     return reports
 
 
-def main():
+def main(*, web_tests=()):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--base", required=True)
     cli.add_argument("--direct", action="store_true", help="compare the exact before commit of a push")
@@ -292,7 +292,7 @@ def main():
     diff = Comparison.read(ROOT, args.base, merge_base=not args.direct)
     selected = selection(diff, args.all_lines)
     removed = previous_lines(diff)
-    rows = assess(diff, selected, collect(diff, selected))
+    rows = assess(diff, selected, collect(diff, selected, web_tests=web_tests))
     diff.confirm_head()
     print(json.dumps({"base": diff.base, "head": diff.head, "tree": git(ROOT, "rev-parse", "HEAD^{tree}").strip(),
                       "selection": "all" if args.all_lines else "diff", "files": rows,

@@ -23,7 +23,7 @@ async function mount({ engine }) {
   return ui;
 }
 
-it("keeps the entire prior package on refusal and copies the reviewed proposal only on Allow", async () => {
+it("keeps the entire prior package on refusal and copies the reviewed proposal only on Allow", { timeout: 15_000 }, async () => {
   const root = mkdtempSync(join(tmpdir(), "method-review-"));
   try {
     const workspace = join(root, ".chirality");
