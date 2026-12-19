@@ -32,11 +32,11 @@ A caught change needs an otherwise passing baseline and a failing relevant test 
 
 ## Production and Verification Method — Praxeology
 
-Use the same selected source and tests for the control and variant. Restore the original between trials. Under H1 measure hosted cost before choosing PR execution or local pre-PR plus every push to main.
+Use the same selected source and tests for the control and variant. Restore the original between trials. Use local trials for a named risk. Routine mutation is outside PR, main and nightly verification.
 
 - **VER-001** — Executable check. Start with working Library selection and layout cases. Mutate each, disable only its detecting assertion, then restore it. Include empty native startup and missing featured names. Show the actual survivors and repeat after their checks exist.
 - **VER-002** — Executable check. Force a compile error, timeout, unsupported expression, no selected tests and a bad baseline separately. Check each disposition, verify the diff and compare original files after the run.
-- **VER-003** — Comparison with a named reference. Compare elapsed times and the tested revisions of focused runs in both languages with the approved hosted budget and schedule. Leave hosting unresolved without that evidence.
+- **VER-003** — Comparison with a named reference. Compare elapsed times and the tested revisions of focused runs in both languages with the approved hosted budget and schedule. Any proposed required run needs separate owner approval and evidence of gaps cheaper checks miss.
 
 ## Governing Values and Decisions — Axiology
 

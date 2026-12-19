@@ -261,14 +261,18 @@ def collect(diff: Comparison, selected, *, web_tests=()):
             else:
                 output = folder / "rust.json"
                 lines = folder / "rust.lcov"
-                directory, tools = native_tools()
+                try:
+                    directory, tools = native_tools()
+                except (StopIteration, IndexError, subprocess.CalledProcessError) as exc:
+                    raise ValueError("Native provider probe failed") from exc
                 require(tools["available"], f"Need preinstalled {NATIVE_PROVIDER} and matching Rust LLVM tools: {tools}")
                 env.update(LLVM_COV=str(directory / "llvm-cov"), LLVM_PROFDATA=str(directory / "llvm-profdata"))
                 subprocess.run(["cargo", "llvm-cov", "--locked", "--offline", "--json", "--output-path", output],
                                cwd=root / NATIVE, env=env, check=True, stdout=sys.stderr)
                 counts = read_native(root, output.read_text())
-                subprocess.run(["cargo", "llvm-cov", "report", "--lcov", "--output-path", lines],
-                               cwd=root / NATIVE, env=env, check=True, stdout=sys.stderr)
+                report = subprocess.run(["cargo", "llvm-cov", "report", "--lcov", "--output-path", lines],
+                                        cwd=root / NATIVE, env=env, stdout=sys.stderr)
+                require(report.returncode == 0, "LLVM line report unavailable")
                 compare_native_lines(root, counts, lines.read_text())
                 require(counts.keys() == {p for p, k in sources.items() if k == "rust"},
                         "LLVM did not account for the complete native product")

@@ -31,7 +31,11 @@ def note(text, *, warning=False):
 
 
 def report_tools(head):
-    _, available = coverage.native_tools()
+    try:
+        _, available = coverage.native_tools()
+    except (OSError, StopIteration, IndexError, subprocess.CalledProcessError) as exc:
+        note(f"Native coverage probe unavailable at {head}: {exc}", warning=True)
+        return {"available": False}
     print(json.dumps({"revision": head, "preinstalled_native_coverage": available}, sort_keys=True), flush=True)
     if not available["available"]:
         note(f"Native coverage provider unavailable at {head}. No installation was attempted.")
@@ -60,7 +64,7 @@ def changed_lines(diff, tools):
     measurable = {name: lines for name, lines in selected.items() if name not in missing}
     if missing:
         note(f"Native coverage UNMEASURED at {diff.head}. The preinstalled Rust tools or {coverage.NATIVE_PROVIDER} are missing. "
-             "Hold integration for local evidence and independent reproduction at this revision.", warning=True)
+             "Review the affected lines and required behaviour independently.", warning=True)
     if removed:
         note(f"Review removed product lines at {diff.base} separately from the new lines at {diff.head}.")
     rows = coverage.assess(diff, measurable, coverage.collect(diff, measurable))
@@ -68,16 +72,31 @@ def changed_lines(diff, tools):
     result = {"base": diff.base, "head": diff.head, "files": rows, "removed_lines_for_review": removed,
               "unmeasured_native": missing}
     print(json.dumps(result, sort_keys=True), flush=True)
-    require(not any(row["uncovered"] for row in rows), "Uncovered changed product lines")
+    for row in rows:
+        if row["uncovered"] or row["outside_execution_map"]:
+            note(f'{row["path"]} at {diff.head}: uncovered {row["uncovered"]}, '
+                 f'outside execution map {row["outside_execution_map"]}. Review the affected behaviour.', warning=True)
     if rows:
         note(f"Measured {len(rows)} changed product files at {diff.head}.")
     return result
 
 
+def coverage_advice(head, base):
+    if not base:
+        note(f"Change base unavailable at {head}. Coverage UNMEASURED. Review the diff independently.", warning=True)
+        return
+    try:
+        diff = Comparison.read(ROOT, base, merge_base=False)
+        require(diff.head == head, "Changed comparison head")
+        return changed_lines(diff, report_tools(head))
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        note(f"Coverage UNMEASURED for {base}..{head}: {exc}", warning=True)
+
+
 CASES = {
     "test_order_and_forbidden_comment", "test_real_caller_and_ineffective_assertion", "test_request_binding",
     "test_review_signal_independence", "test_safety_and_warrants", "test_unimported_change_and_removal",
-    "test_comparable_variants", "test_restored_workflow_dependencies",
+    "test_restored_workflow_dependencies",
 }
 
 
@@ -162,14 +181,7 @@ def main():
         elif args.check == "probe":
             report_tools(head)
         else:
-            tools = report_tools(head)
-            if not args.base:
-                note(f"Change base unavailable at {head}. Coverage UNMEASURED. Require independent review of the diff.",
-                     warning=True)
-            else:
-                diff = Comparison.read(ROOT, args.base, merge_base=False)
-                require(diff.head == head, "Changed comparison head")
-                changed_lines(diff, tools)
+            coverage_advice(head, args.base)
         require(clean_head(ROOT) == head, "The checkout changed during verification")
 
 

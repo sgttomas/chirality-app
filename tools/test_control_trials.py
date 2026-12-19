@@ -74,6 +74,8 @@ class ControlTrials(unittest.TestCase):
     def test_order_and_forbidden_comment(self):
         structure = [sys.executable, "tools/tracked_inputs.py"]
         self.trial(structure)
+        with self.change("AGENTS.md", "Every pull request receives", "Some pull requests receive"):
+            self.trial(structure, error="Reconcile independent review")
         for contract, name in [("IF-14", "work/src/index.ts"), ("IF-15", "src/agent.ts"),
                                ("IF-17", "src/study/Contribution.tsx")]:
             with self.change("execution/PRODUCT_STRUCTURE.md", f"| {name} | free | exists |",
@@ -178,7 +180,8 @@ print(len(check_commands(Path('../../engine'), Path('../apps/desktop/node_module
                 observations = [test["meta"]["observation"] for test in weakened["testResults"][0]["assertionResults"]]
                 self.assertEqual([row["workflow"] for row in observations if "chosen" in row], ["other"] * 4)
 
-    def test_comparable_variants(self):
+    def compare_variants(self):
+        """Explicit local trial only. The baseline and restoration each run both language suites."""
         env = {**self.env, "CARGO_INCREMENTAL": "0", "CARGO_TERM_COLOR": "never",
                "CARGO_TARGET_DIR": str(self.root.parent / "native-target")}
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

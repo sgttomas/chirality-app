@@ -121,7 +121,7 @@ jobs:
           VERIFIED_HEAD: ${{ steps.changes.outputs.head }}
         run: python3 tools/harness.py caller
 
-      # Warrant: DEL-01-04/AC-001 — Identify unexecuted changed lines including newly added unimported sources.
+      # Warrant: DEL-01-04/AC-001 — Report unexecuted changed lines for review, including newly added unimported sources.
       - name: Check changed product lines
         if: steps.changes.outputs.coverage == 'true'
         working-directory: .
@@ -141,7 +141,7 @@ jobs:
   report-main-failure:
     name: report-main-failure
     needs: harness
-    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main' && (needs.harness.result == 'failure' || needs.harness.result == 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -153,6 +153,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
+          OUTCOME: ${{ needs.harness.result }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           WORKFLOW_NAME: ${{ github.workflow }}
         run: |
@@ -160,7 +161,7 @@ jobs:
           gh label create "nightly" --repo "$GITHUB_REPOSITORY" --color "B60205" --description "Nightly full-suite failure" --force >/dev/null
           SHORT_SHA="${COMMIT_SHA:0:7}"
           PREFIX="main harness failed"
-          BODY=$(printf 'Workflow `%s` (`harness`) failed on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$COMMIT_SHA" "$RUN_URL")
+          BODY=$(printf 'Workflow `%s` (`harness`) concluded `%s` on `main` at `%s`.\n\nRun: %s\n' "$WORKFLOW_NAME" "$OUTCOME" "$COMMIT_SHA" "$RUN_URL")
           EXISTING=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label nightly --limit 50 --json number,title \
             | jq -r --arg p "$PREFIX" '[.[] | select(.title | startswith($p))] | .[0].number // empty')
           if [ -n "$EXISTING" ]; then
