@@ -49,7 +49,7 @@
       "icons/icon.png"
     ],
     "resources": {
-      "library/library-v4.0.1/": "library/library-v4.0.1/",
+      "library/library-v4.1.0/": "library/library-v4.1.0/",
       "../node_modules/@chirality/engine-ui/LICENSE-IBM-Plex-OFL.txt": "licenses/LICENSE-IBM-Plex-OFL.txt"
     }
   }

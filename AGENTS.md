@@ -168,7 +168,7 @@ material that readers need to review, use or recover the work.
 - Use Engine only through its API. Take unmet needs for shared agent
   capabilities to Engine. Keep workspace and instrument design in App.
 - Workflows come from the Chirality Library. The edition the app bundles now
-  is tag `library-v4.0.1`, commit `26469f9421b1fa3eb19fb5de391958f696005d77`;
+  is tag `library-v4.1.0`, commit `3d7f6794cc0c180bff71706fe55ca86e71c3edaa`;
   changing it is a deliberate change.
 - T3 Code is the pattern for the agent interface; Chirality 3.0.1 (tag
   `v3.0.1`) for the design language only.
