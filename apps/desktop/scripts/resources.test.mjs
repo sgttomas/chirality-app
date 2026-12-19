@@ -114,7 +114,7 @@ describe("resource commands", { timeout: 20_000 }, () => {
     for (const name of retired) put(join(legacy, method(name)), body(name));
     const priorSelection = () => ({ tag: legacyTag, files: inventory(legacy).size, digest: treeDigest(legacy) });
     expect(verifyLibrary(prior, priorSelection())).toContain("16 featured workflows");
-    const next = "library-v4.0.1";
+    const next = "library-v4.1.0";
     renameSync(tree, join(base, next));
     try {
       expect(() => verifyLibrary(base, { ...expected, tag: next })).toThrow(/project-setup-retained/);
@@ -169,21 +169,21 @@ describe("resource commands", { timeout: 20_000 }, () => {
     expect(run.stdout).toContain("five rejected replacements");
   });
 
-  it("uses the exact 4.0.1 release for staging and isolated comparisons", () => {
+  it("uses the exact 4.1.0 release for staging and isolated comparisons", () => {
     expect(edition).toEqual({
-      tag: "library-v4.0.1", commit: "26469f9421b1fa3eb19fb5de391958f696005d77",
+      tag: "library-v4.1.0", commit: "3d7f6794cc0c180bff71706fe55ca86e71c3edaa",
       archive: {
-        name: "chirality-library-4.0.1-source.tar.gz", root: "chirality-library-4.0.1", size: 2042684,
-        sha256: "2474d76961696383f60b52a77f0ac213717670d6e65230e88d180f9dbdce63ad",
+        name: "chirality-library-4.1.0-source.tar.gz", root: "chirality-library-4.1.0", size: 2047559,
+        sha256: "2493f4148882650ee0c94cb42cc281a0589707a05dcff15ed7d047561b63de1e",
       },
-      files: 423, digest: "e1bf1619e6561eae0de859258851c95be0a00f18d69a330678dcf2750838371a",
+      files: 423, digest: "5a85d2ea21ca164a8bd9bf7d5718763c25ebac01429fe1e2d3e8b6b86f7c4830",
     });
     expect(comparison).toEqual(edition);
     expect(Object.isFrozen(comparison)).toBe(true);
     expect(Object.isFrozen(comparison.archive)).toBe(true);
     expect(retiredWorkflows(structuredClone(comparison))).toEqual(retired);
     for (const change of [
-      { tag: "library-v4.0.2" }, { commit: "0".repeat(40) }, { digest: "0".repeat(64) },
+      { tag: "library-v4.0.1" }, { tag: "library-v4.1.1" }, { commit: "0".repeat(40) }, { digest: "0".repeat(64) },
       { archive: { ...comparison.archive, sha256: "0".repeat(64) } },
     ]) {
       expect(retiredWorkflows({ ...comparison, ...change })).toEqual([]);
@@ -195,8 +195,8 @@ describe("resource commands", { timeout: 20_000 }, () => {
     const result = cli("resource-check.mjs", "--compare-library", selected);
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("14 featured workflows");
-    expect(result.stdout).toContain("Compatibility check only. The App selects library-v4.0.1.");
-    const other = join(root, "chirality-library-4.0.0-source.tar.gz");
+    expect(result.stdout).toContain("Compatibility check only. The App selects library-v4.1.0.");
+    const other = join(root, "chirality-library-4.0.1-source.tar.gz");
     const changed = readFileSync(selected);
     changed[0] ^= 1;
     for (const mode of ["--library", "--compare-library"]) {
@@ -362,7 +362,7 @@ describe("complete resources", () => {
       const group = join(dir, dirname(path));
       replace(group, (p) => mkdirSync(p), check, /missing/);
       replace(join(dir, path), (p) => mkdirSync(p), check, /empty folder/);
-      const stale = join(group, "library-v4.0.0");
+      const stale = join(group, "library-v4.0.1");
       mkdirSync(stale);
       expect(check).toThrow(/holds more than/);
       rmSync(stale, { recursive: true });

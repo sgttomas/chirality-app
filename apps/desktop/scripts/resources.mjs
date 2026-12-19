@@ -118,10 +118,10 @@ function checkRetired(workflows, retired) {
   }
 }
 
-// Library 4.0.1 shares the 4.0.0 catalogue only for the exact pinned release.
+// Library 4.1.0 shares the 4.0.0 catalogue only for the exact pinned release.
 // A missing file or a new patch number alone never implies a retirement.
 export function retiredWorkflows(selection) {
-  const pinned = selection.tag === "library-v4.0.1" && isDeepStrictEqual(selection, edition);
+  const pinned = selection.tag === "library-v4.1.0" && isDeepStrictEqual(selection, edition);
   return selection.tag === "library-v4.0.0" || pinned
     ? ["project-setup-retained", "review"] : [];
 }
