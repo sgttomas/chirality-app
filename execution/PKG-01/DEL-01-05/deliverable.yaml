@@ -15,7 +15,7 @@ needs:
     evidence: execution/PKG-01/DEL-01-01/ScopeOfWork.md::AC-001
   - from: external:Mutation tools
     condition: Usable local tools must report selected, invalid and unsupported changes distinctly.
-      Hosted timing and authority remain necessary to choose the placement of the slower checks.
+      Mutation stays local and opt-in. A proposed required run needs measured costs and owner approval.
     evidence: execution/_Decomposition/DECOMPOSITION.md::H1
 code_paths:
   - apps/desktop/scripts/safety-scan.test.mjs

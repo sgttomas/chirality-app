@@ -261,15 +261,14 @@ both merging and arming auto-merge:
 
 ### Post-merge, nightly and release qualification
 
-- `checks.yml` (`harness`) runs again on every push to `main` and opens or
-  updates a `nightly`-labelled failure issue if it fails on `main`.
+- `checks.yml` (`harness`) runs again on every push to `main`. For both
+  workflows, failed and cancelled main jobs trigger a `nightly` issue
+  report naming the commit and run URL. Check for missing reports.
 - `nightly.yml` runs the full suite (`npm test`, `cargo test --locked`, plus
   typecheck, build and verification controls) on `main` nightly and on Agent 0's dispatch after a
   batch of merges. A scheduled run skips only when the most recently finished
   `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
-  by a failure at the same head does not skip; manual dispatch never skips). A
-  failure opens or updates a `nightly`-labelled issue naming the commit and run
-  URL.
+  by a failure at the same head does not skip; manual dispatch never skips).
 - **Heavy qualification:** full staged `.app` build
   (`npx tauri build --bundles app`), `npm run check-bundle`, and live
   verification of shipped controls run once per release candidate, not per PR.
