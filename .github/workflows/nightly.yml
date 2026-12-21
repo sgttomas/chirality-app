@@ -22,9 +22,6 @@ jobs:
       actions: read
     outputs:
       head_sha: ${{ steps.gate.outputs.head_sha }}
-    defaults:
-      run:
-        working-directory: apps/desktop
     steps:
       - name: Checkout gate script
         uses: actions/checkout@v4
@@ -56,54 +53,30 @@ jobs:
           ref: ${{ steps.gate.outputs.head_sha }}
           persist-credentials: false
 
+
       - name: Setup Node
         if: steps.gate.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26.14.0
           cache: npm
-          cache-dependency-path: apps/desktop/package-lock.json
 
-      - name: Cache Cargo
+      - name: Check all App inputs and controls
         if: steps.gate.outputs.run == 'true'
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            apps/desktop/src-tauri/target/
-          key: ${{ runner.os }}-cargo-nightly-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-nightly-
+        run: |
+          node .github/scripts/safety-scan.mjs
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run project
+          npm run inputs -- "$RUNNER_TEMP/inputs"
 
-      - name: Install npm dependencies
+      - name: Exercise direct work, web client, server restart and desktop recovery
         if: steps.gate.outputs.run == 'true'
-        run: npm ci
-
-      - name: Typecheck
-        if: steps.gate.outputs.run == 'true'
-        run: npm run typecheck
-
-      - name: Test frontend
-        if: steps.gate.outputs.run == 'true'
-        run: npm test
-
-      - name: Build frontend
-        if: steps.gate.outputs.run == 'true'
-        run: npm run build
-
-      - name: Test Rust
-        if: steps.gate.outputs.run == 'true'
-        working-directory: apps/desktop/src-tauri
-        run: cargo test --locked
-
-      - name: Exercise verification controls
-        if: steps.gate.outputs.run == 'true'
-        working-directory: .
         env:
-          VERIFIED_HEAD: ${{ steps.gate.outputs.head_sha }}
-        run: python3 tools/harness.py controls
+          LIBRARY_SOURCE: ${{ runner.temp }}/inputs/library
+          T3_SOURCE: ${{ runner.temp }}/inputs/t3.git
+        run: |
+          npm run direct
+          npm run frontend -- --check --full
 
       - name: Tested commit ${{ steps.gate.outputs.head_sha }}
         if: steps.gate.outputs.run == 'true'

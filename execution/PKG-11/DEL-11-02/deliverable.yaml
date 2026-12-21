@@ -1,0 +1,93 @@
+id: DEL-11-02
+name: Keep verification proportionate
+needs:
+  - from: DEL-11-03
+    condition: A restricted runner must execute the pinned compiler, reject a real type error and detect an undersized heap.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
+  - from: doc:execution/_Decomposition/Deliverables.csv
+    condition: The registered identities, scope and objective mappings provide the independent population
+      for locality and trace checks.
+    evidence: execution/_Decomposition/ScopeLedger.csv
+  - from: doc:execution/PRODUCT_STRUCTURE.md
+    condition: Module roots, dependency order, interface definers and allocation supply the reference
+      for ownership and affected-interface checks.
+    evidence: execution/PRODUCT_STRUCTURE.md::Allocation
+  - from: doc:AGENTS.md
+    condition: Review, evidence by use, timing and main-health rules distinguish mandatory results from
+      advisory measurements and govern recovery.
+    evidence: AGENTS.md::Git, PRs and merging
+  - from: DEL-09-01
+    condition: Missing or altered release material is rejected, giving the core route an observable
+      catalogue failure.
+    evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-001
+  - from: DEL-09-02
+    condition: A fresh session can reopen the chosen export and distinguish package contents from loose
+      text, giving the offline browser a recovery case.
+    evidence: execution/PKG-09/DEL-09-02/ScopeOfWork.md::AC-003
+  - from: DEL-09-03
+    condition: IF-29 excludes private notes and invalid choices so the direct checks can detect an incorrect
+      disclosure without a host.
+    evidence: execution/PKG-09/DEL-09-03/ScopeOfWork.md::AC-002
+  - from: DEL-10-01
+    condition: An unavailable named machine cannot fall through to the enabled primary, giving the host
+      browser a negative routing case.
+    evidence: execution/PKG-10/DEL-10-01/ScopeOfWork.md::AC-003
+  - from: DEL-10-01
+    condition: The interrupted question and receiver count discriminate replay from an additional effect
+      in the service exercise.
+    when: On full integration and nightly routes.
+    evidence: execution/PKG-10/DEL-10-01/ScopeOfWork.md::AC-004
+  - from: DEL-10-02
+    condition: A changed destination or conflicting draft leaves existing work untouched, giving the
+      browser a check at the write boundary.
+    evidence: execution/PKG-10/DEL-10-02/ScopeOfWork.md::AC-003
+  - from: DEL-11-01
+    condition: The two outputs supply a real reachable web entry and independently usable HTML for the
+      production route.
+    evidence: execution/PKG-11/DEL-11-01/ScopeOfWork.md::AC-002
+  - from: DEL-11-01
+    condition: The independent inventory and host comparison rejects a mismatched copy, providing a
+      build control without selecting it.
+    evidence: execution/PKG-11/DEL-11-01/ScopeOfWork.md::AC-003
+  - from: DEL-11-01
+    condition: The selection fixture observes decline, approval and restore against the built directory
+      without touching installed preferences.
+    when: On full integration and nightly routes.
+    evidence: execution/PKG-11/DEL-11-01/ScopeOfWork.md::AC-004
+  - from: external:GitHub Actions
+    condition: Compared revisions, job outcomes, durations and failure reports identify which evidence
+      exists at main and which work remains held.
+    when: When checking hosted results and recovering from an interruption.
+    evidence: .github/workflows/nightly.yml
+code_paths:
+  - tools/frontend.mjs
+  - tools/assemble.mjs
+  - .github/scripts/classify-changes.mjs
+  - .github/scripts/safety-scan.mjs
+  - .github/scripts/nightly-should-run.mjs
+  - .github/scripts/verify-project.mjs
+  - .github/workflows/checks.yml
+  - .github/workflows/nightly.yml
+  - tools/README.md
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - AGENTS.md
+  - README.md
+  - docs/PRD.md
+  - execution/PRODUCT_STRUCTURE.md
+  - execution/_Decomposition/*
+  - tests/advisory.mjs
+  - tests/preparation.test.mjs
+  - .gitattributes
+  - CLAUDE.md
+  - init-prompt.md
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+checks:
+  - .github/scripts/routing.test.mjs
+  - .github/scripts/nightly.test.mjs
+  - .github/scripts/verify-project.mjs
+  - .github/scripts/safety-scan.mjs
+  - tests/advisory.mjs
+  - tests/preparation.test.mjs

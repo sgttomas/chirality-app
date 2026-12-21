@@ -1,0 +1,18 @@
+id: DEL-09-01
+name: Build the supplied Skills
+needs:
+  - from: external:Chirality Library 4.1.0
+    condition: IF-23 supplies the release tree at 3d7f6794cc0c180bff71706fe55ca86e71c3edaa, index, licence
+      and conditions against which the adaptation can be checked.
+    evidence: methods/library.json
+  - from: doc:docs/PRD.md
+    condition: The forecast and baseline example supplies the intervention and authority distinction
+      used to examine the App method.
+    evidence: docs/PRD.md::Engineering the environment
+code_paths:
+  - methods/library.json
+  - methods/catalog.mjs
+  - methods/engineer-the-environment/SKILL.md
+  - tests/catalog.test.mjs
+checks:
+  - tests/catalog.test.mjs

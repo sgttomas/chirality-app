@@ -1,0 +1,39 @@
+id: DEL-10-01
+name: Return to the work
+needs:
+  - from: DEL-11-03
+    condition: The client workspace and browser configuration must exercise the real router and Workflows page before the transfer action is added.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
+  - from: DEL-09-02
+    condition: The reader distinguishes the selected source and its resources so the same choice can
+      be checked on return.
+    evidence: execution/PKG-09/DEL-09-02/ScopeOfWork.md::AC-001
+  - from: DEL-09-03
+    condition: A prepared message can be inspected without an installed action, so navigation can be
+      exercised before the composer integration.
+    evidence: execution/PKG-09/DEL-09-03/ScopeOfWork.md::AC-002
+  - from: external:T3 Code
+    condition: IF-25 at the pinned client supplies scoped routes, the ordinary tools, composer state
+      and native machine selection used to check return and absence of unintended calls.
+    evidence: frontend/upstream.json
+  - from: external:T3 Workflows
+    condition: The pinned service can reopen disposable storage and expose questions, run identities
+      and results across restart for comparison with a synthetic receiver.
+    when: When examining interrupted or repeated work.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-25
+  - from: DEL-09-02
+    condition: An agent-free entry establishes which work a person can start when the host has no provider.
+    evidence: execution/PKG-09/DEL-09-02/ScopeOfWork.md::AC-004
+code_paths:
+  - frontend/upstream.json
+  - frontend/host/Navigation.tsx
+  - frontend/host/SkillPage.tsx
+  - frontend/host/WebSkillDesk.tsx
+  - frontend/host/navigation.patch
+  - frontend/host/SkillPage.browser.test.tsx
+  - frontend/host/Chirality.browser.test.tsx
+  - tests/workflow-restart.ts
+checks:
+  - frontend/host/SkillPage.browser.test.tsx
+  - frontend/host/Chirality.browser.test.tsx
+  - tests/workflow-restart.ts

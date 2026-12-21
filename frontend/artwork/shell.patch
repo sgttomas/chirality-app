@@ -1,0 +1,199 @@
+diff --git a/apps/web/index.html b/apps/web/index.html
+--- a/apps/web/index.html
++++ b/apps/web/index.html
+@@ -8,7 +8,5 @@
+     />
+     <meta name="theme-color" content="#000000" />
+-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+-    <link rel="manifest" href="/manifest.webmanifest" />
++    <link rel="icon" type="image/svg+xml" href="/chirality.svg" />
+     <script>
+       (() => {
+@@ -729,18 +727,11 @@
+       }
+     </style>
+-    <script>
+-      // Desktop's preload injects branding before page scripts. Titling before the <title> below
+-      // parses keeps Electron from reporting the web build's channel to the window first.
+-      const desktopDisplayName = window.desktopBridge?.getAppBranding?.()?.displayName;
+-      if (desktopDisplayName) document.title = desktopDisplayName;
+-    </script>
+-    <!-- vite.config.ts stamps the web build's channel into this title. -->
+-    <title>T3 Code</title>
++    <title>Chirality</title>
+   </head>
+   <body>
+     <div id="root">
+       <div id="boot-shell">
+-        <div id="boot-shell-card" aria-label="T3 Code splash screen">
+-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
++        <div id="boot-shell-card" aria-label="Chirality splash screen">
++          <img id="boot-shell-logo" src="/chirality.svg" alt="Chirality" />
+           <div id="boot-shell-progress" hidden>
+             <p id="boot-shell-progress-title">Finishing update</p>
+@@ -754,5 +745,5 @@
+             </p>
+             <p id="boot-shell-progress-hint" hidden>
+-              This step can take a while with a lot of chat history. T3 Code opens when it's done.
++              This step can take a while with a lot of chat history. Chirality opens when it's done.
+             </p>
+           </div>
+diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
+--- a/apps/web/vite.config.ts
++++ b/apps/web/vite.config.ts
+@@ -173,5 +173,10 @@
+       enabled: true,
+       headless: true,
+-      provider: playwright(),
++      provider: playwright({
++        launchOptions: {
++          ...(process.env.CHIRALITY_CHROME ? { executablePath: process.env.CHIRALITY_CHROME } : {}),
++          args: ["--disable-background-networking", "--disable-sync", "--disable-component-update"],
++        },
++      }),
+       instances: [{ browser: "chromium" }],
+       screenshotFailures: false,
+@@ -395,5 +400,5 @@
+         development,
+       });
+-      const title = formatAppDisplayName({ baseName: "T3 Code", stageLabel });
++      const title = formatAppDisplayName({ baseName: "Chirality", stageLabel });
+       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+     },
+diff --git a/apps/web/src/branding.ts b/apps/web/src/branding.ts
+--- a/apps/web/src/branding.ts
++++ b/apps/web/src/branding.ts
+@@ -20,5 +20,5 @@
+   hostedAppChannel === "latest" || hostedAppChannel === "nightly" ? hostedAppChannel : null;
+ export const HOSTED_APP_CHANNEL_LABEL = resolveHostedAppChannelLabel(HOSTED_APP_CHANNEL);
+-export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? "T3 Code";
++export const APP_BASE_NAME = "Chirality";
+ export const APP_STAGE_LABEL =
+   injectedDesktopAppBranding?.stageLabel ??
+@@ -28,5 +28,4 @@
+   });
+ export const APP_DISPLAY_NAME =
+-  injectedDesktopAppBranding?.displayName ??
+   formatAppDisplayName({ baseName: APP_BASE_NAME, stageLabel: APP_STAGE_LABEL });
+ export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
+diff --git a/apps/web/src/components/ui/standalone-page.tsx b/apps/web/src/components/ui/standalone-page.tsx
+--- a/apps/web/src/components/ui/standalone-page.tsx
++++ b/apps/web/src/components/ui/standalone-page.tsx
+@@ -1,5 +1,6 @@
+ import type { ReactNode } from "react";
+ 
+-import { T3Wordmark } from "../T3Wordmark";
++import { Wordmark } from "../../chirality/Brand";
++import { APP_BASE_NAME } from "../../branding";
+ 
+ export function StandalonePage({ children }: { readonly children: ReactNode }) {
+@@ -24,8 +24,8 @@
+     <>
+       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
+-        <span className="flex items-baseline gap-1.5" role="img" aria-label="T3 Code">
+-          <T3Wordmark className="h-3 w-auto shrink-0 text-foreground" aria-hidden />
++        <span className="flex items-baseline gap-1.5" role="img" aria-label={APP_BASE_NAME}>
++          <Wordmark />
+           {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+-          <span className="text-lg font-medium tracking-tight">Code</span>
++          <span className="text-lg font-medium tracking-tight">Chirality</span>
+         </span>
+         {context ? <span className="text-sm">{context}</span> : null}
+diff --git a/apps/web/src/components/onboarding/DesktopSignInStep.tsx b/apps/web/src/components/onboarding/DesktopSignInStep.tsx
+--- a/apps/web/src/components/onboarding/DesktopSignInStep.tsx
++++ b/apps/web/src/components/onboarding/DesktopSignInStep.tsx
+@@ -270,5 +270,5 @@
+           <div className="m-auto w-full max-w-98">
+             <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+-              <T>Welcome to T3 Code</T>
++              <T>Welcome to Chirality</T>
+             </h1>
+             <p className="mt-2.5 text-sm text-muted-foreground [@media(max-height:30rem)]:mt-1.5">
+diff --git a/apps/web/scripts/verify-built-boot.ts b/apps/web/scripts/verify-built-boot.ts
+--- a/apps/web/scripts/verify-built-boot.ts
++++ b/apps/web/scripts/verify-built-boot.ts
+@@ -17,5 +17,8 @@
+ }
+ 
+-const browser = await chromium.launch();
++const browser = await chromium.launch({
++  ...(process.env.CHIRALITY_CHROME ? { executablePath: process.env.CHIRALITY_CHROME } : {}),
++  args: ["--disable-background-networking", "--disable-sync", "--disable-component-update"],
++});
+ try {
+   const page = await browser.newPage();
+diff --git a/apps/web/src/components/chat/V2LifecycleRow.tsx b/apps/web/src/components/chat/V2LifecycleRow.tsx
+--- a/apps/web/src/components/chat/V2LifecycleRow.tsx
++++ b/apps/web/src/components/chat/V2LifecycleRow.tsx
+@@ -84,5 +84,5 @@
+ import { subagentResumedSince } from "./V2LifecycleRow.logic";
+ import { Button, InlineButton } from "../ui/button";
+-import { T3Wordmark } from "../T3Wordmark";
++import { MonitorCog } from "lucide-react";
+ 
+ export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
+@@ -181,5 +181,5 @@
+       <WorkLogRow
+         data-v2-item-type={item.type}
+-        icon={<T3Wordmark className="size-4 text-icon-muted" aria-hidden />}
++        icon={<MonitorCog className="size-4 text-icon-muted" aria-hidden />}
+         label={
+           item.title ? (
+diff --git a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+--- a/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
++++ b/apps/web/src/components/chat/TimelineToolActivityIcon.tsx
+@@ -5,5 +5,5 @@
+ import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
+ import { use, useState } from "react";
+-import { T3Wordmark } from "../T3Wordmark";
++import { MonitorCog } from "lucide-react";
+ import {
+   BotIcon,
+@@ -225,5 +225,5 @@
+       return <SmartphoneIcon className={className} aria-hidden />;
+     case "t3-code":
+-      return <T3Wordmark className={className} aria-hidden />;
++      return <MonitorCog className={className} aria-hidden />;
+     case "check":
+       return <CheckIcon className={className} aria-hidden />;
+diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
+index 28c7d064..9a54cff0 100644
+--- a/apps/web/src/components/sidebar/SidebarChrome.tsx
++++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
+@@ -17,7 +17,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
+ import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { cn } from "../../lib/utils";
+ import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+-import { T3Wordmark } from "../T3Wordmark";
++import { Wordmark } from "../../chirality/Brand";
+ import {
+   resolveEnvironmentIdentificationPillLabel,
+   resolveSidebarStageBackdropVariant,
+@@ -175,7 +175,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+   const gt = useGT();
+   return (
+     <Link
+-      aria-label={gt`T3 Code home`}
++      aria-label={gt`Chirality home`}
+       className={cn(
+         "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
+         onBackdrop ? "text-white" : "text-foreground",
+@@ -190,7 +190,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
+   return (
+     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
+-      <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
++      <Wordmark />
+       <span
+         className={cn(
+           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
+@@ -198,7 +198,7 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
+         )}
+       >
+         {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+-        {"Code"}
++        {"Chirality"}
+       </span>
+     </span>
+   );

@@ -1,0 +1,217 @@
+diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
+--- a/apps/web/src/components/Sidebar.tsx
++++ b/apps/web/src/components/Sidebar.tsx
+@@ -267,6 +267,7 @@
+   SidebarThreadGroup,
+   useSidebarOutlines,
+ } from "./sidebar/SidebarThreadGroup";
++import { SkillNavigation } from "../chirality/Navigation";
+ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
+ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+ import { onNavigationBlocked } from "../lib/navigationBlockers";
+@@ -3732,6 +3733,7 @@
+   return (
+     <SidebarFolderDrop>
+       <SidebarChromeHeader isElectron={isElectron} />
++      <SkillNavigation />
+       <SidebarContent
+         ref={sidebarContentRef}
+         className={cn(
+diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+--- a/apps/web/src/components/ChatView.tsx
++++ b/apps/web/src/components/ChatView.tsx
+@@ -5,6 +5,7 @@
+ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+ import { msg, useGT, useMessages, plural, part as gtPart } from "gt-react";
++import { DraftReceiver } from "../chirality/DraftReceiver";
+ import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
+ import {
+   draftRuntimeModeLimitsInstance,
+@@ -4438,6 +4439,32 @@
+                     }
+                   >
+                     <ChildThreadApprovals threadRef={activeThreadRef} />
++                    {!embedded && !poppedOut && composerMounted && (
++                      <DraftReceiver
++                        thread={routeThreadRef}
++                        draftId={draftId}
++                        composer={composerRef}
++                        ready={
++                          canOperateThread &&
++                          canRunThreadCommand &&
++                          !composerSendHeld &&
++                          !automaticEnvironment &&
++                          multipleModelSelections === null &&
++                          (draftId === null || clientSettingsHydrated) &&
++                          !isEnvironmentChanging &&
++                          !isSendBusy &&
++                          !isResuming &&
++                          !isRevertingCheckpoint &&
++                          !threadDetailLoading &&
++                          !activeEnvironmentUnavailable &&
++                          !isPreparingWorktree &&
++                          !missingWorkspace &&
++                          !feedbackUploading &&
++                          activeThreadKey === routeThreadKey &&
++                          setupQueueSendThreadKey === null
++                        }
++                      />
++                    )}
+                     <div className="relative">
+                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                         <ComposerSurface.Host
+diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
+--- a/apps/web/src/components/CommandPalette.tsx
++++ b/apps/web/src/components/CommandPalette.tsx
+@@ -64,6 +64,7 @@
+ import {
+   AppWindowIcon,
+   ArrowLeftIcon,
++  BookOpenIcon,
+   BotIcon,
+   BugIcon,
+   ChartNoAxesColumnIcon,
+@@ -140,6 +141,7 @@
+ import { useOrchestrationCommand } from "../state/use-orchestration-command";
+ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
+ import { useScratchProject } from "../hooks/useScratchProject";
++import { useToolLocation } from "../chirality/Navigation";
+ import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
+ import { useStartTriage } from "../hooks/useStartTriage";
+ import { pickTriageEnvironment } from "../lib/triageTarget";
+@@ -609,6 +611,7 @@
+           project.id === activeCopyThreadOrDraft.projectId,
+       )
+     : undefined;
++  const tools = useToolLocation();
+   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
+   const activeThreadServerConfig = useServerConfigs().get(
+     activeThread?.environmentId ?? ("" as EnvironmentId),
+@@ -2104,7 +2107,19 @@
+     },
+   });
+ 
+-  if (workflowsReachable) {
++  if (tools.active !== "Skills")
++    actionItems.push({
++      kind: "action",
++      value: "action:chirality-skills",
++      searchTerms: ["skills", "library", "methods"],
++      title: gt`Open skills`,
++      icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
++      run: async () => {
++        await navigate({ to: "/workflows", search: { env: tools.env, skills: true } });
++      },
++    });
++
++  if (workflowsReachable && tools.active !== "Workflows") {
+     actionItems.push({
+       kind: "action",
+       value: "action:workflows",
+@@ -2112,7 +2127,7 @@
+       title: gt`Open workflows`,
+       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
+       run: async () => {
+-        await navigate({ to: "/workflows" });
++        await navigate({ to: "/workflows", search: { env: tools.env } });
+       },
+     });
+   }
+diff --git a/apps/web/src/components/workflows/WorkflowsPage.tsx b/apps/web/src/components/workflows/WorkflowsPage.tsx
+--- a/apps/web/src/components/workflows/WorkflowsPage.tsx
++++ b/apps/web/src/components/workflows/WorkflowsPage.tsx
+@@ -6,6 +6,7 @@
+ import { FileCode2Icon } from "lucide-react";
+ import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
+ 
++import { showingSkills } from "../../chirality/Navigation";
+ import { isElectron } from "~/env";
+ import { type FileContextMenuAction, useFileContextMenu } from "../../fileContextMenu";
+ import { workspaceAreaProps } from "../../lib/workspaceFocus";
+@@ -44,7 +45,10 @@
+ // The editor brings the code view's highlighter with it, which the run list has no use for.
+ const WorkflowDefinitionEditor = lazy(() => import("./WorkflowDefinitionEditor"));
+ 
++const SkillPage = lazy(() => import("../../chirality/SkillPage"));
++
+ export interface WorkflowsSearch extends WorkflowPaneState {
++  readonly skills?: boolean;
+   readonly env?: string | undefined;
+   readonly run?: string | undefined;
+   /** Show the definition files instead of the runs: all of them, or `file` in the editor. */
+@@ -57,6 +61,18 @@
+ }
+ 
+ export function WorkflowsPage() {
++  const search = useSearch({ from: "/_chat/workflows" });
++  if (showingSkills(search)) {
++    return (
++      <Suspense fallback={<p role="status"><T>Loading skills…</T></p>}>
++        <SkillPage />
++      </Suspense>
++    );
++  }
++  return <WorkflowRunsPage />;
++}
++
++function WorkflowRunsPage() {
+   const search = useSearch({ from: "/_chat/workflows" });
+   const navigate = useNavigate();
+   const gt = useGT();
+@@ -277,6 +293,15 @@
+                 </>
+               )}
+             </WorkspaceBreadcrumb>
++            {!editing && (sidebar.isMobile || !sidebar.open) && (
++              <Link
++                to="/workflows"
++                search={{ ...env, skills: true }}
++                className="text-sm font-medium text-muted-foreground hover:text-foreground"
++              >
++                <T>Skills</T>
++              </Link>
++            )}
+             {(connected.length > 1 && environmentId !== null) ||
+             ((away !== null || turnedOff) && connected.length > 0) ? (
+               <Select
+diff --git a/apps/web/src/routes/_chat.workflows.tsx b/apps/web/src/routes/_chat.workflows.tsx
+--- a/apps/web/src/routes/_chat.workflows.tsx
++++ b/apps/web/src/routes/_chat.workflows.tsx
+@@ -29,7 +29,9 @@
+ export const Route = createFileRoute("/_chat/workflows")({
+   validateSearch: (raw: Record<string, unknown>): WorkflowsSearch => ({
+     // Always set so a number or blank in the URL cannot fall through from the unvalidated search.
+-    env: sliceParam(raw.env),
++    ...(raw.skills === true || raw.skills === "true" ? { skills: true } : {}),
++    // Machine IDs are opaque. A truncated ID can select a different server.
++    env: typeof raw.env === "string" && raw.env.trim() ? raw.env : undefined,
+     run: sliceParam(raw.run),
+     ...readWorkflowPane(raw.pane, raw.tab),
+     ...(raw.view === "queue" ? { view: "queue" as const } : {}),
+diff --git a/apps/web/src/composerDraftStore.ts b/apps/web/src/composerDraftStore.ts
+--- a/apps/web/src/composerDraftStore.ts
++++ b/apps/web/src/composerDraftStore.ts
+@@ -171,6 +171,22 @@
+     return parsed.version === COMPOSER_DRAFT_STORAGE_VERSION ? parsed.state : null;
+   } catch {
+     return null;
++  }
++}
++
++/** Refuse an external insertion if this tab has missed another writer's draft. */
++export function composerDraftStorageMatches(key: string): boolean {
++  try {
++    const local = composerDraftLastWrite?.local ?? composerDraftLoadedState;
++    const stored = readStoredComposerDraftState();
++    if (!stored && composerDraftBaseStorage.getItem(COMPOSER_DRAFT_STORAGE_KEY) !== null)
++      return false;
++    return (
++      Equal.equals(local?.draftsByThreadKey[key], stored?.draftsByThreadKey[key]) &&
++      Equal.equals(local?.draftThreadsByThreadKey[key], stored?.draftThreadsByThreadKey[key])
++    );
++  } catch {
++    return false;
+   }
+ }
+ 

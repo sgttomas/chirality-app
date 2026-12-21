@@ -4,10 +4,14 @@ __pycache__/
 .pytest_cache/
 .venv/
 node_modules/
-target/
 dist/
-/apps/desktop/dist-study/
-
-# Keep local supplier packages out of source control.
-codex-package-aarch64-apple-darwin.tar.gz
+coverage/
+/frontend/desk/catalog.json
+# Never import build trees, profiles or supplier packages.
+/apps/desktop/
+target/
 pkg/
+*.tar.gz
+.env
+.env.*
+*.log

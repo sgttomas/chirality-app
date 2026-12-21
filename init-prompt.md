@@ -17,7 +17,7 @@ git rev-parse HEAD
 git fetch origin refs/heads/main:refs/remotes/origin/main &&
   git rev-parse origin/main &&
   git rev-list --left-right --count HEAD...origin/main &&
-  git diff --stat HEAD origin/main -- init-prompt.md AGENTS.md README.md apps/desktop/README.md docs/PRD.md execution/_Decomposition execution/PRODUCT_STRUCTURE.md apps/desktop/package.json apps/desktop/src-tauri/Cargo.toml apps/desktop/library.json
+  git diff --stat HEAD origin/main -- init-prompt.md AGENTS.md README.md tools/README.md docs/PRD.md execution/_Decomposition execution/PRODUCT_STRUCTURE.md package.json package-lock.json frontend/upstream.json methods/library.json
 ```
 
 After a successful fetch, if off main and local main exists, compare it
@@ -30,9 +30,10 @@ and skip comparisons with cached remote refs.
 Use `git show <revision>:<path>` to read these instructions, AGENTS.md,
 both READMEs, docs/PRD.md, the decomposition basis and the product structure
 at that project revision. Respect a task's separate assigned revision.
-Check that the Engine revisions in both desktop manifests agree. Read
-`docs/PRD.md` where present or `SPEC.md` on earlier revisions and
-`AGENTS.md` in sgttomas/chirality-engine at that pin.
+Check the two
+product pins in `frontend/upstream.json` and `methods/library.json`.
+The previous desktop has been retired. Leave profiles, installed
+frontends and earlier conversations untouched.
 
 Resolve the Library source for this undertaking from AGENTS.md. Verify
 that checkout separately and read `agents/AGENT_HELP_HUMAN.md` there.

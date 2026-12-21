@@ -1,0 +1,37 @@
+{
+  "name": "chirality-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "project": "node .github/scripts/verify-project.mjs && node --test .github/scripts/*.test.mjs",
+    "direct": "npm run typecheck && npm test && npm run build && npm run test:browser",
+    "inputs": "node tools/inputs.mjs",
+    "catalog": "node methods/catalog.mjs",
+    "typecheck": "npm run catalog && tsc --noEmit",
+    "build": "npm run catalog && node tools/offline.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/offline.mjs",
+    "frontend": "node tools/frontend.mjs",
+    "verify": "node tools/verify.mjs"
+  },
+  "dependencies": {
+    "jszip": "3.10.1",
+    "lucide-react": "0.564.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@jridgewell/trace-mapping": "0.3.31",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "csv-parse": "6.1.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.64.1",
+    "pnpm": "12.26.0",
+    "typescript": "6.0.3",
+    "yaml": "2.9.0"
+  }
+}

@@ -1,286 +1,173 @@
-# Local checks for a desktop change
+# Build, use and recover Chirality
 
-Run from the App root on a clean, committed branch. Fetch the base first.
-Use a scratch Codex home. Keep reports outside the checkout. The desktop
-uses Node 24 (24.15 or newer for jsdom), `npm ci` in `apps/desktop` and a
-locked Cargo build on a Mac. Use Python 3.12 or newer and PyYAML.
-`tools/test_project_entry.py` needs `LIBRARY_ROOT` exported as the absolute path to
-the separate Library checkout in
-[the project instructions](../AGENTS.md). Leave staged Library trees out of the checkout used for project queries.
-The native build creates ignored resource directories even with an
-external Cargo target directory. For a read-only source checkout use a
-disposable clone at the same revision. Install desktop dependencies
-before invoking Cargo so the font licence is present.
+## Source selection
 
-```sh
-export CODEX_HOME="$(mktemp -d)"
-export LIBRARY_ROOT="${LIBRARY_ROOT:?Set the absolute path to the selected Library checkout}"
-(cd apps/desktop && npm ci && npm run typecheck && npm test && npm run build)
-(cd apps/desktop/src-tauri && cargo check --locked && cargo test --locked)
-python3 tools/check_structure.py
-python3 tools/source_hygiene.py --base origin/main
-python3 -m unittest discover -s tools
-PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project . touches origin/main...HEAD
-```
+The App uses the web client of [T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d)
+at `7d83e0cad934e53da313b1e4e410695d9706669d`. The desktop is a
+separate prerequisite for the hosted view. The original methods come
+from [Library 4.1.0](https://github.com/sgttomas/chirality-library/tree/3d7f6794cc0c180bff71706fe55ca86e71c3edaa)
+at `3d7f6794cc0c180bff71706fe55ca86e71c3edaa`. Compare
+[upstream.json](../frontend/upstream.json) and the
+[Library pin](../methods/library.json) with the actual sources before
+changing either. Project authoring uses Library 3.11.0 separately.
 
-The structure check compares Git files, compiler inputs, imports, native
-targets, resource mappings and licence presence with the live structure.
-The source check reads the whole tracked source set, including tests and
-tooling. It reports errors and separate reasons for independent review.
-The changed-test signal includes deletions. A suppression needs a specific
-reason (`--` after the directive in a comment, `reason` in a Rust lint
-attribute). Reviewers still judge the reason and the test's purpose.
+Use [the build commands](../README.md#build) from the App root. T3
+specifies Node 26.14.0. The npm lock includes pnpm 12.26.0 and the tools
+for independent use. A fresh host build also installs the selected
+workspace dependencies from T3's frozen lock. No install hooks, provider
+setup, sign-in, session import or T3 development runner are needed.
+Set `CHROME` to an absolute Chromium executable if the standard Google
+Chrome application path is unavailable.
 
-## Conversation and workflow comparisons
+For direct work alone, `npm run inputs -- "$inputs" --library-only`
+omits T3. You may instead set `LIBRARY_SOURCE` to an existing clean
+export of the pinned Git tree without a `.git` directory, and `T3_SOURCE`
+to a local Git repository containing the selected tag. Neither source
+is edited. The complete release digest includes names, content and owner
+execute bits. Keep sibling trees and staged projects outside this checkout.
 
-From the App root, exercise the integrated view over the selected
-Engine's recordings with the following command.
+## Direct work
 
-```sh
-(cd apps/desktop && npm test -- src/study/addressing.test.tsx scripts/return.test.mjs src/study/workflow.test.tsx)
-```
+`npm run build` creates `dist/Chirality.html`. Open it directly. It
+embeds the interface, readable methods and notices. It needs JavaScript
+and supports file access and clipboard operations you choose. Closing or
+reloading clears unsaved work. Reopening a comparison restores its two
+arrangements and notes. The case does not include conversations or a
+copy of every method in the window.
 
-The tests compare actual client arguments for attachments, mentions,
-turn settings and forks. They follow assignment messages and nested
-subagents by ID. The second sender, concurrent requests, refusal and
-the return with a missing file event are constructed variations. A
-local stand-in writes an allowed file in a temporary directory. It
-executes no recorded command. The comparison reads the file before
-and after Stop, and checks the historical diff separately from the
-preview and a later edit. No result here establishes live supplier
-behaviour, sign-in or choice between multiple harnesses.
+The [App method](../methods/engineer-the-environment/SKILL.md) is a
+draft. The 21 supplied adaptations carry the original edition, source,
+kind, name and path. Their catalogue is generated for this build. Read
+**Source and conditions** and **Show source** for the underlying entries.
+Keep linked shared tools with the corresponding Library. A package
+includes the method's local resources, execution conditions where present
+and licence. A brief includes the selected instructions alone. A downloaded
+ZIP is not an installation. Its contents can include source code.
+Choose the destination and keep drafts outside provider discovery and
+executable workflow folders.
 
-For the separate receipt comparison on an Apple silicon Mac, use an
-absolute path to the parent containing the staged `library/` from the
-[resource check](../apps/desktop/README.md#check-local-resources-and-native-readiness).
-Keep it outside this checkout and use a populated Cargo cache.
-Set `CHIRALITY_TEST_CODEX` to the absolute path of the approved Codex
-0.174.0 executable. The probe checks it against Engine’s tested version.
+To compare with ordinary tools, open the same Skill in a text editor
+beside stock T3. Prepare two messages from the same request and move a
+single sentence from the first message to the next reply. Give the same
+opportunity to each participant. Try a project where that advice would
+be wrong. Have a colleague reopen one case without the chat. Compare
+what had to be reconstructed, who did the work and what the change let
+them do. Include the cost of adapting to the next host. A browser replay
+establishes mechanics only.
 
-```sh
-python3 tools/workflow_receipt.py --inputs "$STAGED_INPUTS"
-```
+## Desktop selection and recovery
 
-This local command checks the staged inputs on both sides of the
-trial. It compiles a disposable caller offline against the selected
-Engine and dependency versions. A simulated signed-in view drives the
-public client through a private process. The separately installed Codex executable
-uses a new home, read-only turns and a scripted receiver on loopback.
-No account or external model is used.
+1. Check **About T3 Code** and compare the installed version with the
+   pin. Inspect changes in `frontend/`, `methods/`, `tools/` and both
+   locks. The host controls [usage reporting](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/telemetry.md),
+   sharing, server settings, approval modes and the agents it uses.
+2. Keep the fresh build directory in a location you control. Run
+   `npm run verify -- "/absolute/build/folder" DIGEST` with the
+   separately retained SHA-256 of `inventory.json`. An optional third
+   argument gives the installed `.app` path. The default is
+   `/Applications/T3 Code (Beta).app`. Verification checks the desktop
+   bundle identifier, version, notices, inventory and file permissions. It does
+   not authenticate the builder or sign the application.
+3. Save work before switching. If you trust this particular build,
+   select **View → Use Custom Frontend…** and the verified **web**
+   directory containing `index.html`. Inspect the resolved path before
+   **Trust and Use**. The local owner, an administrator or anyone able
+   to replace that directory could supply different code later. The
+   host can reload changes without a second confirmation. Build every
+   revision at a new location.
+4. Start from an empty, live, top-level composer with an unambiguous
+   destination and open **Skills** directly. **To draft** offers the
+   reviewed text above that composer. Expand the destination to see the
+   details. Nothing is inserted until confirmation. Changed, busy,
+   unresolved or already populated drafts may require **Copy** instead.
+   Avoid concurrent writers. A different tab's saved draft can be
+   detected, but T3 offers no atomic reservation across clients.
+   The native draft can persist after insertion. Use the normal composer
+   for commands, attachments and mentions. T3 can turn Markdown links
+   such as those in the data-app-spec Skill into file mentions. For those
+   briefs, use Copy or Save and inspect any actual composer references.
+   Sending and delivery are
+   separate from inserting text.
+5. To leave, or before installing another host version, save your
+   work and choose **View → Restore Bundled Frontend** in the desktop
+   menu. Check the bundled interface after restart. Restoring the UI
+   cannot reverse a command or recover a replaced file. Do not select
+   a mismatched, writable, missing or changed build.
 
-The comparison checks the active catalogue against the supplied index.
-It opens each method through Engine and compares its path, summary and
-full text with the supplied files. It challenges discovery on disposable
-project copies, reads both methods named `software-prd`, reverses their listing
-order and compares the received instructions against the selected file.
-Replacing a project method must change the next receipt. Removing it
-must yield none. After restart the path, a later file at that path,
-its removal and a simulated omission of the path are separate cases.
-The same local command requests three single-file patches in the
-temporary project. The supplier runs with read-only access and requests
-approval. The probe restricts supplier answers to the three known files and
-their expected contents. Through the App it declines one, allows
-another and stops the third turn after a permitted write. The supplier
-performs the writes. Compare its response, direct reads, visible diffs
-and previews before and after restarting the client and supplier.
+The [upstream guide](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/custom-frontends.md)
+describes the host facility. For an update, compare both Git revisions,
+patches, supported platforms, locks and adjacent client behaviour.
+Exercise the same task against the new version, including a named
+unavailable environment. Retain the bundled client until the proposed
+combination has been examined. Never overwrite an older trusted path.
 
-At this pin the declined patch appears in the returned history with
-the same completed flag as the applied one. The refusal is known from
-the answer and supplier response. The missing file is a separate
-observation. A returned diff alone cannot establish either outcome.
-The caller and receiver are outside the application and the hosted
-test run.
+## Before integrating the views
 
-The same command then exercises a project method named
-`reconciliation`. It starts from a synthetic earlier version beside
-the supplied namesake. Engine's recorded `file_change` is adapted to
-the proposed files. The comparison checks the exact pending text in
-**Changes** before either decision. Tests include new files and edited
-lines that can be mistaken for patch headers. A local stand-in writes to independent files
-in the temporary project on **Allow**. The actual Engine reads the file
-for preview and lists the methods. The draft stays outside discovery.
-One ordinary message carries the draft text with a synthetic question.
-The receiver checks the exact text with no selected workflow. Its
-scripted answer is visible on reopening that thread.
+Run `node --test tests/preparation.test.mjs` after the locked install.
+This checks the offline builder on a substitute control and the compiler
+on valid and invalid inputs. To try the host first, export the named T3
+revision to scratch, apply only the `apps/web/vite.config.ts` change
+from `frontend/artwork/shell.patch` and use the frozen web dependencies.
+Set `CHIRALITY_CHROME` to the installed browser. From `apps/web` run
+`../../node_modules/.bin/vp test run --project unit src/components/workflows/workflowPane.logic.test.ts`
+and `../../node_modules/.bin/vp test run --project browser src/components/workflows/WorkflowInbox.browser.test.tsx`.
+These tests use the upstream views without the Chirality controls.
 
-Refusal must leave the complete project workflow tree unchanged. A
-fresh thread then sends the prior method. After a simulated acceptance,
-another thread sends the reviewed revision at the same path. The
-loopback receiver checks both bodies. Reopening the earlier thread
-shows the current file at its recorded path. The supplied tree is compared
-before and after each branch.
-
-The hosted comparison in `scripts/method-reuse.test.mjs` uses a recorded
-client and temporary files. The separate local command is needed to
-observe actual discovery and receipt. Neither exercise registers a
-method for a person or establishes a live agent's response to it.
-
-## Conversation upgrades
-
-Before an Engine upgrade, compare the App's earlier and candidate pins.
-Use a clean checkout with Git history, a populated offline Cargo cache for
-both revisions, Node 24 and approved local executables. Set
-`CHIRALITY_TEST_CODEX`, `CHIRALITY_TEST_CLAUDE` and `CHIRALITY_TEST_AGY`
-to their absolute paths. Use the App commit or tag immediately before the
-upgrade for `PREVIOUS_APP`. Repeat `--previous` for other starting versions.
+The main [decomposition](../execution/_Decomposition/DECOMPOSITION.md)
+contains the structure, allocation and order. Keep the setup copy in
+[PRODUCT_STRUCTURE.md](../execution/PRODUCT_STRUCTURE.md) synchronized.
+With the project Library selected per [AGENTS.md](../AGENTS.md), check the
+actual default entry from the App root.
 
 ```sh
-python3 tools/conversation_upgrade.py --previous "$PREVIOUS_APP"
+python3 "$LIBRARY_ROOT/tools/validation/validate_decomposition_registers.py" execution --families XRG,STR
+python3 "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execution --strict
 ```
-
-The command always includes the first App main commit with Engine 0.5.0
-(`c0ebd5b2f`). It compares the development and release identifiers and
-checks the native startup declarations at both revisions before launching
-any supplier. It builds separate clients of Engine's public API from each
-App pin and lock. Equal pins give a restart comparison only. Record the App
-and Engine revisions and observed harness versions.
-
-Each supplier gets a disposable profile and a local scripted model. Start
-two conversations per harness with different facts in the same project.
-A fresh App profile must neither list nor open them. In the original App
-state, the candidate must restore all six IDs, their harnesses, settings
-and messages. Codex must offer a model and reasoning level distinguishable
-from its defaults. Reopen the threads in reverse order. Each receiver must
-see its own earlier question and reply followed by the new question. All
-twelve turns must reopen again. A missing revision, executable or cache
-leaves the comparison open.
-
-This local command holds the supplier executables fixed. Checking the
-declared configuration cannot establish which profiles the installed App
-actually uses. Before integrating changes to App identity, state location
-or harness configuration, test the in-place upgrade on the packaged builds
-with the owner under [DEL-03-05](../execution/PKG-03/DEL-03-05/ScopeOfWork.md).
-Repeat on the release candidate, including any supplier update and a
-skipped App version when available. Use isolated profiles and keep the
-evidence private.
-
-## Changed product source
-
-These commands use the merge base with HEAD. For a main push use
-`--direct --base "$before"` with the exact previous commit. They need
-the desktop's own installed dependencies. Rust measurements use the
-locked, populated Cargo cache, cargo-llvm-cov 0.8.7 and the matching
-LLVM tools component. Rust variants use cargo-mutants 27.1.0. The local
-comparison used Rust 1.100.1. Follow the project download rules for
-any missing tools.
-
-```sh
-python3 tools/changed_coverage.py --base origin/main
-python3 tools/changed_mutations.py --base origin/main --list
-python3 tools/changed_mutations.py --base origin/main
-```
-
-Coverage runs fresh tests for the affected languages. It compares the
-changed sources with V8's original TypeScript locations and LLVM's
-native regions and line records. Review `outside_execution_map` for
-non-executable lines and possible mapping gaps. The web report includes
-untaken branches. The native comparison follows LLVM's line counts,
-so a covered Rust line can still contain an untested branch. A missing source,
-incomplete map or stale input cannot establish coverage. Use
-`--all-lines` for a diagnostic of existing gaps, including native startup.
-For the separate request and history check, see
-[Check a workflow choice](../apps/desktop/README.md#check-a-workflow-choice).
-
-The mutation command copies the selected tree and dependencies, builds
-and tests a clean control, changes one expression at a time, restores
-each file and repeats the control. A caught variant lists its failing
-tests. Inspect the cited assertion for relevance. A surviving variant,
-unsupported line, invalid build, skipped test and timeout have different
-meanings. The time limit is per command and can be set with `--timeout`
-in seconds. Allow extra time for a cold native build.
-
-Both commands report the compared commits. Exit 1 identifies a miss or
-survivor. Exit 2 means a comparison was unavailable or inconclusive.
-An invalid variant remains inconclusive even if valid variants were
-caught. Listing variants gives no test verdict. A whole-function
-replacement challenges the function as a unit. Inspect the reported
-span and any unsupported lines before drawing finer conclusions.
-
-Both commands report removed lines by their old path and line numbers
-for review. They cannot exercise absent code. With only removed product
-lines the result is inconclusive (exit 2). On mixed changes the measured
-result applies to the new lines. Check removed behavior against the
-caller and acceptance criteria separately. A documentation-only change
-reports no changed product lines.
 
 ## Hosted verification
 
-The required `harness` compares the checked Git commit with the PR merge
-base or previous main commit. Its report names affected readers and
-separate review reasons. A reason flags what the reviewer must examine.
-Every PR retains independent review, including a documentation change
-with no special reason.
-
-The short route checks safety, tracked inputs and required steps.
-Code changes, inputs to additional checks and uncertain changes retain
-the desktop builds and typecheck, then exercise the source rules and
-the workflow caller. The control suite reads desktop code, configuration,
-release notices and project records. Changes to those inputs run the
-suite, including when an ordinary refactor changes the source used in
-a negative example. Judge high-consequence effects from the actual change.
-Full nightly and manual runs include the controls. To compare a specific
-Library selection fault in both languages on a disposable copy, run
-`PYTHONPATH=tools python3 -m unittest test_control_trials.ControlTrials.compare_variants`
-from the root. This optional trial times baseline, variant and restoration.
-Keep it and general diff mutations out of routine PR, push and nightly jobs.
-Use them locally when a consequential assertion is in doubt. Before making
-any such run required, bring the owner its distinct findings, equivalent
-variants, timeouts, repeat cost and the direct regression alternative.
-
-The workflow checker uses the system Ruby YAML parser. The control
-runner checks the Node and Python suites against the
-[verification checks](../execution/PKG-01/DEL-01-08/deliverable.yaml)
-before it runs them.
-Hosted checks verify the project query's working directory and the
-workflow links used to distinguish a preview, its selected destination
-and the available history. The complete query exercise against the
-separately selected Library remains local.
-
-Run these from the clean repository root with the desktop dependencies
-and locked native build already present. Set `base_ref=main` to use
-the local branch in a standalone checkout without a remote. Confirm
-the printed base and head before relying on the result.
-
-```sh
-head=$(git rev-parse HEAD)
-base=$(git merge-base "${base_ref:-origin/main}" HEAD)
-GITHUB_EVENT_NAME=pull_request GITHUB_BASE_SHA="$base" node .github/scripts/classify-changes.mjs
-node .github/scripts/safety-scan.mjs
-python3 tools/check_workflows.py
-python3 tools/tracked_inputs.py
-python3 tools/harness.py caller --head "$head"
-python3 tools/harness.py coverage --head "$head" --base "$base"
-python3 tools/harness.py controls --head "$head"
-```
-
-Use the log and job summary to examine uncovered, unmapped and unmeasured
-changes. A missing base, tool or invalid report confers no coverage credit.
-Coverage gaps and unavailable measurements are advisory. The local commands
-keep diagnostic exit codes. A failing test command still fails the job.
-Require the decisive behavioural evidence regardless of measured coverage.
-
-Measure elapsed time from job start to finish on GitHub, excluding the
-queue. Compare each harness to six minutes and each full nightly to ten.
-Record queueing, retries, runner time and maintenance separately when
-assessing cost. The 45-minute runner timeout is an emergency limit.
-Report overruns to the owner. Investigate duplication or a concrete defect
-within existing authority. Before adding required time, changing obligations
-or attempting a second cost or reliability repair to a control within 30
-days, bring the owner the failure protected, unique findings, measured
-costs and alternatives. Reassess controls at phase close.
+- `npm run project` checks declared inputs, scopes, warrants, safety
+  controls and the schedule decision. Run `node .github/scripts/safety-scan.mjs`
+  on the tracked tree as well. Ordinary prose stops here.
+- `npm run direct` checks types, the real catalogue and damaged inputs,
+  builds the offline file and drives it in an isolated browser. Set
+  `VERIFIED_BASE` to the base SHA for advisory changed-line coverage.
+  It counts mapped source lines with at least one executed offset in
+  the standalone client. Review unmeasured host, build, removed and
+  unmapped lines separately.
+- `npm run frontend -- --check` assembles a disposable client, checks
+  the actual host types, exercises its composer, navigation and workflow
+  fixtures, and checks startup and asset integrity. The web tests use
+  T3's simulated environment. No agent receives the test messages.
+  The full web typecheck uses the App's locked TypeScript compiler with
+  a 4.5 GiB V8 old-space limit. Its diagnostics report file count, memory
+  use and elapsed time. The remaining processes keep their own defaults.
+  The web client uses T3's local translation system and English fallbacks.
+  Its controls can be localized without translating an instruction or
+  changing a saved case. The independent file uses English.
+- Add `--full` for the wider caller suite, the interrupted workflow
+  comparison and selection and restoration through the desktop service.
+  These use a temporary database, a test receiver, in-memory settings
+  and a recording window. The desktop tests use a dedicated Node config
+  because the upstream desktop suite would install Electron. Do not run
+  the upstream global setup as part of this check.
+- The hosted `harness` runs on pull requests and pushes to main. It
+  reports the compared commits and reason. Method Markdown, licences,
+  locks and host patches are product inputs. Unknown changes and
+  integration controls, including host patches, take the full route. Nightly exercises the full
+  path at its stated revision. Query the actual runs, including skipped,
+  failed and cancelled jobs. Measure job time excluding queue against
+  six minutes for the harness and ten for nightly. Report overruns and
+  investigate duplication without dropping required evidence.
 
 ## Main recovery
 
-The reporting jobs request a `nightly` issue for failed or cancelled main
-jobs. Cancellation can prevent reporting. Check runs directly as well,
-preserve the original result and alert the owner if a notice is missing.
-The integrator disarms affected PRs under the [merge rules](../AGENTS.md#merge-order-and-main-health).
-All existing main harness and full-suite obligations remain required.
-
-For a diagnosed interruption allow one retry at the same revision. A timeout
-never passes. Diagnose another failure and recover missing inputs or runners.
-Restore evidence at the original revision where possible. If a repair or
-revert is required, exercise its new revision. Lift a hold only when the
-verified tree contains the change and covers every missed obligation,
-including affected diff ranges and exact artifacts. A later unrelated pass
-cannot clear it. Release qualification remains due at release.
+Before merging or arming, inspect the latest checks and nightly runs on
+main and open nightly reports. Hold all work on a regression, failed
+test or unexplained crash, except a reviewed repair or revert. Preserve
+the original failure. For a diagnosed interruption retry the same
+revision once where possible. A timeout has no passing result. Keep
+affected work and dependents on hold until the missing evidence is
+restored. If the extent is unknown, hold all work. Check for missing
+reports even if no issue was filed. Confirm the required evidence, the
+repair where necessary and a healthy main before lifting the hold.

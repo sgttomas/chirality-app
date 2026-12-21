@@ -1,0 +1,386 @@
+/* The desk owns its scroll regions and type scale in both presentations. */
+.ch-desk {
+  --ch-bg: #fff;
+  --ch-ink: #1e2928;
+  --ch-dim: #596763;
+  --ch-line: #d9e1df;
+  --ch-nav: #f6f8f7;
+  --ch-quiet: #eef2f0;
+  --ch-accent: #116456;
+  --ch-on: #fff;
+  --ch-soft: #e0f1eb;
+  --ch-a: #48588e;
+  --ch-a-bg: #eef1fb;
+  --ch-b: #146954;
+  --ch-b-bg: #e6f5ee;
+  --ch-alert: #9c3425;
+  --ch-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+  background: var(--ch-bg);
+  color: var(--ch-ink);
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+  container-type: inline-size;
+  user-select: text;
+}
+.ch-desk.ch-standalone {
+  height: 100vh;
+  height: 100dvh;
+}
+.dark .ch-desk,
+.ch-desk[data-tone="dark"] {
+  --ch-bg: #191d1e;
+  --ch-ink: #edf3f1;
+  --ch-dim: #acbab7;
+  --ch-line: #394341;
+  --ch-nav: #141819;
+  --ch-quiet: #272e2c;
+  --ch-accent: #85dbc3;
+  --ch-on: #0d332d;
+  --ch-soft: #1c3b35;
+  --ch-a: #c1ceff;
+  --ch-a-bg: #2a3046;
+  --ch-b: #93e4c9;
+  --ch-b-bg: #1e3a32;
+  --ch-alert: #ffafa0;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .ch-desk.ch-standalone {
+    --ch-bg: #191d1e;
+    --ch-ink: #edf3f1;
+    --ch-dim: #acbab7;
+    --ch-line: #394341;
+    --ch-nav: #141819;
+    --ch-quiet: #272e2c;
+    --ch-accent: #85dbc3;
+    --ch-on: #0d332d;
+    --ch-soft: #1c3b35;
+    --ch-a: #c1ceff;
+    --ch-a-bg: #2a3046;
+    --ch-b: #93e4c9;
+    --ch-b-bg: #1e3a32;
+    --ch-alert: #ffafa0;
+    color-scheme: dark;
+  }
+}
+
+.ch-desk *,
+.ch-desk *::after,
+.ch-desk *::before {
+  box-sizing: border-box;
+}
+.ch-desk :where(h1, h2, h3, h4, p, pre) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ch-desk :where(button, select, input, textarea) {
+  color: inherit;
+  background: none;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  letter-spacing: inherit;
+  border: 0;
+}
+.ch-desk :where(button, select, summary) {
+  cursor: pointer;
+}
+.ch-desk button {
+  text-align: left;
+}
+.ch-desk button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ch-desk :focus-visible,
+.ch-load:focus-within,
+.ch-choose:focus-within {
+  outline: 2px solid var(--ch-accent);
+  outline-offset: 2px;
+}
+.ch-desk .ch-content:focus {
+  outline: 0;
+}
+.ch-desk svg {
+  height: 16px;
+  width: 16px;
+  flex: none;
+  stroke-width: 1.75;
+}
+.ch-desk
+  :where(
+    .ch-btn,
+    .ch-link,
+    .ch-tools,
+    .ch-heading button,
+    .ch-brand,
+    .ch-headline,
+    .ch-between,
+    .ch-tabs,
+    .ch-tabs button,
+    .ch-actions,
+    .ch-select,
+    .ch-tag,
+    .ch-choose,
+    .ch-bottom,
+    .ch-titleline,
+    .ch-confirm,
+    .ch-identity
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ch-desk
+  :is(.ch-actions, .ch-tools, .ch-between, .ch-titleline, .ch-identity, .ch-confirm, .ch-headline) {
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 10px;
+}
+.ch-desk :is(.ch-headline, .ch-actions, .ch-between, .ch-titleline) {
+  justify-content: space-between;
+}
+.ch-desk :is(.ch-link, .ch-btn, .ch-select, .ch-choose, .ch-tag) {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 530;
+  text-decoration: none;
+  max-width: 100%;
+}
+.ch-desk .ch-btn {
+  min-height: 34px;
+  justify-content: center;
+  padding: 7px 12px;
+  border: 1px solid var(--ch-line);
+  border-radius: 8px;
+  background: var(--ch-bg);
+  box-shadow: 0 1px 2px #15211e0a;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ch-desk .ch-btn:not(:disabled):hover {
+  background: var(--ch-quiet);
+}
+.ch-desk .ch-btn.ch-primary {
+  background: var(--ch-accent);
+  color: var(--ch-on);
+  border-color: transparent;
+}
+.ch-desk .ch-btn.ch-primary:not(:disabled):hover {
+  background: var(--ch-accent);
+  filter: brightness(1.08);
+}
+.ch-desk .ch-danger {
+  color: var(--ch-alert);
+}
+.ch-desk .ch-link,
+.ch-desk .ch-choose {
+  color: var(--ch-accent);
+  cursor: pointer;
+  min-height: 28px;
+}
+.ch-desk .ch-link:hover,
+.ch-desk .ch-choose:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ch-desk .ch-choose {
+  margin-right: 6px;
+  gap: 3px;
+}
+.ch-desk .ch-tools {
+  gap: 8px;
+}
+.ch-desk .ch-brand {
+  height: 50px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--ch-line);
+  font-size: 16px;
+  font-weight: 610;
+  flex: none;
+}
+.ch-brand > svg {
+  height: 20px;
+  width: 20px;
+  color: var(--ch-accent);
+}
+.ch-brand .ch-link {
+  margin-left: auto;
+}
+.ch-about {
+  padding: 12px 24px;
+  background: var(--ch-soft);
+  max-height: 32vh;
+  overflow: auto;
+  font-size: 13px;
+}
+.ch-about pre {
+  white-space: pre-wrap;
+}
+.ch-about details {
+  margin-top: 8px;
+}
+
+/* Finder and file sources. */
+.ch-layout {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+.ch-nav {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 9px;
+  width: 246px;
+  min-height: 0;
+  background: var(--ch-nav);
+  padding: 18px 0 0;
+  border-right: 1px solid var(--ch-line);
+}
+.ch-find {
+  display: flex;
+  align-items: center;
+  margin: 0 14px;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--ch-bg);
+  border: 1px solid var(--ch-line);
+  border-radius: 8px;
+  color: var(--ch-dim);
+}
+.ch-desk .ch-find input {
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  font-size: 13px;
+  color: var(--ch-ink);
+}
+.ch-find input::-webkit-search-cancel-button {
+  display: none;
+}
+.ch-find:focus-within {
+  border-color: var(--ch-accent);
+  box-shadow: 0 0 0 1px var(--ch-accent);
+}
+.ch-find .ch-link {
+  min-height: 20px;
+}
+.ch-navrows {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 10px 20px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.ch-navrows h2,
+.ch-kicker,
+.ch-packet h4,
+.ch-recap h4 {
+  font-size: 11px;
+  line-height: 1.5;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  font-weight: 640;
+  color: var(--ch-dim);
+}
+.ch-navrows h2 {
+  padding: 0 10px;
+  margin: 22px 0 7px;
+}
+.ch-navrows h2:first-child {
+  margin-top: 13px;
+}
+.ch-navrows button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  width: 100%;
+  min-height: 36px;
+  margin: 2px 0;
+  color: var(--ch-dim);
+  font-size: 13px;
+  line-height: 1.4;
+  border-radius: 7px;
+}
+.ch-navrows button:hover {
+  background: var(--ch-quiet);
+  color: var(--ch-ink);
+}
+.ch-navrows button[aria-current] {
+  background: var(--ch-soft);
+  color: var(--ch-accent);
+  font-weight: 600;
+}
+.ch-navrows button span {
+  overflow-wrap: anywhere;
+}
+.ch-navrows button span::first-letter,
+.ch-heading h1::first-letter {
+  text-transform: uppercase;
+}
+.ch-desk .ch-edited {
+  margin-left: auto;
+  color: var(--ch-accent);
+  width: 14px;
+  height: 14px;
+}
+.ch-navrows .ch-hint {
+  margin: 15px 8px;
+}
+.ch-file {
+  padding: 12px 20px;
+  border-top: 1px solid var(--ch-line);
+}
+.ch-load,
+.ch-choose {
+  position: relative;
+}
+.ch-load input,
+.ch-choose select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.ch-load input::file-selector-button {
+  cursor: pointer;
+}
+.ch-desk .ch-menu,
+.ch-desk .ch-close,
+.ch-desk .ch-shade {
+  display: none;
+}
+
+.ch-brand .ch-section {
+  margin-left: 5px;
+  padding-left: 12px;
+  border-left: 1px solid var(--ch-line);
+  color: var(--ch-dim);
+  font-weight: 450;
+  font-size: 14px;
+}
+.ch-desk .ch-brand svg {
+  height: 24px;
+  width: 24px;
+  stroke-width: 2.6;
+}

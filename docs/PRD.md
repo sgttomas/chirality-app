@@ -14,11 +14,11 @@ calculation with other work or develop it into an application in its own
 right. They should be able to examine and change the result at the scale
 the question calls for.
 
-The direction for new work is a Chirality frontend for T3 Code. It keeps
+Chirality is a custom frontend for T3 Code. It keeps
 the means of software development close at hand. A practitioner can ask
 an agent to build a control, try it directly, inspect the change and
-revise the instructions that shaped it. The [existing desktop](../apps/desktop/README.md)
-continues to carry earlier work during the transition (§§3–4).
+revise the instructions that shaped it. The same direct instrument can
+travel as an ordinary file and work outside the conversation.
 
 People can discover what is worth doing in the act of doing it. As they
 work they can develop their understanding, the work itself and the
@@ -84,11 +84,10 @@ for themselves.
 ## 2. What the person can develop
 
 The first instrument is a way of developing a method as the person works.
-The proposed frontend calls readable methods **Skills** and reserves
+The frontend calls readable methods **Skills** and reserves
 **Workflows** for executable arrangements of steps that T3 Code runs.
 A person can try an instruction in one conversation without commissioning
-a program. Library 4.1.0 and the existing desktop call their readable
-methods workflows. A change in Library terminology or publication remains
+a program. Library 4.1.0 calls its readable methods workflows. A change in Library terminology or publication remains
 a separate decision (OQ-11).
 
 ### Engineering the environment
@@ -255,97 +254,34 @@ for conversations or workflow status, project-wide staleness tracker
 or second permission system. Refer to material at its source when the
 person can inspect it there. Name the basis of a copy and its limits.
 
-The [Engine-based desktop](https://github.com/sgttomas/chirality-app/tree/a0a629961df4088d02b5f87a8e1a7132bdc9e2c5)
-uses the published [Engine 0.5.0](https://github.com/sgttomas/chirality-engine/releases/tag/v0.5.0)
-for its three-panel workspace. It keeps conversation history with the
-supplier. [Independent Engine development has ended](https://github.com/sgttomas/chirality-engine/blob/c1ec19b7f59ef264c0c97d75c8042aa5941bf7e5/CLOSEOUT.md).
-App owns the transition and the support decisions for software it retains.
+The owner retired the Engine-based App in full. Its
+[reference source](https://github.com/sgttomas/chirality-app/tree/app-engine/reference-main)
+and [former requirements](https://github.com/sgttomas/chirality-app/blob/833bc3afa862978c32da48ee058dfb772d55de7f/docs/PRD.md#4-desktop-requirements)
+preserve the basis for earlier releases. REQ-01 through REQ-04 end with
+that product, including the requirement to preserve conversation access.
+This closes OQ-09 and OQ-12. There is no migration, compatibility or
+support undertaking for that desktop. Its consumers choose how to adapt.
+Retirement leaves installed software, supplier accounts, conversations
+and project files in their owners' hands.
 
 A T3 server keeps records of conversations as well as workflow runs.
-[T3's importer](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/welcome-page.md#projects-and-conversation-import)
+Its optional [importer](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/welcome-page.md#projects-and-conversation-import)
 can preselect projects, omit older material and refer back to a supplier
-session the existing desktop also uses. Separate application data alone
-does not isolate that session. Before a transfer, identify the host,
-account, history limits, resulting access and other clients affected.
-Adopting a frontend grants no transfer authority. Preserve the original
-access path and profiles under REQ-02 while OQ-09 remains open. App owns
-compatibility, security and qualification for what it retains (OQ-12).
+session that another client uses. Adopting the frontend grants no
+authority to import or transfer anyone's work.
 
 Building a universal editor, providing a general containment service,
 operating other applications and distributing a replacement desktop or
 mobile client are outside this first undertaking. Keep the interface free
 of unsolicited commentary and status counters the person must interpret.
 
-## 4. Desktop requirements
+## 4. Frontend requirements
 
-The [desktop guide](../apps/desktop/README.md) describes the Engine-based
-build in this repository. REQ-01 through REQ-04 remain binding on that
-desktop. “Workflow” there means a readable method. References to Engine
-and the three panels describe the existing means. Any replacement must
-preserve the capabilities, continuity and safeguards that people rely
-on, or obtain the owner's explicit amendment for each loss.
-
-REQ-05 through REQ-08 are the proposed requirements for new work on T3
-Code. They apply alongside the existing desktop requirements on acceptance.
-They establish no migration or completed implementation. Section 5 states
-wider intentions and the conditions on any interactions offered.
-
-### Existing desktop and continuity
-
-**REQ-01 · Start work with an agent.** On a Mac with Apple silicon, a person
-with a fresh profile can get a harness running, sign in through its supplier,
-add a project folder and complete a turn. Where installation is needed,
-they can initiate it in the App. They can cancel sign-in, retry and renew
-an expired login from an open project. Credentials stay with the supplier.
-Exercise the packaged App through the first reply with each offered harness
-alone. Include cancellation and a return after expiry. A person must try
-the actual browser handoff to establish that it works.
-
-**REQ-02 · Direct the work.** The person chooses a project and, for each
-new thread, a harness from those offered. They can return to an existing
-thread, choose available model, reasoning and access settings, attach
-material, mention threads and fork a conversation where supported.
-They can answer questions and approval requests, inspect changes and
-previews, stop a turn and return to their work after relaunch. The App
-uses the harness's access controls and history through Engine.
-
-A person upgrading the App must be able to find and continue conversations
-created in the App from the Engine 0.5.0 adoption onward. With the same
-App and supplier profiles and the supplier history still available, each
-conversation keeps its project, harness, supported settings and earlier
-exchanges. This includes people who skip a version. Importing conversations
-from before that adoption or from other clients is outside this requirement.
-
-An assigned thread identifies the assigning thread. The person can tell
-their own messages from a brief, message or report sent by another thread.
-Show subagents with the thread that started them. For both assigned
-threads and subagents, let the person open the work, follow it, answer
-approval requests and stop it wherever the harness supports those acts.
-
-Try an edit, decline another and interrupt a third. Compare the files with
-what the person can establish on return. Stopping a turn does not undo an
-edit. Gaps in history leave the effects of work to be checked. Exercise
-an assignment and a subagent approval. Check the origin of each message,
-which request received the answer, which work stopped and which harness
-each thread still uses after restart.
-
-**REQ-03 · Use a workflow.** The person can find a Library or project
-workflow, distinguish its source, read its instructions, choose it for
-a message and see which workflow the message carried. Try two methods
-with the same name. Replace the chosen method at the same path and check
-which instructions reach the agent next time.
-History can identify the earlier choice by path. A current file alone
-cannot establish what the earlier message supplied.
-
-**REQ-04 · Develop a method.** Starting in conversation, the person can
-show the agent a correction, try a variation and inspect it before keeping
-it as a project workflow. Check that the draft stays outside discovery
-until accepted, that declining a revision leaves the previous method intact
-and that a new thread can use the retained version. Check that the bundled
-Library stays unchanged. This must be possible with the three-panel
-interface and project files alone.
-
-### New work with T3 Code
+The following four requirements govern this undertaking. They retain
+their identifiers from [the accepted product direction](https://github.com/sgttomas/chirality-app/pull/464).
+Section 5 states wider intentions and the conditions on interactions
+the App offers. Sections 6 and 7 distinguish investigations and decisions
+from capabilities someone can use today.
 
 **REQ-05 · Return to the work.** A person can open Skills and Workflows
 from the working environment and return to their project and conversation
@@ -378,7 +314,7 @@ Do not turn restrictions into an `allowed-tools` pre-approval.
 Before making a skill discoverable, identify its scope and other clients
 that can see it. Try a missing companion, a changed file and different
 methods of the same name across a project, a user and the supplied
-edition, including a provider shared with the earlier desktop. Do not
+edition, including a provider shared across clients. Do not
 silently substitute another copy or broaden eligibility. Where selection
 by name is ambiguous, let the person inspect and carry the intended text.
 Leave delivery unconfirmed without evidence. Listing a skill cannot
@@ -440,7 +376,7 @@ such as the pairing of two photographs, and work with it as a whole.
 
 For every instrument the App itself provides for direct work, a person
 must be able to begin at first launch and continue without an installed
-agent harness, supplier sign-in or conversation. Agent setup (REQ-01, REQ-05)
+agent harness, supplier sign-in or conversation. Agent setup (REQ-05)
 is required only for using an agent.
 
 Let the person point something out, invite a suggestion, delegate an
@@ -896,7 +832,7 @@ compare with ordinary tools and the same opportunity to use an agent.
   Decline a proposed change after editing the work. Separately, try a
   faulty alternative in a copy and abandon it. Resume the job with the
   original tool. Check the intervening edits, the original method and
-  the unchanged supplied Library (REQ-04, REQ-06). Identify who could
+  the unchanged supplied Library (REQ-06). Identify who could
   repair the alternative.
 
 Exercise INT-01, INT-02, INT-03, INT-04 and INT-05 under the conditions
@@ -938,8 +874,6 @@ what App will offer, with the owners of affected operations where needed.
 | OQ-05 | Which forms of direct work should the App provide itself? In EXP-05 examine what people can pursue alone, where a familiar instrument suffices and what changes if they invite an agent. INT-01 applies to every direct instrument chosen. | App owner with participants before committing to a new editing surface. |
 | OQ-06 | What, if anything, should the App add to project files, Library queries and conversations? In EXP-04 compare how people follow a finding across scopes, assignments and returns. For a relationship spanning projects, establish who maintains it and where its history belongs. | App owner with the participating projects before committing to dedicated navigation, storage or controls for project work. |
 | OQ-07 | What would warrant ongoing classification or sharing findings? Extend EXP-06 to new material over time. Examine missed cases, the burden on recipients and who can authorize, contest, correct and stop the work. Execution remains subject to OQ-03. | App, source owners and recipients decide what belongs in each product and whether a separate project is needed before offering either capability. |
-| OQ-08 | Which means of developing instruments should people be able to change from within the App? In EXP-07 identify what people needed to remake, what had to stay dependable and who would look after it. Preserve direct entry (INT-01) and the supplied Library (REQ-04, REQ-06). Execution remains subject to OQ-03. | App owner with participating practitioners before extending the editable surface beyond REQ-08. Include affected application owners before replacing a shared interaction (§5). |
-| OQ-09 | What can safely move from an existing App profile? For each offered harness compare project, original provider session, settings, access, attachments and conversation history through a real continuation, including a skipped version. Use isolated profiles. Test an older thread, partial import, a provider switch and a return to the earlier client. Check for overlapping writers before continuation and simulate a concurrent attempt. Distinguish a new session with copied context from continuing the old one. | App owner before offering migration, claiming replacement or retiring the earlier route. Keep REQ-02 in force until demonstrated or explicitly amended. |
+| OQ-08 | Which means of developing instruments should people be able to change from within the App? In EXP-07 identify what people needed to remake, what had to stay dependable and who would look after it. Preserve direct entry (INT-01) and the supplied Library (REQ-06). Execution remains subject to OQ-03. | App owner with participating practitioners before extending the editable surface beyond REQ-08. Include affected application owners before replacing a shared interaction (§5). |
 | OQ-10 | Which parts of the frontend justify ongoing maintenance? Compare a recurring task in stock T3 with ordinary files and skills against the same task in Chirality. Include a colleague's next use and the cost of an upstream change. | App owner with practitioners before committing to separate distribution or taking responsibility for additional upstream components. |
 | OQ-11 | Which methods should App present as Skills, and how should a person obtain a complete compatible package? Compare an App adaptation with the original, including conflicting names, linked resources, roles and a changed release. | App owner before distributing skill packages. Library's owner decides separately on any shared rename, conversion or change to its resolver and catalogue. |
-| OQ-12 | What can App support on the existing desktop as suppliers change? Check installation, recovery, security maintenance and continuation with the particular supplier versions people depend on. | App owner before recommending updates, offering continued support or discontinuing a route. Keep any unresolved continuity loss under OQ-09. |
