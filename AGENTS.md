@@ -10,7 +10,7 @@ metadata:
 Chirality App is a general-purpose scratchpad for making instruments,
 applications and the environment itself. Read `README.md` and `docs/PRD.md`.
 Distinguish new work on a T3 Code frontend from the Engine-based desktop
-that supports existing conversations. The new frontend uses Skills for
+that supports existing conversations. The proposed frontend uses Skills for
 readable methods and Workflows for T3's executable programs. The Library
 edition and the existing desktop still call readable methods workflows.
 
@@ -182,6 +182,11 @@ material that readers need to review, use or recover the work.
 ## Boundaries
 
 - Development and tests use a scratch Codex home, never `~/.codex`.
+- Use isolated T3 and supplier homes for trials. Skip session import.
+  In the T3 development runner pass `--no-seed` or set `T3CODE_DEV_SEED=0`
+  and verify the actual data directory. Never seed from personal profiles
+  or commit T3 state. Keep unapproved skills outside provider discovery
+  and executable drafts outside watched directories and loaders.
 - No agent signs in, enters or reads a credential. Live model turns need the
   owner's own sign-in.
 - Ordinary packages from npm and crates.io may be added and are pinned in the

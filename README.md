@@ -5,15 +5,18 @@ applications and the working environment itself. You can start with a
 question, try a method and keep a tool someone else can use.
 
 New work is directed toward a custom frontend for
-[T3 Code](https://github.com/pingdotgg/t3code). The design distinguishes
+[T3 Code](https://github.com/pingdotgg/t3code). This repository still
+builds the Engine desktop. The proposed frontend distinguishes
 **Skills**, readable methods that people can adapt, from **Workflows**,
 executable programs run by a T3 server.
 
 The [existing desktop](apps/desktop/README.md) remains available for
 earlier conversations. It calls its readable methods workflows. The
 [reference tree](https://github.com/sgttomas/chirality-app/tree/app-engine/reference-main)
-preserves its development source at the transition. No automatic migration
-to T3 Code is established.
+preserves its development source at the transition. The host's optional
+[conversation import](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/welcome-page.md#projects-and-conversation-import)
+can omit history and share a supplier session. It has not been qualified
+as an App upgrade.
 
 The [product requirements](docs/PRD.md) describe that experience and the
 broader aim of helping people discover and develop what they want to do,
@@ -46,6 +49,6 @@ on their own, with others and with agents.
 [T3 Code](https://github.com/pingdotgg/t3code) (MIT License, Copyright (c) 2026
 T3 Tools Inc.) served as the design exemplar guiding Chirality App's agent
 interface and application architecture. Chirality App is an independent,
-unofficial project. T3 Tools Inc. has no affiliation with Chirality App and
-does not endorse or maintain it. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full
+unofficial project and is not affiliated with, endorsed by, or maintained by
+T3 Tools, Inc. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full
 license notice.
