@@ -5,6 +5,15 @@ export type Method = {
   name: string;
   description: string;
   source: string;
+  origin?: {
+    identity: string;
+    release: string;
+    commit: string;
+    path: string;
+    packageSha256: string;
+    links: readonly string[];
+  };
+  draftHeader?: string;
   executable?: readonly string[];
   files: Readonly<Record<string, string>>;
 };
@@ -47,7 +56,7 @@ export function fromMarkdown(filename: string, text: string, index: number): Ski
   )
     throw Error("Invalid Markdown");
   const header = text.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n/)?.[1];
-  const name = header?.match(/^name:[ \t]*([a-z0-9-]{1,64})[ \t]*\r?$/m)?.[1];
+  const name = header?.match(/^name:[ \t]*(["']?)([a-z0-9-]{1,64})\1[ \t]*\r?$/m)?.[2];
   return {
     id: "file/" + index,
     kind: "file",
@@ -69,73 +78,37 @@ function suppliedBasis(skill: Skill): Method | undefined {
   return library.find((s) => s.method.files[entry] === skill.method.files[entry])?.method;
 }
 
-export function localVersion(method: Method): string {
-  const original = method.files[entry] ?? "";
-  const supplied = "Chirality " + method.source + " · Adapted from ";
-  const credit = "Local draft · Based on Chirality " + method.source + " · ";
-  const end = original.indexOf("\n---\n\n", 4);
-  const header = original.slice(0, end);
-  const body = original.slice(end + 6);
-  // Match at the boundary, never a quotation later in the instructions.
-  if (
-    end < 0 ||
-    !method.source.trim() ||
-    !body.startsWith(supplied) ||
-    !header.startsWith("---\nname: " + method.name + "\n") ||
-    !header.includes("\nmetadata:\n") ||
-    !header.includes("\n  chirality-release: ") ||
-    !header.includes("\n  chirality-commit: ")
-  )
-    return "";
-  const local = header
-    .replace(/^name: (.+)$/m, "name: $1-local")
-    .replace(/^metadata:$/m, "metadata:\n  chirality-status: local-draft")
-    .replace(/^  chirality-(release|commit):/gm, "  chirality-source-$1:");
-  return local + "\n---\n\n" + credit + body.slice(supplied.length);
-}
-
 export function validName(name: string, names: ReadonlySet<string> = reserved) {
   return name.length <= 64 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) && !names.has(name);
-}
-
-// Only the local name may differ in a generated preamble.
-export function draftName(text: string, template: string, names: ReadonlySet<string>) {
-  const opening = /^---\nname: ([a-z0-9]+(?:-[a-z0-9]+)*)\n/;
-  const name = opening.exec(text)?.[1];
-  const start = template.search(/^# /m);
-  const expected = template.slice(0, start).replace(opening, "");
-  if (
-    !name ||
-    !validName(name, names) ||
-    start < 0 ||
-    !expected.includes("\nmetadata:\n  chirality-status: local-draft\n") ||
-    !expected.includes("\n  chirality-source-release: ") ||
-    !expected.includes("\n  chirality-source-commit: ") ||
-    !expected.includes("\n---\n\nLocal draft · Based on Chirality ") ||
-    !text.replace(opening, "").startsWith(expected)
-  )
-    return undefined;
-  return name;
 }
 
 export type Edit = { name: string; body: string };
 export type Template = { prefix: string; initial: Edit; blocked?: boolean };
 
-// Keep generated metadata, provenance and execution conditions out of the body editor.
+// A loose file stays loose. Only an exact match to a verified entry can
+// supply the fixed attribution and conditions for a separate local edit.
 export function templateFor(skill: Skill): Template {
   const basis = suppliedBasis(skill);
   if (!basis) return { prefix: "", initial: { name: "", body: skill.method.files[entry] ?? "" } };
-  const local = localVersion(basis);
-  const start = local.search(/^# /m);
+  const source = basis.files[entry] ?? "";
+  const end = source.indexOf("\n---\n", 4);
   const name = basis.name + "-local";
-  if (draftName(local, local, reserved) !== name)
+  if (
+    !library.some((item) => item.method === basis) ||
+    !basis.draftHeader ||
+    !basis.origin ||
+    !basis.files["execution.json"] ||
+    end < 0 ||
+    !validName(name)
+  )
     return { prefix: "", initial: { name: "", body: "" }, blocked: true };
-  return { prefix: local.slice(0, start), initial: { name, body: local.slice(start) } };
+  return { prefix: basis.draftHeader, initial: { name, body: source.slice(end + 5) } };
 }
 
 export function assemble(template: Template, edit: Edit) {
   if (!template.prefix) return edit.body;
-  return template.prefix.replace(/^name: .+$/m, () => "name: " + edit.name) + edit.body;
+  // Quote the name so names like "true" and "42" remain strings in YAML.
+  return "---\nname: " + JSON.stringify(edit.name) + "\n" + template.prefix + "---\n" + edit.body;
 }
 
 export type SkillWork = {
@@ -201,7 +174,15 @@ export function brief(skill: Skill, template: Template, work: SkillWork): string
 }
 
 export function packageFor(skill: Skill, template: Template, edit: Edit | null): Method | null {
-  if (skill.kind !== "library" || template.blocked) return null;
+  if (
+    skill.kind !== "library" ||
+    !library.some((item) => item.method === skill.method) ||
+    template.blocked ||
+    !skill.method.origin ||
+    !skill.method.draftHeader ||
+    template.prefix !== skill.method.draftHeader
+  )
+    return null;
   if (!edit) return skill.method;
   if (!template.prefix || !canUse(template, edit)) return null;
   return {

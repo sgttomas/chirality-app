@@ -1,12 +1,6 @@
 {
-  "tag": "library-v4.1.0",
-  "commit": "3d7f6794cc0c180bff71706fe55ca86e71c3edaa",
-  "archive": {
-    "name": "chirality-library-4.1.0-source.tar.gz",
-    "root": "chirality-library-4.1.0",
-    "size": 2047559,
-    "sha256": "2493f4148882650ee0c94cb42cc281a0589707a05dcff15ed7d047561b63de1e"
-  },
-  "files": 423,
-  "digest": "5a85d2ea21ca164a8bd9bf7d5718763c25ebac01429fe1e2d3e8b6b86f7c4830"
+  "tag": "library-v5.0.0",
+  "commit": "4b6c5364934e9b32900acb94b1ef21788f958791",
+  "files": 439,
+  "digest": "4379682e7c6a9f363620f1f66730fb748ecbe5a88b0d30899f9f7bbdb6906af8"
 }

@@ -27,11 +27,15 @@ into a separate file or a later reply.
   includes your private notes. **Open case** brings it back. Give a
   participant only the intended message and any chosen reference.
 - **Edit a copy** leaves the original available. Save a file or a
-  Library package before closing or reloading. Reopen a Markdown entry
+  Library package before closing or reloading. **Save package** includes
+  the Skill folder, source record and licence. Reopen a Markdown entry
   with **Open skill file**. A loose file brings no companions with it.
 
-**Skills** are readable methods. **Workflows** are programs managed by a
-T3 server. They can stay off. Reading, copying or saving a Skill never
+**Skills** are readable methods. The 21 supplied packages come directly
+from [Library 5.0.0](https://github.com/sgttomas/chirality-library/tree/library-v5.0.0/skills).
+**Engineer the environment** is App’s own draft.
+**Workflows** are programs managed by a T3 server.
+They can stay off. Reading, copying or saving a Skill never
 registers one with an agent or enables a Workflow. A workflow definition
 can run code even during validation. Use the host's controls only for
 programs and environments you intend to authorize.
@@ -74,7 +78,7 @@ Frontend** restores the interface independently of the custom page.
   workspace, T3 integration, source selection and assembly.
 - [Build and verification](tools/README.md) covers source pins,
   control tests, ordinary development and comparison with stock T3.
-- [Notices](THIRD_PARTY_NOTICES.md) cover upstream software and adapted
+- [Notices](THIRD_PARTY_NOTICES.md) cover upstream software and supplied
   Library material.
 
 The Engine-based App is retired. [Reference source](https://github.com/sgttomas/chirality-app/tree/app-engine/reference-main)

@@ -4,11 +4,9 @@ import {
   assemble,
   brief,
   discard,
-  draftName,
   entry,
   fromMarkdown,
   library,
-  localVersion,
   maxEntryLength,
   packageFor,
   restore,
@@ -20,34 +18,29 @@ import {
 
 const reserved = new Set([catalog.draft.name, ...catalog.methods.map((m) => m.name)]);
 
-it("keeps an edited Library entry distinct from every supplied method and the working draft", () => {
-  for (const method of catalog.methods) {
-    const base = localVersion(method);
-    const name = method.name + "-local";
-    const read = (text: string) => draftName(text, base, reserved);
-    expect(base).toContain("Local draft · Based on Chirality " + method.source + " ·");
-    expect(read(base)).toBe(name);
-    expect(read(base.replace(name, "our-copy") + "\nA different method.")).toBe("our-copy");
-    for (const other of reserved) expect(read(base.replace(name, other))).toBeUndefined();
-    expect(
-      read(base.replace(name, '"' + method.name + '"') + "\nname: spoof-local"),
-    ).toBeUndefined();
-    expect(
-      read(
-        base.replace("  chirality-status: local-draft", "") + "\n  chirality-status: local-draft",
-      ),
-    ).toBeUndefined();
-    expect(read(base.replace("chirality-source-release:", "chirality-release:"))).toBeUndefined();
-    expect(read(base.replace("chirality-source-commit:", "chirality-commit:"))).toBeUndefined();
-    expect(
-      read(
-        base.replace(
-          "Local draft · Based on Chirality " + method.source + " ·",
-          "Chirality " + method.source + " · Adapted from",
-        ),
-      ),
-    ).toBeUndefined();
-    expect(read(base.replace("metadata:", "name: spoof-local\nmetadata:"))).toBeUndefined();
+it("keeps the attribution of a separate draft independent of its editable instructions", () => {
+  for (const skill of library) {
+    const method = skill.method;
+    const template = templateFor(skill);
+    const edit = {
+      name: "our-copy",
+      body: "# New title\n\nmetadata:\n  chirality-origin: other\nname: spoof",
+    };
+    const text = assemble(template, edit);
+    const prefix = text.split("\n---\n")[0]!;
+    expect(prefix).toContain('name: "our-copy"');
+    expect(prefix).toContain("chirality-status: local-draft");
+    expect(prefix).toContain("chirality-origin: chirality-library:bundled:skill:" + method.name);
+    expect(prefix).toContain("chirality-path: skills/" + method.name + "/SKILL.md");
+    expect(prefix).not.toContain("spoof");
+    expect(text.endsWith(edit.body)).toBe(true);
+    expect(fromMarkdown("SKILL.md", text, 1).method.name).toBe("our-copy");
+    for (const name of reserved) expect(packageFor(skill, template, { ...edit, name })).toBeNull();
+    for (const bad of ["", "name: other", "a\nb", '"create-skill"', "----", "a".repeat(65)]) {
+      expect(packageFor(skill, template, { ...edit, name: bad })).toBeNull();
+    }
+    const tampered = { ...template, prefix: template.prefix.replace("local-draft", "supplied") };
+    expect(packageFor(skill, tampered, edit)).toBeNull();
   }
 });
 
@@ -86,14 +79,14 @@ it("takes every supplied companion and execution condition unchanged while editi
     const { method } = skill;
     const before = JSON.stringify(method);
     const template = templateFor(skill);
-    expect(assemble(template, template.initial)).toBe(localVersion(method));
+    expect(assemble(template, template.initial)).toContain('name: "' + method.name + '-local"');
     const edit = { name: "my-own-method", body: "# New title\n\nUse this variation." };
     const kit = packageFor(skill, template, edit);
     expect(kit?.files[entry]).toBe(assemble(template, edit));
     expect(kit?.files[entry]).toContain(
-      "chirality-source-commit: 3d7f6794cc0c180bff71706fe55ca86e71c3edaa",
+      "chirality-commit: 4b6c5364934e9b32900acb94b1ef21788f958791",
     );
-    expect(kit?.files[entry]).toContain("/workflows/" + method.name + "/WORKFLOW.md");
+    expect(kit?.files[entry]).toContain("skills/" + method.name + "/SKILL.md");
     expect(kit?.files[entry]).not.toContain("\nallowed-tools:");
     expect(kit?.name).toBe(edit.name);
     expect(kit?.executable).toEqual(method.executable);
@@ -158,36 +151,21 @@ it("keeps incomplete source headers from becoming packaged adaptations", () => {
   expect(packageFor(broken, template, { name: "test", body: "Text" })).toBeNull();
 });
 
-it("requires the actual edition's attribution immediately after its header, including on relabelled sources", () => {
-  const first = library[0];
-  if (!first) throw Error("Expected a library skill");
-  const marker = "Chirality " + first.method.source + " · Adapted from ";
-  const original = first.method.files[entry] ?? "";
-  const source = "Library field edition";
-  const replacement = "Chirality " + source + " · Adapted from ";
-  const relabel = (text: string) => ({
-    ...first,
-    method: { ...first.method, source, files: { ...first.method.files, [entry]: text } },
-  });
-  for (const text of [
-    original,
-    original.replace(marker, ""),
-    original.replace(marker, "Different credit ") + "\n" + replacement,
+it("refuses a relabelled source, a missing condition and a template from a namesake", () => {
+  const first = library[0]!;
+  const other = library[1]!;
+  const { method } = first;
+  for (const changed of [
+    { ...method, source: "Other release" },
+    { ...method, files: { [entry]: method.files[entry]! } },
+    { ...method, draftHeader: "" },
+    { ...method, origin: other.method.origin! },
   ]) {
-    const other = relabel(text);
-    expect(localVersion(other.method)).toBe("");
-    expect(templateFor(other).blocked).toBe(true);
+    const skill = { ...first, method: changed };
+    const template = templateFor(skill);
+    expect(template.blocked).toBe(true);
+    expect(packageFor(skill, template, null)).toBeNull();
   }
-  const matching = relabel(original.replace(marker, replacement));
-  const local = localVersion(matching.method);
-  expect(local).toContain("\n---\n\nLocal draft · Based on Chirality " + source + " · ");
-  expect(local).not.toContain(marker);
-  expect(templateFor(matching).blocked).not.toBe(true);
-  const path = original.match(/^  chirality-path: .*$/m)?.[0];
-  if (path) {
-    expect(local).toContain(path);
-    expect(
-      draftName(local.replace(path, "  chirality-path: other/WORKFLOW.md"), local, reserved),
-    ).toBeUndefined();
-  }
+  const template = templateFor(first);
+  expect(packageFor(other, template, template.initial)).toBeNull();
 });

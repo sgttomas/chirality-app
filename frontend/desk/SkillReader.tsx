@@ -141,6 +141,18 @@ export function SkillReader(props: Props) {
       {skill.kind === "library" && reading && (
         <details className="ch-basis">
           <summary>{t.conditions}</summary>
+          {method.origin && (
+            <pre className="ch-raw">
+              {[
+                method.origin.identity,
+                method.origin.release,
+                method.origin.commit,
+                method.origin.path,
+                method.origin.packageSha256,
+                ...method.origin.links,
+              ].join("\n")}
+            </pre>
+          )}
           <pre className="ch-raw">{body.slice(0, heading)}</pre>
           {Object.hasOwn(method.files, "execution.json") && (
             <button type="button" className="ch-link" onClick={() => open("execution.json")}>

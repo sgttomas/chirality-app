@@ -15,11 +15,11 @@ const sha = (data) => createHash("sha256").update(data).digest("hex");
 const upstream = `https://github.com/sgttomas/chirality-library/blob/${pin.commit}/`;
 const label = pin.tag.replace("library-v", "Library ");
 
-// Read once. Adapt exactly the bytes that passed the release check.
+// Use only the bytes that passed the release check.
 export function inventory(directory) {
   assert(
     directory && lstatSync(directory).isDirectory(),
-    "Set LIBRARY_SOURCE to an extracted Library 4.1.0 tree",
+    "Set LIBRARY_SOURCE to the pinned Library export",
   );
   const lines = [];
   const files = new Map();
@@ -34,7 +34,7 @@ export function inventory(directory) {
         walk(path);
         continue;
       }
-      assert(info.isFile(), `Unexpected link or special file: ${path}`);
+      assert(info.isFile() && info.nlink === 1, `Unexpected link or special file: ${path}`);
       const executable = !!(info.mode & 0o100);
       const bytes = readFileSync(absolute);
       lines.push(`${sha(bytes)}  ${executable ? "x" : "-"}  ${path}\n`);
@@ -72,77 +72,116 @@ export function header(text) {
   return { fields, body: match[2] };
 }
 
-// The selected release uses inline Markdown references. Keep package-local
-// links relative. Repoint shared files to the same immutable source.
-function links(files, folder, file, text) {
-  return text.replace(/\]\(([^\s)]+)\)/g, (all, ref) => {
-    if (/^(?:[a-z]+:|#)/i.test(ref)) return all;
-    const [target, anchor] = ref.split("#");
-    const path = posix.join(posix.dirname(file), decodeURIComponent(target));
-    assert(files.has(path), `Unknown link in ${file}: ${ref}`);
-    if (path.startsWith(folder + "/")) return all;
-    return `](${upstream}${path.split("/").map(encodeURIComponent).join("/")}${anchor ? "#" + anchor : ""})`;
+// Match Library 5's digest of sorted (path, normalized mode, SHA-256)
+// triples. The independently pinned tree above authenticates the reference.
+function packageDigest(files, folder, paths) {
+  const members = paths.map((path) => {
+    const file = files.get(folder + path);
+    const escaped = JSON.stringify(path).replace(
+      /[^ -~]/g,
+      (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"),
+    );
+    return (
+      "[" +
+      [escaped, file.executable ? 0o755 : 0o644, JSON.stringify(sha(file.bytes))].join(", ") +
+      "]"
+    );
   });
+  return sha("[" + members.join(", ") + "]");
 }
 
-function adapt(files, method, notice) {
-  const { name, source, sourceRootId, kind, resources, executionRoleIds } = method;
-  const folder = `workflows/${name}`;
-  const entry = folder + "/WORKFLOW.md";
-  const { fields, body } = header(read(files, entry));
-  assert.deepEqual([source, sourceRootId, kind], ["bundled", "chirality-root", "workflow"]);
+function loadSkill(files, method, reference) {
+  const { name, path, sourceRootId, source, kind, resources, execution, packageSha256 } = method;
+  assert(namePattern.test(name) && name.length <= 64, "Invalid skill name");
+  const folder = "skills/" + name + "/";
+  assert.equal(path, folder + "SKILL.md");
+  assert.deepEqual([sourceRootId, source, kind], ["chirality-library", "bundled", "skill"]);
+  const paths = [...files.keys()]
+    .filter((p) => p.startsWith(folder))
+    .map((p) => p.slice(folder.length))
+    .sort();
+  assert.deepEqual(paths, resources, "Unexpected package inventory for " + name);
+  assert.equal(packageSha256, reference[name], "Unrecognized package digest for " + name);
+  assert.equal(packageDigest(files, folder, paths), packageSha256, "Changed package " + name);
+  const { fields } = header(read(files, path));
   assert.equal(fields.name, name);
   assert.equal(fields.description, method.description);
   assert.deepEqual(fields.metadata, method.metadata);
-  assert.deepEqual(
-    [...files.keys()].filter((p) => p.startsWith(folder + "/")).sort(),
-    resources.map((r) => folder + "/" + r).sort(),
-    `Check companions of ${name}`,
-  );
-  const policy = resources.includes("execution.json");
-  assert.equal(!!method.execution, policy, `Check execution conditions for ${name}`);
-  if (policy) {
-    const execution = JSON.parse(read(files, folder + "/execution.json"));
-    assert.deepEqual(execution.compatible_roles, executionRoleIds);
-  }
-  const metadata = {
-    ...fields.metadata,
-    surface: "skill",
-    "chirality-origin": [sourceRootId, source, kind, name].join(":"),
-    "chirality-release": pin.tag,
-    "chirality-commit": pin.commit,
-    "chirality-path": entry,
-  };
-  const yaml = stringify({ ...fields, metadata }, { lineWidth: 0 });
-  let guide = `Chirality ${label} · Adapted from [the original method](${upstream}${entry}).`;
-  if (policy) guide += " Check [the execution conditions](execution.json) before use.";
-  guide += ` Compatible Chirality roles are ${executionRoleIds.join(", ")}. Respect the active assignment and any narrower instructions. If a required file or role is missing, pause the affected step. This skill grants no permissions.`;
-  guide +=
-    "\n\nUse the matching Library root for shared tools. For offline links read the path after the pinned commit under that root. The workflows/ paths identify original sources.";
-  if (name === "create-workflow")
-    guide +=
-      " This method authors the Library's WORKFLOW.md packages. Use the receiving host's instructions for Agent Skills.";
-  const skill = `---\n${yaml}---\n\n${guide}\n\n${links(files, folder, entry, body.trimStart())}`;
-  header(skill);
-  const contents = { "SKILL.md": skill, "LICENSE.md": notice };
+  assert.equal(fields.metadata.surface, "skill");
+  const conditions = JSON.parse(read(files, folder + "execution.json"));
+  assert.deepEqual(conditions, execution, "Changed execution conditions for " + name);
+  assert(Array.isArray(conditions.compatible_roles), "Missing roles for " + name);
+  assert.deepEqual(conditions.compatible_roles, method.executionRoleIds);
+
+  // Preserve every package byte. Collect the external link destinations
+  // separately so a downloaded copy can locate shared prerequisites.
+  const links = new Set();
+  const contents = {};
   const executable = [];
-  for (const relative of resources) {
-    if (relative === "WORKFLOW.md") continue;
-    const file = folder + "/" + relative;
+  for (const relative of paths) {
+    const file = folder + relative;
     const text = read(files, file);
-    contents[relative] = relative.endsWith(".md") ? links(files, folder, file, text) : text;
+    contents[relative] = text;
     if (files.get(file).executable) executable.push(relative);
+    if (!relative.endsWith(".md")) continue;
+    for (const [, ref] of text.matchAll(/\]\(([^\s)]+)\)/g)) {
+      if (/^(?:[a-z]+:|#)/i.test(ref)) continue;
+      const [target, anchor] = ref.split("#");
+      const location = posix.join(posix.dirname(file), decodeURIComponent(target));
+      assert(files.has(location), "Missing link in " + file + ": " + ref);
+      if (!location.startsWith(folder))
+        links.add(
+          upstream +
+            location.split("/").map(encodeURIComponent).join("/") +
+            (anchor ? "#" + anchor : ""),
+        );
+    }
   }
-  return { name, source: label, executable, description: fields.description, files: contents };
+  const origin = {
+    identity: [sourceRootId, source, kind, name].join(":"),
+    release: pin.tag,
+    commit: pin.commit,
+    path,
+    packageSha256,
+    links: [...links].sort(),
+  };
+  // Only a new private variation gets a generated header. Its ancestry
+  // describes the source package and does not assert a new bundled identity.
+  const draftHeader = stringify(
+    {
+      description: fields.description,
+      metadata: {
+        ...fields.metadata,
+        "chirality-status": "local-draft",
+        "chirality-origin": origin.identity,
+        "chirality-release": origin.release,
+        "chirality-commit": origin.commit,
+        "chirality-path": origin.path,
+      },
+    },
+    { lineWidth: 0 },
+  );
+  return {
+    name,
+    source: label,
+    description: fields.description,
+    origin,
+    draftHeader,
+    executable,
+    files: contents,
+  };
 }
 
 export function catalogue(directory) {
   const files = inventory(directory);
-  const index = JSON.parse(read(files, "workflows/index.json"));
-  assert.equal(index.schema, "chirality-method-index/v1");
-  assert.equal(index.methods.length, 21);
+  const index = JSON.parse(read(files, "skills/index.json"));
+  const integrity = JSON.parse(read(files, "skills/integrity.json"));
+  assert.equal(index.schema, "chirality-skill-index/v1");
+  assert.deepEqual(index.library, { source: "bundled", sourceRootId: "chirality-library" });
+  assert.equal(integrity.schema, "chirality-skill-integrity/v1");
+  assert.deepEqual(index.methods.map((m) => m.name).sort(), Object.keys(integrity.packages).sort());
+  const methods = index.methods.map((m) => loadSkill(files, m, integrity.packages));
   const notice = read(files, "LICENSE.md");
-  const methods = index.methods.map((m) => adapt(files, m, notice));
   const skill = readFileSync(join(root, "methods/engineer-the-environment/SKILL.md"), "utf8");
   const { fields } = header(skill);
   assert.equal(fields.name, "engineer-the-environment");
@@ -153,7 +192,7 @@ export function catalogue(directory) {
     description: fields.description,
     files: { "SKILL.md": skill },
   };
-  assert.equal(new Set([...methods, draft].map((m) => m.name)).size, 22);
+  assert.equal(new Set([...methods, draft].map((m) => m.name)).size, methods.length + 1);
   return { methods, draft, notice };
 }
 
@@ -164,6 +203,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   writeFileSync(temp, JSON.stringify(data) + "\n", { flag: "wx" });
   renameSync(temp, target);
   console.log(
-    `${pin.tag} ${pin.commit} · ${pin.files} verified files · ${data.methods.length} adaptations and one App method`,
+    `${pin.tag} ${pin.commit} · ${pin.files} verified files · ${data.methods.length} native Skills and one App method`,
   );
 }

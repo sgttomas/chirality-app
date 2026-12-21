@@ -4,7 +4,7 @@ description: Turn an intervention while directing agents into a change you can t
 metadata:
   kind: instruction
   surface: skill
-  status: draft
+  chirality-status: draft
 ---
 # Engineer the environment
 

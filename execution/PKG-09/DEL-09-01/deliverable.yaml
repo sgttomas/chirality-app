@@ -1,9 +1,9 @@
 id: DEL-09-01
 name: Build the supplied Skills
 needs:
-  - from: external:Chirality Library 4.1.0
-    condition: IF-23 supplies the release tree at 3d7f6794cc0c180bff71706fe55ca86e71c3edaa, index, licence
-      and conditions against which the adaptation can be checked.
+  - from: external:Chirality Library 5.0.0
+    condition: IF-23 supplies the release tree at 4b6c5364934e9b32900acb94b1ef21788f958791, index, licence
+      and conditions against which each supplied Skill can be checked.
     evidence: methods/library.json
   - from: doc:docs/PRD.md
     condition: The forecast and baseline example supplies the intervention and authority distinction

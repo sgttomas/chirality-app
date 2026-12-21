@@ -87,8 +87,7 @@ The first instrument is a way of developing a method as the person works.
 The frontend calls readable methods **Skills** and reserves
 **Workflows** for executable arrangements of steps that T3 Code runs.
 A person can try an instruction in one conversation without commissioning
-a program. Library 4.1.0 calls its readable methods workflows. A change in Library terminology or publication remains
-a separate decision (OQ-11).
+a program. Library 5.0.0 supplies its methods as Skills.
 
 ### Engineering the environment
 
@@ -226,7 +225,7 @@ they control.
   delegation and executable Workflows. App maintains its changes and
   establishes which combinations work. An upstream capability alone
   does not establish that a particular use is supported.
-- The [Chirality Library](https://github.com/sgttomas/chirality-library/tree/library-v4.1.0)
+- The [Chirality Library](https://github.com/sgttomas/chirality-library/tree/library-v5.0.0)
   supplies methods, roles and tools. Keep the identity of a supplied
   method available through any adaptation. People can develop local
   variations without changing that source. They can begin without a
@@ -302,14 +301,13 @@ privately, decline it or keep a separate copy that another session can
 use. Show how to recover the earlier version. A draft stays outside agent
 discovery until the person chooses to make it available.
 
-For the first comparison, use App-derived [Agent Skills](https://agentskills.io/specification)
-alongside the verified Library 4.1.0 source. Its [catalogue](https://github.com/sgttomas/chirality-library/blob/3d7f6794cc0c180bff71706fe55ca86e71c3edaa/workflows/README.md#package-form-and-catalog)
-contains 21 active `workflow` methods and no bundled `skill` entries.
-App supplies the trial copies with the frontend. Preserve the original
-edition, kind, name and path. Check each `SKILL.md` against its source,
-resources, shared tools and links. Preserve role and tool conditions
-from any `execution.json` separately. They are Chirality conditions.
-Do not turn restrictions into an `allowed-tools` pre-approval.
+Supply the 21 [Agent Skills](https://agentskills.io/specification) from
+the verified [Library 5.0.0 catalogue](https://github.com/sgttomas/chirality-library/blob/4b6c5364934e9b32900acb94b1ef21788f958791/skills/README.md)
+unchanged. Preserve the original edition, kind, name and path. Check each
+`SKILL.md` against its source, resources, shared tools and links. Retain
+each package’s `execution.json` separately. Its role and tool conditions
+are Chirality conditions. Do not turn restrictions into an `allowed-tools`
+pre-approval.
 
 Before making a skill discoverable, identify its scope and other clients
 that can see it. Try a missing companion, a changed file and different
@@ -876,4 +874,4 @@ what App will offer, with the owners of affected operations where needed.
 | OQ-07 | What would warrant ongoing classification or sharing findings? Extend EXP-06 to new material over time. Examine missed cases, the burden on recipients and who can authorize, contest, correct and stop the work. Execution remains subject to OQ-03. | App, source owners and recipients decide what belongs in each product and whether a separate project is needed before offering either capability. |
 | OQ-08 | Which means of developing instruments should people be able to change from within the App? In EXP-07 identify what people needed to remake, what had to stay dependable and who would look after it. Preserve direct entry (INT-01) and the supplied Library (REQ-06). Execution remains subject to OQ-03. | App owner with participating practitioners before extending the editable surface beyond REQ-08. Include affected application owners before replacing a shared interaction (§5). |
 | OQ-10 | Which parts of the frontend justify ongoing maintenance? Compare a recurring task in stock T3 with ordinary files and skills against the same task in Chirality. Include a colleague's next use and the cost of an upstream change. | App owner with practitioners before committing to separate distribution or taking responsibility for additional upstream components. |
-| OQ-11 | Which methods should App present as Skills, and how should a person obtain a complete compatible package? Compare an App adaptation with the original, including conflicting names, linked resources, roles and a changed release. | App owner before distributing skill packages. Library's owner decides separately on any shared rename, conversion or change to its resolver and catalogue. |
+| OQ-11 | How should a person make a Skill available to a provider? Compare a private variation with the original, including conflicting names, linked resources, roles and a changed release. | App owner before distributing skill packages. Library’s owner decides any change to its resolver and catalogue. |
