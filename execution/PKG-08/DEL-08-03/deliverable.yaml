@@ -52,7 +52,7 @@ needs:
     when: When considering live or incoming operations
     evidence: execution/PKG-04/DEL-04-04/ScopeOfWork.md::AC-003
   - from: doc:docs/PRD.md
-    condition: Each of the eight product choices has an owner and timing. Missing evidence leaves that
+    condition: Each open product choice has an owner and timing. Missing evidence leaves that
       choice open, even when an adjacent inquiry succeeded.
     evidence: docs/PRD.md::Open decisions
 code_paths:

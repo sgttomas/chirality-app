@@ -261,8 +261,8 @@ App owns the transition and the support decisions for software it retains.
 A T3 server keeps records of conversations as well as workflow runs.
 The person must be able to distinguish the host and account they are
 using before transferring existing work. Adopting the frontend authorizes
-no transfer. Keep the existing access path, profiles and earlier commitments
-in force while the disposition of existing work is open (OQ-09).
+no transfer. Preserve the existing access path and profiles while OQ-09
+remains open. The continuity requirement in REQ-02 still applies.
 
 Building a universal editor, providing a general containment service,
 operating other applications and distributing a replacement desktop or

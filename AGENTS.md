@@ -1,30 +1,30 @@
 ---
 name: chirality-app-standing-instructions
-description: How to work in the Chirality App, rebuilt on the Chirality engine.
+description: How to work in Chirality App during the transition to T3 Code.
 metadata:
   kind: instruction
   surface: standing
 ---
 # Working in chirality-app
 
-Chirality App is a general-purpose scratchpad. Workflow is its first
-instrument. Read `README.md` and `docs/PRD.md` for the App's purpose,
-responsibilities and the distinction between desktop requirements and
-product intentions.
+Chirality App is a general-purpose scratchpad for making instruments,
+applications and the environment itself. Read `README.md` and `docs/PRD.md`.
+Distinguish new work on a T3 Code frontend from the Engine-based desktop
+that supports existing conversations. The new frontend uses Skills for
+readable methods and Workflows for T3's executable programs. The Library
+edition and the existing desktop still call readable methods workflows.
 
-The App owns the workspace and decides which operations to offer and what
-they may affect. Chirality Engine makes agent harnesses available to
-applications, exposes application operations to agents and supplies
-reusable interactions. Other applications can use Engine independently
-and define their own operations and rules.
+The App decides which operations to offer and what they may affect.
+Independent Engine development has ended. App owns its transition.
+Preserve the existing access path while REQ-02 and OQ-09 apply.
 
-For the implementation, read the Engine specification and `AGENTS.md` in
+For the Engine-based desktop, read the Engine specification and `AGENTS.md` in
 `sgttomas/chirality-engine` at the revision pinned in
 `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`.
 Use `docs/PRD.md` where present and `SPEC.md` on earlier revisions.
 
-The app is in `apps/desktop`. The earlier v4 code and its governance documents
-are retired and no longer on `main`; they are kept at the tags
+The Engine-based desktop is in `apps/desktop`. The earlier v4 code and its
+governance documents are retired. They are kept at the tags
 `app-v4/reference-main` and `app-v4/reference-interface`. See the pinned
 Engine specification’s non-goals for the design choices to avoid.
 
@@ -165,15 +165,17 @@ material that readers need to review, use or recover the work.
 
 ## How to work
 
-- Use Engine only through its API. Take unmet needs for shared agent
-  capabilities to Engine. Keep workspace and instrument design in App.
-- Workflows come from the Chirality Library. The edition the app bundles now
-  is tag `library-v4.1.0`, commit `3d7f6794cc0c180bff71706fe55ca86e71c3edaa`;
+- Use the pinned Engine only through its API in the existing desktop.
+  Bring unmet needs to App. Keep workspace and instrument design here.
+  Keep trials separate from installed frontends and working profiles.
+- The Engine-based desktop bundles the Chirality Library at
+  tag `library-v4.1.0`, commit `3d7f6794cc0c180bff71706fe55ca86e71c3edaa`;
   changing it is a deliberate change.
-- T3 Code is the pattern for the agent interface; Chirality 3.0.1 (tag
-  `v3.0.1`) for the design language only.
+- T3 Code is the upstream host for new work. Check its actual version
+  before testing a custom frontend. Chirality 3.0.1 (tag `v3.0.1`)
+  remains a design reference for the existing desktop.
 - Keep modules small and single-purpose (about 600 lines at most), types at
-  every boundary, and tests on data the engine produced.
+  every boundary, and tests on data the actual provider produced.
 - Interface text: say what the person needs, once. No explanatory text,
   warnings or disclosures they did not ask for. No reviews of wording.
 

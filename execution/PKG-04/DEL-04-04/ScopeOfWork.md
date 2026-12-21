@@ -36,7 +36,7 @@ Use authorized synthetic records in two views. Reuse the deliberate copy path as
 
 - **VER-001** — Executable check. On both routes vary caller, thread, filter, source closure and withdrawal one at a time. Require no turn for an unapproved or ambiguous request and exactly the approved target for the valid case. Compare transmitted material and owning state before and after highlighting.
 - **VER-002** — Executable check. Compare a simulated owner that enforces permission and revision at the moment of edit with one that can only check beforehand. Give both the same initially valid request. Require an authorized direct edit only on the first route and a proposal or separate copy with zero original writes on the second. Change an input or withdraw permission between review and effect. Simulate lost acknowledgment before and after application and inspect each owner’s state. Distinguish refusal, application and uncertainty and reject blind retry on either route.
-- **VER-003** — Judgment by the App and Engine owners for shared behaviour, with each affected program owner for its operations. Compare each proposed and existing route on the same cases, including narrower access, partial support and loss of connection. Identify what the simulation leaves open before considering replacement.
+- **VER-003** — Judgment by the App owner with each affected program owner for shared behaviour and the operations each controls. Compare each proposed and existing route on the same cases, including narrower access, partial support and loss of connection. Identify what the simulation leaves open before considering replacement.
 
 ## Governing Values and Decisions — Axiology
 

@@ -36,7 +36,7 @@ Compare authorized returns from the open encounter, composition, project and lat
 
 - **VER-001** — Comparison with a named reference. Trace one apparent improvement through the source record to effects in the owning program. Remove a necessary step or replace a live observation with a replay. Require the conclusion to narrow. Keep a failed original aim separate from an unexpected benefit.
 - **VER-002** — Judgment by the participating practitioners with the trial lead. Challenge a positive result using the same information, time, authority and agent opportunity elsewhere. Seek the receiving party’s costs. Retain an equally useful ordinary route and qualify unmatched comparisons.
-- **VER-003** — Comparison with a named reference. Compare the brief with all eight decisions in PRD §7 and the available returns, including fixed and simulated classification separately. Remove an observation or introduce a contradictory case. Verify absence is disclosed and no reserved choice, release claim or service follows automatically.
+- **VER-003** — Comparison with a named reference. Compare the brief with all open decisions in PRD §7 and the available returns, including fixed and simulated classification separately. Remove an observation or introduce a contradictory case. Verify absence is disclosed and no reserved choice, release claim or service follows automatically.
 
 ### Integrated examination
 
