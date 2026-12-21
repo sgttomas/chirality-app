@@ -1,8 +1,19 @@
 # Chirality App
 
-The Chirality App is a general-purpose scratchpad. Its first instrument is
-Workflow. On the desktop you can work with an agent, try a method from
-the Chirality Library and develop your own as you go.
+Chirality App is a general-purpose scratchpad for developing instruments,
+applications and the working environment itself. You can start with a
+question, try a method and keep a tool someone else can use.
+
+New work is directed toward a custom frontend for
+[T3 Code](https://github.com/pingdotgg/t3code). The design distinguishes
+**Skills**, readable methods that people can adapt, from **Workflows**,
+executable programs run by a T3 server.
+
+The [existing desktop](apps/desktop/README.md) remains available for
+earlier conversations. It calls its readable methods workflows. The
+[reference tree](https://github.com/sgttomas/chirality-app/tree/app-engine/reference-main)
+preserves its development source at the transition. No automatic migration
+to T3 Code is established.
 
 The [product requirements](docs/PRD.md) describe that experience and the
 broader aim of helping people discover and develop what they want to do,
@@ -10,7 +21,7 @@ on their own, with others and with agents.
 
 ## What this repository holds
 
-- **The Chirality App**, rebuilt on the engine, at `apps/desktop`: the
+- **The Engine-based desktop** at `apps/desktop`: the
   standard layout built from Engine’s adapter and interface parts. On
   `main`, Engine v0.5.0 manages Codex, Claude Code and Antigravity.
   Install and update them from the App. Check [how earlier conversations
@@ -29,14 +40,14 @@ on their own, with others and with agents.
 
 | Repository | What it is |
 | --- | --- |
-| `sgttomas/chirality-engine` | Connects applications to agent harnesses and makes their operations available to agents |
-| `sgttomas/chirality-library` | The workflows and roles the app offers |
+| `sgttomas/chirality-engine` | Closed project. The existing desktop retains the published Engine 0.5.0 pairing |
+| `sgttomas/chirality-library` | Reusable engineering methods, roles and tools |
 
 ## Acknowledgements and third-party notices
 
 [T3 Code](https://github.com/pingdotgg/t3code) (MIT License, Copyright (c) 2026
 T3 Tools Inc.) served as the design exemplar guiding Chirality App's agent
 interface and application architecture. Chirality App is an independent,
-unofficial project and is not affiliated with, endorsed by, or maintained by
-T3 Tools, Inc. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full
+unofficial project. T3 Tools Inc. has no affiliation with Chirality App and
+does not endorse or maintain it. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full
 license notice.
