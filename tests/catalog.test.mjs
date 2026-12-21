@@ -17,74 +17,66 @@ import { catalogue, inventory } from "../methods/catalog.mjs";
 
 const source = process.env.LIBRARY_SOURCE;
 const read = (p) => readFileSync(join(source, p), "utf8");
-const commit = "3d7f6794cc0c180bff71706fe55ca86e71c3edaa";
+const commit = "4b6c5364934e9b32900acb94b1ef21788f958791";
 const original = `https://github.com/sgttomas/chirality-library/blob/${commit}/`;
 
-test("one Skill per active 4.1.0 workflow preserves its source, text and companions", () => {
+test("Library 5's verified Skills enter the desk unchanged with explicit execution limits", () => {
   const { methods, notice, draft } = catalogue(source);
-  const release = JSON.parse(read("workflows/index.json")).methods;
+  const release = JSON.parse(read("skills/index.json")).methods;
+  const trusted = JSON.parse(read("skills/integrity.json")).packages;
   assert.equal(notice, read("LICENSE.md"));
   assert.equal(methods.length, 21);
+  const names = methods.map((m) => m.name).sort();
+  assert.deepEqual(names, Object.keys(trusted).sort());
+  assert(names.includes("create-skill") && !names.includes("create-workflow"));
   assert.equal(draft.name, "engineer-the-environment");
-  assert(!methods.some((m) => m.name === draft.name));
+  assert(!names.includes(draft.name));
   let resources = 0;
   for (const row of release) {
     const pkg = methods.find((m) => m.name === row.name);
     assert(pkg);
-    assert.deepEqual(
-      Object.keys(pkg.files).sort(),
-      ["LICENSE.md", ...row.resources.map((p) => (p === "WORKFLOW.md" ? "SKILL.md" : p))].sort(),
-    );
-    const folder = "workflows/" + row.name + "/";
-    const entry = pkg.files["SKILL.md"];
-    const data = parse(entry.split("---\n")[1]);
+    assert.deepEqual(Object.keys(pkg.files).sort(), row.resources);
+    assert.equal(pkg.origin.release, "library-v5.0.0");
+    assert.equal(pkg.origin.commit, commit);
+    assert.equal(pkg.origin.path, "skills/" + row.name + "/SKILL.md");
+    assert.equal(pkg.origin.identity, "chirality-library:bundled:skill:" + row.name);
+    assert.equal(pkg.origin.packageSha256, trusted[row.name]);
+    const data = parse(pkg.files["SKILL.md"].split("---\n")[1]);
     assert.equal(data.name, row.name);
     assert.equal(data.description, row.description);
     assert.equal(data.metadata.surface, "skill");
-    assert.equal(data.metadata["chirality-release"], "library-v4.1.0");
-    assert.equal(data.metadata["chirality-commit"], commit);
-    assert.equal(
-      data.metadata["chirality-origin"],
-      [row.sourceRootId, row.source, row.kind, row.name].join(":"),
-    );
-    assert.equal(data.metadata["chirality-path"], folder + "WORKFLOW.md");
     assert(!("allowed-tools" in data));
-    assert(entry.includes(original + folder + "WORKFLOW.md"));
-    assert(
-      entry.includes("Compatible Chirality roles are " + row.executionRoleIds.join(", ") + "."),
-    );
-    assert.equal(pkg.files["LICENSE.md"], notice);
+    const limits = JSON.parse(pkg.files["execution.json"]);
+    assert.deepEqual(limits, row.execution);
+    assert.deepEqual(limits.compatible_roles, row.executionRoleIds);
+    const folder = "skills/" + row.name + "/";
+    const links = new Set();
     for (const path of row.resources) {
-      const input = read(folder + path);
-      const out = pkg.files[path === "WORKFLOW.md" ? "SKILL.md" : path];
-      if (path !== "WORKFLOW.md") resources++;
+      const input = readFileSync(join(source, folder, path));
+      assert.deepEqual(Buffer.from(pkg.files[path]), input, row.name + "/" + path);
+      if (path !== "SKILL.md") resources++;
       if (path.endsWith(".md")) {
-        const body =
-          path === "WORKFLOW.md" ? input.slice(input.indexOf("\n---\n") + 5).trimStart() : input;
-        // Only links to material outside the package are rewritten.
-        const expected = body.replace(/\]\(([^\s)]+)\)/g, (raw, link) => {
-          if (!link.startsWith("../")) return raw;
-          const url = new URL(link, original + folder + path);
-          if (url.href.startsWith(original + folder)) return raw;
+        for (const [, ref] of pkg.files[path].matchAll(/\]\(([^\s)]+)\)/g)) {
+          if (/^(?:[a-z]+:|#)/i.test(ref)) continue;
+          const url = new URL(ref, original + folder + path);
           assert(url.href.startsWith(original));
-          return "](" + url.href + ")";
-        });
-        assert(out.endsWith(expected), folder + path);
-      } else {
-        assert.equal(out, input, folder + path);
+          const target = decodeURIComponent(url.href.slice(original.length).split("#")[0]);
+          assert(lstatSync(join(source, target)).isFile());
+          if (!target.startsWith(folder)) links.add(url.href);
+        }
       }
       assert.equal(
         pkg.executable.includes(path),
-        !!(lstatSync(join(source, folder + path)).mode & 0o100),
+        !!(lstatSync(join(source, folder, path)).mode & 0o100),
       );
     }
+    assert.deepEqual(pkg.origin.links, [...links].sort());
   }
-  assert.equal(resources, 81);
-  assert.equal(
-    JSON.parse(
-      methods.find((m) => m.name === "project-setup").files["execution.json"],
-    ).compatible_roles.join(","),
-    "WORKING_ITEMS",
+  assert.equal(resources, 88);
+  assert.deepEqual(
+    JSON.parse(methods.find((m) => m.name === "project-setup").files["execution.json"])
+      .compatible_roles,
+    ["WORKING_ITEMS"],
   );
 });
 
@@ -92,11 +84,11 @@ test("a missing condition, extra entry, changed bytes, symlink or changed execut
   const folder = mkdtempSync(join(tmpdir(), "library-test-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   cpSync(source, folder, { recursive: true });
-  const condition = join(folder, "workflows/project-setup/execution.json");
+  const condition = join(folder, "skills/project-setup/execution.json");
   const bytes = readFileSync(condition);
   rmSync(condition);
   assert.throws(() => catalogue(folder), /Incomplete/);
-  symlinkSync(join(source, "workflows/project-setup/execution.json"), condition);
+  symlinkSync(join(source, "skills/project-setup/execution.json"), condition);
   assert.throws(() => catalogue(folder), /Unexpected link/);
   rmSync(condition);
   writeFileSync(condition, "{}");
@@ -105,9 +97,9 @@ test("a missing condition, extra entry, changed bytes, symlink or changed execut
   chmodSync(condition, 0o755);
   assert.throws(() => catalogue(folder), /content, paths or modes/);
   chmodSync(condition, 0o644);
-  const extra = join(folder, "workflows/project-setup/SKILL.md");
+  const extra = join(folder, "skills/project-setup/WORKFLOW.md");
   writeFileSync(extra, "different method");
   assert.throws(() => catalogue(folder), /extra/);
   rmSync(extra);
-  assert.equal(inventory(folder).size, 423);
+  assert.equal(inventory(folder).size, 439);
 });

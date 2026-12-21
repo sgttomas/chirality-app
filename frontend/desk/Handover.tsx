@@ -9,6 +9,7 @@ import {
   fromMarkdown,
   restore,
   maxEntryLength,
+  notice,
   type Method,
   type Skill,
   type SkillWork,
@@ -25,8 +26,24 @@ export function TakePackage({ method }: { method: Method }) {
       fail(false);
       const { default: Zip } = await import("jszip");
       const kit = new Zip();
+      if (!method.origin) throw Error("Missing package source");
+      // Leave attribution outside the package so the Library's own digest
+      // still verifies an unedited export.
+      kit.file("LICENSE.md", notice);
+      kit.file(
+        "SOURCE.json",
+        JSON.stringify(
+          {
+            source: method.origin,
+            entry: "skills/" + method.name + "/SKILL.md",
+            edited: method.origin.path !== "skills/" + method.name + "/SKILL.md",
+          },
+          null,
+          2,
+        ) + "\n",
+      );
       for (const [file, content] of Object.entries(method.files)) {
-        kit.file(method.name + "/" + file, content, {
+        kit.file("skills/" + method.name + "/" + file, content, {
           unixPermissions: method.executable?.includes(file) ? 0o100755 : 0o100644,
         });
       }

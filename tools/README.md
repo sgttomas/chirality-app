@@ -5,11 +5,11 @@
 The App uses the web client of [T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d)
 at `7d83e0cad934e53da313b1e4e410695d9706669d`. The desktop is a
 separate prerequisite for the hosted view. The original methods come
-from [Library 4.1.0](https://github.com/sgttomas/chirality-library/tree/3d7f6794cc0c180bff71706fe55ca86e71c3edaa)
-at `3d7f6794cc0c180bff71706fe55ca86e71c3edaa`. Compare
+from [Library 5.0.0](https://github.com/sgttomas/chirality-library/tree/4b6c5364934e9b32900acb94b1ef21788f958791)
+at `4b6c5364934e9b32900acb94b1ef21788f958791`. Compare
 [upstream.json](../frontend/upstream.json) and the
 [Library pin](../methods/library.json) with the actual sources before
-changing either. Project authoring uses Library 3.11.0 separately.
+changing either. Project authoring uses the same Library revision.
 
 Use [the build commands](../README.md#build) from the App root. T3
 specifies Node 26.14.0. The npm lock includes pnpm 12.26.0 and the tools
@@ -36,13 +36,18 @@ arrangements and notes. The case does not include conversations or a
 copy of every method in the window.
 
 The [App method](../methods/engineer-the-environment/SKILL.md) is a
-draft. The 21 supplied adaptations carry the original edition, source,
-kind, name and path. Their catalogue is generated for this build. Read
-**Source and conditions** and **Show source** for the underlying entries.
-Keep linked shared tools with the corresponding Library. A package
-includes the method's local resources, execution conditions where present
-and licence. A brief includes the selected instructions alone. A downloaded
-ZIP is not an installation. Its contents can include source code.
+draft. The 21 supplied Skills retain the release files byte for byte.
+Read **Source and conditions** for the qualified identity, revision,
+original package digest and links to shared prerequisites. **Show source**
+displays the entry. A brief carries only the chosen instructions and steering.
+
+**Save package** writes `skills/<name>/` with the entry, `execution.json`
+and all companions. The ZIP also carries `LICENSE.md` and `SOURCE.json`
+at its root. The record identifies the original package and whether
+the entry is a local edit. The original digest applies only to the
+unchanged package. Shared tools and other Skills remain prerequisites
+at the linked revision. Saving a package does not register it.
+Its contents can include source code.
 Choose the destination and keep drafts outside provider discovery and
 executable workflow folders.
 

@@ -118,14 +118,14 @@ hold or required check, and does not replace independent review.
 
 ## Library source for the work
 
-For this undertaking’s entry, decomposition, setup and verification use
-`sgttomas/chirality-library` at `library-v3.11.0`
-(`ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f`). Use the separate
-product input pin below when examining supplied methods.
+For project work and supplied Skills use `sgttomas/chirality-library`
+at `library-v5.0.0` (`4b6c5364934e9b32900acb94b1ef21788f958791`).
+The product pin is in `methods/library.json`.
 Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
 and check for local differences in the inputs before relying on it.
-Load roles and methods there through `agents/` and `workflows/index.json`.
-Keep source identity visible when names collide. Use `create-workflow`
+Load roles through `agents/` and Skills through `skills/index.json`.
+Read the package’s `SKILL.md`, relevant resources and `execution.json`.
+Keep source identity visible when names collide. Use `create-skill`
 when authoring a reusable method. A role grants no host permissions.
 
 ## Coordination
@@ -154,9 +154,8 @@ material that readers need to review, use or recover the work.
   independently before recommending a directory. Assemble changes on
   disposable exports. Preserve the upstream checkout, notices and locks.
   Follow [the build and recovery guide](tools/README.md).
-- The supplied adaptations derive from Library 4.1.0,
-  `3d7f6794cc0c180bff71706fe55ca86e71c3edaa` in `methods/library.json`.
-  Keep source, attribution, resources and execution conditions together.
+- Keep supplied Skill packages byte-for-byte intact. Keep attribution,
+  resources and execution conditions with exported copies.
   A copy or a successful discovery grants no permission.
 - Leave the person's desktop and user data alone. Only the person selects
   a custom frontend to trust. Never update a trusted directory in place.

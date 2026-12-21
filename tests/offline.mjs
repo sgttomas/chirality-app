@@ -148,7 +148,23 @@ try {
   await button("Restore copy").click();
   assert((await page.locator(".ch-preview pre").textContent()).endsWith("A different approach."));
 
-  // Export the changed full package and compare every untouched companion.
+  // Read and export the release package before making a separate variation.
+  await field("Find a skill").fill("create-skill");
+  assert.equal(
+    await page
+      .locator(".ch-navrows button")
+      .filter({ hasText: /create skill/i })
+      .count(),
+    1,
+  );
+  await field("Find a skill").fill("create-workflow");
+  assert.equal(
+    await page
+      .locator(".ch-navrows button")
+      .filter({ hasText: /create workflow/i })
+      .count(),
+    0,
+  );
   await field("Find a skill").fill("project-setup");
   await page
     .locator(".ch-navrows button")
@@ -156,6 +172,40 @@ try {
     .first()
     .click();
   const original = source.methods.find((m) => m.name === "project-setup");
+  await page.locator(".ch-basis summary").click();
+  const conditions = await page.locator(".ch-basis").innerText();
+  for (const detail of [
+    original.origin.identity,
+    original.origin.release,
+    original.origin.path,
+    original.origin.packageSha256,
+  ])
+    assert(conditions.includes(detail));
+  async function checkPackage(name, entry) {
+    const archive = await JSZip.loadAsync(await download("Save package"));
+    const folder = "skills/" + name + "/";
+    assert.deepEqual(
+      Object.keys(archive.files)
+        .filter((f) => !archive.files[f].dir)
+        .sort(),
+      ["LICENSE.md", "SOURCE.json", ...Object.keys(original.files).map((f) => folder + f)].sort(),
+    );
+    assert.equal(await archive.file("LICENSE.md").async("string"), source.notice);
+    assert.deepEqual(JSON.parse(await archive.file("SOURCE.json").async("string")), {
+      source: original.origin,
+      entry: folder + "SKILL.md",
+      edited: name !== original.name,
+    });
+    for (const [path, content] of Object.entries(original.files)) {
+      const member = archive.file(folder + path);
+      assert.equal(
+        member.unixPermissions,
+        original.executable.includes(path) ? 0o100755 : 0o100644,
+      );
+      assert.equal(await member.async("string"), path === "SKILL.md" ? entry : content);
+    }
+  }
+  await checkPackage(original.name, original.files["SKILL.md"]);
   await button("structural preparation").click();
   assert.equal(await field("Read a resource").inputValue(), "resources/current-project.md");
   assert.equal(await page.locator(".ch-reader mark").textContent(), "## Structural preparation");
@@ -176,23 +226,14 @@ try {
   await field("Local skill name").fill("my-setup");
   await field("Editable skill copy").fill("# New setup\n\nInspect the working copy first.");
   const markdown = await download("Save file");
-  const archive = await JSZip.loadAsync(await download("Save package"));
-  assert.deepEqual(
-    Object.keys(archive.files)
-      .filter((f) => !archive.files[f].dir)
-      .sort(),
-    Object.keys(original.files)
-      .map((f) => "my-setup/" + f)
-      .sort(),
-  );
-  for (const [name, content] of Object.entries(original.files)) {
-    const received = await archive.file("my-setup/" + name).async("string");
-    assert.equal(received, name === "SKILL.md" ? markdown.toString() : content);
-  }
+  await checkPackage("my-setup", markdown.toString());
   const fields = parse(markdown.toString().split("---\n")[1]);
   assert.equal(fields.name, "my-setup");
   assert.equal(fields.metadata["chirality-status"], "local-draft");
-  assert.equal(fields.metadata["chirality-source-release"], "library-v4.1.0");
+  assert.equal(fields.metadata["chirality-release"], "library-v5.0.0");
+  assert.equal(fields.metadata["chirality-origin"], original.origin.identity);
+  assert.equal(fields.metadata["chirality-commit"], original.origin.commit);
+  assert.equal(fields.metadata["chirality-path"], original.origin.path);
   await reload();
   await open("Open a skill file", "my-setup.md", markdown);
   await page.getByText("Single local file").waitFor();

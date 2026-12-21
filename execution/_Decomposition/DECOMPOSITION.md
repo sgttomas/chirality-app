@@ -29,9 +29,9 @@ dependency. Retiring source confers no right to delete anyone's data.
 
 The structure below is a proposal for the owner to decide together with
 the runnable implementation. The change record identifies the exact
-revision examined and the decisions taken. The working convention is
+revision examined and the decisions taken. The original decomposition used
 [software-decomp](https://github.com/sgttomas/chirality-library/tree/ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f/workflows/software-decomp)
-in Library 3.11.0. It is distinct from the edition read by this product.
+in Library 3.11.0. Project tools and supplied Skills now use Library 5.0.0.
 
 ## Structured scope of work
 
@@ -56,7 +56,7 @@ format, integration points and internal boundaries to this design.
 
 | CanonicalTerm | Synonyms | Notes |
 | --- | --- | --- |
-| Skill | Readable method | A package headed by `SKILL.md`. Its 4.1.0 source may be a `workflow` with a `WORKFLOW.md` entry. |
+| Skill | Readable method | A package headed by `SKILL.md`. Each supplied Library package includes `execution.json`. |
 | Workflow | T3 executable program | A server can evaluate a definition before any run. |
 | Case | Comparison | The two arrangements, questions, observations and decision the person chooses to keep. |
 | Message | Brief, opening request, reply | Text the person can inspect separately from the whole case. |
@@ -129,7 +129,7 @@ for this undertaking. No dependency-order departures.
 
 | ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MOD-08 | Library | Supply the selected method sources, tools and conditions. | Library authoring and publication. | PKG-09 | none | Source files | external | yes | External Library 4.1.0 | Exact revision in `methods/library.json`. |
+| MOD-08 | Library | Supply the selected method sources, tools and conditions. | Library authoring and publication. | PKG-09 | none | Source files | external | yes | External Library 5.0.0 | Exact revision in `methods/library.json`. |
 | MOD-09 | T3 Code | Provide ordinary development tools, conversations, workflow services and frontend selection. | Account, provider, storage and execution mechanisms. | PKG-10 | none | Desktop, web client and server | external | yes | External T3 Code 0.1.17 | Web sources in `frontend/upstream.json`. |
 | MOD-10 | Method preparation | Derive the readable collection and join it to the App method. | Verification, original locations, conversion and conditions of use. | PKG-09 | MOD-08 | Node at build time | proposed | yes | `methods/` | Generated data stays outside discovery. |
 | MOD-11 | Direct instrument | Keep editable alternatives, material to share and private observations distinct. | Selection, comparison, editing and file operations. | PKG-09 | MOD-10 | Browser | proposed | yes | `frontend/desk/` | Offline and hosted entries compile the same interaction. |
@@ -166,11 +166,11 @@ and composer behaviour and MOD-13 for presentation and build settings.
 
 | InterfaceID | ProviderModuleID | Kind | Offers | MustHold | DefinedBy | ChangeRule | Standing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IF-23 | MOD-08 | cross-repository | Library catalogue, files, roles and licences | Read the selected release, indexed resources, authority limits and executable bits together. | [Library 4.1.0](https://github.com/sgttomas/chirality-library/tree/3d7f6794cc0c180bff71706fe55ca86e71c3edaa) | in step with Library pin | exists |
+| IF-23 | MOD-08 | cross-repository | Library catalogue, files, roles and licences | Read the selected release, indexed resources, authority limits and executable bits together. | [Library 5.0.0](https://github.com/sgttomas/chirality-library/tree/4b6c5364934e9b32900acb94b1ef21788f958791) | in step with Library pin | exists |
 | IF-24 | MOD-09 | process | Custom frontend and restore | The person chooses the trusted directory for a matching desktop. Restoring the bundled UI does not roll back work. | [Desktop facility](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/custom-frontends.md) | in step with host | exists |
 | IF-25 | MOD-09 | in-process | Host navigation, draft and workflow controls | Identify destination within its environment. A definition, a run, a choice and an observed effect are different. | [Web client](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d/apps/web) | in step with host | exists |
-| IF-26 | MOD-10 | stored format | Readable Skill collection | Identify edition, origin, kind, name and path. Retain package files, licence and execution conditions. No tool pre-approval. Reject an incomplete basis. | `methods/catalog.mjs` | in step with IF-23 | proposed |
-| IF-27 | MOD-11 | stored format | Edited text and package export | Keep edited status and attribution. Reopen a saved entry within the same limit. Namesakes stay distinct. A package includes companions. A loose file cannot imply their presence. | `frontend/desk/skills.ts` | in step with IF-26 | proposed |
+| IF-26 | MOD-10 | stored format | Readable Skill collection | Identify edition, origin, kind, name and path. Verify the package digest and retain the original files, licence and execution conditions. No tool pre-approval. Reject an incomplete basis. | `methods/catalog.mjs` | in step with IF-23 | proposed |
+| IF-27 | MOD-11 | stored format | Edited text and package export | Keep edited status and attribution. Reopen a saved entry within the same limit. Namesakes stay distinct. A ZIP keeps the entry and companions under `skills/<name>/` with licence and source record at the root. A loose file cannot imply their presence. | `frontend/desk/skills.ts` | in step with IF-26 | proposed |
 | IF-28 | MOD-11 | stored format | Comparison case | Validate the entire case before replacing work. Keep each observation with its question, inputs and decision. | `frontend/desk/encounter.ts` | versioned | proposed |
 | IF-29 | MOD-11 | extension point | Draft action | Render only for explicit message text. No background action, case, answer key or implicit provider. | `frontend/desk/DraftAction.tsx` | free | proposed |
 | IF-30 | MOD-12 | in-process | Entry to Skills and Workflows | Preserve the originating environment, project, thread and unsent text. A named unavailable server cannot fall back to another. The sidebar, palette and route preserve the full environment ID and distinguish Skills from run or file views. Navigation grants no execution. | `frontend/host/navigation.patch` | in step with IF-25 | proposed |
