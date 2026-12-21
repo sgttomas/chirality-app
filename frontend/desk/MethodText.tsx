@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 type Reader = {
   raw: string;
   files: Readonly<Record<string, string>>;
-  open: (path: string) => void;
+  open: (path: string, fragment?: string) => void;
 };
 
 export function MethodText({ raw, files, open }: Reader) {
@@ -18,10 +18,15 @@ export function MethodText({ raw, files, open }: Reader) {
       children.push(line.slice(from, part.index));
       const [full, label, ref, code, bold] = part;
       if (ref && label) {
-        const path = ref.replace(/^\.\//, "");
+        const [path, fragment] = ref.replace(/^\.\//, "").split("#", 2);
         children.push(
-          Object.hasOwn(files, path) ? (
-            <button type="button" className="ch-ref" key={part.index} onClick={() => open(path)}>
+          path && Object.hasOwn(files, path) ? (
+            <button
+              type="button"
+              className="ch-ref"
+              key={part.index}
+              onClick={() => open(path, fragment)}
+            >
               {label}
             </button>
           ) : (

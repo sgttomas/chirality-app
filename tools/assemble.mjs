@@ -20,6 +20,23 @@ import { catalogue } from "../methods/catalog.mjs";
 export const root = fileURLToPath(new URL("../", import.meta.url));
 export const sha = (data) => createHash("sha256").update(data).digest("hex");
 
+// The complete T3 project exceeds the macOS runner's default 2 GiB V8 heap.
+// Set a ceiling only for this compiler. The other build tools keep their defaults.
+export function checkWebTypes(web, env, stdio = "inherit") {
+  return execFileSync(
+    process.execPath,
+    [
+      "--max-old-space-size=4608",
+      join(root, "node_modules/typescript/bin/tsc"),
+      "--noEmit",
+      "-p",
+      "tsconfig.json",
+      "--extendedDiagnostics",
+    ],
+    { cwd: web, env, stdio },
+  );
+}
+
 export async function exportHost(source, destination) {
   assert(source, "Set T3_SOURCE to a local T3 Code Git repository");
   assert.match(upstream.commit, /^[a-f0-9]{40}$/);

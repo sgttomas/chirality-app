@@ -13,7 +13,6 @@ code_paths:
   - methods/library.json
   - methods/catalog.mjs
   - methods/engineer-the-environment/SKILL.md
-  - tools/inputs.mjs
   - tests/catalog.test.mjs
 checks:
   - tests/catalog.test.mjs

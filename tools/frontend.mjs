@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 
 import upstream from "../frontend/upstream.json" with { type: "json" };
-import { exportHost, patchHost, root, sha } from "./assemble.mjs";
+import { checkWebTypes, exportHost, patchHost, root, sha } from "./assemble.mjs";
 import { renderOffline } from "./offline.mjs";
 import { removeDisposable, stage, verify } from "./verify.mjs";
 
@@ -114,10 +114,14 @@ try {
     "apps/web/src/components/ChatView.tsx",
     "apps/web/src/components/sidebar/SidebarChrome.tsx",
     "apps/web/src/components/ui/standalone-page.tsx",
+    "apps/web/src/components/onboarding/DesktopSignInStep.tsx",
+    "apps/web/src/components/chat/V2LifecycleRow.tsx",
+    "apps/web/src/components/chat/TimelineToolActivityIcon.tsx",
+    "apps/web/src/components/Sidebar.tsx",
   );
   run(web, bin(web, "gt"), "generate");
   if (full) run(web, bin(web, "gt"), "generate", "--check");
-  run(web, bin(root, "tsc"), "--noEmit", "-p", "tsconfig.json");
+  checkWebTypes(web, env);
   vp(
     "test",
     "run",
@@ -149,6 +153,24 @@ try {
   run(web, process.execPath, "scripts/verify-eager-chunks.ts");
   run(web, process.execPath, "scripts/verify-built-boot.ts");
 
+  // Both entries use one freshly derived catalogue.
+  run(root, process.execPath, "methods/catalog.mjs");
+  assert(
+    catalog.equals(readFileSync(join(root, "frontend/desk/catalog.json"))),
+    "Different skill sources",
+  );
+  const offline = renderOffline();
+  if (app) assert.equal(revision(), app, "App revision changed during build");
+  const result = output ?? join(scratch, "check");
+  const revisionId = app ?? git("rev-parse", "HEAD");
+  const expected = stage(
+    result,
+    join(web, "dist"),
+    revisionId,
+    offline,
+    JSON.parse(catalog).notice,
+  );
+
   if (full) {
     const server = join(source, "apps/server");
     const extend = (app, path, name) =>
@@ -169,7 +191,7 @@ try {
     );
     const desktopTest = "src/app/DesktopCustomFrontend.test.ts";
     extend(desktop, desktopTest, "frontend-restore");
-    env.CHIRALITY_ASSETS = join(web, "dist");
+    env.CHIRALITY_ASSETS = join(result, "web");
     writeFileSync(
       join(desktop, "chirality.vite.config.mjs"),
       "export default { test: { include: [" + JSON.stringify(desktopTest) + "] } };",
@@ -185,23 +207,7 @@ try {
     );
     assert(!existsSync(join(desktop, "node_modules/electron/dist")), "Unexpected Electron runtime");
   }
-  // Both entries use one freshly derived catalogue.
-  run(root, process.execPath, "methods/catalog.mjs");
-  assert(
-    catalog.equals(readFileSync(join(root, "frontend/desk/catalog.json"))),
-    "Different skill sources",
-  );
-  const offline = renderOffline();
-  if (app) assert.equal(revision(), app, "App revision changed during build");
-  const result = output ?? join(scratch, "check");
-  const revisionId = app ?? git("rev-parse", "HEAD");
-  const expected = stage(
-    result,
-    join(web, "dist"),
-    revisionId,
-    offline,
-    JSON.parse(catalog).notice,
-  );
+  if (app) assert.equal(revision(), app, "App revision changed during checks");
   const verified = verify(result, upstream.version, expected);
   if (check) {
     console.log(`Exercised a disposable build (${verified.files} files). No desktop change.`);

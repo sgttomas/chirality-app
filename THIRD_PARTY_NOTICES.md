@@ -44,5 +44,6 @@ SOFTWARE.
 Readable adaptations of [Chirality Library 4.1.0](https://github.com/sgttomas/chirality-library/tree/3d7f6794cc0c180bff71706fe55ca86e71c3edaa)
 retain the source and [MIT licence](https://github.com/sgttomas/chirality-library/blob/3d7f6794cc0c180bff71706fe55ca86e71c3edaa/LICENSE.md)
 of the supplied edition. Each exported Library package includes a copy.
-The standalone file embeds the notices of its bundled dependencies and
-the App licence. The Library licence is also available in About.
+The standalone file embeds the App licence and the notices for the
+locked runtime packages, including transitive code inside JSZip’s browser
+bundle and pako’s zlib acknowledgement. The Library licence is also available in About.

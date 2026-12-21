@@ -65,8 +65,8 @@ establishes mechanics only.
    `npm run verify -- "/absolute/build/folder" DIGEST` with the
    separately retained SHA-256 of `inventory.json`. An optional third
    argument gives the installed `.app` path. The default is
-   `/Applications/T3 Code (Beta).app`. Verification checks the actual
-   desktop version, notices, inventory and file permissions. It does
+   `/Applications/T3 Code (Beta).app`. Verification checks the desktop
+   bundle identifier, version, notices, inventory and file permissions. It does
    not authenticate the builder or sign the application.
 3. Save work before switching. If you trust this particular build,
    select **View → Use Custom Frontend…** and the verified **web**
@@ -83,7 +83,10 @@ establishes mechanics only.
    Avoid concurrent writers. A different tab's saved draft can be
    detected, but T3 offers no atomic reservation across clients.
    The native draft can persist after insertion. Use the normal composer
-   for commands, attachments and mentions. Sending and delivery are
+   for commands, attachments and mentions. T3 can turn Markdown links
+   such as those in the data-app-spec Skill into file mentions. For those
+   briefs, use Copy or Save and inspect any actual composer references.
+   Sending and delivery are
    separate from inserting text.
 5. To leave, or before installing another host version, save your
    work and choose **View → Restore Bundled Frontend** in the desktop
@@ -97,6 +100,29 @@ patches, supported platforms, locks and adjacent client behaviour.
 Exercise the same task against the new version, including a named
 unavailable environment. Retain the bundled client until the proposed
 combination has been examined. Never overwrite an older trusted path.
+
+## Before integrating the views
+
+Run `node --test tests/preparation.test.mjs` after the locked install.
+This checks the offline builder on a substitute control and the compiler
+on valid and invalid inputs. To try the host first, export the named T3
+revision to scratch, apply only the `apps/web/vite.config.ts` change
+from `frontend/artwork/shell.patch` and use the frozen web dependencies.
+Set `CHIRALITY_CHROME` to the installed browser. From `apps/web` run
+`../../node_modules/.bin/vp test run --project unit src/components/workflows/workflowPane.logic.test.ts`
+and `../../node_modules/.bin/vp test run --project browser src/components/workflows/WorkflowInbox.browser.test.tsx`.
+These tests use the upstream views without the Chirality controls.
+
+The main [decomposition](../execution/_Decomposition/DECOMPOSITION.md)
+contains the structure, allocation and order. Keep the setup copy in
+[PRODUCT_STRUCTURE.md](../execution/PRODUCT_STRUCTURE.md) synchronized.
+With the project Library selected per [AGENTS.md](../AGENTS.md), check the
+actual default entry from the App root.
+
+```sh
+python3 "$LIBRARY_ROOT/tools/validation/validate_decomposition_registers.py" execution --families XRG,STR
+python3 "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execution --strict
+```
 
 ## Hosted verification
 
@@ -113,6 +139,9 @@ combination has been examined. Never overwrite an older trusted path.
   the actual host types, exercises its composer, navigation and workflow
   fixtures, and checks startup and asset integrity. The web tests use
   T3's simulated environment. No agent receives the test messages.
+  The full web typecheck uses the App's locked TypeScript compiler with
+  a 4.5 GiB V8 old-space limit. Its diagnostics report file count, memory
+  use and elapsed time. The remaining processes keep their own defaults.
   The web client uses T3's local translation system and English fallbacks.
   Its controls can be localized without translating an instruction or
   changing a saved case. The independent file uses English.
@@ -125,7 +154,7 @@ combination has been examined. Never overwrite an older trusted path.
 - The hosted `harness` runs on pull requests and pushes to main. It
   reports the compared commits and reason. Method Markdown, licences,
   locks and host patches are product inputs. Unknown changes and
-  integration controls take the full route. Nightly exercises the full
+  integration controls, including host patches, take the full route. Nightly exercises the full
   path at its stated revision. Query the actual runs, including skipped,
   failed and cancelled jobs. Measure job time excluding queue against
   six minutes for the harness and ten for nightly. Report overruns and

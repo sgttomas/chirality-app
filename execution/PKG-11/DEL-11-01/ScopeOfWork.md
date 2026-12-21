@@ -30,21 +30,21 @@ reverse a disclosure or external effect.
 - **REQ-001** — Verify the sources before assembly, the complete copy before trust and the recovery path independently of the custom interface.
 - **AC-001** — The build identifies the App revision, Library edition, T3 Code 0.1.17 release commit and locked dependencies. An unexpected revision, altered lock or incompatible patch stops assembly without changing a source checkout or an existing output.
 - **AC-002** — The web entry reaches Skills, the draft action and native Workflows on the matching host. Both outputs use the same direct sources and catalogue. The independent HTML supports editing and reopening a case without the desktop bridge, a server or account. Each output carries its applicable licences and attribution.
-- **AC-003** — A retained build uses a fresh directory. The verification CLI checks the selected installed .app version against the pinned release and verifies the complete copy and its protections against a separately retained inventory digest. A mismatch or missing reference prevents a positive result.
+- **AC-003** — A retained build uses a fresh directory. The verification CLI checks the selected installed .app identifier and version against the pinned release and verifies the complete copy and its protections against a separately retained inventory digest. A mismatch or missing reference prevents a positive result.
 - **AC-004** — A person can inspect source, authority, who may replace trusted files and T3’s reporting and sharing controls. They can decline or select a custom frontend and restore the bundled interface through the host. An upstream update or incompatible build leaves a usable recovery route.
 - **AC-005** — The active product, build and support instructions no longer depend on Engine, Tauri, earlier profiles or migration. Retirement preserves historical tags and leaves installed software and user data alone.
 
 ## Production and Verification Method — Praxeology
 
-Supply small valid and damaged source, lock and output fixtures before assembling
-the full product. Early desk and host checks use fixed inputs and the pinned client
-directly. Repeat with the integrated sources before offering a build. An in-memory
+Use the tools examined in DEL-11-03. Compare valid and damaged inputs,
+then repeat the early controls with the complete inputs before offering
+a retained build. An in-memory
 restore cannot witness a desktop switch.
 
 - **VER-001** — Comparison with a named reference. Resolve the release tags against methods/library.json and frontend/upstream.json, compare dependency locks and check the App revision before and after assembly. Substitute a wrong revision, lock and call site separately. Inspect the original trees and retry with a new destination.
 - **VER-002** — Executable check. Trace the web bootstrap, lazy imports and workers from clean builds. Break a route while keeping its chunk and remove a referenced asset. Compare catalogues and notices with their inputs. Exercise a draft in the web client, then export a method and reopen a case in the isolated HTML with requests blocked.
-- **VER-003** — Comparison with a named reference. Read the installed application’s version independently and compare it with the selected release. Invoke the CLI on the complete copy with the separately retained inventory SHA-256. Challenge a wrong host, missing digest, altered asset with a rewritten inventory, extra file, link and writable copy. Retry the unchanged original.
-- **VER-004** — Executable check. Exercise the real T3 selection layer against assembled assets with in-memory settings and a recording window. Check decline, canonical directory, saved selection, reloads and clearing on restore. Judgment by the release integrator for desktop qualification. Compare an upstream update and mismatch, locate the controls and verify recovery independently of a working custom page on an authorized isolated Mac.
+- **VER-003** — Comparison with a named reference. Read the installed application’s version independently and compare it with the selected release. Invoke the CLI on the complete copy with the separately retained inventory SHA-256. Challenge a wrong identifier, a wrong host version, missing digest, altered asset with a rewritten inventory, extra file, link and writable copy. Retry the unchanged original.
+- **VER-004** — Executable check. Exercise the real T3 selection layer against the sealed output directory with in-memory settings and a recording window. Check decline, canonical directory, saved selection, reloads and clearing on restore. Judgment by the release integrator for desktop qualification. Compare an upstream update and mismatch, locate the controls and verify recovery independently of a working custom page on an authorized isolated Mac.
 - **VER-005** — Comparison with a named reference. Reconcile the predecessor at the retirement basis in the product structure with current source roots, manifests, locks, entry instructions and release outputs. Inspect install and cleanup paths and compare historical tag targets. Exercise a clean build without predecessor inputs.
 
 ## Governing Values and Decisions — Axiology

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Columns2, FilePenLine, FileText, RotateCcw, Trash2 } from "lucide-react";
 import { useDeskText } from "./DeskText";
 import { MethodText } from "./MethodText";
@@ -56,6 +56,33 @@ function Transfer({ skill, template, work, editing }: Props & { editing: boolean
   );
 }
 
+// Keep the companion as literal text, including the heading and its markup.
+// Fragments in this edition are plain Markdown heading slugs.
+function LinkedText({ text, fragment }: { text: string; fragment: string | null }) {
+  const target = useRef<HTMLElement>(null);
+  const heading =
+    fragment &&
+    Array.from(text.matchAll(/^#{1,6} (.+)$/gm)).find(
+      (line) =>
+        line[1]
+          ?.trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9 -]/g, "")
+          .replaceAll(" ", "-") === fragment,
+    );
+  useEffect(() => {
+    target.current?.scrollIntoView({ block: "center" });
+  }, [fragment]);
+  if (!heading) return text;
+  return (
+    <>
+      {text.slice(0, heading.index)}
+      <mark ref={target}>{heading[0]}</mark>
+      {text.slice(heading.index + heading[0].length)}
+    </>
+  );
+}
+
 export function SkillReader(props: Props) {
   const t = useDeskText();
   const { skill, work, change } = props;
@@ -66,8 +93,8 @@ export function SkillReader(props: Props) {
   const canRead = work.file === entry && skill.kind !== "file" && heading >= 0;
   const reading = canRead && !work.source;
   const article = body.slice(heading).replace(/^# [^\n]+\n/, "");
-  function open(path: string) {
-    change({ ...work, file: path });
+  function open(path: string, fragment: string | null = null) {
+    change({ ...work, file: path, fragment });
   }
   return (
     <div className="ch-reader">
@@ -127,7 +154,7 @@ export function SkillReader(props: Props) {
         <MethodText raw={article} files={method.files} open={open} />
       ) : (
         <pre key={work.file} className="ch-raw" tabIndex={0}>
-          {body}
+          <LinkedText text={body} fragment={work.fragment} />
         </pre>
       )}
     </div>

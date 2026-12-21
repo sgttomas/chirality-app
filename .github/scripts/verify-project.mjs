@@ -60,6 +60,9 @@ export function checkWorkflows(checks, nightly, scopes) {
   assert.equal(harness.steps.at(-1).env.FULL, "${{ steps.changes.outputs.full }}");
   assert.equal(harness.steps[0].with["persist-credentials"], false);
   assert.equal(later.name, "nightly");
+  const setup = later.steps.find((step) => step.run?.includes("npm run inputs"));
+  assert.equal(setup?.run.trim(), [expected[2], expected[4], expected[5], expected[6]].join("\n"));
+  assert.equal(setup.if, "steps.gate.outputs.run == 'true'");
   const suite = later.steps.find((step) => step.run?.includes("npm run frontend"));
   assert.equal(suite?.run.trim(), "npm run direct\nnpm run frontend -- --check --full");
   assert.equal(suite.if, "steps.gate.outputs.run == 'true'");
@@ -162,6 +165,15 @@ export function checkProject(dir) {
   const register = read("execution/_Decomposition/Deliverables.csv");
   const records = csv(register, { columns: true });
   const ids = records.map((row) => row.DeliverableID);
+  const phases = new Map(records.map((row) => [row.DeliverableID, Number(row.PhaseHint)]));
+  for (const [consumer, suppliers] of edges) {
+    for (const supplier of suppliers) {
+      assert(
+        phases.get(supplier) <= phases.get(consumer),
+        "Late prerequisite " + supplier + " for " + consumer,
+      );
+    }
+  }
   const ledger = csv(read("execution/_Decomposition/ScopeLedger.csv"), { columns: true });
   assert.equal(new Set(ledger.map((s) => s.ScopeItemID)).size, ledger.length);
   for (const row of ledger) {
@@ -226,6 +238,16 @@ export function checkProject(dir) {
       "Module ownership " + file,
     );
   }
+  const structure = read("execution/PRODUCT_STRUCTURE.md");
+  const start = structure.indexOf("## Product Structure\n");
+  const main = read("execution/_Decomposition/DECOMPOSITION.md");
+  assert(
+    start >= 0 && main.includes(structure.slice(start).trimEnd()),
+    "Structure differs from the main decomposition",
+  );
+  const allocation = main.split("\n## Allocation\n")[1]?.split("\n## ")[0] ?? "";
+  for (const id of ids)
+    assert(allocation.includes("| " + id + " |"), "Missing allocation for " + id);
   const pkg = JSON.parse(read("package.json"));
   assert.equal(
     pkg.scripts.direct,
@@ -233,6 +255,16 @@ export function checkProject(dir) {
   );
   assert.equal(pkg.scripts["test:browser"], "node tests/offline.mjs");
   assert.equal(pkg.scripts.frontend, "node tools/frontend.mjs");
+  assert.equal(pkg.scripts.catalog, "node methods/catalog.mjs");
+  assert.equal(pkg.scripts.test, "node --test tests/*.test.mjs");
+  assert.equal(pkg.scripts.typecheck, "npm run catalog && tsc --noEmit");
+  assert.equal(pkg.scripts.build, "npm run catalog && node tools/offline.mjs");
+  assert.equal(pkg.scripts.inputs, "node tools/inputs.mjs");
+  assert.equal(pkg.scripts.verify, "node tools/verify.mjs");
+  assert.equal(
+    pkg.scripts.project,
+    "node .github/scripts/verify-project.mjs && node --test .github/scripts/*.test.mjs",
+  );
   const lock = JSON.parse(read("package-lock.json")).packages;
   for (const field of ["dependencies", "devDependencies"]) {
     assert.deepEqual(lock[""][field], pkg[field], "Unmatched " + field);

@@ -9,23 +9,39 @@ const read = (name) => readFileSync(join(root, name), "utf8");
 const escape = (text) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-// Keep licence texts for the actual bundled dependencies, including transitive ones.
+// JSZip's browser entry embeds several libraries in one file. A bundler
+// input list cannot tell us which notices belong to that file. Include
+// the complete locked runtime tree, including packages nested by npm.
 function notices(inputs) {
-  const packages = new Set();
+  const lock = JSON.parse(read("package-lock.json")).packages;
+  const runtime = Object.keys(lock).filter((folder) => folder && !lock[folder].dev);
   for (const file of Object.keys(inputs)) {
-    const key = file.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
-    if (key) packages.add(key);
+    if (file.startsWith("node_modules/") && !runtime.some((pkg) => file.startsWith(pkg + "/")))
+      throw Error("Unaccounted browser dependency " + file);
   }
   return [
     read("LICENSE.md"),
-    ...[...packages].sort().map((name) => {
-      const folder = join("node_modules", name);
-      const licence = readdirSync(join(root, folder)).find((file) =>
-        /^licen[cs]e(\.|$)/i.test(file),
-      );
-      if (!licence) throw Error("Missing notice for " + name);
-      const text = read(join(folder, licence));
-      return name + "\n" + (name === "jszip" ? text.split("GPL version 3")[0] : text);
+    ...runtime.sort().map((folder) => {
+      const { name, version } = JSON.parse(read(join(folder, "package.json")));
+      if (version !== lock[folder].version || !folder.endsWith("node_modules/" + name))
+        throw Error("Unexpected installed package " + folder);
+      const file = readdirSync(join(root, folder)).find((file) => /^licen[cs]e(\.|$)/i.test(file));
+      let text = file ? read(join(folder, file)) : "";
+      if (name === "isarray") {
+        text = (read(join(folder, "README.md")).split("## License")[1] ?? "")
+          .replaceAll("&lt;", "<")
+          .replaceAll("&gt;", ">");
+      }
+      if (name === "jszip") text = text.split("GPL version 3")[0];
+      if (!text.trim()) throw Error("Missing notice for " + name);
+      if (name === "pako") {
+        // The additional zlib acknowledgement is in the source header.
+        const code = read(join(folder, "lib/zlib/deflate.js"));
+        const zlib = code.match(/^\/\/ \(C\) 1995-[^]*?^\/\/ 3\. This notice[^\n]+/m);
+        if (!zlib) throw Error("Missing zlib notice");
+        text += "\n" + zlib[0];
+      }
+      return name + " " + version + "\n" + text;
     }),
   ].join("\n");
 }

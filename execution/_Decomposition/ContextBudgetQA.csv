@@ -6,3 +6,4 @@ DEL-10-01,PKG-10,M,A missing server or hidden Labs control can send a person els
 DEL-10-02,PKG-10,M,A new destination or newer draft can be mistaken for the original.,Change target and draft independently before confirmation.,"One local effect at a host boundary, including refusal."
 DEL-11-01,PKG-11,M,A changed file in a trusted path inherits desktop access.,Build to a fresh location and compare with a separately retained digest.,One version pairing and two outputs with distinct authority.
 DEL-11-02,PKG-11,M,A documentation shortcut can skip an executable input.,Change a Skill and a host patch individually and check both routes.,One gate and its nightly complement.
+DEL-11-03,PKG-11,M,An early check can inadvertently require the finished product.,Compile a tiny substitute and exercise the pinned browser fixture before the product views.,One build environment with two independent fixtures.

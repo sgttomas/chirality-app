@@ -1,8 +1,11 @@
 id: DEL-11-02
 name: Keep verification proportionate
 needs:
+  - from: DEL-11-03
+    condition: A restricted runner must execute the pinned compiler, reject a real type error and detect an undersized heap.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: doc:execution/_Decomposition/Deliverables.csv
-    condition: The seven identities, scope and objective mappings provide the independent population
+    condition: The registered identities, scope and objective mappings provide the independent population
       for locality and trace checks.
     evidence: execution/_Decomposition/ScopeLedger.csv
   - from: doc:execution/PRODUCT_STRUCTURE.md
@@ -57,6 +60,8 @@ needs:
     when: When checking hosted results and recovering from an interruption.
     evidence: .github/workflows/nightly.yml
 code_paths:
+  - tools/frontend.mjs
+  - tools/assemble.mjs
   - .github/scripts/classify-changes.mjs
   - .github/scripts/safety-scan.mjs
   - .github/scripts/nightly-should-run.mjs
@@ -73,6 +78,7 @@ code_paths:
   - execution/PRODUCT_STRUCTURE.md
   - execution/_Decomposition/*
   - tests/advisory.mjs
+  - tests/preparation.test.mjs
   - .gitattributes
   - CLAUDE.md
   - init-prompt.md
@@ -84,3 +90,4 @@ checks:
   - .github/scripts/verify-project.mjs
   - .github/scripts/safety-scan.mjs
   - tests/advisory.mjs
+  - tests/preparation.test.mjs

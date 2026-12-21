@@ -1,6 +1,9 @@
 id: DEL-10-02
 name: Carry a reviewed message
 needs:
+  - from: DEL-11-03
+    condition: The browser runner must support the actual draft store, editor and synthetic destination changes without an installed frontend.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: DEL-09-03
     condition: IF-29 exposes just the selected ordinary message, including exact spacing and no private
       observations, to compare with the native draft.

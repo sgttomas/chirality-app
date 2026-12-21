@@ -1,0 +1,30 @@
+id: DEL-11-03
+name: Prepare the build and test tools
+needs:
+  - from: DEL-09-01
+    condition: The release selection and inventory reader provide a verified catalogue input for preparing
+      the client workspace without requiring a reader or editor.
+    evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-001
+  - from: external:T3 Code
+    condition: The selected Git revision supplies the locked web workspace and the upstream unit and browser
+      fixtures used to check the test configuration before App integration.
+    evidence: frontend/upstream.json
+  - from: external:Installed Chromium
+    condition: An installed browser can run the pinned client fixtures under an isolated profile.
+    evidence: tools/README.md
+code_paths:
+  - tools/inputs.mjs
+  - tools/assemble.mjs
+  - tools/offline.mjs
+  - tools/frontend.mjs
+  - frontend/artwork/shell.patch
+  - frontend/upstream.json
+  - package.json
+  - package-lock.json
+  - tsconfig.json
+  - tests/preparation.test.mjs
+  - tools/README.md
+checks:
+  - tests/preparation.test.mjs
+  - tools/assemble.mjs
+  - frontend/artwork/shell.patch

@@ -141,6 +141,7 @@ export function assemble(template: Template, edit: Edit) {
 export type SkillWork = {
   page: "compare" | "read" | "adapt" | "use";
   file: string;
+  fragment: string | null;
   source: boolean;
   beside: boolean;
   edit: Edit | null;
@@ -153,6 +154,7 @@ export function startWork(skill: Skill): SkillWork {
   return {
     page: skill.kind === "workshop" ? "compare" : "read",
     file: entry,
+    fragment: null,
     source: skill.kind === "file",
     beside: false,
     edit: null,

@@ -1,6 +1,12 @@
 id: DEL-09-03
 name: Engineer the environment
 needs:
+  - from: DEL-11-03
+    condition: The independent HTML build supplies a reloadable workspace for the comparison and case tests.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-001
+  - from: DEL-11-03
+    condition: The unit runner must exercise a message capture component without the integrated composer.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: DEL-09-01
     condition: The distinct App method supplies the intervention, variable and contrary case for the
       first comparison.

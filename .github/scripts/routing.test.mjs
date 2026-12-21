@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { parse } from "yaml";
 import { route, compare } from "./classify-changes.mjs";
 import { scanRepo } from "./safety-scan.mjs";
 import { checkProject, checkWorkflows } from "./verify-project.mjs";
@@ -25,6 +26,8 @@ test("only known non-product documents get the short route", () => {
     [".github/workflows/checks.yml"],
     ["unknown.md"],
     ["frontend/upstream.json"],
+    ["frontend/host/navigation.patch"],
+    ["frontend/artwork/shell.patch"],
   ]) {
     const result = route(input);
     assert(result.code && result.full && result.review);
@@ -127,6 +130,10 @@ test("omitted commands, invalid warrants and ignored failures fail the project c
   ])
     assert.throws(() => checkWorkflows(edit, nightly, scopes));
   assert.throws(() => checkWorkflows(checks, nightly.replace(" --full", ""), scopes));
+  assert.throws(() =>
+    checkWorkflows(checks, nightly.replace("npm run inputs", "echo inputs"), scopes),
+  );
+  assert.throws(() => checkWorkflows(checks.replace("# Warrant:", "# Missing:"), nightly, scopes));
 });
 
 test("short-route controls catch broken project bindings, source boundaries and missing checks", () => {
@@ -157,6 +164,18 @@ test("short-route controls catch broken project bindings, source boundaries and 
     }
     const structure = "execution/PRODUCT_STRUCTURE.md";
     const needs = "execution/PKG-09/DEL-09-03/deliverable.yaml";
+    change(
+      "execution/_Decomposition/DECOMPOSITION.md",
+      "## Allocation",
+      "## Work",
+      /Structure differs/,
+    );
+    const register = "execution/_Decomposition/Deliverables.csv";
+    const early = input(register)
+      .toString()
+      .split("\n")
+      .find((line) => line.startsWith("DEL-11-03,"));
+    change(register, early, early.replace(/,\d+$/, ",8"), /Late prerequisite/);
     change(needs, "::AC-003", "::AC-799", /Bad criterion/);
     change(needs, "id: DEL-09-03", "id: DEL-09-04", /DEL-09-04/);
     change(needs, "condition:", "absent:", /empty condition/);
@@ -176,10 +195,26 @@ test("short-route controls catch broken project bindings, source boundaries and 
       '"test:browser": "true"',
       /true/,
     );
+    change("package.json", "node --test tests/*.test.mjs", "echo skipped", /skipped/);
     change(".github/workflows/nightly.yml", "report-failure:", "report-missing:", /nightly/);
     fixture.file("unassigned.ts", "export const sample = 1;");
     assert.throws(check, /No declared scope/);
   } finally {
     fixture.remove();
   }
+});
+
+test("the view checks require the early tools, never the final package they supply", () => {
+  const inputs = (id) =>
+    parse(
+      readFileSync("execution/PKG-" + id.slice(0, 2) + "/DEL-" + id + "/deliverable.yaml", "utf8"),
+    )
+      .needs.filter((ref) => ref.gating !== false)
+      .map((ref) => ref.from);
+  for (const id of ["09-02", "09-03", "10-01", "10-02"]) {
+    assert(inputs(id).includes("DEL-11-03"), id);
+    assert(!inputs(id).includes("DEL-11-01"), id);
+    assert(inputs("11-01").includes("DEL-" + id), id);
+  }
+  assert(inputs("11-01").includes("DEL-11-03"));
 });

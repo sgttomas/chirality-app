@@ -1,6 +1,9 @@
 id: DEL-10-01
 name: Return to the work
 needs:
+  - from: DEL-11-03
+    condition: The client workspace and browser configuration must exercise the real router and Workflows page before the transfer action is added.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: DEL-09-02
     condition: The reader distinguishes the selected source and its resources so the same choice can
       be checked on return.

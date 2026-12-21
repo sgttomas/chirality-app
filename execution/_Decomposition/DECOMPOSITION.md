@@ -45,10 +45,11 @@ remain separate decisions. Only the first is an App operation here.
 Sources use requirement, intention, experiment or section identifiers
 in the current PRD. `R` is the owner's retirement decision in section 3.
 `A` cites the [project instructions](../../AGENTS.md).
-The structure follows three constraints from sections 3–5. The direct
-instrument must work alone. A host operation must keep its actual
-destination and authority. A supplied method has an identifiable
-origin even when presented in another form. The PRD leaves the file
+INT-01 requires an independent way in. REQ-05 and section 5 bind a
+host operation to its destination and authority. REQ-06 keeps the source
+of a supplied method identifiable. REQ-07 puts executable definitions
+and runs on their chosen server. REQ-08 requires a way to examine and
+recover the interface itself. The PRD leaves the file
 format, integration points and internal boundaries to this design.
 
 ## Vocabulary map
@@ -70,7 +71,7 @@ format, integration points and internal boundaries to this design.
 | OBJ-013 | Choose a particular method, understand its limits and keep a variation. | DEL-09-01 and DEL-09-02 compare the package with the source, try conflicting names and reopen a separate edit. |
 | OBJ-014 | Change what another participant encounters and try the result outside the original chat. | DEL-09-03 changes one condition and tests a near miss. DEL-09-02 provides the independent entry. |
 | OBJ-015 | Return to the intended work and decide what to supply or run. | DEL-10-01 and DEL-10-02 exercise the real client at a chosen destination with competing work present. |
-| OBJ-016 | Obtain and examine the intended build and recover from a bad change. | DEL-11-01 and DEL-11-02 compare independent source and host identities and challenge the checks. |
+| OBJ-016 | Obtain and examine the intended build and recover from a bad change. | DEL-11-03 exercises tools on small inputs. DEL-11-01 and DEL-11-02 compare the assembled results and challenge the checks. |
 
 ## Packages
 
@@ -84,21 +85,24 @@ format, integration points and internal boundaries to this design.
 
 [Deliverables.csv](Deliverables.csv) specifies each bounded result,
 responsibility, artifacts, coverage and context. The phase hints order
-the examinations. For early work, PKG-09 supplies the original method,
-a conflicting copy and a stand-in for IF-29. PKG-10 supplies the pinned
-client's test environment and native composer. PKG-11 supplies the
-isolated offline builder, call-site patches and installed-browser test
-configuration before these comparisons. DEL-11-01 verifies the assembled
-outputs once the two paths join. Production and check replacement land
-together. Dependencies, triggers and source evidence live with
-the consuming scope. A deliverable can be examined by itself with those
-inputs. No coupled core is required.
+the examinations. DEL-09-01 uses an independently obtained release
+export and locked catalogue dependencies. DEL-11-03 then prepares
+the renderer, compiler and browser fixtures. They can be exercised with
+a minimal control and the original pinned client. Each reader and
+composer deliverable declares what it needs from those tools.
+
+PKG-09 supplies a conflicting copy and a stand-in for IF-29. PKG-10
+supplies the client fixtures and real composer integration. DEL-11-01
+compares both assembled outputs after the two paths join. DEL-11-02
+checks the whole route. Replacement of the old product and checks lands
+together. No coupled core is needed.
 
 ## Examination and Integrated Path
 
 | DeliverableID | What to observe | Repeat cost |
 | --- | --- | --- |
 | DEL-09-01 | Derive all entries from the release. Corrupt a companion or execute bit. Check that the original remains usable. | Cheap, local files |
+| DEL-11-03 | Render a minimal control without the desk, reject a type error and run the pinned client fixtures without App integration. | Cheap local controls and an isolated browser |
 | DEL-09-02 | Find two namesakes, decline an edit, then export a second version and read it in a clean window. | Cheap, offline browser |
 | DEL-09-03 | Move a cue. Capture an IF-29 action with a test receiver. Vary a saved case without carrying private notes into either message. | Cheap to replay. Actual practitioner value needs a second use. |
 | DEL-10-01 | Visit Skills, native Workflows and the originating thread with unsent text. Change the available environments. | Repeatable client fixtures. An authorized interrupted server run needs separate evidence. |
@@ -118,31 +122,135 @@ before drawing conclusions about upkeep.
 
 ## Product Structure
 
-The [full module table](../PRODUCT_STRUCTURE.md#product-structure)
-is part of this working surface. It distinguishes two suppliers and four
-App responsibilities, including the build that joins them.
+Full form, in dependency order. A steward answers for the contract App
+relies on, including adoption of a supplier revision. External suppliers
+retain their own implementations. The four local modules are proposed
+for this undertaking. No dependency-order departures.
+
+| ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MOD-08 | Library | Supply the selected method sources, tools and conditions. | Library authoring and publication. | PKG-09 | none | Source files | external | yes | External Library 4.1.0 | Exact revision in `methods/library.json`. |
+| MOD-09 | T3 Code | Provide ordinary development tools, conversations, workflow services and frontend selection. | Account, provider, storage and execution mechanisms. | PKG-10 | none | Desktop, web client and server | external | yes | External T3 Code 0.1.17 | Web sources in `frontend/upstream.json`. |
+| MOD-10 | Method preparation | Derive the readable collection and join it to the App method. | Verification, original locations, conversion and conditions of use. | PKG-09 | MOD-08 | Node at build time | proposed | yes | `methods/` | Generated data stays outside discovery. |
+| MOD-11 | Direct instrument | Keep editable alternatives, material to share and private observations distinct. | Selection, comparison, editing and file operations. | PKG-09 | MOD-10 | Browser | proposed | yes | `frontend/desk/` | Offline and hosted entries compile the same interaction. |
+| MOD-12 | Host interaction | Bind the direct instrument to navigation, native run controls and a chosen composer. | Route, workspace and draft identity, availability and transfer. | PKG-10 | MOD-09, MOD-11 | T3 web client | proposed | yes | `frontend/host/` | No service or provider changes. |
+| MOD-13 | Assembly | Produce the two outputs and check the desktop pairing. | Source composition, packaging and verification of the copy being offered. | PKG-11 | MOD-09, MOD-10, MOD-11, MOD-12 | Node and local build tools | proposed | yes | `tools/`, `frontend/artwork/` | The offline path omits MOD-09 and MOD-12. |
+
+The catalogue, direct workspace and host interaction are kept apart
+because a missing companion, an accidental disclosure and a wrong draft
+need different remedies. The host supplies display labels
+and a draft action to the desk. Display language cannot alter message
+contents or the interpretation of a saved comparison.
+The desk can present it for one message. The host rechecks the target.
+Without a host the action is absent and the person can still work directly.
+The App controls which text it offers and which writes it requests. A
+person chooses download locations. T3 owns ordinary draft persistence.
+A saved competing edit can be detected. Unsaved concurrent writes and
+later user placement of exported files remain outside this guarantee.
+
+Tests, type declarations, CI, root manifests, licences, instructions and
+project records are shared engineering inputs outside the shipped modules.
+Track their affected work through the local needs and check pointers.
+Review the consequence of a change wherever it is made, including
+patches, copied assets and locks. A folder name alone confers no clearance.
+A code path in a locality identifies a relevant input, output or check.
+Allocation identifies authorship. A reader of a pin or test is not
+another maintainer of its provider. MOD-09 denotes the original host.
+The local changes applied to that host belong to MOD-12 for navigation
+and composer behaviour and MOD-13 for presentation and build settings.
 
 ## Interface Register
 
-Use the [interface register](../PRODUCT_STRUCTURE.md#interface-register)
-for the provider's promise and source. The local needs say who relies on it.
+`in step` follows the named counterpart. `free` changes with its callers.
+`versioned` retains a readable earlier form. Each interface has one definer.
+
+| InterfaceID | ProviderModuleID | Kind | Offers | MustHold | DefinedBy | ChangeRule | Standing |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| IF-23 | MOD-08 | cross-repository | Library catalogue, files, roles and licences | Read the selected release, indexed resources, authority limits and executable bits together. | [Library 4.1.0](https://github.com/sgttomas/chirality-library/tree/3d7f6794cc0c180bff71706fe55ca86e71c3edaa) | in step with Library pin | exists |
+| IF-24 | MOD-09 | process | Custom frontend and restore | The person chooses the trusted directory for a matching desktop. Restoring the bundled UI does not roll back work. | [Desktop facility](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/custom-frontends.md) | in step with host | exists |
+| IF-25 | MOD-09 | in-process | Host navigation, draft and workflow controls | Identify destination within its environment. A definition, a run, a choice and an observed effect are different. | [Web client](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d/apps/web) | in step with host | exists |
+| IF-26 | MOD-10 | stored format | Readable Skill collection | Identify edition, origin, kind, name and path. Retain package files, licence and execution conditions. No tool pre-approval. Reject an incomplete basis. | `methods/catalog.mjs` | in step with IF-23 | proposed |
+| IF-27 | MOD-11 | stored format | Edited text and package export | Keep edited status and attribution. Reopen a saved entry within the same limit. Namesakes stay distinct. A package includes companions. A loose file cannot imply their presence. | `frontend/desk/skills.ts` | in step with IF-26 | proposed |
+| IF-28 | MOD-11 | stored format | Comparison case | Validate the entire case before replacing work. Keep each observation with its question, inputs and decision. | `frontend/desk/encounter.ts` | versioned | proposed |
+| IF-29 | MOD-11 | extension point | Draft action | Render only for explicit message text. No background action, case, answer key or implicit provider. | `frontend/desk/DraftAction.tsx` | free | proposed |
+| IF-30 | MOD-12 | in-process | Entry to Skills and Workflows | Preserve the originating environment, project, thread and unsent text. A named unavailable server cannot fall back to another. The sidebar, palette and route preserve the full environment ID and distinguish Skills from run or file views. Navigation grants no execution. | `frontend/host/navigation.patch` | in step with IF-25 | proposed |
+| IF-31 | MOD-12 | in-process | Deliberate transfer to composer | Recheck IF-30 identity, session and empty local draft before insertion. ChatView checks the live editor and the draft store compares its persisted baseline. Preserve observed edits. No silent retargeting, turn start or automatic retry. | `frontend/host/DraftReceiver.tsx` | in step with IF-25 | proposed |
+| IF-32 | MOD-13 | command line | Independent HTML build | Build from the same direct sources. Open without a server, a profile, a conversation or an agent. | `tools/offline.mjs` | in step with IF-26 | proposed |
+| IF-33 | MOD-13 | command line | Assemble and verify a frontend | Match tag and lock at assembly. Retain notices and a digest outside the build. Verify all files and actual desktop version before trust. Never replace in place. | `tools/README.md` | in step with IF-24 | proposed |
 
 ## Allocation
 
-The [allocation and order](../PRODUCT_STRUCTURE.md#allocation) specify
-where work lands, including the two shared modules. These three sections
-are kept together in the product structure file to give working and
-reviewing agents a single source for the boundaries.
+| DeliverableID | Landing | Treatment |
+| --- | --- | --- |
+| DEL-09-01 | adds MOD-10, defines IF-26 | Compare with the exact upstream edition. |
+| DEL-09-02 | adds MOD-11, defines IF-27 | Provide selection, file actions and the direct entry. |
+| DEL-09-03 | changes MOD-11, defines IF-28 and IF-29 | Integrate the comparison and reviewed brief after basic editing. |
+| DEL-10-01 | adds MOD-12, defines IF-30 | Exercise navigation with the draft action absent. |
+| DEL-10-02 | changes MOD-12, defines IF-31 | Supply the action through IF-29. Recheck the return route. |
+| DEL-11-03 | adds MOD-13, defines IF-32 | Prove the offline builder on a small fixture and the pinned client tools independently of either finished interface. |
+| DEL-11-01 | changes MOD-13, defines IF-33, removes predecessor MOD-01 through MOD-07 bindings | Join the actual views and check both outputs at the selected revisions. |
+| DEL-11-02 | none | Exercise the controls outside the shipped product. |
 
-## Coverage and open issues
+- MOD-11 order: DEL-09-02 > DEL-09-03
 
-Revision 1 · 21 December 2026. The ledger has 51 items, 36 in scope,
-5 excluded and 10 undecided. All have a home in three packages.
-All 36 in scope map to work. All four objectives have carriers. Seven
-medium deliverables, none small, large or oversized. Six modules and
-eleven interfaces, each with one steward or definer respectively.
-Both shared modules have an order of work. No unassigned items or
-untreated collisions.
+  Two deliverables in PKG-09. Repeat the reader, editor and export checks after changing
+  the shared view or case state.
+- MOD-12 order: DEL-10-01 > DEL-10-02
+
+  Two deliverables in PKG-10. Repeat the host route with an existing draft and an
+  unavailable destination after wiring the action.
+- MOD-13 order: DEL-11-03 > DEL-11-01
+
+  Two deliverables in PKG-11. The early renderer and compiler controls
+  run before either product view. Rerun them after joining the two
+  entries, selecting the sealed web directory and verifying the copy.
+- The integration owner reconciles shared package scripts, lockfile,
+  browser tests, guidance and checks once at the assembled revision.
+  Changing either source pin repeats the affected downstream comparisons.
+  DEL-11-01 joins the two paths. DEL-11-02 exercises the assembled checks.
+  DEL-09-01 regenerates the catalogue from the pin. DEL-09-02 then
+  DEL-09-03 exercise that data in the same workspace. DEL-10-01 then
+  DEL-10-02 amend the shared host patch and combine their tests. Use
+  the workspaces and fixed fixtures described in the decomposition
+  before packaging. DEL-11-03 supplies the initial lock and scripts.
+  DEL-11-01 reconciles them with the real inputs, regenerates the lock
+  on dependency changes and repeats the affected caller tests.
+  DEL-11-02 checks both configurations at the same revision.
+
+The whole predecessor at [833bc3afa](https://github.com/sgttomas/chirality-app/tree/833bc3afa862978c32da48ee058dfb772d55de7f)
+is retired under DEL-11-01. Its MOD-01 through MOD-07 bindings and
+IF-01 through IF-22 do not survive as runtime or compatibility obligations.
+DEL-11-02 replaces the checks for the removed product with checks against
+the two current outputs. Release and historical source tags remain intact.
+
+## Coverage and telemetry
+
+Revision 2 · 21 December 2026. All scope items have a package home.
+Each included item maps to a deliverable. Each objective has a check.
+
+| Measure | Result |
+| --- | --- |
+| ScopeItemCount | 51 (36 IN, 5 OUT, 10 TBD) |
+| PackageCount | 3 |
+| DeliverableCount | 8 |
+| ObjectiveCount | 4 |
+| UnassignedScopeItems | 0 |
+| ScopeItemsWithoutDeliverableMapping | 0 |
+| UnmappedObjectives | 0 |
+| ContextEnvelopeCounts | S 0, M 8, L 0, XL 0 |
+| ModuleCount | 6 |
+| InterfaceCount | 11 |
+| ModulesWithoutSteward | None |
+| InterfacesWithoutOneDefiner | None |
+| ContendedModulesWithoutTreatment | None |
+
+| ContendedModules | Deliverables | Packages | Treatment |
+| --- | --- | --- | --- |
+| MOD-11 | 2, DEL-09-02 then DEL-09-03 | 1, PKG-09 | Repeat reader and variation checks after the shared view changes. |
+| MOD-12 | 2, DEL-10-01 then DEL-10-02 | 1, PKG-10 | Recheck native routes with the draft action present. |
+| MOD-13 | 2, DEL-11-03 then DEL-11-01 | 1, PKG-11 | Prove the tools separately, then check the actual outputs and callers. |
+
+## Open issues
 
 - **Product choices (10).** SOW-177 through SOW-186 correspond to OQ-01
   through OQ-08, OQ-10 and OQ-11. The PRD records the decision holders.
@@ -153,6 +261,15 @@ untreated collisions.
   supported update. Simulations cannot settle these questions.
 
 ## Decisions
+
+**Retirement.** The owner ended support for the previous product.
+SOW-166 removes its active bindings. SOW-172 excludes migration.
+
+**Order.** The initial proposal required final packaging tools to check
+the views that would themselves be required for final packaging.
+DEL-11-03 separates the early tools under SOW-161, SOW-165 and SOW-168.
+This adds no product scope. The owner decides on this allocation with
+the rest of the structure.
 
 Build the smallest extension to the selected client. An offline entry
 lets another person change the case without recreating a conversation.
@@ -167,7 +284,7 @@ Keep build authority separate from authority to load a specific directory.
 | [Deliverables.csv](Deliverables.csv) | Authoritative companion register | Results grouped by package and examination order |
 | [ScopeLedger.csv](ScopeLedger.csv) | Authoritative companion register | Scope, source, disposition and mapping |
 | [ContextBudgetQA.csv](ContextBudgetQA.csv) | Authoritative companion register | Size, risks and ways to bound the work |
-| [PRODUCT_STRUCTURE.md](../PRODUCT_STRUCTURE.md) | Working surface | Modules, interfaces and allocation |
+| [PRODUCT_STRUCTURE.md](../PRODUCT_STRUCTURE.md) | Derived setup copy | Modules, interfaces and allocation from this document |
 
 The two files under each deliverable hold its contract and needs.
 Query reports, coverage summaries and screenshots are derived views.

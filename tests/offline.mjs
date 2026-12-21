@@ -52,6 +52,27 @@ try {
   }
   const url = pathToFileURL(file).href;
   await page.goto(url);
+  const licences = await page.evaluate(
+    () => document.querySelector("#licences").content.textContent,
+  );
+  for (const line of [
+    "Vitaly Puzrin",
+    "Jean-loup Gailly and Mark Adler",
+    "3. This notice may not be removed",
+    "Calvin Metcalf, Jordan Harband",
+    "Barnesandnoble.com",
+    "Brian Cavalier",
+    "Copyright Node.js contributors",
+    "Julian Gruber",
+    "Isaac Z. Schlueter",
+    "Feross Aboukhadijeh",
+    "Nathan Rajlich",
+  ])
+    assert(licences.includes(line), "Missing browser notice: " + line);
+  for (const name of ["jszip", "lie", "immediate", "pako", "readable-stream", "setimmediate"]) {
+    const pkg = JSON.parse(readFileSync("node_modules/" + name + "/package.json"));
+    assert(licences.includes(name + " " + pkg.version), "Missing browser package " + name);
+  }
   await page.getByRole("heading", { name: "Engineer the environment" }).waitFor();
   assert.equal(await button("To draft").count(), 0);
 
@@ -135,6 +156,14 @@ try {
     .first()
     .click();
   const original = source.methods.find((m) => m.name === "project-setup");
+  await button("structural preparation").click();
+  assert.equal(await field("Read a resource").inputValue(), "resources/current-project.md");
+  assert.equal(await page.locator(".ch-reader mark").textContent(), "## Structural preparation");
+  assert.equal(
+    await page.locator(".ch-reader > pre").textContent(),
+    original.files["resources/current-project.md"],
+  );
+  await button("Back to skill").click();
   await field("Read a resource").selectOption("execution.json");
   assert.equal(
     await page.locator(".ch-reader > pre").textContent(),

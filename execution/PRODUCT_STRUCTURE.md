@@ -1,6 +1,8 @@
 # Chirality · How the parts fit together
 
-Working surface of the [frontend decomposition](_Decomposition/DECOMPOSITION.md).
+Setup copy of [the frontend decomposition](_Decomposition/DECOMPOSITION.md#product-structure).
+The three sections below are maintained in the main document.
+The project check requires their content here to match exactly.
 The first complete path runs from an identified method to a decision
 about what to place in a draft. The person may instead leave with a file.
 Only the host path needs T3.
@@ -38,6 +40,11 @@ project records are shared engineering inputs outside the shipped modules.
 Track their affected work through the local needs and check pointers.
 Review the consequence of a change wherever it is made, including
 patches, copied assets and locks. A folder name alone confers no clearance.
+A code path in a locality identifies a relevant input, output or check.
+Allocation identifies authorship. A reader of a pin or test is not
+another maintainer of its provider. MOD-09 denotes the original host.
+The local changes applied to that host belong to MOD-12 for navigation
+and composer behaviour and MOD-13 for presentation and build settings.
 
 ## Interface Register
 
@@ -53,8 +60,8 @@ patches, copied assets and locks. A folder name alone confers no clearance.
 | IF-27 | MOD-11 | stored format | Edited text and package export | Keep edited status and attribution. Reopen a saved entry within the same limit. Namesakes stay distinct. A package includes companions. A loose file cannot imply their presence. | `frontend/desk/skills.ts` | in step with IF-26 | proposed |
 | IF-28 | MOD-11 | stored format | Comparison case | Validate the entire case before replacing work. Keep each observation with its question, inputs and decision. | `frontend/desk/encounter.ts` | versioned | proposed |
 | IF-29 | MOD-11 | extension point | Draft action | Render only for explicit message text. No background action, case, answer key or implicit provider. | `frontend/desk/DraftAction.tsx` | free | proposed |
-| IF-30 | MOD-12 | in-process | Entry to Skills and Workflows | Preserve the originating environment, project, thread and unsent text. A named unavailable server cannot fall back to another. Navigation alone grants no execution. | `frontend/host/navigation.patch` | in step with IF-25 | proposed |
-| IF-31 | MOD-12 | in-process | Deliberate transfer to composer | Recheck IF-30 identity, session and empty local draft before insertion. Preserve observed edits. No silent retargeting, turn start or automatic retry. | `frontend/host/DraftReceiver.tsx` | in step with IF-25 | proposed |
+| IF-30 | MOD-12 | in-process | Entry to Skills and Workflows | Preserve the originating environment, project, thread and unsent text. A named unavailable server cannot fall back to another. The sidebar, palette and route preserve the full environment ID and distinguish Skills from run or file views. Navigation grants no execution. | `frontend/host/navigation.patch` | in step with IF-25 | proposed |
+| IF-31 | MOD-12 | in-process | Deliberate transfer to composer | Recheck IF-30 identity, session and empty local draft before insertion. ChatView checks the live editor and the draft store compares its persisted baseline. Preserve observed edits. No silent retargeting, turn start or automatic retry. | `frontend/host/DraftReceiver.tsx` | in step with IF-25 | proposed |
 | IF-32 | MOD-13 | command line | Independent HTML build | Build from the same direct sources. Open without a server, a profile, a conversation or an agent. | `tools/offline.mjs` | in step with IF-26 | proposed |
 | IF-33 | MOD-13 | command line | Assemble and verify a frontend | Match tag and lock at assembly. Retain notices and a digest outside the build. Verify all files and actual desktop version before trust. Never replace in place. | `tools/README.md` | in step with IF-24 | proposed |
 
@@ -67,7 +74,8 @@ patches, copied assets and locks. A folder name alone confers no clearance.
 | DEL-09-03 | changes MOD-11, defines IF-28 and IF-29 | Integrate the comparison and reviewed brief after basic editing. |
 | DEL-10-01 | adds MOD-12, defines IF-30 | Exercise navigation with the draft action absent. |
 | DEL-10-02 | changes MOD-12, defines IF-31 | Supply the action through IF-29. Recheck the return route. |
-| DEL-11-01 | adds MOD-13, defines IF-32 and IF-33 | Retire the predecessor as a whole and check both outputs against current sources. |
+| DEL-11-03 | adds MOD-13, defines IF-32 | Prove the offline builder on a small fixture and the pinned client tools independently of either finished interface. |
+| DEL-11-01 | changes MOD-13, defines IF-33, removes predecessor MOD-01 through MOD-07 bindings | Join the actual views and check both outputs at the selected revisions. |
 | DEL-11-02 | none | Exercise the controls outside the shipped product. |
 
 - MOD-11 order: DEL-09-02 > DEL-09-03
@@ -78,6 +86,11 @@ patches, copied assets and locks. A folder name alone confers no clearance.
 
   Two deliverables in PKG-10. Repeat the host route with an existing draft and an
   unavailable destination after wiring the action.
+- MOD-13 order: DEL-11-03 > DEL-11-01
+
+  Two deliverables in PKG-11. The early renderer and compiler controls
+  run before either product view. Rerun them after joining the two
+  entries, selecting the sealed web directory and verifying the copy.
 - The integration owner reconciles shared package scripts, lockfile,
   browser tests, guidance and checks once at the assembled revision.
   Changing either source pin repeats the affected downstream comparisons.
@@ -86,8 +99,9 @@ patches, copied assets and locks. A folder name alone confers no clearance.
   DEL-09-03 exercise that data in the same workspace. DEL-10-01 then
   DEL-10-02 amend the shared host patch and combine their tests. Use
   the workspaces and fixed fixtures described in the decomposition
-  before packaging. DEL-11-01 regenerates the lock from the reconciled
-  manifest and runs the actual paths as well as captured examples.
+  before packaging. DEL-11-03 supplies the initial lock and scripts.
+  DEL-11-01 reconciles them with the real inputs, regenerates the lock
+  on dependency changes and repeats the affected caller tests.
   DEL-11-02 checks both configurations at the same revision.
 
 The whole predecessor at [833bc3afa](https://github.com/sgttomas/chirality-app/tree/833bc3afa862978c32da48ee058dfb772d55de7f)

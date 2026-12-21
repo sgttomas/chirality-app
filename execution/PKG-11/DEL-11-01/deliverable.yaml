@@ -1,6 +1,12 @@
 id: DEL-11-01
 name: Build and recover the frontend
 needs:
+  - from: DEL-11-03
+    condition: The offline renderer must accept the final direct workspace and include all runtime notices.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-001
+  - from: DEL-11-03
+    condition: The checked client build must produce assets and permit the service fixture to examine the sealed copy.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: external:T3 Code
     condition: The selected source and lock define the compatible web build and the IF-24 custom directory,
       preference and restore behavior exercised by the fixture.

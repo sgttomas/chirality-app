@@ -30,6 +30,7 @@ function temporary(t) {
   });
   return scratch;
 }
+
 function fixture(t, name = "candidate") {
   const scratch = temporary(t);
   const web = join(scratch, "dist");
@@ -152,3 +153,35 @@ test("an unrelated commit carrying the expected tag cannot supply the client", a
   await assert.rejects(exportHost(directory, output), /tag changed/);
   assert(!existsSync(output));
 });
+
+if (process.platform === "darwin") {
+  test("verify checks the selected macOS application, version and independent inventory", (t) => {
+    const { output, pack } = fixture(t);
+    const digest = pack();
+    const app = join(temporary(t), "Test App.app");
+    mkdirSync(join(app, "Contents"), { recursive: true });
+    const identity = (id, version) =>
+      writeFileSync(
+        join(app, "Contents/Info.plist"),
+        '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>' +
+          "<key>CFBundleIdentifier</key><string>" +
+          id +
+          "</string>" +
+          "<key>CFBundleShortVersionString</key><string>" +
+          version +
+          "</string></dict></plist>",
+      );
+    const verifyCopy = (hash) =>
+      execFileSync(process.execPath, ["tools/verify.mjs", output, hash, app], {
+        stdio: "pipe",
+        encoding: "utf8",
+      });
+    identity("com.t3tools.t3code", upstream.version);
+    assert(verifyCopy(digest).includes(join(output, "web")));
+    assert.throws(() => verifyCopy(""), /original inventory SHA-256/);
+    identity("com.t3tools.t3code", "0.1.16");
+    assert.throws(() => verifyCopy(digest), /Desktop changed/);
+    identity("org.example.unrelated", upstream.version);
+    assert.throws(() => verifyCopy(digest), /Different desktop application/);
+  });
+}

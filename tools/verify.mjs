@@ -158,11 +158,14 @@ export function removeDisposable(scratch) {
 }
 
 export function installedVersion(app) {
-  return execFileSync(
-    "/usr/libexec/PlistBuddy",
-    ["-c", "Print :CFBundleShortVersionString", join(app, "Contents/Info.plist")],
-    { encoding: "utf8" },
-  ).trim();
+  const field = (name) =>
+    execFileSync(
+      "/usr/libexec/PlistBuddy",
+      ["-c", "Print :" + name, join(app, "Contents/Info.plist")],
+      { encoding: "utf8" },
+    ).trim();
+  assert.equal(field("CFBundleIdentifier"), upstream.bundleId, "Different desktop application");
+  return field("CFBundleShortVersionString");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
