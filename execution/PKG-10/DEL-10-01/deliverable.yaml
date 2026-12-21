@@ -25,6 +25,7 @@ code_paths:
   - frontend/upstream.json
   - frontend/host/Navigation.tsx
   - frontend/host/SkillPage.tsx
+  - frontend/host/WebSkillDesk.tsx
   - frontend/host/navigation.patch
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx

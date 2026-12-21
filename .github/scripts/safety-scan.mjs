@@ -16,14 +16,23 @@ const PRIVATE_KEY_RE = new RegExp(
 );
 
 const TOKEN_PATTERNS = [
-  { name: "GitHub token", re: new RegExp("\\b" + "(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\\b") },
+  {
+    name: "GitHub token",
+    re: new RegExp("\\b" + "(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\\b"),
+  },
   { name: "OpenAI API key", re: new RegExp("\\b" + "sk-(?:proj-)?[A-Za-z0-9_-]{32,}\\b") },
   { name: "AWS access key", re: new RegExp("\\b" + "AKIA[0-9A-Z]{16}\\b") },
 ];
 
 const FORBIDDEN_PATHS = [
-  { re: /^(?:apps\/desktop|dist|node_modules|coverage|\.agents|\.claude|\.t3)(?:\/|$)/, reason: "retired product, generated output or active profile" },
-  { re: /(^|\/)(?:\.t3|\.agents|\.claude|state\.sqlite|sessions|\.env)(\/|$)/, reason: "profile or session state" },
+  {
+    re: /^(?:apps\/desktop|dist|node_modules|coverage|\.agents|\.claude|\.t3)(?:\/|$)/,
+    reason: "retired product, generated output or active profile",
+  },
+  {
+    re: /(^|\/)(?:\.t3|\.agents|\.claude|state\.sqlite|sessions|\.env)(\/|$)/,
+    reason: "profile or session state",
+  },
   { re: /^frontend\/desk\/catalog\.json$/, reason: "generated Library material" },
   { re: /\.(?:sqlite3?|zip|tgz|dmg|asar|exe)$/i, reason: "archive, database or executable" },
   { re: /(^|\/)\.codex(\/|$)/, reason: "Codex home" },
@@ -54,7 +63,6 @@ export function scanRepo(rootDir = process.cwd()) {
     .filter((entry) => entry.length > 0);
 
   const findings = [];
-
 
   for (const rel of files) {
     for (const rule of FORBIDDEN_PATHS) {
@@ -107,7 +115,6 @@ export function scanRepo(rootDir = process.cwd()) {
       findings.push(`${rel}: private key header`);
     }
   }
-
 
   return { filesChecked: files.length, findings };
 }

@@ -11,7 +11,8 @@ const source = JSON.parse(readFileSync("frontend/desk/catalog.json"));
 const file = resolve("dist/Chirality.html");
 const html = readFileSync(file, "utf8");
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  executablePath:
+    process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   args: ["--disable-background-networking", "--disable-component-update", "--disable-sync"],
 });
 try {
@@ -20,15 +21,21 @@ try {
   const errors = [];
   const external = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("request", (req) => { if (/^https?:/.test(req.url())) external.push(req.url()); });
+  page.on("request", (req) => {
+    if (/^https?:/.test(req.url())) external.push(req.url());
+  });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: async (text) => { window.sample = text; } },
+      value: {
+        writeText: async (text) => {
+          window.sample = text;
+        },
+      },
     });
   });
   const coverage = [];
   async function reload() {
-    coverage.push(...await page.coverage.stopJSCoverage());
+    coverage.push(...(await page.coverage.stopJSCoverage()));
     await page.coverage.startJSCoverage();
     await page.reload();
   }
@@ -103,7 +110,11 @@ try {
   await button("Edit a copy").click();
   await field("Editable skill copy").fill("A different approach.");
   await button("Show original").click();
-  assert((await page.getByLabel("Original skill").textContent()).includes("name: engineer-the-environment"));
+  assert(
+    (await page.getByLabel("Original skill").textContent()).includes(
+      "name: engineer-the-environment",
+    ),
+  );
   await button("Brief").click();
   await field("Skill to include").selectOption("variation");
   await button("Copy brief").click();
@@ -118,10 +129,17 @@ try {
 
   // Export the changed full package and compare every untouched companion.
   await field("Find a skill").fill("project-setup");
-  await page.locator(".ch-navrows button").filter({hasText:/project setup/i}).first().click();
+  await page
+    .locator(".ch-navrows button")
+    .filter({ hasText: /project setup/i })
+    .first()
+    .click();
   const original = source.methods.find((m) => m.name === "project-setup");
   await field("Read a resource").selectOption("execution.json");
-  assert.equal(await page.locator(".ch-reader > pre").textContent(), original.files["execution.json"]);
+  assert.equal(
+    await page.locator(".ch-reader > pre").textContent(),
+    original.files["execution.json"],
+  );
   await button("Back to skill").click();
   await button("Edit a copy").click();
   await field("Local skill name").fill("software-prd");
@@ -130,8 +148,14 @@ try {
   await field("Editable skill copy").fill("# New setup\n\nInspect the working copy first.");
   const markdown = await download("Save file");
   const archive = await JSZip.loadAsync(await download("Save package"));
-  assert.deepEqual(Object.keys(archive.files).filter((f) => !archive.files[f].dir).sort(),
-    Object.keys(original.files).map((f) => "my-setup/" + f).sort());
+  assert.deepEqual(
+    Object.keys(archive.files)
+      .filter((f) => !archive.files[f].dir)
+      .sort(),
+    Object.keys(original.files)
+      .map((f) => "my-setup/" + f)
+      .sort(),
+  );
   for (const [name, content] of Object.entries(original.files)) {
     const received = await archive.file("my-setup/" + name).async("string");
     assert.equal(received, name === "SKILL.md" ? markdown.toString() : content);
@@ -152,11 +176,20 @@ try {
     const local = `---\nname: project-setup\n---\n${origin} <img src="https://invalid.invalid/x">`;
     await open("Open a skill file", origin + ".md", Buffer.from(local));
     await page.getByRole("heading", { name: /project setup/i }).waitFor();
-    await page.locator(".ch-reader > pre").filter({ hasText: origin + " <img" }).waitFor();
+    await page
+      .locator(".ch-reader > pre")
+      .filter({ hasText: origin + " <img" })
+      .waitFor();
     await button("Copy skill").click();
     assert.equal(await clipboard(), local);
   }
-  assert.equal(await page.locator(".ch-navrows button").filter({hasText:/project setup/i}).count(), 3);
+  assert.equal(
+    await page
+      .locator(".ch-navrows button")
+      .filter({ hasText: /project setup/i })
+      .count(),
+    3,
+  );
   assert.deepEqual(external, []);
 
   for (const width of [1120, 850, 390, 320]) {
@@ -167,17 +200,28 @@ try {
       assert(await field("Find a skill").evaluate((el) => document.activeElement === el));
       await page.keyboard.press("Escape");
     }
-    assert(await page.evaluate(() => {
-      const pane = document.querySelector(".ch-content");
-      return document.documentElement.scrollWidth <= innerWidth && pane.scrollWidth <= pane.clientWidth + 1;
-    }), "Horizontal overflow at " + width);
+    assert(
+      await page.evaluate(() => {
+        const pane = document.querySelector(".ch-content");
+        return (
+          document.documentElement.scrollWidth <= innerWidth &&
+          pane.scrollWidth <= pane.clientWidth + 1
+        );
+      }),
+      "Horizontal overflow at " + width,
+    );
   }
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
-  console.log("Offline case, variations, private notes, exact brief, package, namesakes, keyboard and narrow view passed.");
-  coverage.push(...await page.coverage.stopJSCoverage());
-  try { report(coverage, html, process.env.VERIFIED_BASE); }
-  catch (error) { console.warn("Advisory coverage unavailable:", error.message); }
+  console.log(
+    "Offline case, variations, private notes, exact brief, package, namesakes, keyboard and narrow view passed.",
+  );
+  coverage.push(...(await page.coverage.stopJSCoverage()));
+  try {
+    report(coverage, html, process.env.VERIFIED_BASE);
+  } catch (error) {
+    console.warn("Advisory coverage unavailable:", error.message);
+  }
 } finally {
   await browser.close();
 }

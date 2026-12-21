@@ -111,7 +111,10 @@ export function DraftReceiver({
     cancel();
   };
   return (
-    <section aria-label={gt`Draft from Skills`} className="rounded-lg border bg-background p-3 text-sm">
+    <section
+      aria-label={gt`Draft from Skills`}
+      className="rounded-lg border bg-background p-3 text-sm"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <details className="min-w-36 max-h-44 flex-1 overflow-auto">
           <summary className="cursor-pointer wrap-anywhere">{now.label}</summary>
@@ -135,7 +138,9 @@ export function DraftReceiver({
         </button>
       </div>
       {failure === key && (
-        <p role="alert"><T>Draft unavailable or changed. Copy the message from Skills.</T></p>
+        <p role="alert">
+          <T>Draft unavailable or changed. Copy the message from Skills.</T>
+        </p>
       )}
     </section>
   );

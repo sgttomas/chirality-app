@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Columns2, FilePenLine, FileText, RotateCcw, Trash2 } from "lucide-react";
+import { useDeskText } from "./DeskText";
 import { MethodText } from "./MethodText";
 import { ConfirmChange, CopyText, SaveText } from "./Actions";
 import { filename } from "./encounter";
@@ -27,6 +28,7 @@ type Props = {
 };
 
 function Transfer({ skill, template, work, editing }: Props & { editing: boolean }) {
+  const t = useDeskText();
   const file = editing ? entry : work.file;
   const edit = editing ? (work.edit ?? template.initial) : null;
   const available = !edit || canUse(template, edit);
@@ -41,12 +43,12 @@ function Transfer({ skill, template, work, editing }: Props & { editing: boolean
           <SaveText
             name={file === entry ? name + ".md" : file.split("/").at(-1) || "resource.txt"}
             body={contents}
-            label="Save file"
+            label={t.saveFile}
           />
           <CopyText
             body={contents}
             primary
-            label={file !== entry ? "Copy file" : editing ? "Copy draft" : "Copy skill"}
+            label={file !== entry ? t.copyFile : editing ? t.copyDraft : t.copySkill}
           />
         </>
       )}
@@ -55,6 +57,7 @@ function Transfer({ skill, template, work, editing }: Props & { editing: boolean
 }
 
 export function SkillReader(props: Props) {
+  const t = useDeskText();
   const { skill, work, change } = props;
   const method = skill.method;
   const files = Object.keys(method.files);
@@ -74,7 +77,7 @@ export function SkillReader(props: Props) {
             <label className="ch-select">
               <FileText aria-hidden />
               <select
-                aria-label="Read a resource"
+                aria-label={t.resource}
                 value={work.file}
                 onChange={(e) => open(e.currentTarget.value)}
               >
@@ -88,7 +91,7 @@ export function SkillReader(props: Props) {
           ) : skill.kind === "file" ? (
             <span className="ch-tag">
               <FileText aria-hidden />
-              Single local file
+              {t.single}
             </span>
           ) : null}
           {canRead && (
@@ -97,12 +100,12 @@ export function SkillReader(props: Props) {
               type="button"
               onClick={() => change({ ...work, source: !work.source })}
             >
-              {work.source ? "Read" : "Show source"}
+              {work.source ? t.read : t.showSource}
             </button>
           )}
           {work.file !== entry && (
             <button type="button" className="ch-link" onClick={() => open(entry)}>
-              Back to skill
+              {t.back}
             </button>
           )}
         </div>
@@ -110,17 +113,14 @@ export function SkillReader(props: Props) {
       </div>
       {skill.kind === "library" && reading && (
         <details className="ch-basis">
-          <summary>Source and conditions</summary>
+          <summary>{t.conditions}</summary>
           <pre className="ch-raw">{body.slice(0, heading)}</pre>
           {Object.hasOwn(method.files, "execution.json") && (
             <button type="button" className="ch-link" onClick={() => open("execution.json")}>
-              Read execution.json
+              {t.readConditions("execution.json")}
             </button>
           )}
-          <p className="ch-hint">
-            The package includes the skill and its companion files. Shared tools and linked sources
-            stay separate.
-          </p>
+          <p className="ch-hint">{t.packageContents}</p>
         </details>
       )}
       {reading ? (
@@ -135,13 +135,14 @@ export function SkillReader(props: Props) {
 }
 
 export function SkillEditor(props: Props) {
+  const t = useDeskText();
   const { skill, template, work, change } = props;
   const [ask, setAsk] = useState(false);
   const editor = useRef<HTMLTextAreaElement>(null);
   if (template.blocked)
     return (
       <p role="alert" className="ch-note">
-        This skill’s source header is incomplete. Read the original to inspect it.
+        {t.incomplete}
       </p>
     );
   const edit = work.edit ?? template.initial;
@@ -163,14 +164,14 @@ export function SkillEditor(props: Props) {
           onClick={() => change({ ...work, beside: !work.beside })}
         >
           <Columns2 aria-hidden />
-          {work.beside ? "Hide original" : "Show original"}
+          {work.beside ? t.hideOriginal : t.showOriginal}
         </button>
         <Transfer {...props} editing />
       </div>
       {fixed && (
         <div className="ch-identity">
           <label className="ch-prompt">
-            <span>Local skill name</span>
+            <span>{t.localName}</span>
             <input
               type="text"
               value={edit.name}
@@ -181,20 +182,20 @@ export function SkillEditor(props: Props) {
             />
           </label>
           <details>
-            <summary>Source and conditions</summary>
+            <summary>{t.conditions}</summary>
             <pre className="ch-raw">{assemble(template, { ...edit, body: "" })}</pre>
           </details>
         </div>
       )}
       {fixed && !validName(edit.name) && (
         <p role="alert" className="ch-note">
-          Use a different name with lowercase letters, numbers and single hyphens.
+          {t.invalidName}
         </p>
       )}
       {ask && work.edit && (
         <ConfirmChange
           discard
-          question="Discard this edited copy?"
+          question={t.confirmDiscard}
           cancel={() => {
             setAsk(false);
             editor.current?.focus();
@@ -211,11 +212,11 @@ export function SkillEditor(props: Props) {
           <div className="ch-between">
             <span className="ch-tag">
               <FilePenLine aria-hidden />
-              {fixed ? "Instructions" : "Editable copy"}
+              {fixed ? t.instructions : t.editable}
             </span>
             {work.edit && !ask && (
               <button type="button" className="ch-link" onClick={() => setAsk(true)}>
-                <Trash2 aria-hidden /> Discard copy
+                <Trash2 aria-hidden /> {t.discard}
               </button>
             )}
             {work.discarded && (
@@ -227,7 +228,7 @@ export function SkillEditor(props: Props) {
                   editor.current?.focus();
                 }}
               >
-                <RotateCcw aria-hidden /> Restore copy
+                <RotateCcw aria-hidden /> {t.restore}
               </button>
             )}
           </div>
@@ -235,16 +236,19 @@ export function SkillEditor(props: Props) {
             ref={editor}
             className="ch-raw ch-edit"
             spellCheck={false}
-            aria-label="Editable skill copy"
+            aria-label={t.editor}
+            data-desk-field="entry"
             maxLength={limit}
             value={edit.body}
             onChange={(e) => update({ ...edit, body: e.currentTarget.value })}
           />
         </section>
         {work.beside && (
-          <section aria-label="Original skill">
+          <section aria-label={t.originalSkill}>
             <div className="ch-between">
-              <span className="ch-tag">Original · {skill.method.source}</span>
+              <span className="ch-tag">
+                {t.original(skill.kind === "file" ? t.localFile : skill.method.source)}
+              </span>
             </div>
             <pre tabIndex={0} className="ch-raw">
               {fixed ? template.initial.body : original}
@@ -254,15 +258,11 @@ export function SkillEditor(props: Props) {
       </div>
       {!allowed && (!fixed || validName(edit.name)) && (
         <p role="status" className="ch-note">
-          Enter instructions to copy or save. The file can hold up to 500,000 characters.
+          {t.enterText}
         </p>
       )}
       {fixed && (
-        <p className="ch-hint">
-          {skill.kind === "library"
-            ? "The source and conditions stay with this copy. Save package keeps the original companions."
-            : "This file has no attached companions."}
-        </p>
+        <p className="ch-hint">{skill.kind === "library" ? t.keepsSource : t.noCompanions}</p>
       )}
     </div>
   );

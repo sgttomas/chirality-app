@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Archive, FileText, RotateCcw, X } from "lucide-react";
+import { useDeskText } from "./DeskText";
 import { CopyText, OpenFile, SaveText, copyBytes, download } from "./Actions";
 import { DraftAction } from "./DraftAction";
 import { filename, textLimit } from "./encounter";
@@ -15,6 +16,7 @@ import {
 } from "./skills";
 
 export function TakePackage({ method }: { method: Method }) {
+  const t = useDeskText();
   const [busy, setBusy] = useState(false);
   const [failed, fail] = useState(false);
   async function take() {
@@ -43,15 +45,16 @@ export function TakePackage({ method }: { method: Method }) {
   return (
     <>
       <button type="button" className="ch-btn" disabled={busy} onClick={() => void take()}>
-        <Archive aria-hidden /> {busy ? "Preparing…" : "Save package"}
+        <Archive aria-hidden /> {busy ? t.preparing : t.savePackage}
       </button>
-      {failed && <span role="alert">Could not prepare this package.</span>}
+      {failed && <span role="alert">{t.packageError}</span>}
     </>
   );
 }
 
 export function FilePicker({ index, onOpen }: { index: number; onOpen: (skill: Skill) => void }) {
-  const [error, fail] = useState("");
+  const t = useDeskText();
+  const [error, fail] = useState(false);
   const last = useRef(0);
   useEffect(
     () => () => {
@@ -66,18 +69,17 @@ export function FilePicker({ index, onOpen }: { index: number; onOpen: (skill: S
       const body = await copyBytes(file, 4 * maxEntryLength);
       if (last.current !== attempt) return;
       const skill = fromMarkdown(file.name, body, index);
-      fail("");
+      fail(false);
       onOpen(skill);
     } catch {
-      if (last.current === attempt)
-        fail("Choose a non-empty UTF-8 Markdown file up to 500,000 characters.");
+      if (last.current === attempt) fail(true);
     }
   }
   return (
     <div className="ch-file">
       <OpenFile
-        label="Open skill file"
-        name="Open a skill file"
+        label={t.openSkill}
+        name={t.openSkillInput}
         accept=".md"
         className="ch-link"
         open={(file) => void read(file)}
@@ -85,13 +87,13 @@ export function FilePicker({ index, onOpen }: { index: number; onOpen: (skill: S
       {error && (
         <div className="ch-error">
           <p role="alert" className="ch-hint">
-            {error}
+            {t.fileError}
           </p>
           <button
             type="button"
             className="ch-link"
-            aria-label="Dismiss file error"
-            onClick={() => fail("")}
+            aria-label={t.dismissError}
+            onClick={() => fail(false)}
           >
             <X aria-hidden />
           </button>
@@ -112,27 +114,25 @@ export function PrepareBrief({
   work: SkillWork;
   change: (next: SkillWork) => void;
 }) {
+  const t = useDeskText();
   const message = brief(skill, template, work);
   const unavailable = work.choice === "variation" && !work.edit;
   const original =
     skill.kind === "library"
       ? skill.method.source
       : skill.kind === "file"
-        ? "Opened file"
-        : "Original draft";
+        ? t.openedFile
+        : t.originalDraft;
   return (
     <div className="ch-brief">
       <label className="ch-prompt">
-        <span>Your steering</span>
+        <span>{t.steering}</span>
         <textarea
-          aria-label="Your steering"
+          aria-label={t.steering}
+          data-desk-field="steering"
           rows={4}
           maxLength={textLimit}
-          placeholder={
-            skill.kind === "workshop"
-              ? "Where did you have to step in? What should happen next time?"
-              : "What should the agent do with this skill?"
-          }
+          placeholder={skill.kind === "workshop" ? t.workshopHint : t.skillHint}
           value={work.steering}
           onChange={(e) => change({ ...work, steering: e.currentTarget.value })}
         />
@@ -141,7 +141,7 @@ export function PrepareBrief({
         <label className="ch-select">
           <FileText aria-hidden />
           <select
-            aria-label="Skill to include"
+            aria-label={t.include}
             value={work.choice}
             onChange={(e) =>
               change({
@@ -153,7 +153,7 @@ export function PrepareBrief({
             <option value="original">{original}</option>
             {(work.edit || unavailable) && (
               <option value="variation" disabled={unavailable}>
-                {unavailable ? "Discarded copy" : "Edited copy"}
+                {unavailable ? t.discarded : t.edited}
               </option>
             )}
           </select>
@@ -163,31 +163,31 @@ export function PrepareBrief({
             <SaveText
               name={filename(skill.method.name) + "-brief.txt"}
               body={message}
-              label="Save brief"
+              label={t.saveBrief}
             />
           )}
-          <CopyText body={message} label="Copy brief" primary />
+          <CopyText body={message} label={t.copyBrief} primary />
           <DraftAction text={message} />
         </div>
       </div>
       {unavailable && work.discarded && (
         <div className="ch-confirm">
-          <p role="status">The selected copy was discarded.</p>
+          <p role="status">{t.copyGone}</p>
           <button type="button" className="ch-btn" onClick={() => change(restore(work))}>
-            <RotateCcw aria-hidden /> Restore copy
+            <RotateCcw aria-hidden /> {t.restore}
           </button>
         </div>
       )}
       {work.choice === "variation" && work.edit && !message && !!work.steering.trim() && (
         <p role="status" className="ch-note">
-          Complete the edited copy or choose the original.
+          {t.completeCopy}
         </p>
       )}
       {message && (
-        <section className="ch-preview" aria-label="Full message">
+        <section className="ch-preview" aria-label={t.full}>
           <div className="ch-between">
-            <h2>Full message</h2>
-            <span className="ch-hint">Instructions only · no attachments</span>
+            <h2>{t.full}</h2>
+            <span className="ch-hint">{t.noAttachments}</span>
           </div>
           <pre className="ch-raw" tabIndex={0}>
             {message}

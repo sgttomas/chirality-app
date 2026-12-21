@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Copy, Download, FolderOpen, X } from "lucide-react";
+import { useDeskText } from "./DeskText";
 
 export function download(name: string, body: string | Blob) {
   const blob = body instanceof Blob ? body : new Blob([body], { type: "text/plain;charset=utf-8" });
@@ -55,13 +56,14 @@ export function OpenFile({
 
 export function CopyText({
   body,
-  label = "Copy",
+  label,
   primary = false,
 }: {
   body: string;
   label?: string;
   primary?: boolean;
 }) {
+  const t = useDeskText();
   const [copied, setCopied] = useState("");
   const [manual, setManual] = useState("");
   const button = useRef<HTMLButtonElement>(null);
@@ -93,14 +95,14 @@ export function CopyText({
         onClick={() => void copy()}
       >
         {done ? <Check aria-hidden /> : <Copy aria-hidden />}
-        <span aria-live="polite">{done ? "Copied" : label}</span>
+        <span aria-live="polite">{done ? t.copied : (label ?? t.copy)}</span>
       </button>
       {manual && manual === body && (
         <div className="ch-manual">
           <label className="ch-prompt">
-            <span>Select and copy this text</span>
+            <span>{t.manual}</span>
             <textarea
-              aria-label="Select and copy this text"
+              aria-label={t.manual}
               readOnly
               value={manual}
               onFocus={(e) => e.currentTarget.select()}
@@ -114,7 +116,7 @@ export function CopyText({
               button.current?.focus();
             }}
           >
-            <X aria-hidden /> Close
+            <X aria-hidden /> {t.close}
           </button>
         </div>
       )}
@@ -146,6 +148,7 @@ export function ConfirmChange({
   cancel: () => void;
   discard?: boolean;
 }) {
+  const t = useDeskText();
   const stop = useRef<HTMLButtonElement>(null);
   const origin = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -171,14 +174,14 @@ export function ConfirmChange({
     >
       <p>{question}</p>
       <button className="ch-btn" type="button" ref={stop} onClick={decline}>
-        Cancel
+        {t.cancel}
       </button>
       <button
         className={discard ? "ch-btn ch-danger" : "ch-btn ch-primary"}
         type="button"
         onClick={accept}
       >
-        {discard ? "Discard changes" : "Replace case"}
+        {discard ? t.discardChanges : t.replaceCase}
       </button>
     </div>
   );

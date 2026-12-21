@@ -1,9 +1,6 @@
-export const placements = {
-  absent: "Leave it out",
-  brief: "In the opening brief",
-  file: "In a separate file",
-  later: "After the first reply",
-} as const;
+import { english, type DeskLanguage } from "./deskLanguage";
+
+export const placements = english.placements;
 
 export type Placement = keyof typeof placements;
 export type Side = "a" | "b";
@@ -46,10 +43,10 @@ export const checking: Case = {
     "Try a project with no trend log. What changes when the extra hours have already been approved?",
 };
 
-export const startingPoints: readonly { title: string; example: Case }[] = [
-  { title: "Look for an existing practice", example: checking },
+export const startingPoints: readonly { topic: keyof DeskLanguage["topics"]; example: Case }[] = [
+  { topic: "practice", example: checking },
   {
-    title: "Protect an independent reading",
+    topic: "independent",
     example: {
       ...blank,
       name: "Two accounts of a photograph",
@@ -63,7 +60,7 @@ export const startingPoints: readonly { title: string; example: Case }[] = [
     },
   },
   {
-    title: "Question the comparison",
+    topic: "comparison",
     example: {
       ...blank,
       name: "Shorter repair times",
@@ -76,7 +73,7 @@ export const startingPoints: readonly { title: string; example: Case }[] = [
     },
   },
   {
-    title: "Remove a proposed component",
+    topic: "component",
     example: {
       ...blank,
       name: "A second booking calendar",
@@ -91,7 +88,7 @@ export const startingPoints: readonly { title: string; example: Case }[] = [
     },
   },
   {
-    title: "Recover what the file leaves out",
+    topic: "handover",
     example: {
       ...blank,
       name: "A shared service strip",
@@ -106,7 +103,7 @@ export const startingPoints: readonly { title: string; example: Case }[] = [
     },
   },
   {
-    title: "Locate the actual restraint",
+    topic: "restraint",
     example: {
       ...blank,
       name: "A read-only stock check",
@@ -119,7 +116,7 @@ export const startingPoints: readonly { title: string; example: Case }[] = [
     },
   },
   {
-    title: "Check a replacement under the old rules",
+    topic: "replacement",
     example: {
       ...blank,
       name: "A shorter inspection checklist",
@@ -144,11 +141,10 @@ export function packet(current: Pick<Case, "request" | "cue" | Side>, side: Side
   const { request, cue } = current;
   const placement = current[side];
   const opening = placement === "brief" && cue.trim() ? request + "\n\n" + cue : request;
-  const prompts: Prompt[] = [{ kind: "message", title: "Opening message", text: opening }];
-  if (placement === "file")
-    prompts.push({ kind: "file", title: "Separate reference file", text: cue });
+  const prompts: Prompt[] = [{ kind: "message", title: english.opening, text: opening }];
+  if (placement === "file") prompts.push({ kind: "file", title: english.separateFile, text: cue });
   if (placement === "later")
-    prompts.push({ kind: "message", title: "After the first reply", text: cue });
+    prompts.push({ kind: "message", title: english.placements.later, text: cue });
   return prompts;
 }
 

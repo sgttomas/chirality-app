@@ -8,6 +8,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
+import { useDeskText } from "./DeskText";
 import { ConfirmChange, CopyText, OpenFile, SaveText, copyBytes } from "./Actions";
 import { DraftAction } from "./DraftAction";
 import {
@@ -21,7 +22,6 @@ import {
   maxCaseBytes,
   packet,
   parseCase,
-  placements,
   ready,
   recorded,
   serialize,
@@ -46,6 +46,7 @@ export function changeCase(work: ComparisonWork, next: Case): ComparisonWork {
 }
 
 type FieldProps = {
+  field: keyof Case;
   label: string;
   value: string;
   set: (value: string) => void;
@@ -54,11 +55,12 @@ type FieldProps = {
   locked?: boolean;
 };
 
-function Wording({ label, value, set, placeholder, rows = 3, locked = false }: FieldProps) {
+function Wording({ field, label, value, set, placeholder, rows = 3, locked = false }: FieldProps) {
   return (
     <label className="ch-prompt">
       <span>{label}</span>
       <textarea
+        data-desk-field={field}
         aria-label={label}
         value={value}
         rows={rows}
@@ -82,20 +84,23 @@ function Variant({
   observing: boolean;
   update: (patch: Partial<Case>) => void;
 }) {
+  const t = useDeskText();
   const label = side.toUpperCase();
   const field = side === "a" ? "evidenceA" : "evidenceB";
   const messages = packet(trial, side);
+  const heading = (part: (typeof messages)[number], index: number) =>
+    index === 0 ? t.opening : part.kind === "file" ? t.separateFile : t.placements.later;
   return (
-    <section aria-label={"Arrangement " + label} className={"ch-variant ch-" + side}>
+    <section aria-label={t.arrangement(label)} className={"ch-variant ch-" + side}>
       <header>
         <strong>{label}</strong>
         <select
-          aria-label={"Instruction in " + label}
+          aria-label={t.instructionIn(label)}
           value={trial[side]}
           disabled={recorded(trial) || observing}
           onChange={(e) => update({ [side]: e.currentTarget.value as Placement })}
         >
-          {Object.entries(placements).map(([id, name]) => (
+          {Object.entries(t.placements).map(([id, name]) => (
             <option value={id} key={id}>
               {name}
             </option>
@@ -105,18 +110,19 @@ function Variant({
       {observing ? (
         <div className="ch-pad">
           <Wording
-            label={"What happened in " + label + "?"}
+            field={field}
+            label={t.happened(label)}
             rows={6}
             value={trial[field]}
             set={(value) => update({ [field]: value })}
-            placeholder="What reached the agent? What did it use? What did you have to correct?"
+            placeholder={t.observationHint}
           />
           <details className="ch-recap">
-            <summary>See prepared text</summary>
-            {messages.map(({ title, text }) => (
-              <div key={title}>
-                <h4>{title}</h4>
-                <p>{text}</p>
+            <summary>{t.seePrepared}</summary>
+            {messages.map((part, index) => (
+              <div key={part.title}>
+                <h4>{heading(part, index)}</h4>
+                <p>{part.text}</p>
               </div>
             ))}
           </details>
@@ -124,15 +130,12 @@ function Variant({
       ) : ready(trial, side) ? (
         messages.map((part, index) => (
           <div className="ch-packet" key={part.title}>
-            <h4>{part.title}</h4>
+            <h4>{heading(part, index)}</h4>
             <p>{part.text}</p>
             <div className="ch-tools">
-              <CopyText
-                body={part.text}
-                label={index === 0 ? "Copy " + label : "Copy separately"}
-              />
+              <CopyText body={part.text} label={index === 0 ? t.copySide(label) : t.separate} />
               {part.kind === "file" ? (
-                <SaveText name="reference-note.md" body={part.text} label="Save file" />
+                <SaveText name="reference-note.md" body={part.text} label={t.saveFile} />
               ) : (
                 <DraftAction text={part.text} />
               )}
@@ -140,9 +143,7 @@ function Variant({
           </div>
         ))
       ) : (
-        <p className="ch-pad ch-hint">
-          {trial.request.trim() ? "Add an instruction or leave it out." : "Add a request above."}
-        </p>
+        <p className="ch-pad ch-hint">{trial.request.trim() ? t.addInstruction : t.addRequest}</p>
       )}
     </section>
   );
@@ -155,6 +156,7 @@ export function Comparison({
   work: ComparisonWork;
   set: (work: ComparisonWork) => void;
 }) {
+  const t = useDeskText();
   const { trial, observing, previous } = work;
   const [pending, setPending] = useState<Case | null>(null);
   const [error, fail] = useState(false);
@@ -193,17 +195,19 @@ export function Comparison({
     return (
       <div className="ch-fields">
         <Wording
-          label="What would change your decision?"
+          field="question"
+          label={t.changeDecision}
           value={trial.question}
           locked={locked}
-          placeholder="What would you want to see?"
+          placeholder={t.wantToSee}
           set={(question) => update({ question })}
         />
         <Wording
-          label="When could the change get in the way?"
+          field="counter"
+          label={t.downside}
           value={trial.counter}
           locked={locked}
-          placeholder="Try a case where this instruction could be wrong."
+          placeholder={t.contrary}
           set={(counter) => update({ counter })}
         />
       </div>
@@ -216,25 +220,25 @@ export function Comparison({
           className="ch-case-title"
           maxLength={140}
           value={trial.name}
-          aria-label="Case name"
+          aria-label={t.caseName}
           onChange={(e) => update({ name: e.currentTarget.value })}
-          placeholder="Name this case"
+          placeholder={t.nameCase}
         />
         <div className="ch-tools">
           <label className="ch-choose">
-            Examples <ChevronDown aria-hidden />
+            {t.examples} <ChevronDown aria-hidden />
             <select
               value=""
-              aria-label="Choose an example or start blank"
+              aria-label={t.selectExample}
               onChange={(e) => {
                 const selected = e.currentTarget.value;
                 if (selected) select(examples[Number(selected)] ?? blank);
               }}
             >
               <option value="" disabled>
-                Choose a case
+                {t.chooseCase}
               </option>
-              <option value="-1">Start blank</option>
+              <option value="-1">{t.startBlank}</option>
               {examples.map((ex, i) => (
                 <option key={ex.name} value={i}>
                   {ex.name}
@@ -243,38 +247,38 @@ export function Comparison({
             </select>
           </label>
           <OpenFile
-            name="Open saved comparison"
-            label="Open case"
+            name={t.openSaved}
+            label={t.openCase}
             accept=".json,application/json"
             open={(file) => void load(file)}
           />
           <SaveText
             name={filename(trial.name) + ".json"}
             body={serialize(trial)}
-            label="Save case"
+            label={t.saveCase}
           />
         </div>
       </div>
       {pending && (
         <ConfirmChange
-          question={"Replace this case with " + (pending.name || "a blank case") + "?"}
+          question={pending.name ? t.replaceWith(pending.name) : t.replaceBlank}
           cancel={cancel}
           accept={() => replace(pending)}
         />
       )}
       {error && (
         <p role="alert" className="ch-note">
-          Choose a saved comparison file (.json). The current case is unchanged.
+          {t.caseError}
         </p>
       )}
       <div className="ch-actions">
-        <div className="ch-tabs" role="group" aria-label="Comparison view">
+        <div className="ch-tabs" role="group" aria-label={t.comparisonView}>
           <button
             type="button"
             aria-pressed={!observing}
             onClick={() => set({ ...work, observing: false })}
           >
-            <SlidersHorizontal aria-hidden /> Prepare
+            <SlidersHorizontal aria-hidden /> {t.prepare}
           </button>
           <button
             type="button"
@@ -282,21 +286,21 @@ export function Comparison({
             disabled={!canCompare}
             onClick={() => set({ ...work, observing: true })}
           >
-            <ListChecks aria-hidden /> Compare
+            <ListChecks aria-hidden /> {t.compare}
           </button>
         </div>
         {previous && (
           <button type="button" className="ch-link" onClick={() => select(previous)}>
-            <RotateCcw aria-hidden /> Previous case
+            <RotateCcw aria-hidden /> {t.previous}
           </button>
         )}
       </div>
       {locked && (
         <div className="ch-confirm">
           <LockKeyhole aria-hidden />
-          <p>Keep the inputs with their observations.</p>
+          <p>{t.locked}</p>
           <button type="button" className="ch-btn" onClick={() => replace(vary(trial))}>
-            Try a variation
+            {t.variation}
           </button>
         </div>
       )}
@@ -305,30 +309,32 @@ export function Comparison({
       ) : (
         <div className="ch-fields">
           <Wording
-            label="The same request"
+            field="request"
+            label={t.request}
             value={trial.request}
             set={(request) => update({ request })}
-            placeholder="What would you normally ask?"
+            placeholder={t.requestHint}
             locked={locked}
           />
           <Wording
-            label="One instruction to vary"
+            field="cue"
+            label={t.instruction}
             value={trial.cue}
             set={(cue) => update({ cue })}
-            placeholder="What would you otherwise have to repeat?"
+            placeholder={t.instructionHint}
             locked={locked}
           />
         </div>
       )}
       <div className="ch-between">
-        <h2>{observing ? "What changed?" : "Prepared messages"}</h2>
+        <h2>{observing ? t.changed : t.messages}</h2>
         {!observing && !locked && (
           <button
             className="ch-link"
             type="button"
             onClick={() => update({ a: trial.b, b: trial.a })}
           >
-            <ArrowLeftRight aria-hidden /> Swap A and B
+            <ArrowLeftRight aria-hidden /> {t.swap}
           </button>
         )}
       </div>
@@ -338,14 +344,15 @@ export function Comparison({
       </div>
       {trial.a === trial.b && (
         <p role="status" className="ch-note">
-          Both arrangements repeat the same placement.
+          {t.repeated}
         </p>
       )}
       {observing ? (
         <Wording
-          label="What would you keep or change, and who decides?"
+          field="decision"
+          label={t.decision}
           value={trial.decision}
-          placeholder="Include any extra work and the next check."
+          placeholder={t.decisionHint}
           set={(decision) => update({ decision })}
         />
       ) : (
@@ -356,13 +363,13 @@ export function Comparison({
             aria-expanded={work.showNotes}
             onClick={() => set({ ...work, showNotes: !work.showNotes })}
           >
-            <PenLine aria-hidden /> What to look for <ChevronDown aria-hidden />
+            <PenLine aria-hidden /> {t.observations} <ChevronDown aria-hidden />
           </button>
           {work.showNotes && notes()}
         </div>
       )}
       <p className="ch-bottom">
-        <LockKeyhole aria-hidden /> Notes stay in the saved case, outside the messages.
+        <LockKeyhole aria-hidden /> {t.notes}
       </p>
     </div>
   );

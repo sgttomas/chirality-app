@@ -18,34 +18,47 @@ it.effect("Chirality distinguishes an earlier step, a fresh reading and an admit
         const question = yield* ask("check", { title: "Read again?", choices: ["Read", "Leave"] });
         if (Option.isNone(question) || question.value.choice !== "Read") return "left";
         const current = yield* step("refresh", { returns: Schema.Number, ...once }, read);
-        return yield* step("record", { returns: Schema.String, ...once }, Effect.sync(() => {
-          const result = before + " / " + current;
-          accepted.push(result);
-          return result;
-        }));
+        return yield* step(
+          "record",
+          { returns: Schema.String, ...once },
+          Effect.sync(() => {
+            const result = before + " / " + current;
+            accepted.push(result);
+            return result;
+          }),
+        );
       }),
     );
     const key = { idempotencyKey: "forecast-1" };
-    const runId = yield* boot(Effect.gen(function* () {
-      const service = yield* Workflows.Workflows;
-      const run = yield* service.start("hours-comparison", {}, key);
-      yield* service.waitFor(run.runId, (r) => r.status === "waiting" && r.detail === "check");
-      assert.deepStrictEqual(reads, [32]);
-      assert.deepStrictEqual(accepted, []);
-      return run.runId;
-    }), [test]);
+    const runId = yield* boot(
+      Effect.gen(function* () {
+        const service = yield* Workflows.Workflows;
+        const run = yield* service.start("hours-comparison", {}, key);
+        yield* service.waitFor(run.runId, (r) => r.status === "waiting" && r.detail === "check");
+        assert.deepStrictEqual(reads, [32]);
+        assert.deepStrictEqual(accepted, []);
+        return run.runId;
+      }),
+      [test],
+    );
     input = 48;
-    yield* boot(Effect.gen(function* () {
-      const service = yield* Workflows.Workflows;
-      assert.deepStrictEqual((yield* service.questions).map((q) => [q.runId, q.name]), [[runId, "check"]]);
-      yield* service.answer(runId, "check", { choice: "Read" });
-      yield* service.answer(runId, "check", { choice: "Read" });
-      const done = yield* service.waitFor(runId, status("completed"));
-      assert.equal(done.result, "32 / 48");
-      assert.equal((yield* service.start("hours-comparison", {}, key)).runId, runId);
-      assert.deepStrictEqual(yield* service.questions, []);
-      assert.deepStrictEqual(reads, [32, 48]);
-      assert.deepStrictEqual(accepted, ["32 / 48"]);
-    }), [test]);
+    yield* boot(
+      Effect.gen(function* () {
+        const service = yield* Workflows.Workflows;
+        assert.deepStrictEqual(
+          (yield* service.questions).map((q) => [q.runId, q.name]),
+          [[runId, "check"]],
+        );
+        yield* service.answer(runId, "check", { choice: "Read" });
+        yield* service.answer(runId, "check", { choice: "Read" });
+        const done = yield* service.waitFor(runId, status("completed"));
+        assert.equal(done.result, "32 / 48");
+        assert.equal((yield* service.start("hours-comparison", {}, key)).runId, runId);
+        assert.deepStrictEqual(yield* service.questions, []);
+        assert.deepStrictEqual(reads, [32, 48]);
+        assert.deepStrictEqual(accepted, ["32 / 48"]);
+      }),
+      [test],
+    );
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
 );

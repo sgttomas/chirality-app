@@ -7,7 +7,7 @@ import { SidebarInset, useSidebar } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { useNavigateToMainApp } from "../components/sidebar/mainAppLocation";
 import { DraftContext } from "./DraftAction";
-import { SkillDesk } from "./SkillDesk";
+import { WebSkillDesk } from "./WebSkillDesk";
 import { useVisit, ordinaryMessage, reviewInChat } from "./transfer";
 
 function ReviewDraft({ text }: { text: string }) {
@@ -41,7 +41,9 @@ export default function SkillPage() {
           <ArrowLeft className="size-4" />
           <T>Back</T>
         </button>
-        <span className="text-sm font-medium"><T>Skills</T></span>
+        <span className="text-sm font-medium">
+          <T>Skills</T>
+        </span>
         {(sidebar.isMobile || !sidebar.open) && (
           <Link
             className="ml-auto flex items-center gap-1.5 text-sm font-medium hover:text-primary"
@@ -54,7 +56,7 @@ export default function SkillPage() {
         )}
       </WorkspacePageHeader>
       <DraftContext.Provider value={ReviewDraft}>
-        <SkillDesk />
+        <WebSkillDesk />
       </DraftContext.Provider>
     </SidebarInset>
   );

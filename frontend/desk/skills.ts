@@ -18,7 +18,7 @@ export type Skill = {
 export const workshop: Skill = {
   id: "workshop",
   kind: "workshop",
-  label: "Engineer the environment",
+  label: catalog.draft.files[entry]?.match(/^# (.+)$/m)?.[1] ?? catalog.draft.name,
   method: catalog.draft,
 };
 export const library: readonly Skill[] = catalog.methods.map((method) => ({
@@ -28,7 +28,7 @@ export const library: readonly Skill[] = catalog.methods.map((method) => ({
   method,
 }));
 export const notice = catalog.notice;
-export const libraryLabel = catalog.methods[0]?.source || "Library";
+export const libraryLabel = catalog.methods[0]?.source;
 export const reserved = new Set([workshop.method.name, ...library.map((s) => s.method.name)]);
 export const maxEntryLength = 500_000;
 

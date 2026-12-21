@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (name) => readFileSync(join(root, name), "utf8");
-const escape = (text) => text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+const escape = (text) =>
+  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 // Keep licence texts for the actual bundled dependencies, including transitive ones.
 function notices(inputs) {
@@ -15,26 +16,42 @@ function notices(inputs) {
     const key = file.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
     if (key) packages.add(key);
   }
-  return [read("LICENSE.md"), ...[...packages].sort().map((name) => {
-    const folder = join("node_modules", name);
-    const licence = readdirSync(join(root, folder)).find((file) => /^licen[cs]e(\.|$)/i.test(file));
-    if (!licence) throw Error("Missing notice for " + name);
-    const text = read(join(folder, licence));
-    return name + "\n" + (name === "jszip" ? text.split("GPL version 3")[0] : text);
-  })].join("\n");
+  return [
+    read("LICENSE.md"),
+    ...[...packages].sort().map((name) => {
+      const folder = join("node_modules", name);
+      const licence = readdirSync(join(root, folder)).find((file) =>
+        /^licen[cs]e(\.|$)/i.test(file),
+      );
+      if (!licence) throw Error("Missing notice for " + name);
+      const text = read(join(folder, licence));
+      return name + "\n" + (name === "jszip" ? text.split("GPL version 3")[0] : text);
+    }),
+  ].join("\n");
 }
 
 export function renderOffline(observe) {
   const build = buildSync({
     absWorkingDir: root,
     stdin: {
-      contents: 'import {createRoot} from "react-dom/client";import {SkillDesk} from "./frontend/desk/SkillDesk";createRoot(document.getElementById("root")).render(<SkillDesk standalone/>);',
-      loader: "tsx", resolveDir: root,
+      contents:
+        'import {createRoot} from "react-dom/client";import {SkillDesk} from "./frontend/desk/SkillDesk";createRoot(document.getElementById("root")).render(<SkillDesk standalone/>);',
+      loader: "tsx",
+      resolveDir: root,
     },
     sourcemap: observe ? "external" : false,
-    jsx: "automatic", format: "iife", platform: "browser", target: ["chrome111", "safari16.4"],
-    write: false, metafile: true, bundle: true, minify: true, outdir: "virtual", charset: "utf8",
-    legalComments: "inline", define: { "process.env.NODE_ENV": '"production"' },
+    jsx: "automatic",
+    format: "iife",
+    platform: "browser",
+    target: ["chrome111", "safari16.4"],
+    write: false,
+    metafile: true,
+    bundle: true,
+    minify: true,
+    outdir: "virtual",
+    charset: "utf8",
+    legalComments: "inline",
+    define: { "process.env.NODE_ENV": '"production"' },
   });
   const file = (suffix) => build.outputFiles.find((output) => output.path.endsWith(suffix)).text;
   const script = file(".js").replace(/<\/script/gi, "<\\/script");

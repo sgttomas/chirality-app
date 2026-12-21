@@ -1,6 +1,13 @@
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import * as Stream from "effect/Stream";
-import { ThreadId, WS_METHODS, EnvironmentId, NodeId, TurnItemId, RuntimeRequestId } from "@t3tools/contracts";
+import {
+  ThreadId,
+  WS_METHODS,
+  EnvironmentId,
+  NodeId,
+  TurnItemId,
+  RuntimeRequestId,
+} from "@t3tools/contracts";
 import {
   DraftId,
   useComposerDraftStore,
@@ -417,26 +424,61 @@ for (const special of ["question", "queued edit"] as const) {
     const time = thread.runs[0]!.requestedAt;
     const id = RuntimeRequestId.make("further-details");
     const nodeId = NodeId.make("awaiting-answer");
-    const fixture = special === "question" ? {
-      ...thread,
-      runtimeRequests: [{
-        id, nodeId, providerTurnId: null, nativeRequestRef: null,
-        kind: "user_input" as const, status: "pending" as const,
-        responseCapability: { type: "message" as const }, createdAt: time, resolvedAt: null,
-      }],
-      items: [...thread.items, {
-        id: TurnItemId.make("question"), threadId: thread.id, runId: null, nodeId,
-        providerThreadId: null, providerTurnId: null, nativeItemRef: null, parentItemId: null,
-        ordinal: 3, status: "completed" as const, title: null,
-        startedAt: time, completedAt: time, updatedAt: time, type: "user_input_request" as const,
-        requestId: id,
-        questions: [{ id: "basis", header: "Basis", question: "Which calculation applies?",
-          options: [{ label: "Revision A", description: "Earlier calculation" }], multiSelect: false }],
-      }],
-    } : {
-      ...thread, items: [{ ...original, inputIntent: "queued_turn" as const }],
-      runs: [{ ...thread.runs[0]!, status: "queued" as const, startedAt: null, completedAt: null }],
-    };
+    const fixture =
+      special === "question"
+        ? {
+            ...thread,
+            runtimeRequests: [
+              {
+                id,
+                nodeId,
+                providerTurnId: null,
+                nativeRequestRef: null,
+                kind: "user_input" as const,
+                status: "pending" as const,
+                responseCapability: { type: "message" as const },
+                createdAt: time,
+                resolvedAt: null,
+              },
+            ],
+            items: [
+              ...thread.items,
+              {
+                id: TurnItemId.make("question"),
+                threadId: thread.id,
+                runId: null,
+                nodeId,
+                providerThreadId: null,
+                providerTurnId: null,
+                nativeItemRef: null,
+                parentItemId: null,
+                ordinal: 3,
+                status: "completed" as const,
+                title: null,
+                startedAt: time,
+                completedAt: time,
+                updatedAt: time,
+                type: "user_input_request" as const,
+                requestId: id,
+                questions: [
+                  {
+                    id: "basis",
+                    header: "Basis",
+                    question: "Which calculation applies?",
+                    options: [{ label: "Revision A", description: "Earlier calculation" }],
+                    multiSelect: false,
+                  },
+                ],
+              },
+            ],
+          }
+        : {
+            ...thread,
+            items: [{ ...original, inputIntent: "queued_turn" as const }],
+            runs: [
+              { ...thread.runs[0]!, status: "queued" as const, startedAt: null, completedAt: null },
+            ],
+          };
     using _environment = installFakeEnvironment([fixture]);
     const ref = scopeThreadRef(ENVIRONMENT_ID, thread.id);
     const router = await newRouter("/" + ENVIRONMENT_ID + "/" + thread.id);
@@ -445,7 +487,7 @@ for (const special of ["question", "queued edit"] as const) {
     if (special === "question") {
       await expect.element(page.getByText("Which calculation applies?").last()).toBeVisible();
     } else {
-      await userEvent.click(page.getByRole("button", { name:"Edit queued message" }));
+      await userEvent.click(page.getByRole("button", { name: "Edit queued message" }));
       // The upstream fixture has turn items but no messages projection.
       // The queue editor consequently opens on its placeholder.
       await expect.element(composer).toHaveTextContent("Queued message");
@@ -467,25 +509,29 @@ for (const special of ["question", "queued edit"] as const) {
   });
 }
 
-it("keeps the address if a server disables Workflows during a Skills visit", { timeout: 20000 }, async () => {
-  const thread = threadWithHistory("off", 1);
-  using _initial = installFakeEnvironment([thread], { settings: { workflowsEnabled: true } });
-  using _runs = answerRpc(WS_METHODS.workflowsSubscribe, () =>
-    Stream.make({ workflows: [], runs: [], questions: [] }),
-  );
-  const router = await newRouter("/" + ENVIRONMENT_ID + "/" + thread.id);
-  using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
-  await using _app = await render(<AppRoot router={router} />, { router: false });
-  await expect.element(composer).toBeVisible();
-  await userEvent.click(workflows);
-  await expect.element(page.getByRole("button", { name: "Definitions" }).first()).toBeVisible();
-  await userEvent.click(skills);
-  await expect.element(desk).toBeVisible();
-  using _updated = installFakeEnvironment([thread], { settings: { workflowsEnabled: false } });
-  await vi.waitFor(() => expect(readWorkflowEnvironmentIds()).not.toContain(ENVIRONMENT_ID));
-  await userEvent.click(workflows);
-  await expect.element(page.getByText("Workflows are off", { exact: true })).toBeVisible();
-  expect(router.state.location.search.env).toBe(ENVIRONMENT_ID);
-  expect(page.getByRole("button", { name: "Definitions" }).query()).toBeNull();
-  expect(dispatchedCommands().filter((c) => c.type !== "thread.visit")).toEqual([]);
-});
+it(
+  "keeps the address if a server disables Workflows during a Skills visit",
+  { timeout: 20000 },
+  async () => {
+    const thread = threadWithHistory("off", 1);
+    using _initial = installFakeEnvironment([thread], { settings: { workflowsEnabled: true } });
+    using _runs = answerRpc(WS_METHODS.workflowsSubscribe, () =>
+      Stream.make({ workflows: [], runs: [], questions: [] }),
+    );
+    const router = await newRouter("/" + ENVIRONMENT_ID + "/" + thread.id);
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+    await using _app = await render(<AppRoot router={router} />, { router: false });
+    await expect.element(composer).toBeVisible();
+    await userEvent.click(workflows);
+    await expect.element(page.getByRole("button", { name: "Definitions" }).first()).toBeVisible();
+    await userEvent.click(skills);
+    await expect.element(desk).toBeVisible();
+    using _updated = installFakeEnvironment([thread], { settings: { workflowsEnabled: false } });
+    await vi.waitFor(() => expect(readWorkflowEnvironmentIds()).not.toContain(ENVIRONMENT_ID));
+    await userEvent.click(workflows);
+    await expect.element(page.getByText("Workflows are off", { exact: true })).toBeVisible();
+    expect(router.state.location.search.env).toBe(ENVIRONMENT_ID);
+    expect(page.getByRole("button", { name: "Definitions" }).query()).toBeNull();
+    expect(dispatchedCommands().filter((c) => c.type !== "thread.visit")).toEqual([]);
+  },
+);

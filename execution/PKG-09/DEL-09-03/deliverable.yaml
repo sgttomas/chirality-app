@@ -20,6 +20,7 @@ needs:
     evidence: docs/PRD.md::Would the App change what someone can undertake?
 code_paths:
   - frontend/desk/Comparison.tsx
+  - frontend/desk/deskLanguage.ts
   - frontend/desk/StartingPoints.tsx
   - frontend/desk/encounter.ts
   - frontend/desk/DraftAction.tsx
@@ -30,6 +31,7 @@ code_paths:
   - frontend/desk/DraftAction.test.tsx
   - tests/offline.mjs
 checks:
+  - frontend/desk/DeskText.test.tsx
   - frontend/desk/encounter.test.ts
   - frontend/desk/DraftAction.test.tsx
   - tests/offline.mjs

@@ -13,6 +13,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { useDeskText } from "./DeskText";
 import { StartingPoints, matchesTopic } from "./StartingPoints";
 import { changeCase, Comparison, type ComparisonWork } from "./Comparison";
 import { FilePicker, PrepareBrief } from "./Handover";
@@ -65,8 +66,8 @@ const cursors = new Map<string, Cursor>();
 
 function rememberFields(pane: HTMLElement, where: string) {
   const fields = () =>
-    Array.from(pane.querySelectorAll<HTMLTextAreaElement>("textarea[aria-label]"));
-  const key = (el: HTMLTextAreaElement) => where + "/" + el.getAttribute("aria-label");
+    Array.from(pane.querySelectorAll<HTMLTextAreaElement>("textarea[data-desk-field]"));
+  const key = (el: HTMLTextAreaElement) => where + "/" + el.dataset.deskField;
   for (const el of fields()) {
     const saved = cursors.get(key(el));
     if (saved) {
@@ -117,40 +118,39 @@ function SkillPane({
 type Page = SkillWork["page"];
 
 function Heading({ skill, work, go }: { skill: Skill; work: SkillWork; go: (page: Page) => void }) {
+  const t = useDeskText();
   const first = skill.kind === "workshop";
   const trying = work.page === "compare";
   return (
     <header className="ch-heading">
-      <div className="ch-kicker">{first ? "Workshop" : skill.method.source}</div>
+      <div className="ch-kicker">
+        {first ? t.workshop : skill.kind === "file" ? t.localFile : skill.method.source}
+      </div>
       <div className="ch-headline">
         <h1>{skill.label}</h1>
         {trying && (
           <button type="button" className="ch-btn ch-primary" onClick={() => go("use")}>
-            Prepare a brief <ArrowRight aria-hidden />
+            {t.prepareBrief} <ArrowRight aria-hidden />
           </button>
         )}
       </div>
-      <p className="ch-lede">
-        {first
-          ? "Keep the request fixed. Vary one instruction and compare what changes."
-          : skill.method.description}
-      </p>
-      <div className="ch-pages" role="group" aria-label="Skill view">
+      <p className="ch-lede">{first ? t.introduction : skill.method.description}</p>
+      <div className="ch-pages" role="group" aria-label={t.skillView}>
         {first && (
           <button type="button" aria-pressed={trying} onClick={() => go("compare")}>
-            <FlaskConical aria-hidden /> Try it
+            <FlaskConical aria-hidden /> {t.tryIt}
           </button>
         )}
         <button type="button" aria-pressed={work.page === "read"} onClick={() => go("read")}>
-          <BookOpen aria-hidden /> Read skill
+          <BookOpen aria-hidden /> {t.readSkill}
         </button>
         <button type="button" aria-pressed={work.page === "adapt"} onClick={() => go("adapt")}>
-          <FilePenLine aria-hidden /> Edit a copy
+          <FilePenLine aria-hidden /> {t.editCopy}
           {work.edit && <Check className="ch-edited" aria-hidden />}
         </button>
         {!trying && (
           <button type="button" aria-pressed={work.page === "use"} onClick={() => go("use")}>
-            <MessageSquareText aria-hidden /> Brief
+            <MessageSquareText aria-hidden /> {t.brief}
           </button>
         )}
       </div>
@@ -167,8 +167,9 @@ function SkillList({
   pick: (skill: Skill) => void;
   browse: () => void;
 }) {
+  const t = useDeskText();
   const visible = (s: Skill) => matches(s, desk.search);
-  const ideas = matchesTopic(desk.search);
+  const ideas = matchesTopic(desk.search, t);
   const files = desk.opened.filter(visible);
   const supplied = library.filter(visible);
   const row = (s: Skill) => {
@@ -182,62 +183,62 @@ function SkillList({
       >
         <Icon aria-hidden />
         <span>{s.label}</span>
-        {desk.work[s.id]?.edit && <FilePenLine className="ch-edited" aria-label="Edited copy" />}
+        {desk.work[s.id]?.edit && <FilePenLine className="ch-edited" aria-label={t.edited} />}
       </button>
     );
   };
   return (
     <>
-      {(visible(workshop) || ideas) && <h2>Workshop</h2>}
+      {(visible(workshop) || ideas) && <h2>{t.workshop}</h2>}
       {visible(workshop) && row(workshop)}
       {ideas && (
         <button type="button" aria-current={desk.ideas ? "page" : undefined} onClick={browse}>
           <Layers aria-hidden />
-          <span>Other starting points</span>
+          <span>{t.otherStarts}</span>
         </button>
       )}
       {files.length > 0 && (
         <>
-          <h2>Opened here</h2>
+          <h2>{t.openedHere}</h2>
           {files.map(row)}
         </>
       )}
       {supplied.length > 0 && (
         <>
-          <h2>{libraryLabel}</h2>
+          <h2>{libraryLabel ?? t.library}</h2>
           {supplied.map(row)}
         </>
       )}
       {!visible(workshop) && !ideas && !files.length && !supplied.length && (
-        <p className="ch-hint">No matching skills.</p>
+        <p className="ch-hint">{t.noMatches}</p>
       )}
     </>
   );
 }
 
+const productName = "Chirality";
+
 function StandaloneHeader() {
+  const t = useDeskText();
   const [about, setAbout] = useState(false);
   return (
     <>
       <div className="ch-brand">
-        <Wordmark /> Chirality <span className="ch-section">Skills</span>
+        <Wordmark /> {productName} <span className="ch-section">{t.skills}</span>
         <button
           className="ch-link"
           aria-expanded={about}
           type="button"
           onClick={() => setAbout(!about)}
         >
-          {about ? "Close" : "About"}
+          {about ? t.close : t.about}
         </button>
       </div>
       {about && (
         <div className="ch-about">
-          <p>
-            Save a copy before closing or reloading. Open a Markdown file to use it again. A package
-            keeps its companions together. Saving a file does not install a skill.
-          </p>
+          <p>{t.aboutText}</p>
           <details>
-            <summary>{libraryLabel} licence</summary>
+            <summary>{t.licence(libraryLabel ?? t.library)}</summary>
             <pre>{notice}</pre>
           </details>
         </div>
@@ -247,6 +248,7 @@ function StandaloneHeader() {
 }
 
 export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
+  const t = useDeskText();
   const [desk, setDesk] = useState<Desk>(() => memory.get(standalone) ?? emptyDesk());
   const [drawer, setDrawer] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
@@ -353,20 +355,20 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           aria-expanded={drawer}
           onClick={() => setDrawer(true)}
         >
-          <ListFilter aria-hidden /> Browse skills
+          <ListFilter aria-hidden /> {t.browse}
         </button>
         {drawer && (
           <button
             className="ch-shade"
             tabIndex={-1}
-            aria-label="Dismiss skill list"
+            aria-label={t.dismiss}
             type="button"
             onClick={close}
           />
         )}
         <aside
           className={"ch-nav" + (drawer ? " ch-shown" : "")}
-          aria-label="Skills"
+          aria-label={t.skills}
           onKeyDown={(e) => {
             if (!drawer) return;
             if (e.key === "Escape") {
@@ -390,8 +392,8 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
             <input
               type="search"
               ref={finder}
-              aria-label="Find a skill"
-              placeholder="Find a skill"
+              aria-label={t.find}
+              placeholder={t.find}
               value={desk.search}
               onChange={(e) => filter(e.currentTarget.value)}
             />
@@ -399,7 +401,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
               <button
                 className="ch-link"
                 type="button"
-                aria-label="Clear search"
+                aria-label={t.clearSearch}
                 onClick={() => {
                   filter("");
                   finder.current?.focus();
@@ -410,7 +412,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
             )}
             <button
               className="ch-close ch-link"
-              aria-label="Close list"
+              aria-label={t.closeList}
               type="button"
               onClick={close}
             >
@@ -419,7 +421,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           </div>
           <nav
             className="ch-navrows"
-            aria-label="Available skills"
+            aria-label={t.available}
             ref={list}
             onScroll={(e) => {
               if (e.currentTarget.clientHeight) positions.set(navKey, e.currentTarget.scrollTop);

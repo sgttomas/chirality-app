@@ -23,7 +23,9 @@ for this undertaking. No dependency-order departures.
 
 The catalogue, direct workspace and host interaction are kept apart
 because a missing companion, an accidental disclosure and a wrong draft
-need different remedies. The host supplies a draft action to the desk.
+need different remedies. The host supplies display labels
+and a draft action to the desk. Display language cannot alter message
+contents or the interpretation of a saved comparison.
 The desk can present it for one message. The host rechecks the target.
 Without a host the action is absent and the person can still work directly.
 The App controls which text it offers and which writes it requests. A

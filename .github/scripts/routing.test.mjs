@@ -10,11 +10,22 @@ import { checkProject, checkWorkflows } from "./verify-project.mjs";
 
 test("only known non-product documents get the short route", () => {
   assert(!route(["docs/PRD.md", "README.md", "execution/PKG-10/DEL-10-01/ScopeOfWork.md"]).code);
-  for (const name of ["methods/engineer-the-environment/SKILL.md", "methods/library.json",
-    "LICENSE.md", "THIRD_PARTY_NOTICES.md", "frontend/host/navigation.patch", "package-lock.json"]) {
+  for (const name of [
+    "methods/engineer-the-environment/SKILL.md",
+    "methods/library.json",
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "frontend/host/navigation.patch",
+    "package-lock.json",
+  ]) {
     assert(route(["docs/PRD.md", name]).code, name);
   }
-  for (const input of [[], [".github/workflows/checks.yml"], ["unknown.md"], ["frontend/upstream.json"]]) {
+  for (const input of [
+    [],
+    [".github/workflows/checks.yml"],
+    ["unknown.md"],
+    ["frontend/upstream.json"],
+  ]) {
     const result = route(input);
     assert(result.code && result.full && result.review);
   }
@@ -33,25 +44,47 @@ test("renaming an executable input into documentation still counts its removed p
     mkdirSync(join(fixture.dir, "docs"));
     git("mv", "frontend/host/navigation.patch", "docs/example.md");
     git("commit", "-qm", "move");
-    const result = compare({ GITHUB_EVENT_NAME: "pull_request", GITHUB_BASE_SHA: base }, fixture.dir);
+    const result = compare(
+      { GITHUB_EVENT_NAME: "pull_request", GITHUB_BASE_SHA: base },
+      fixture.dir,
+    );
     assert.equal(result.base, base);
     assert(result.code && result.changed.includes("frontend/host/navigation.patch"));
-  } finally { fixture.remove(); }
+  } finally {
+    fixture.remove();
+  }
 });
 
 function scratch() {
   const dir = mkdtempSync(join(tmpdir(), "routing-"));
-  const git = (...args) => execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-    "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd: dir, encoding: "utf8" }).trim();
+  const git = (...args) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+        ...args,
+      ],
+      { cwd: dir, encoding: "utf8" },
+    ).trim();
   git("init", "-q");
   return {
-    dir, git,
+    dir,
+    git,
     file(name, value) {
       mkdirSync(join(dir, name, ".."), { recursive: true });
       writeFileSync(join(dir, name), value);
       git("add", "--force", "--", name);
     },
-    remove() { rmSync(dir, { recursive: true, force: true }); },
+    remove() {
+      rmSync(dir, { recursive: true, force: true });
+    },
   };
 }
 
@@ -61,14 +94,24 @@ test("the safety scan detects each class in a temporary tracked tree", () => {
     fixture.file("README.md", "A readable document");
     assert.deepEqual(scanRepo(fixture.dir).findings, []);
     const bad = new Map([
-      ["frontend/desk/catalog.json", "{}"], [".t3/state.sqlite", "sample"], [".codex/auth.json", "{}"],
-      ["apps/desktop/example.md", "removed"], ["binary", Buffer.from([1,0,1])],
-      ["input", "<".repeat(7) + " branch"], ["sample.md", "ghp_" + "x".repeat(40)],
+      ["frontend/desk/catalog.json", "{}"],
+      [".t3/state.sqlite", "sample"],
+      [".codex/auth.json", "{}"],
+      ["apps/desktop/example.md", "removed"],
+      ["binary", Buffer.from([1, 0, 1])],
+      ["input", "<".repeat(7) + " branch"],
+      ["sample.md", "ghp_" + "x".repeat(40)],
     ]);
-    for (const [path,value] of bad) fixture.file(path, value);
+    for (const [path, value] of bad) fixture.file(path, value);
     const findings = scanRepo(fixture.dir).findings;
-    for (const path of bad.keys()) assert(findings.some((line) => line.startsWith(path + ":")), path);
-  } finally { fixture.remove(); }
+    for (const path of bad.keys())
+      assert(
+        findings.some((line) => line.startsWith(path + ":")),
+        path,
+      );
+  } finally {
+    fixture.remove();
+  }
 });
 
 test("omitted commands, invalid warrants and ignored failures fail the project check", () => {
@@ -81,7 +124,8 @@ test("omitted commands, invalid warrants and ignored failures fail the project c
     checks.replace("AC-001", "AC-999"),
     checks.replace("id: changes", "id: changes\n        continue-on-error: true"),
     checks.replace("if: steps.changes.outputs.code == 'true'", "if: false"),
-  ]) assert.throws(() => checkWorkflows(edit, nightly, scopes));
+  ])
+    assert.throws(() => checkWorkflows(edit, nightly, scopes));
   assert.throws(() => checkWorkflows(checks, nightly.replace(" --full", ""), scopes));
 });
 
@@ -90,7 +134,9 @@ test("short-route controls catch broken project bindings, source boundaries and 
   try {
     const root = process.cwd();
     const input = (path) => readFileSync(join(root, path));
-    for (const name of execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean)) {
+    for (const name of execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+      .split("\0")
+      .filter(Boolean)) {
       const target = join(fixture.dir, name);
       mkdirSync(join(target, ".."), { recursive: true });
       writeFileSync(target, input(name));
@@ -118,10 +164,22 @@ test("short-route controls catch broken project bindings, source boundaries and 
     change(structure, "`frontend/host/`", "`frontend/host/`, `frontend/desk/`", /Module ownership/);
     change(structure, "MOD-09, MOD-11 |", "MOD-09, MOD-13 |", /dependency order/);
     change("frontend/desk/SkillDesk.tsx", 'from "react"', 'from "../host/SkillPage"', /depends on/);
-    change("tools/README.md", "7d83e0cad934e53da313b1e4e410695d9706669d", "omitted", /Undocumented source pin/);
-    change("package.json", '"test:browser": "node tests/offline.mjs"', '"test:browser": "true"', /true/);
+    change(
+      "tools/README.md",
+      "7d83e0cad934e53da313b1e4e410695d9706669d",
+      "omitted",
+      /Undocumented source pin/,
+    );
+    change(
+      "package.json",
+      '"test:browser": "node tests/offline.mjs"',
+      '"test:browser": "true"',
+      /true/,
+    );
     change(".github/workflows/nightly.yml", "report-failure:", "report-missing:", /nightly/);
     fixture.file("unassigned.ts", "export const sample = 1;");
     assert.throws(check, /No declared scope/);
-  } finally { fixture.remove(); }
+  } finally {
+    fixture.remove();
+  }
 });

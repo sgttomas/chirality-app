@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chmodSync, cpSync, lstatSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
@@ -22,8 +31,10 @@ test("one Skill per active 4.1.0 workflow preserves its source, text and compani
   for (const row of release) {
     const pkg = methods.find((m) => m.name === row.name);
     assert(pkg);
-    assert.deepEqual(Object.keys(pkg.files).sort(), ["LICENSE.md",
-      ...row.resources.map((p) => p === "WORKFLOW.md" ? "SKILL.md" : p)].sort());
+    assert.deepEqual(
+      Object.keys(pkg.files).sort(),
+      ["LICENSE.md", ...row.resources.map((p) => (p === "WORKFLOW.md" ? "SKILL.md" : p))].sort(),
+    );
     const folder = "workflows/" + row.name + "/";
     const entry = pkg.files["SKILL.md"];
     const data = parse(entry.split("---\n")[1]);
@@ -32,18 +43,24 @@ test("one Skill per active 4.1.0 workflow preserves its source, text and compani
     assert.equal(data.metadata.surface, "skill");
     assert.equal(data.metadata["chirality-release"], "library-v4.1.0");
     assert.equal(data.metadata["chirality-commit"], commit);
-    assert.equal(data.metadata["chirality-origin"], [row.sourceRootId, row.source, row.kind, row.name].join(":"));
+    assert.equal(
+      data.metadata["chirality-origin"],
+      [row.sourceRootId, row.source, row.kind, row.name].join(":"),
+    );
     assert.equal(data.metadata["chirality-path"], folder + "WORKFLOW.md");
     assert(!("allowed-tools" in data));
     assert(entry.includes(original + folder + "WORKFLOW.md"));
-    assert(entry.includes("Compatible Chirality roles are " + row.executionRoleIds.join(", ") + "."));
+    assert(
+      entry.includes("Compatible Chirality roles are " + row.executionRoleIds.join(", ") + "."),
+    );
     assert.equal(pkg.files["LICENSE.md"], notice);
     for (const path of row.resources) {
       const input = read(folder + path);
       const out = pkg.files[path === "WORKFLOW.md" ? "SKILL.md" : path];
       if (path !== "WORKFLOW.md") resources++;
       if (path.endsWith(".md")) {
-        const body = path === "WORKFLOW.md" ? input.slice(input.indexOf("\n---\n") + 5).trimStart() : input;
+        const body =
+          path === "WORKFLOW.md" ? input.slice(input.indexOf("\n---\n") + 5).trimStart() : input;
         // Only links to material outside the package are rewritten.
         const expected = body.replace(/\]\(([^\s)]+)\)/g, (raw, link) => {
           if (!link.startsWith("../")) return raw;
@@ -56,11 +73,19 @@ test("one Skill per active 4.1.0 workflow preserves its source, text and compani
       } else {
         assert.equal(out, input, folder + path);
       }
-      assert.equal(pkg.executable.includes(path), !!(lstatSync(join(source, folder + path)).mode & 0o100));
+      assert.equal(
+        pkg.executable.includes(path),
+        !!(lstatSync(join(source, folder + path)).mode & 0o100),
+      );
     }
   }
   assert.equal(resources, 81);
-  assert.equal(JSON.parse(methods.find((m) => m.name === "project-setup").files["execution.json"]).compatible_roles.join(","), "WORKING_ITEMS");
+  assert.equal(
+    JSON.parse(
+      methods.find((m) => m.name === "project-setup").files["execution.json"],
+    ).compatible_roles.join(","),
+    "WORKING_ITEMS",
+  );
 });
 
 test("a missing condition, extra entry, changed bytes, symlink or changed executable bit invalidates the input", (t) => {

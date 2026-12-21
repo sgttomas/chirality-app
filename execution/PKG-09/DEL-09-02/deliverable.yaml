@@ -15,6 +15,9 @@ needs:
     evidence: execution/PRODUCT_STRUCTURE.md::IF-27
 code_paths:
   - frontend/desk/Actions.tsx
+  - frontend/desk/DeskText.ts
+  - frontend/desk/deskLanguage.ts
+  - frontend/desk/DeskText.test.tsx
   - frontend/desk/Brand.tsx
   - frontend/desk/SkillDesk.tsx
   - frontend/desk/SkillReader.tsx
@@ -26,5 +29,6 @@ code_paths:
   - frontend/desk/skills.test.ts
   - tests/offline.mjs
 checks:
+  - frontend/desk/DeskText.test.tsx
   - frontend/desk/skills.test.ts
   - tests/offline.mjs

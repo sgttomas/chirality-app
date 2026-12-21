@@ -1,11 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+  readdirSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 import { removeDisposable, stage, verify } from "../tools/verify.mjs";
-import { sha, patchHost } from "../tools/assemble.mjs";
+import { sha, exportHost, patchHost } from "../tools/assemble.mjs";
 import upstream from "../frontend/upstream.json" with { type: "json" };
 
 function temporary(t) {
@@ -65,6 +76,7 @@ test("release copy checks the independent digest, host, exact content and permis
   const check = () => verify(output, upstream.version, digest);
   assert.equal(check().app, "b".repeat(40));
   assert.throws(pack, /EEXIST/);
+  assert.throws(() => verify(output, upstream.version), /original inventory digest/);
   assert.throws(() => verify(output, "0.1.16", digest), /Desktop changed/);
   assert.throws(() => verify(output, upstream.version, "0".repeat(64)), /Inventory changed/);
   const asset = join(output, "web/assets/Skills.js");
@@ -74,11 +86,27 @@ test("release copy checks the independent digest, host, exact content and permis
   writeFileSync(asset, "modified");
   chmodSync(asset, 0o400);
   assert.throws(check, /Inventory mismatch/);
+  const inventory = join(output, "inventory.json");
+  const original = readFileSync(inventory);
+  const changed = JSON.parse(original);
+  changed.files["web/assets/Skills.js"] = sha("modified");
+  chmodSync(inventory, 0o600);
+  writeFileSync(inventory, JSON.stringify(changed, null, 2) + "\n");
+  chmodSync(inventory, 0o400);
+  assert.throws(check, /Inventory changed/);
+  chmodSync(inventory, 0o600);
+  writeFileSync(inventory, original);
+  chmodSync(inventory, 0o400);
   chmodSync(asset, 0o600);
   writeFileSync(asset, bytes);
   chmodSync(asset, 0o400);
   assert.equal(check().digest, digest);
   chmodSync(output, 0o700);
+  writeFileSync(join(output, "spare"), "unexpected", { mode: 0o400 });
+  chmodSync(output, 0o500);
+  assert.throws(check, /Inventory mismatch: spare/);
+  chmodSync(output, 0o700);
+  rmSync(join(output, "spare"));
   symlinkSync("web", join(output, "second"));
   chmodSync(output, 0o500);
   assert.throws(check, /Linked|Writable/);
@@ -97,4 +125,30 @@ test("rejects removal of the actual Skills route even if a chunk remains", (t) =
   manifest["src/main.tsx"].dynamicImports = [];
   writeFileSync(path, JSON.stringify(manifest));
   assert.throws(pack, /unreachable/);
+});
+
+test("an unrelated commit carrying the expected tag cannot supply the client", async (t) => {
+  const directory = temporary(t);
+  const git = (...args) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+        ...args,
+      ],
+      { cwd: directory },
+    );
+  git("init", "-q");
+  git("commit", "--allow-empty", "-qm", "different source");
+  git("tag", "--no-sign", "v" + upstream.version);
+  const output = join(directory, "export");
+  await assert.rejects(exportHost(directory, output), /tag changed/);
+  assert(!existsSync(output));
 });

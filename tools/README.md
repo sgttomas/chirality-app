@@ -113,6 +113,9 @@ combination has been examined. Never overwrite an older trusted path.
   the actual host types, exercises its composer, navigation and workflow
   fixtures, and checks startup and asset integrity. The web tests use
   T3's simulated environment. No agent receives the test messages.
+  The web client uses T3's local translation system and English fallbacks.
+  Its controls can be localized without translating an instruction or
+  changing a saved case. The independent file uses English.
 - Add `--full` for the wider caller suite, the interrupted workflow
   comparison and selection and restoration through the desktop service.
   These use a temporary database, a test receiver, in-memory settings

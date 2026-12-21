@@ -17,7 +17,10 @@ const label = pin.tag.replace("library-v", "Library ");
 
 // Read once. Adapt exactly the bytes that passed the release check.
 export function inventory(directory) {
-  assert(directory && lstatSync(directory).isDirectory(), "Set LIBRARY_SOURCE to an extracted Library 4.1.0 tree");
+  assert(
+    directory && lstatSync(directory).isDirectory(),
+    "Set LIBRARY_SOURCE to an extracted Library 4.1.0 tree",
+  );
   const lines = [];
   const files = new Map();
   function walk(parent) {
@@ -56,8 +59,14 @@ export function header(text) {
   const match = /^---\n([\s\S]*?)\n---\n([\s\S]+)$/.exec(text);
   assert(match && match[2].trim(), "Missing header or method");
   const fields = parse(match[1], { maxAliasCount: 0 });
-  assert(typeof fields.name === "string" && fields.name.length <= 64 && namePattern.test(fields.name));
-  assert(typeof fields.description === "string" && fields.description.trim() && fields.description.length <= 1024);
+  assert(
+    typeof fields.name === "string" && fields.name.length <= 64 && namePattern.test(fields.name),
+  );
+  assert(
+    typeof fields.description === "string" &&
+      fields.description.trim() &&
+      fields.description.length <= 1024,
+  );
   assert.deepEqual(Object.keys(fields).sort(), ["description", "metadata", "name"]);
   assert(Object.values(fields.metadata).every((value) => typeof value === "string"));
   return { fields, body: match[2] };
@@ -85,8 +94,11 @@ function adapt(files, method, notice) {
   assert.equal(fields.name, name);
   assert.equal(fields.description, method.description);
   assert.deepEqual(fields.metadata, method.metadata);
-  assert.deepEqual([...files.keys()].filter((p) => p.startsWith(folder + "/")).sort(),
-    resources.map((r) => folder + "/" + r).sort(), `Check companions of ${name}`);
+  assert.deepEqual(
+    [...files.keys()].filter((p) => p.startsWith(folder + "/")).sort(),
+    resources.map((r) => folder + "/" + r).sort(),
+    `Check companions of ${name}`,
+  );
   const policy = resources.includes("execution.json");
   assert.equal(!!method.execution, policy, `Check execution conditions for ${name}`);
   if (policy) {
@@ -94,17 +106,22 @@ function adapt(files, method, notice) {
     assert.deepEqual(execution.compatible_roles, executionRoleIds);
   }
   const metadata = {
-    ...fields.metadata, surface: "skill",
+    ...fields.metadata,
+    surface: "skill",
     "chirality-origin": [sourceRootId, source, kind, name].join(":"),
-    "chirality-release": pin.tag, "chirality-commit": pin.commit,
+    "chirality-release": pin.tag,
+    "chirality-commit": pin.commit,
     "chirality-path": entry,
   };
   const yaml = stringify({ ...fields, metadata }, { lineWidth: 0 });
   let guide = `Chirality ${label} · Adapted from [the original method](${upstream}${entry}).`;
   if (policy) guide += " Check [the execution conditions](execution.json) before use.";
   guide += ` Compatible Chirality roles are ${executionRoleIds.join(", ")}. Respect the active assignment and any narrower instructions. If a required file or role is missing, pause the affected step. This skill grants no permissions.`;
-  guide += "\n\nUse the matching Library root for shared tools. For offline links read the path after the pinned commit under that root. The workflows/ paths identify original sources.";
-  if (name === "create-workflow") guide += " This method authors the Library's WORKFLOW.md packages. Use the receiving host's instructions for Agent Skills.";
+  guide +=
+    "\n\nUse the matching Library root for shared tools. For offline links read the path after the pinned commit under that root. The workflows/ paths identify original sources.";
+  if (name === "create-workflow")
+    guide +=
+      " This method authors the Library's WORKFLOW.md packages. Use the receiving host's instructions for Agent Skills.";
   const skill = `---\n${yaml}---\n\n${guide}\n\n${links(files, folder, entry, body.trimStart())}`;
   header(skill);
   const contents = { "SKILL.md": skill, "LICENSE.md": notice };
@@ -130,7 +147,12 @@ export function catalogue(directory) {
   const { fields } = header(skill);
   assert.equal(fields.name, "engineer-the-environment");
   assert.equal(fields.metadata.surface, "skill");
-  const draft = { name: fields.name, source: "Chirality", description: fields.description, files: { "SKILL.md": skill } };
+  const draft = {
+    name: fields.name,
+    source: "Chirality",
+    description: fields.description,
+    files: { "SKILL.md": skill },
+  };
   assert.equal(new Set([...methods, draft].map((m) => m.name)).size, 22);
   return { methods, draft, notice };
 }
@@ -141,5 +163,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const temp = target + "." + process.pid;
   writeFileSync(temp, JSON.stringify(data) + "\n", { flag: "wx" });
   renameSync(temp, target);
-  console.log(`${pin.tag} ${pin.commit} · ${pin.files} verified files · ${data.methods.length} adaptations and one App method`);
+  console.log(
+    `${pin.tag} ${pin.commit} · ${pin.files} verified files · ${data.methods.length} adaptations and one App method`,
+  );
 }
