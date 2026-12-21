@@ -32,7 +32,7 @@ The fixture includes a saved distinction, an explicitly invoked series of synthe
 
 ## Production and Verification Method — Praxeology
 
-Keep the simulation local and explicitly separate from ordinary use. Use synthetic permissions. Actual execution and distribution remain subject to OQ-03 and OQ-07 with App, Engine, source owners and recipients.
+Keep the simulation local and explicitly separate from ordinary use. Use synthetic permissions. Actual execution and distribution remain subject to OQ-03 and OQ-07 with App, source owners and recipients.
 
 - **VER-001** — Executable check. Save and correct, supply an arrival and inspect calls and outputs. Start the simulation deliberately and supply a second permitted arrival. Require a distinguishable response only in the enabled case.
 - **VER-002** — Executable check. Withhold marked inputs from the recipient. Inspect both the shared finding and classifier, including derived material and reachable references. Contest one permitted finding, apply a source-owner correction and check the result at the receiving end. Preserve unrelated cases.

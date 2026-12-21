@@ -41,9 +41,29 @@ questions and the separate decision on #437 with their owners.
 | Product | [`docs/PRD.md`](../../docs/PRD.md) at [`bad07ffdb141a3fa67c132b655d49ab59a8c3d58`](https://github.com/sgttomas/chirality-app/blob/bad07ffdb141a3fa67c132b655d49ab59a8c3d58/docs/PRD.md) on App `main`. |
 | Decision | [PR #440, checkpoint B](https://github.com/sgttomas/chirality-app/pull/440). Accepted in full at `22a5c3af36847683b020a9a790cae46c1492cef8`. The reviewed and merged PRD share Git blob `d72b0f45b1adf5e9321800a1f8c946b4b2950064`. Supersedes [#438](https://github.com/sgttomas/chirality-app/pull/438). |
 | Extent | All seven sections, no annexes or portions withheld. Section 3 limits this undertaking. Section 4 states desktop requirements. Section 5 gives intentions and conditions, §6 proposed trials and §7 open decisions. Their standing is unchanged. |
-| Shared conditions | Preserve App and supplier authority, direct entry without an agent for every App-provided direct instrument, the supplied Library and existing work. Execution is subject to OQ-03. The App and Engine owners jointly decide before replacing a shared interaction. |
+| Shared conditions | Preserve App and supplier authority, direct entry without an agent for every App-provided direct instrument, the supplied Library and existing work. Execution is subject to OQ-03. The original joint decision with Engine applied at that basis. See [current ownership](#transition-to-t3-code). |
 | Method | [`software-decomp`](https://github.com/sgttomas/chirality-library/tree/ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f/workflows/software-decomp) · `kind=workflow`, `source=bundled`, `sourceRootId=chirality-root`, `name=software-decomp`, role `WORKING_ITEMS`. Selected Library `library-v3.11.0` at `ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f` for this work. App continues to ship the edition in [library.json](../../apps/desktop/library.json). |
 | Work record | `execution/_Decomposition/`. The pull request records each human decision at the corresponding examined commit. See [the checkpoint record](https://github.com/sgttomas/chirality-app/pull/441) for the two confirmations and the final disposition. |
+
+### Transition to T3 Code
+
+The 37 deliverables and live modules describe the Engine-based undertaking.
+Its basis and source line ranges above remain historical references.
+[The current PRD](../../docs/PRD.md#4-desktop-requirements) preserves
+REQ-01 through REQ-04, including continuity from Engine 0.5.0. REQ-05
+through REQ-08 and OQ-09 through OQ-12 concern the T3 transition. No production
+allocation for the new frontend follows from these tables.
+
+After [Engine closeout](https://github.com/sgttomas/chirality-engine/blob/c1ec19b7f59ef264c0c97d75c8042aa5941bf7e5/CLOSEOUT.md),
+App and the owners of affected operations examine any replacement for
+shared behaviour. Work changing Engine itself still needs authority from
+its owner. The decision brief in DEL-08-03 follows the current open
+decisions, including migration, frontend value, skills and support.
+
+Ledger references marked `T` point to stable sections of the [current
+transition requirements](../../docs/PRD.md). The adjacent `P` ranges
+retain the original basis. Rows SOW-009 and SOW-011 describe the
+Engine-based desktop. T3 maintains its own conversations and run state.
 
 ### Additional direction and sources
 
@@ -60,6 +80,7 @@ named by the letter before it.
 
 | Key | Source and use |
 | --- | --- |
+| `T` | Current PRD transition conditions. Use the named question or section for current ownership. |
 | `P` | Accepted PRD. Its examples illustrate an outcome. They do not commission every editor or specialist application they describe. |
 | `A` | [App standing instructions](../../AGENTS.md) at the App basis. Existing constraints on delivery, verification and permissions. |
 | `E` | The owner's environment direction recorded on this PR, interpreted through [software activation](https://github.com/sgttomas/chirality-library/blob/ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f/workflows/project-setup/resources/software-activation.md) at the selected Library revision. Line numbers refer to that resource. These rows concern how we build App. |
@@ -279,7 +300,7 @@ to required checks or review authority follows from this decomposition.
 | --- | --- |
 | D-01 · Basis | Start from the whole amended PRD. Keep the desktop requirements, intentions, comparisons and conditions at their stated strength. Use the rebuilt desktop as the starting implementation. |
 | D-02 · First inquiry | Begin with ordinary material where it serves. Preserve a route for direct work even when an agent furnishes the environment. Compare a product handoff with independent further creation. |
-| D-03 · Open product choices | SOW-109 through SOW-116 correspond to OQ-01 through OQ-08. The ledger carries the decision owners and timing. For shared work retain the [Engine questions referenced by App](../../docs/PRD.md#7-open-decisions), including the joint replacement decision. |
+| D-03 · Open product choices | SOW-109 through SOW-116 correspond to OQ-01 through OQ-08. The original [Engine questions referenced by App](https://github.com/sgttomas/chirality-app/blob/bad07ffdb141a3fa67c132b655d49ab59a8c3d58/docs/PRD.md#7-open-decisions) describe that basis. Apply the [transition](#transition-to-t3-code) for current decision holders. |
 | D-04 · Enabling work | The owner authorized establishing the development environment. The scope and objectives are confirmed. Group 2 confirmed the contributions, boundaries and order below. Retain independent review even as automation improves. |
 | D-05 · Applicability | Use the selected 3.11.0 methods for this undertaking. Keep the App's separately selected runtime inputs unchanged. Revisit affected decisions if a source changes. |
 
@@ -792,7 +813,7 @@ Group 2 confirmed how to handle these open issues. Proceed with independent work
 
 | Kind | Items and agreed treatment |
 | --- | --- |
-| Product decisions · 8 | OQ-01 through OQ-08 remain open as SOW-109 through SOW-116. Permit the bounded comparisons. Reserve commitments about handoff support, live exchange, execution, the catalogue, direct surfaces, project facilities, standing classification and authoring support for their named owners. |
+| Original product decisions · 8 | OQ-01 through OQ-08 remain open as SOW-109 through SOW-116. Permit the bounded comparisons. Reserve commitments about handoff support, live exchange, execution, the catalogue, direct surfaces, project facilities, standing classification and authoring support for their named owners. |
 | Cost and access · H1 | DEL-01-05, DEL-01-07 and DEL-01-08 need measured cost or approved hosted wiring. Develop locally against the actual configuration first. Keep the required harness and independent review of every PR. Coverage advises reviewers. Use targeted local mutation only. Apply the budgets and recovery rules in AGENTS.md. Owner approval is separate for any required check or rules change. |
 | Cost and access · H2 | DEL-02-03 needs a native failure exercise on the supported Mac. Keep an offline component comparison for frequent use. Require native window readiness before attributing a failure to the agent view. If this fails, revisit the host before relying on direct use. |
 | Cost and access · H3 | DEL-03-05 and DEL-02-04 require the owner's real sign-in and candidate resources. Carry this work at qualification and retain a separate result for each offered harness. A missing witness leaves that case unverified. |
