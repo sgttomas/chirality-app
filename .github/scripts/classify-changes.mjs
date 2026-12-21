@@ -3,99 +3,45 @@ import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readStructure, reviewFor } from "./review-routing.mjs";
+const revision = /^[0-9a-f]{40}$/;
+const prose = /^(?:README\.md|AGENTS\.md|CLAUDE\.md|init-prompt\.md|docs\/[^/]+\.md|tools\/README\.md|execution\/(?:PRODUCT_STRUCTURE\.md|_Decomposition\/(?:DECOMPOSITION\.md|(?:Deliverables|ScopeLedger|ContextBudgetQA)\.csv)|PKG-\d\d\/DEL-\d\d-\d\d\/(?:ScopeOfWork\.md|deliverable\.yaml)))$/;
+const product = /^(?:frontend\/|methods\/|tests\/|tools\/|\.github\/|package(?:-lock)?\.json$|tsconfig\.json$|THIRD_PARTY_NOTICES\.md$|LICENSE\.md$|\.gitattributes$|\.gitignore$)/;
+const controls = /^(?:tests\/(?:frontend-restore|workflow-restart)\.ts|\.github\/|tools\/(?:frontend|assemble|inputs|verify)\.mjs|frontend\/upstream\.json)/;
 
-const sha = /^[a-f0-9]{40}$/;
-const sources = /\.(?:[cm]?[jt]sx?|py|rs)$/;
-const rust = /^apps\/desktop\/src-tauri\/src\/.*\.rs$/;
-const web = /^apps\/desktop\/(?:src|work)\/.*\.tsx?$/;
-const known = [
-  /^tools\/(?:workflow|conversation)_probe\.rs$/,
-  /^tools\/maintenance\/(?:compare\.mjs|package(?:-lock)?\.json)$/,
-  /^docs\/examples\/maintenance-access\/case\.json$/,
-  /^apps\/desktop\/src\/study\/scratchpad\.css$/,
-  /^tools\/review-markers\.json$/,
-  /^(?:\.gitignore|AGENTS\.md|CLAUDE\.md|init-prompt\.md|LICENSE\.md|README\.md|THIRD_PARTY_NOTICES\.md)$/,
-  /^docs\/.+\.md$/, /^execution\/(?:PRODUCT_STRUCTURE\.md|_Decomposition\/[^/]+\.(?:csv|md)|PKG-\d+\/DEL-\d+-\d+\/(?:ScopeOfWork\.md|deliverable\.yaml))$/,
-  /^\.github\/(?:workflows\/(?:checks|nightly)\.yml|scripts\/[^/]+\.mjs)$/, /^tools\/[^/]+\.(?:py|md|mjs|mts|rb)$/,
-  /^apps\/desktop\/(?:README\.md|index\.html|(?:codex|library|tsconfig|package|package-lock)\.json|vite\.config\.ts)$/,
-  /^apps\/desktop\/work\/(?:package|tsconfig)\.json$/,
-  /^apps\/desktop\/(?:scripts\/[^/]+\.mjs|licenses\/codex\/(?:LICENSE|NOTICE))$/,
-  /^apps\/desktop\/src-tauri\/(?:\.gitignore|build\.rs|Cargo\.(?:toml|lock)|tauri(?:\.release)?\.conf\.json)$/,
-  /^apps\/desktop\/src-tauri\/(?:capabilities\/[^/]+\.json|permissions\/[^/]+\.toml|tests\/.+\.rs|icons\/[^/]+\.(?:png|icns))$/,
-  rust, web,
-];
-
-export function isDocOnlyPath(path) {
-  return typeof path === "string" && /^(?:[^/]+\.md|LICENSE[^/]*|apps\/desktop\/README\.md|docs\/.+\.md)$/.test(path);
+export function route(files, event = "pull_request") {
+  const changed = files.filter((file) => !prose.test(file));
+  const unknown = changed.filter((file) => !product.test(file));
+  const uncertain = !files.length || unknown.length > 0;
+  const full = uncertain || event === "workflow_dispatch" || changed.some((file) => controls.test(file));
+  return {
+    code: full || changed.length > 0, full, review: true,
+    reason: !files.length ? "No reliable base or empty change" :
+      unknown.length ? "Unclassified paths including " + unknown[0] :
+      full ? "Test the integration boundaries" : changed.length ? "Product or build input" : "Documentation only",
+    changed,
+  };
 }
 
-export function classifyFiles(files, { root = process.cwd(), lines = new Map(), uncertainty = [] } = {}) {
-  const uncertain = [...uncertainty];
-  if (!Array.isArray(files) || !files.length) {
-    files = [];
-    if (!uncertain.length) uncertain.push("no changed files detected");
-  }
-  const unknown = files.filter((path) => !known.some((re) => re.test(path)));
-  for (const path of unknown) uncertain.push("unrecognized input " + path);
-  const review = reviewFor(files, readStructure(root), lines);
-  review.uncertainty = uncertain;
-  const affected = new Set(Object.values(review.readers).flat());
-  const controls = Boolean(uncertain.length || affected.has("controls") || review.reasons.checks.length);
-  const native = files.some((path) => rust.test(path));
-  const coverage = Boolean(uncertain.length || native || files.some((path) =>
-    web.test(path) && !/\.test\.tsx?$|\/test-setup\.ts$/.test(path)));
-  const code = Boolean(controls || coverage || affected.size || files.some((name) => !isDocOnlyPath(name)));
-  const reason = uncertain.length ? uncertain.join(", ") :
-    code ? "code, configuration or input to " + (Array.from(affected).join(", ") || "the desktop") : "documentation only";
-  return { code, controls, native, coverage, review, reason, files };
-}
-
-function git(root, ...args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-}
-
-export function classifyFromEnv(env = process.env, root = process.cwd()) {
-  const head = git(root, "rev-parse", "--verify", "HEAD^{commit}").trim();
-  if (env.GITHUB_SHA && env.GITHUB_SHA !== head) throw Error("The checkout does not match the event revision");
-  function fallback(message) {
-    return { ...classifyFiles([], { root, uncertainty: [message] }), base: "", head };
-  }
+export function compare(env = process.env, cwd = process.cwd()) {
+  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const head = git("rev-parse", "HEAD").trim();
+  if (env.GITHUB_SHA && env.GITHUB_SHA !== head) throw Error("Tested revision differs from the event");
   const event = env.GITHUB_EVENT_NAME;
-  let base;
-  try {
-    if (event === "pull_request") {
-      const parent = env.GITHUB_BASE_SHA || (env.GITHUB_BASE_REF && "origin/" + env.GITHUB_BASE_REF);
-      if (!parent || (env.GITHUB_BASE_SHA && !sha.test(parent))) return fallback("missing comparison base for PR");
-      base = git(root, "merge-base", parent, head).trim();
-    } else if (event === "push") {
-      base = env.GITHUB_EVENT_BEFORE;
-      if (!sha.test(base) || /^0+$/.test(base)) return fallback("missing previous main commit");
-    } else {
-      return fallback("no change base for " + (event || "unknown event"));
-    }
-    if (!sha.test(base)) return fallback("invalid comparison base");
-    const range = [base, head, "--"];
-    const args = ["diff", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"];
-    const files = git(root, ...args, "-z", "--name-only", ...range).split("\0").filter(Boolean);
-    const lines = new Map();
-    for (const path of files.filter((file) => sources.test(file))) {
-      const diff = git(root, "--literal-pathspecs", ...args, "-U0", ...range, path);
-      lines.set(path, diff.split("\n").filter((line) => /^[-+](?![-+]{2})/.test(line)).join("\n"));
-    }
-    return { ...classifyFiles(files, { root, lines }), base, head };
-  } catch {
-    return fallback("comparison unavailable for " + event);
+  const before = event === "pull_request" ? env.GITHUB_BASE_SHA : env.GITHUB_EVENT_BEFORE;
+  if (before && revision.test(before) && !/^0+$/.test(before)) {
+    try {
+      const base = event === "pull_request" ? git("merge-base", before, head).trim() : before;
+      const files = git("diff", "--no-renames", "--name-only", "-z", base, head, "--").split("\0").filter(Boolean);
+      return { base, head, ...route(files, event) };
+    } catch { /* A missing comparison takes the complete route. */ }
   }
+  return { base: "", head, ...route([], event) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = classifyFromEnv();
-  if (!result.review.required) throw Error("Independent review is mandatory");
-  console.log(JSON.stringify(result, null, 2));
-  if (process.env.GITHUB_OUTPUT) {
-    for (const key of ["code", "controls", "native", "coverage", "base", "head"]) {
-      appendFileSync(process.env.GITHUB_OUTPUT, key + "=" + result[key] + "\n");
-    }
+  const result = compare();
+  console.log(JSON.stringify(result));
+  if (process.env.GITHUB_OUTPUT) for (const key of ["base", "head", "code", "full"]) {
+    appendFileSync(process.env.GITHUB_OUTPUT, key + "=" + result[key] + "\n");
   }
 }

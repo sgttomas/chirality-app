@@ -1,38 +1,8 @@
 DeliverableID,PackageID,ContextEnvelope,Risk,RecommendedAction,Notes
-DEL-01-01,PKG-01,M,A packaging change could make the measured product vanish.,Compare both roots during a move. Require a positive count for each live unit.,One repository inventory and two native dependency views.
-DEL-01-02,PKG-01,M,A string can look like a comment.,Use native syntax where possible and pair each refusal with a valid neighbour.,"One policy across Rust, TS, TSX and scripts."
-DEL-01-03,PKG-01,M,A change to an input can evade the check that reads it.,Use the actual readers and include deletion and rename cases.,One routing decision with five trigger classes.
-DEL-01-04,PKG-01,M,Missing reports can look like full coverage.,Check each language against known hit and missed lines.,Two instrumented reports meet one diff.
-DEL-01-05,PKG-01,M,An uncompilable variant or an empty run can be mistaken for good tests.,"Separate missed, caught, invalid, timed-out and unsupported cases.",One local comparison at the changed expressions.
-DEL-01-06,PKG-01,S,A visible label can conceal the wrong path.,Observe the command arguments as well as the screen.,One entry and its existing picker path.
-DEL-01-07,PKG-01,M,A focused route could silently weaken the required check.,Compare selected and existing steps on the same diffs and keep the current minimum.,One integration of independently tested commands.
-DEL-01-08,PKG-01,M,A refusal for an unrelated reason gives false confidence.,For each case name the intended control and rerun without it in isolation.,Bounded suite using each existing control as a black box.
-DEL-01-09,PKG-01,S,A successful query can omit a dependency.,Include one deliberately unstated reliance and a failing query.,One change and its consumer.
-DEL-02-01,PKG-02,M,A common reader could teach both checks the same mistake.,Keep independent Git-object and command comparisons outside that reader.,One cross-language revision rule.
-DEL-02-02,PKG-02,M,A folder name may mask wrong contents.,"Use disposable roots, including a failed replacement.",One resource selection and staging contract.
-DEL-02-03,PKG-02,M,A replay may bypass a native failure before the webview mounts.,Test native launch with unavailable supplier separately from the component.,One macOS startup and shutdown boundary.
-DEL-02-04,PKG-02,M,Local builds can conceal missing release inputs.,"Tie every observation to the actual identity, tested revision and supplier.","One integrated qualification, using earlier examinations."
-DEL-03-01,PKG-03,M,Hiding setup may look like cancelling a supplier operation.,Observe the actual request and distinguish dismissal from cancellation.,One React entry and supplier setup lifecycle.
-DEL-03-02,PKG-03,M,Restored history can hide a completed edit or missed event.,Inspect file effects and the addressed thread separately.,One caller with multiple recorded states.
-DEL-03-03,PKG-03,S,Parent and delegate can look interchangeable.,Challenge the target with a different active thread.,Two kinds of related thread at the same caller.
-DEL-03-04,PKG-03,M,A matching path can be mistaken for immutable instructions.,Compare what was sent in a controlled exchange with what history returns.,One method crossing the App and Engine boundary.
-DEL-03-05,PKG-03,M,Recorded sessions can miss browser or installation failures.,Keep simulated coverage separate from personally witnessed behaviour.,One supplier journey repeated per harness plus a restart comparison.
-DEL-03-06,PKG-03,S,A draft may be visible too early.,"List both roots before and after refusal, acceptance and a fresh thread.",One project workflow beside a supplied edition.
-DEL-04-01,PKG-04,M,A changed selection may silently retarget a proposal.,"Test a changed basis, missing subject, repeated selection and unavailable authority.",One in-memory decision exercised by two small callers.
-DEL-04-02,PKG-04,M,A panel under sign-in or a replacement on error loses the work.,"Exercise empty profile, setup failure, refusal and return in the same job.",One local interaction alongside agent setup.
-DEL-04-03,PKG-04,M,The current filter or thread may change before the reply.,Keep the subject and proposed destination visible at the choice.,One explicit user-mediated exchange on saved material.
-DEL-04-04,PKG-04,M,Simulated refusal could be reported as live control.,Name each unsupported step and keep the decision with the affected owners.,One set of actions through two simulated owners.
-DEL-05-01,PKG-05,M,The same layout can hide incompatible access requirements.,Keep the parts fixed and vary the evidence and relationship alone.,One relationship varied across two cases.
-DEL-05-02,PKG-05,M,Equal final answers can hide loss of independence.,Retain the first case and change the next one.,One translation and its reverse.
-DEL-05-03,PKG-05,M,Producing the same answer could mask a lost edit or changed side effect.,Vary the invoked operation and observe actual state after rejection.,One starting arrangement and a rival on copies.
-DEL-05-04,PKG-05,M,A static rendering can appear identical.,Vary the data away from the original workspace and inspect both onward copies.,One demonstrable action in two environments.
-DEL-05-05,PKG-05,M,Giving the intended discovery away invalidates the question.,Keep the comparison cases out of the open invitation.,One receiving use and one further encounter.
-DEL-06-01,PKG-06,S,A later reconstruction can impersonate an agreement.,Include an absent participant and an unrecorded favour.,One choice examined from two positions.
-DEL-06-02,PKG-06,M,Combining files from different states can reverse a conclusion.,Keep each comparison on a complete revision and include a failed query.,One declared and one missing need across two revisions.
-DEL-06-03,PKG-06,S,A merged change can be counted as a changed action.,Hold the receiving result fixed until independently re-exercised.,One decision and one receiving use.
-DEL-07-01,PKG-07,M,A missed read may look like rejection.,Include an inaccessible source and a source that changes.,One finite collection and two variants.
-DEL-07-02,PKG-07,M,Showing the original result first would contaminate the baseline.,"Match material, authority and agent opportunity without sharing the diagnosis.",One independent comparison.
-DEL-07-03,PKG-07,S,Simulation may be mistaken for experience over time.,Label what would require a real recipient and actual operating conditions.,One bounded simulation.
-DEL-08-01,PKG-08,S,Our briefing could supply the discovery or require a record of private play.,Use a neutral invitation and a separate examiner brief.,One comparison method for the later uses.
-DEL-08-02,PKG-08,S,A constrained sample can bias the apparent need for a surface.,Allow ordinary tools throughout. Do not supply the expected discovery.,One open encounter and a separate replay.
-DEL-08-03,PKG-08,S,A surprise benefit could silently replace the original aim.,Separate each claim and retain negative or missing results.,One synthesis from bounded returns.
+DEL-09-01,PKG-09,M,An entry can survive the loss of its restrictions.,Corrupt one companion without changing the entry.,"One archive, one index and the selected resources."
+DEL-09-02,PKG-09,M,Two sources can share a name.,"Open both and edit only one, then inspect both after saving.",One browser workspace and its explicit file operations.
+DEL-09-03,PKG-09,M,An evaluation criterion can give away the answer.,Read the actual messages and reopen the case independently.,One experiment with two arrangements and its portable case.
+DEL-10-01,PKG-10,M,A missing server or hidden Labs control can send a person elsewhere.,"Repeat off, on and disconnected with the intended destination visible.",A small number of insertion points with host router and environment state.
+DEL-10-02,PKG-10,M,A new destination or newer draft can be mistaken for the original.,Change target and draft independently before confirmation.,"One local effect at a host boundary, including refusal."
+DEL-11-01,PKG-11,M,A changed file in a trusted path inherits desktop access.,Build to a fresh location and compare with a separately retained digest.,One version pairing and two outputs with distinct authority.
+DEL-11-02,PKG-11,M,A documentation shortcut can skip an executable input.,Change a Skill and a host patch individually and check both routes.,One gate and its nightly complement.

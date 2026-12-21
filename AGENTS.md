@@ -1,55 +1,38 @@
 ---
 name: chirality-app-standing-instructions
-description: How to work in Chirality App during the transition to T3 Code.
+description: How to work on the Chirality custom frontend for T3 Code.
 metadata:
   kind: instruction
   surface: standing
 ---
 # Working in chirality-app
 
-Chirality App is a general-purpose scratchpad for making instruments,
-applications and the environment itself. Read `README.md` and `docs/PRD.md`.
-Distinguish new work on a T3 Code frontend from the Engine-based desktop
-that supports existing conversations. The proposed frontend uses Skills for
-readable methods and Workflows for T3's executable programs. The Library
-edition and the existing desktop still call readable methods workflows.
+Chirality is a custom frontend for T3 Code and a direct instrument
+that also works without it. Read [README.md](README.md) and the
+[PRD](docs/PRD.md). Skills are readable methods. Workflows are executable
+programs under a T3 server's authority. The owner retired the Engine
+desktop in full. The [reference source](https://github.com/sgttomas/chirality-app/tree/app-engine/reference-main)
+retains its own instructions. Do not import, change or delete a profile
+as a consequence of retirement.
 
-The App decides which operations to offer and what they may affect.
-Independent Engine development has ended. App owns its transition.
-Preserve the existing access path while REQ-02 and OQ-09 apply.
-
-For the Engine-based desktop, read the Engine specification and `AGENTS.md` in
-`sgttomas/chirality-engine` at the revision pinned in
-`apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`.
-Use `docs/PRD.md` where present and `SPEC.md` on earlier revisions.
-
-The Engine-based desktop is in `apps/desktop`. The earlier v4 code and its
-governance documents are retired. They are kept at the tags
-`app-v4/reference-main` and `app-v4/reference-interface`. See the pinned
-Engine specification’s non-goals for the design choices to avoid.
-
-Use the [accepted decomposition](execution/_Decomposition/DECOMPOSITION.md)
-and [product structure](execution/PRODUCT_STRUCTURE.md) together. Check
-the PRD basis and any later accepted changes before planning. The desktop
-requirements, studies and open decisions have different standing.
-Exercise the verification environment on the existing desktop before
-dependent implementation. The study stays out of production.
+Read the [decomposition](execution/_Decomposition/DECOMPOSITION.md)
+and [product structure](execution/PRODUCT_STRUCTURE.md) together.
+Check the owner's current direction and the product basis before planning.
+Requirements, intentions, experiments and open choices have different standing.
 
 ## Finding the project records
 
-Use an App checkout without staged copies of other projects. The Library
-query walks the whole tree, including ignored files. A staged desktop
-Library contains its own deliverables with overlapping IDs. If staged,
-leave it intact and use a clean App checkout at the same commit for
-committed comparisons. Inspect uncommitted work in the original separately.
-Check the reported project revision and any errors before using the result.
+Use a clean App tree without other projects inside it. The query walks
+ignored directories too. If a staged copy is present, leave it intact.
+Use a clean export in a separate Git checkout at the same revision for
+committed comparisons and inspect uncommitted work in the original.
+Check the reported revision, differences and errors before using the result.
 
-For example, to trace the workflow picker, start at DEL-01-06. Check
-which part tests the supplied text at dispatch and which needs a live
-reply. Use the fetched base in `touches origin/main...HEAD` when local
-`main` is stale. With `LIBRARY_ROOT` exported, the optional local
-regression `python3 tools/test_project_entry.py` exercises the query
-from a separate project and the staged-copy case.
+For example, to trace a change to draft insertion begin at DEL-10-02.
+Follow the need for a reviewed message to DEL-09-03 and the need for
+a reliable return route to DEL-10-01. Check which test uses a stand-in
+and which one exercises the actual caller. Use the fetched base in
+`touches origin/main...HEAD` when local `main` is stale.
 
 ## How the work is organised
 
@@ -137,9 +120,8 @@ hold or required check, and does not replace independent review.
 
 For this undertaking’s entry, decomposition, setup and verification use
 `sgttomas/chirality-library` at `library-v3.11.0`
-(`ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f`). The desktop bundle has
-its own pin below. Examine shipped methods at the shipped
-edition.
+(`ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f`). Use the separate
+product input pin below when examining supplied methods.
 Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
 and check for local differences in the inputs before relying on it.
 Load roles and methods there through `agents/` and `workflows/index.json`.
@@ -165,15 +147,19 @@ material that readers need to review, use or recover the work.
 
 ## How to work
 
-- Use the pinned Engine only through its API in the existing desktop.
-  Bring unmet needs to App. Keep workspace and instrument design here.
-  Keep trials separate from installed frontends and working profiles.
-- The Engine-based desktop bundles the Chirality Library at
-  tag `library-v4.1.0`, commit `3d7f6794cc0c180bff71706fe55ca86e71c3edaa`;
-  changing it is a deliberate change.
-- T3 Code is the upstream host for new work. Check its actual version
-  before testing a custom frontend. Chirality 3.0.1 (tag `v3.0.1`)
-  remains a design reference for the existing desktop.
+- App owns the direct instrument and its integration. Keep the offline
+  entry independent of host imports. T3 owns the desktop, servers,
+  ordinary development tools, agents, workflow execution and permissions.
+- Use the host at `frontend/upstream.json`. Check the installed version
+  independently before recommending a directory. Assemble changes on
+  disposable exports. Preserve the upstream checkout, notices and locks.
+  Follow [the build and recovery guide](tools/README.md).
+- The supplied adaptations derive from Library 4.1.0,
+  `3d7f6794cc0c180bff71706fe55ca86e71c3edaa` in `methods/library.json`.
+  Keep source, attribution, resources and execution conditions together.
+  A copy or a successful discovery grants no permission.
+- Leave the person's desktop and user data alone. Only the person selects
+  a custom frontend to trust. Never update a trusted directory in place.
 - Keep modules small and single-purpose (about 600 lines at most), types at
   every boundary, and tests on data the actual provider produced.
 - Interface text: say what the person needs, once. No explanatory text,
@@ -187,6 +173,9 @@ material that readers need to review, use or recover the work.
   and verify the actual data directory. Never seed from personal profiles
   or commit T3 state. Keep unapproved skills outside provider discovery
   and executable drafts outside watched directories and loaders.
+- Use the isolated fixtures in `npm run frontend -- --check --full`.
+  Avoid the upstream desktop suite’s default global setup. It downloads
+  an Electron runtime even when npm install scripts are disabled.
 - No agent signs in, enters or reads a credential. Live model turns need the
   owner's own sign-in.
 - Ordinary packages from npm and crates.io may be added and are pinned in the
@@ -204,38 +193,31 @@ Branch from `main` with a prefix naming the author (`claude/`, `codex/`,
 settings, branch protection, rulesets or required checks requires the owner's
 approval first.
 
-PRs are change records, not test gates. Three things before a PR merges:
+Three things before a PR merges.
 
-1. **Hosted check (`harness` in `.github/workflows/checks.yml`):** safety scans
-   on every change (conflict markers, forbidden paths or files — staged Library
-   or Codex trees, Codex homes, session records, credentials, API tokens or
-   private keys — plus HTTPS and cross-lockfile revision agreement for all
-   engine pins). Every route checks tracked ownership, required step
-   justifications and inputs read from documentation. All PRs require
-   independent review. On code, affected build inputs or uncertainty
-   run `npm run typecheck`, `npm run build`, `cargo check --locked`,
-   the build boundary and source checks and the desktop workflow caller.
-   Report changed-line coverage for review. Exercise the verification controls on
-   changes to the checks and their inputs. Ordinary documentation keeps
-   the short route. The router reports the compared commits and reasons.
-2. **Evidence by use:** the author exercises the app or change locally at the
+1. **Hosted check.** Keep `harness` in `.github/workflows/checks.yml`.
+   On every route scan for conflicts, forbidden inputs and credentials,
+   check the tracked inputs and localities, justify the steps against the
+   scopes and check the controls. Ordinary prose keeps the short route.
+   For executable inputs, dependencies, methods or uncertainty, run
+   `npm run direct` and `npm run frontend -- --check`. Integration
+   controls and uncertainty take the full route, adding `--full`.
+   Record the compared commits, reason and advisory changed-line coverage.
+2. **Evidence by use.** The author exercises the app or change locally at the
    head commit and records that commit, the commands run and safe-to-publish
-   outputs in the PR. This repository is public; private evidence stays out of
+   outputs in the PR. This repository is public. Private evidence stays out of
    the PR and is kept where reviewers can read it until merge.
-3. **Independent review:** follow "How agents are organised" above. For
-   high-consequence changes — judged by effect, not file alone:
-   Library/Codex staging or digest verification, bundle integrity, engine or
-   dependency pinning, Tauri capabilities/CSP/runtime bootstrap, or release
-   identity/signing — each reviewer runs the decisive check or comparison
-   themselves at the reviewed commit rather than relying on the author's record.
+3. **Independent review.** Follow "How agents are organised" above. For
+   high-consequence changes, each reviewer runs the decisive check
+   or comparison at the reviewed commit. Judge the effect, including
+   method and dependency pins, activation, private content, draft or
+   server targeting, build integrity, desktop authority and recovery.
 
-When an interface changes, the independent reviewer checks the affected
-`MustHold` conditions against the actual provider and callers. All seven
-module roots retain review.
+When an interface changes, check the affected `MustHold` conditions
+against the actual provider and callers. All module roots retain review.
 
 Changed-line coverage is advisory. Review gaps, unavailable measurements
-and removed behaviour. Use only preinstalled native coverage tools. A failed
-test or missing required evidence still blocks reliance. Use mutation
+and removed behaviour. A failed test or missing required evidence still blocks reliance. Use mutation
 locally for a specific risk or disputed assertion. No routine mutation
 run is required. Prefer a direct regression for a known fault.
 
@@ -259,8 +241,8 @@ both merging and arming auto-merge:
   [recovery procedure](tools/README.md#main-recovery) before lifting a hold.
 - **Clean merges stay put:** a PR that merges cleanly is not updated or re-run
   merely because another PR touched the same file, **except** for overlapping
-  high-consequence changes (staging/digest, pinning, capabilities/CSP/bootstrap,
-  release identity — whether or not they touch the same file): while an earlier
+  high-consequence changes (the same effect or trust boundary, even in
+  different files): while an earlier
   PR touching the same high-consequence area is open or armed, the later PR
   stays unarmed; once an earlier overlapping change lands on `main`, the later
   PR takes `main` and its reviewers repeat the decisive verification before it
@@ -271,11 +253,13 @@ both merging and arming auto-merge:
 - `checks.yml` (`harness`) runs again on every push to `main`. For both
   workflows, failed and cancelled main jobs trigger a `nightly` issue
   report naming the commit and run URL. Check for missing reports.
-- `nightly.yml` runs the full suite (`npm test`, `cargo test --locked`, plus
-  typecheck, build and verification controls) on `main` nightly and on Agent 0's dispatch after a
+- `nightly.yml` runs the project, direct and full integration suites
+  on `main` nightly and on Agent 0's dispatch after a
   batch of merges. A scheduled run skips only when the most recently finished
   `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
   by a failure at the same head does not skip; manual dispatch never skips).
-- **Heavy qualification:** full staged `.app` build
-  (`npx tauri build --bundles app`), `npm run check-bundle`, and live
-  verification of shipped controls run once per release candidate, not per PR.
+- **Qualification.** Before claiming a supported pairing, check the
+  actual installed version, independent inventory and host restore
+  controls in an authorized isolated environment. Preserve the limits of
+  client and service fixtures. Live execution, sign-in and publication
+  require their own authority.

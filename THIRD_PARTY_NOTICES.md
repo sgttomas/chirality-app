@@ -5,11 +5,11 @@
 Chirality App is an independent, unofficial project and is not affiliated with,
 endorsed by, or maintained by T3 Tools, Inc.
 
-[T3 Code](https://github.com/pingdotgg/t3code) (MIT License, Copyright (c) 2026
-T3 Tools Inc.) served as the design exemplar guiding the development of
-Chirality App's agent interface and application architecture. Although source
-code from T3 Code was not copied into this repository, its MIT License notice is
-included below in acknowledgement.
+Chirality adapts the web client of
+[T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d).
+The integration patches contain portions of that client. Its build
+generates `web/third-party-licenses.json` for the selected dependencies.
+See the upstream [branding policy](https://github.com/pingdotgg/t3code/blob/v0.1.17/TRADEMARK.md).
 
 T3 Code's MIT License applies only to its source code and grants no rights to
 T3 Tools, Inc. trademarks, service marks, trade names, wordmarks, logos, icons,
@@ -39,9 +39,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Bundled desktop components
+## Chirality Library and the standalone instrument
 
-Licenses and notices for third-party components bundled into the desktop
-application (such as IBM Plex fonts and the Chirality Library edition) are
-documented in [apps/desktop/README.md](apps/desktop/README.md) and packaged
-under `licenses/` and `library/` in the built app.
+Readable adaptations of [Chirality Library 4.1.0](https://github.com/sgttomas/chirality-library/tree/3d7f6794cc0c180bff71706fe55ca86e71c3edaa)
+retain the source and [MIT licence](https://github.com/sgttomas/chirality-library/blob/3d7f6794cc0c180bff71706fe55ca86e71c3edaa/LICENSE.md)
+of the supplied edition. Each exported Library package includes a copy.
+The standalone file embeds the notices of its bundled dependencies and
+the App licence. The Library licence is also available in About.

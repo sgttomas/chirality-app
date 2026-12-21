@@ -5,8 +5,6 @@ import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readEnginePins } from "../../tools/engine_pins.mjs";
-
 const CONFLICT_LEFT = "<".repeat(7) + " ";
 const CONFLICT_MID = "=".repeat(7);
 const CONFLICT_RIGHT = ">".repeat(7) + " ";
@@ -24,8 +22,10 @@ const TOKEN_PATTERNS = [
 ];
 
 const FORBIDDEN_PATHS = [
-  { re: /^apps\/desktop\/src-tauri\/(?:library(?:\/|$)|\.library-staging-)/, reason: "staged Library tree" },
-  { re: /^apps\/desktop\/src-tauri\/(?:codex(?:\/|$)|\.codex-staging-)/, reason: "staged Codex tree" },
+  { re: /^(?:apps\/desktop|dist|node_modules|coverage|\.agents|\.claude|\.t3)(?:\/|$)/, reason: "retired product, generated output or active profile" },
+  { re: /(^|\/)(?:\.t3|\.agents|\.claude|state\.sqlite|sessions|\.env)(\/|$)/, reason: "profile or session state" },
+  { re: /^frontend\/desk\/catalog\.json$/, reason: "generated Library material" },
+  { re: /\.(?:sqlite3?|zip|tgz|dmg|asar|exe)$/i, reason: "archive, database or executable" },
   { re: /(^|\/)\.codex(\/|$)/, reason: "Codex home" },
   { re: /(^|\/)codex-package-[^/]+\.tar\.gz$/, reason: "Codex archive" },
   { re: /(^|\/)chirality-library-[^/]+\.tar(\.gz)?$/, reason: "Library archive" },
@@ -37,36 +37,12 @@ const FORBIDDEN_PATHS = [
   { re: /(^|\/)id_(?:rsa|ed25519|ecdsa)$/, reason: "SSH private key file" },
 ];
 
-const PIN_FILES = {
-  cargoToml: "apps/desktop/src-tauri/Cargo.toml",
-  cargoLock: "apps/desktop/src-tauri/Cargo.lock",
-  npmPackage: "apps/desktop/package.json",
-  npmLock: "apps/desktop/package-lock.json",
-};
-
 function isBinary(buf) {
   const limit = Math.min(buf.length, 8192);
   for (let i = 0; i < limit; i += 1) {
     if (buf[i] === 0) return true;
   }
   return false;
-}
-
-export function checkEnginePins(root, trackedSet) {
-  const missing = Object.values(PIN_FILES).filter((path) => !trackedSet.has(path));
-  if (missing.length) return [`engine pins incomplete; missing tracked file(s): ${missing.join(", ")}`];
-  try {
-    const files = {};
-    for (const [key, path] of Object.entries(PIN_FILES)) {
-      const input = resolve(root, path);
-      if (!lstatSync(input).isFile()) return [`expected a regular file at ${path}`];
-      files[key] = readFileSync(input, "utf8");
-    }
-    readEnginePins(files);
-    return [];
-  } catch (error) {
-    return [error.message];
-  }
 }
 
 export function scanRepo(rootDir = process.cwd()) {
@@ -78,7 +54,7 @@ export function scanRepo(rootDir = process.cwd()) {
     .filter((entry) => entry.length > 0);
 
   const findings = [];
-  const trackedSet = new Set(files);
+
 
   for (const rel of files) {
     for (const rule of FORBIDDEN_PATHS) {
@@ -92,12 +68,19 @@ export function scanRepo(rootDir = process.cwd()) {
     try {
       stat = lstatSync(abs);
     } catch {
+      findings.push(`${rel}: missing tracked file`);
       continue;
     }
-    if (!stat.isFile()) continue;
+    if (!stat.isFile()) {
+      findings.push(`${rel}: expected a regular file`);
+      continue;
+    }
 
     const buf = readFileSync(abs);
-    if (isBinary(buf)) continue;
+    if (isBinary(buf)) {
+      findings.push(`${rel}: unexpected binary input`);
+      continue;
+    }
 
     const text = buf.toString("utf8");
     const lines = text.split(/\r?\n/);
@@ -125,7 +108,6 @@ export function scanRepo(rootDir = process.cwd()) {
     }
   }
 
-  findings.push(...checkEnginePins(root, trackedSet));
 
   return { filesChecked: files.length, findings };
 }

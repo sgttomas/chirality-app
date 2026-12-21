@@ -1,0 +1,35 @@
+id: DEL-09-03
+name: Engineer the environment
+needs:
+  - from: DEL-09-01
+    condition: The distinct App method supplies the intervention, variable and contrary case for the
+      first comparison.
+    evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-003
+  - from: DEL-09-02
+    condition: The editor exposes a selected original and an independently changeable or discarded variation,
+      so the brief can use exactly the reviewed version.
+    evidence: execution/PKG-09/DEL-09-02/ScopeOfWork.md::AC-002
+  - from: DEL-09-02
+    condition: The direct entry works without an agent or host action so a recipient can vary a saved
+      comparison independently.
+    evidence: execution/PKG-09/DEL-09-02/ScopeOfWork.md::AC-004
+  - from: external:Practitioners
+    condition: A receiving practitioner can try the alternative and the ordinary route on comparable
+      cases and describe effort and limitations.
+    when: Before claiming comparative value or deciding on ongoing upkeep.
+    evidence: docs/PRD.md::Would the App change what someone can undertake?
+code_paths:
+  - frontend/desk/Comparison.tsx
+  - frontend/desk/StartingPoints.tsx
+  - frontend/desk/encounter.ts
+  - frontend/desk/DraftAction.tsx
+  - frontend/desk/Handover.tsx
+  - frontend/desk/SkillDesk.tsx
+  - frontend/desk/desk*.css
+  - frontend/desk/encounter.test.ts
+  - frontend/desk/DraftAction.test.tsx
+  - tests/offline.mjs
+checks:
+  - frontend/desk/encounter.test.ts
+  - frontend/desk/DraftAction.test.tsx
+  - tests/offline.mjs

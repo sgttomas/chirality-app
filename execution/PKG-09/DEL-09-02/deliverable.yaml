@@ -1,0 +1,30 @@
+id: DEL-09-02
+name: Keep a method of my own
+needs:
+  - from: DEL-09-01
+    condition: A verified input makes the supplied original a reliable recovery reference when a local
+      edit is declined.
+    evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-001
+  - from: DEL-09-01
+    condition: IF-26 supplies source identities, instructions, conditions, licences and companion modes
+      for namesake selection and package comparison.
+    evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-002
+  - from: external:Browser
+    condition: Explicit local file selection and download let a clean session reopen the chosen copy
+      without a provider or network.
+    evidence: execution/PRODUCT_STRUCTURE.md::IF-27
+code_paths:
+  - frontend/desk/Actions.tsx
+  - frontend/desk/Brand.tsx
+  - frontend/desk/SkillDesk.tsx
+  - frontend/desk/SkillReader.tsx
+  - frontend/desk/MethodText.tsx
+  - frontend/desk/skills.ts
+  - frontend/desk/Handover.tsx
+  - frontend/desk/desk*.css
+  - frontend/styles.d.ts
+  - frontend/desk/skills.test.ts
+  - tests/offline.mjs
+checks:
+  - frontend/desk/skills.test.ts
+  - tests/offline.mjs

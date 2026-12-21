@@ -1,54 +1,83 @@
 # Chirality App
 
-Chirality App is a general-purpose scratchpad for developing instruments,
-applications and the working environment itself. You can start with a
-question, try a method and keep a tool someone else can use.
+Chirality is a place to develop a way of working. Try an instruction,
+change what an agent encounters, inspect the difference and keep a
+method or a tool you can use outside the conversation.
 
-New work is directed toward a custom frontend for
-[T3 Code](https://github.com/pingdotgg/t3code). This repository still
-builds the Engine desktop. The proposed frontend distinguishes
-**Skills**, readable methods that people can adapt, from **Workflows**,
-executable programs run by a T3 server.
+The App is an independent, unofficial custom frontend for
+[T3 Code](https://github.com/pingdotgg/t3code). T3 Tools, Inc. has no
+affiliation with this project and does not endorse or maintain it.
+Chirality also builds a single offline HTML file with the same direct
+instrument. You can begin there without T3, an account or a network.
 
-The [existing desktop](apps/desktop/README.md) remains available for
-earlier conversations. It calls its readable methods workflows. The
-[reference tree](https://github.com/sgttomas/chirality-app/tree/app-engine/reference-main)
-preserves its development source at the transition. The host's optional
-[conversation import](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/welcome-page.md#projects-and-conversation-import)
-can omit history and share a supplier session. It has not been qualified
-as an App upgrade.
+## Start with a correction
 
-The [product requirements](docs/PRD.md) describe that experience and the
-broader aim of helping people discover and develop what they want to do,
-on their own, with others and with agents.
+Open **Skills → Engineer the environment**. The first case asks how to
+treat additional checking hours in a forecast. On one side the agent
+sees the request alone. On the other it also sees a suggestion to find
+the project's current practice. Change the request or move the suggestion
+into a separate file or a later reply.
 
-## What this repository holds
+- **Prepare a brief** combines your own steering with the method you
+  choose. Review the full text. **To draft** returns to an eligible
+  empty T3 composer. Check its destination and choose **Insert in draft**
+  or **Cancel**. Sending remains a separate action. **Copy** works even
+  when there is no eligible destination.
+- **Compare** keeps observations with their inputs. **Save case**
+  includes your private notes. **Open case** brings it back. Give a
+  participant only the intended message and any chosen reference.
+- **Edit a copy** leaves the original available. Save a file or a
+  Library package before closing or reloading. Reopen a Markdown entry
+  with **Open skill file**. A loose file brings no companions with it.
 
-- **The Engine-based desktop** in `apps/desktop` uses the
-  standard layout built from Engine’s adapter and interface parts. On
-  `main`, Engine v0.5.0 manages Codex, Claude Code and Antigravity.
-  Install and update them from the App. Check [how earlier conversations
-  are handled](apps/desktop/README.md#opening-earlier-work) before upgrading.
-  See [its README](apps/desktop/README.md).
-- **App v3.0.1**, an earlier release, at the tag `v3.0.1`. Its design language
-  (layout, type, colour, spacing, the feel of the navigator and conversation)
-  carries forward.
-- **An earlier, unreleased attempt at v4**, kept for reference at the
-  `app-v4/*` tags (`app-v4/reference-main`, `app-v4/reference-interface`).
-  The pinned Engine's `docs/PRD.md` records lessons from that work.
+**Skills** are readable methods. **Workflows** are programs managed by a
+T3 server. They can stay off. Reading, copying or saving a Skill never
+registers one with an agent or enables a Workflow. A workflow definition
+can run code even during validation. Use the host's controls only for
+programs and environments you intend to authorize.
 
-## Related repositories
+## Build
 
-| Repository | What it is |
-| --- | --- |
-| `sgttomas/chirality-engine` | Closed project. The existing desktop retains the published Engine 0.5.0 pairing |
-| `sgttomas/chirality-library` | Reusable engineering methods, roles and tools |
+On Apple silicon macOS use Git, Node 26, npm and an installed Chrome.
+These commands fetch the pinned public source revisions into a new
+temporary location and build the offline file.
 
-## Acknowledgements and third-party notices
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+inputs="$(mktemp -d)/inputs"
+npm run inputs -- "$inputs"
+export LIBRARY_SOURCE="$inputs/library" T3_SOURCE="$inputs/t3.git"
+npm run direct
+open dist/Chirality.html
+```
 
-[T3 Code](https://github.com/pingdotgg/t3code) (MIT License, Copyright (c) 2026
-T3 Tools Inc.) served as the design exemplar guiding Chirality App's agent
-interface and application architecture. Chirality App is an independent,
-unofficial project and is not affiliated with, endorsed by, or maintained by
-T3 Tools, Inc. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full
-license notice.
+For the full frontend, build from a clean App commit to a **new**
+directory. The installed desktop stays unchanged. Keep the printed
+inventory digest separately.
+
+```sh
+npm run frontend -- "$HOME/Chirality-$(git rev-parse --short HEAD)" --full
+```
+
+Read the [verification and recovery guide](tools/README.md) before
+selecting a build. A custom frontend receives the desktop's access to
+connected machines, conversations and commands. Use a verified copy
+only with its matching desktop. T3 remembers the selected path and can
+reload it after a change. Save work first. **View → Restore Bundled
+Frontend** restores the interface independently of the custom page.
+
+## Development
+
+- [Product requirements](docs/PRD.md) and [the current allocation](execution/_Decomposition/DECOMPOSITION.md)
+  separate the first product from questions about its future.
+- [The structure](execution/PRODUCT_STRUCTURE.md) locates the direct
+  workspace, T3 integration, source selection and assembly.
+- [Build and verification](tools/README.md) covers source pins,
+  control tests, ordinary development and comparison with stock T3.
+- [Notices](THIRD_PARTY_NOTICES.md) cover upstream software and adapted
+  Library material.
+
+The Engine-based App is retired. [Reference source](https://github.com/sgttomas/chirality-app/tree/app-engine/reference-main)
+and prior release tags remain available. There is no migration or
+continuity guarantee for its profiles. This build does not install a
+desktop, transfer conversations or remove earlier software.
