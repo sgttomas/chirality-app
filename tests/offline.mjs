@@ -535,12 +535,8 @@ try {
   assert.equal(await results.count(), 0);
   await way(0);
   await door(1);
-  if (author) {
-    await button("Brief").click();
-    assert.equal(await field("Your steering").inputValue(), "");
-  } else {
-    assert.equal(await field("What would you like to be able to do?").inputValue(), "");
-  }
+  await button("Brief").click();
+  assert.equal(await field("Your steering").inputValue(), "");
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
