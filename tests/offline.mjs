@@ -75,14 +75,16 @@ try {
   }
   const door = (i) => page.locator(".door").nth(i).click();
   const way = (i) => page.locator(".ways button").nth(i).click();
-  const workshop =
-    source.draft ?? source.methods.find((m) => m.name === "engineer-the-environment");
+  assert.equal(source.draft, undefined);
+  const workshop = source.methods.find((m) => m.name === "engineer-the-environment");
   const thinking = source.methods.find((m) => m.name === "develop-my-thinking");
   const author = source.methods.find((m) => m.name === "develop-a-method");
   const matrix = source.methods.find((m) => m.name === "create-skill").files[
     "resources/framework-matrix.md"
   ];
-  const all = source.methods.length + (source.draft ? 1 : 0);
+  assert(workshop && thinking && author && matrix);
+  const all = source.methods.length;
+  assert.equal(all, 32);
   const results = page.locator(".method-row .result");
   await page.getByRole("heading", { name: "What would you like to do?" }).waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -238,7 +240,7 @@ try {
   }
   await way(0);
   await door(2);
-  await checkSource(source.draft ? "Original draft" : workshop.source);
+  await checkSource(workshop.source);
   assert.equal(await button("To draft").count(), 0);
   assert.equal(await button("Compare").getAttribute("aria-pressed"), "true");
   assert.equal(await button("Other starting points").count(), 0);
@@ -334,9 +336,7 @@ try {
   await field("Editable skill copy").fill("A different approach.");
   await button("Show original").click();
   const originalText = workshop.files["SKILL.md"];
-  const expectedOriginal = source.draft
-    ? originalText
-    : originalText.slice(originalText.indexOf("\n---\n", 4) + 5);
+  const expectedOriginal = originalText.slice(originalText.indexOf("\n---\n", 4) + 5);
   assert.equal(
     await page.getByLabel("Original skill").locator("pre").textContent(),
     expectedOriginal,
@@ -344,7 +344,9 @@ try {
   await button("Brief").click();
   await field("Skill to include").selectOption("variation");
   await button("Copy brief").click();
-  assert((await clipboard()).endsWith("A different approach."));
+  const editedBrief = await clipboard();
+  assert(editedBrief.includes('name: "engineer-the-environment-local"'));
+  assert(editedBrief.endsWith("A different approach."));
   await button("Edit a copy").click();
   await button("Discard copy").click();
   await button("Discard changes").click();
@@ -375,7 +377,23 @@ try {
       .locator(".method-row strong")
       .filter({ hasText: /create workflow/i })
       .count(),
-    source.methods.some((m) => m.name === "create-workflow") ? 1 : 0,
+    1,
+  );
+  await field("Find a skill").fill("Excel");
+  assert.equal(
+    await page
+      .locator(".method-row strong")
+      .filter({ hasText: /develop an instrument/i })
+      .count(),
+    1,
+  );
+  await field("Find a skill").fill("conduct-independent-review");
+  assert.equal(
+    await page
+      .locator(".method-row strong")
+      .filter({ hasText: /conduct independent review/i })
+      .count(),
+    1,
   );
   await field("Find a skill").fill("project-setup");
   await page

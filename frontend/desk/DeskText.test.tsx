@@ -8,7 +8,7 @@ import { DraftContext } from "./DraftAction";
 import { PrepareBrief } from "./Handover";
 import { english, type DeskLanguage } from "./deskLanguage";
 import { blank, serialize } from "./encounter";
-import { startWork, templateFor, workshop } from "./skills";
+import { assemble, startWork, templateFor, workshop } from "./skills";
 
 const translated: DeskLanguage = {
   ...english,
@@ -74,24 +74,21 @@ it("localizes controls without changing the case, reference boundary or offered 
 
 it("switches the steering label and leaves the selected variation byte-for-byte alone", () => {
   const body = "The same request\nDo not localize this text.\n";
+  const template = templateFor(workshop);
+  const edit = { ...template.initial, body };
   const work = {
     ...startWork(workshop),
     steering: "  A file.  ",
     choice: "variation" as const,
-    edit: { name: "", body },
+    edit,
   };
   const view = (
-    <PrepareBrief
-      work={work}
-      skill={workshop}
-      template={templateFor(workshop)}
-      change={unexpectedEdit}
-    />
+    <PrepareBrief work={work} skill={workshop} template={template} change={unexpectedEdit} />
   );
   const after = renderWithText(view, translated);
   expect(after.html).toContain('aria-label="Votre consigne"');
   expect(after.offers).toEqual([
-    "  A file.  \n\nUse the following instructions for this request.\n\n" + body,
+    "  A file.  \n\nUse the following instructions for this request.\n\n" + assemble(template, edit),
   ]);
   expect(after.offers).toEqual(renderWithText(view).offers);
 });

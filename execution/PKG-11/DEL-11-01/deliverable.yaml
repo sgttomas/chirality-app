@@ -17,8 +17,8 @@ needs:
     when: For integrated packaging after the input fixtures.
     evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-002
   - from: DEL-09-01
-    condition: The App method supplies the intervention and contrary example used for the first comparison
-      alongside the Library entries.
+    condition: The supplied Engineer the environment Skill provides the intervention and contrary
+      guidance alongside the other Library entries.
     evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-003
   - from: DEL-09-02
     condition: The direct entry permits inspection, change and recovery without any host action, providing

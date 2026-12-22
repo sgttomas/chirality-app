@@ -5,7 +5,7 @@ import { Comparison } from "./Comparison";
 import { DraftAction, DraftContext } from "./DraftAction";
 import { PrepareBrief } from "./Handover";
 import { blank, type Case } from "./encounter";
-import { revise, startWork, templateFor, workshop } from "./skills";
+import { assemble, fromMarkdown, revise, startWork, templateFor, workshop } from "./skills";
 
 // The supplied action can only see its text. Capture the separate clicks without a host or a provider.
 function capture(content: ReactNode) {
@@ -71,22 +71,39 @@ it("excludes a reference file and treats a later reply as a distinct choice", ()
 });
 
 it("exposes the exact selected brief and nothing for a discarded selection", () => {
+  const template = templateFor(workshop);
+  const edit = { ...template.initial, body: "My edited copy.\n" };
   const work = revise(
     { ...startWork(workshop), steering: "Only my steering", choice: "variation" },
-    {
-      name: "",
-      body: "My edited copy.\n",
-    },
+    edit,
   );
-  const props = { skill: workshop, template: templateFor(workshop), change: vi.fn() };
+  const props = { skill: workshop, template, change: vi.fn() };
   const selected = capture(<PrepareBrief {...props} work={work} />);
   expect(selected.choices.map((item) => item.text)).toEqual([
-    "Only my steering\n\nUse the following instructions for this request.\n\nMy edited copy.\n",
+    "Only my steering\n\nUse the following instructions for this request.\n\n" +
+      assemble(template, edit),
   ]);
   const missing = capture(
     <PrepareBrief {...props} work={{ ...work, edit: null, discarded: work.edit }} />,
   );
   expect(missing.choices).toHaveLength(0);
+  const local = fromMarkdown("local.md", "# Local copy\n", 1);
+  const localTemplate = templateFor(local);
+  const localEdit = { name: "", body: "Loose edit.\n" };
+  const localSelected = capture(
+    <PrepareBrief
+      skill={local}
+      template={localTemplate}
+      change={vi.fn()}
+      work={revise(
+        { ...startWork(local), steering: "Only my steering", choice: "variation" },
+        localEdit,
+      )}
+    />,
+  );
+  expect(localSelected.choices.map((item) => item.text)).toEqual([
+    "Only my steering\n\nUse the following instructions for this request.\n\nLoose edit.\n",
+  ]);
   expect(capture(<DraftAction text={" \n "} />).choices).toHaveLength(0);
   expect(renderToStaticMarkup(<DraftAction text="Standalone" />)).toBe("");
 });

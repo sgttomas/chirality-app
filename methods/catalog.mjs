@@ -182,18 +182,8 @@ export function catalogue(directory) {
   assert.deepEqual(index.methods.map((m) => m.name).sort(), Object.keys(integrity.packages).sort());
   const methods = index.methods.map((m) => loadSkill(files, m, integrity.packages));
   const notice = read(files, "LICENSE.md");
-  const skill = readFileSync(join(root, "methods/engineer-the-environment/SKILL.md"), "utf8");
-  const { fields } = header(skill);
-  assert.equal(fields.name, "engineer-the-environment");
-  assert.equal(fields.metadata.surface, "skill");
-  const draft = {
-    name: fields.name,
-    source: "Chirality",
-    description: fields.description,
-    files: { "SKILL.md": skill },
-  };
-  assert.equal(new Set([...methods, draft].map((m) => m.name)).size, methods.length + 1);
-  return { methods, draft, notice };
+  assert.equal(new Set(methods.map((m) => m.name)).size, methods.length);
+  return { methods, notice };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -203,6 +193,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   writeFileSync(temp, JSON.stringify(data) + "\n", { flag: "wx" });
   renameSync(temp, target);
   console.log(
-    `${pin.tag} ${pin.commit} · ${pin.files} verified files · ${data.methods.length} native Skills and one App method`,
+    `${pin.tag} ${pin.commit} · ${pin.files} verified files · ${data.methods.length} native Skills`,
   );
 }

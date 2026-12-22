@@ -44,6 +44,7 @@ const patterns: Record<string, string[]> = {
   "engineer-the-environment": ["exercise-the-system", "reflect-on-work", "software-activation"],
   "create-workflow": ["create-skill", "engineer-the-environment", "exercise-the-system"],
   "question-the-comparison": ["exercise-the-system", "discover-what-you-decided-for-me"],
+  "conduct-independent-review": ["bounded-reconciliation", "audit-scope-closure", "exercise-the-system"],
 };
 
 export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
@@ -412,9 +413,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           <span className="mono">
             {s.kind === "library"
               ? s.method.source
-              : s.kind === "file"
-                ? t.localFile + " · " + s.method.description
-                : t.originalDraft}
+              : t.localFile + " · " + s.method.description}
           </span>
         </div>
         <div className="ch-heading">

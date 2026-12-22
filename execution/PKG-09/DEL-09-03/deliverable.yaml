@@ -8,8 +8,8 @@ needs:
     condition: The unit runner must exercise a message capture component without the integrated composer.
     evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: DEL-09-01
-    condition: The distinct App method supplies the intervention, variable and contrary case for the
-      first comparison.
+    condition: The supplied Engineer the environment Skill supplies the intervention, variable and
+      contrary case alongside the comparison workbench.
     evidence: execution/PKG-09/DEL-09-01/ScopeOfWork.md::AC-003
   - from: DEL-09-02
     condition: The editor exposes a selected original and an independently changeable or discarded variation,

@@ -67,8 +67,13 @@ it(
       .toBeVisible();
     await userEvent.click(button("Project paths"));
     await userEvent.click(button("Make it in a spreadsheet"));
+    await userEvent.click(button("Framework"));
+    await expect.element(page.getByRole("heading", { name: "Framework matrix" })).toBeVisible();
     await userEvent.click(button("Discover").first());
     await userEvent.click(page.getByRole("button", { name: /^Develop my thinking/ }).first());
+    await expect
+      .element(page.getByRole("heading", { name: "Develop my thinking", exact: true }))
+      .toBeVisible();
     await userEvent.click(button("Discover").first());
     await userEvent.click(page.getByRole("button", { name: /^Engineer the environment/ }).first());
     await expect

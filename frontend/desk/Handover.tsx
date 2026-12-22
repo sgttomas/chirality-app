@@ -134,12 +134,7 @@ export function PrepareBrief({
   const t = useDeskText();
   const message = brief(skill, template, work);
   const unavailable = work.choice === "variation" && !work.edit;
-  const original =
-    skill.kind === "library"
-      ? skill.method.source
-      : skill.kind === "file"
-        ? t.openedFile
-        : t.originalDraft;
+  const original = skill.kind === "library" ? skill.method.source : t.openedFile;
   return (
     <div className="ch-brief">
       <label className="ch-prompt">

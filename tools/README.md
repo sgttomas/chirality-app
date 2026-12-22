@@ -5,8 +5,8 @@
 The App uses the web client of [T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d)
 at `7d83e0cad934e53da313b1e4e410695d9706669d`. The desktop is a
 separate prerequisite for the hosted view. The original methods come
-from [Library 5.0.0](https://github.com/sgttomas/chirality-library/tree/4b6c5364934e9b32900acb94b1ef21788f958791)
-at `4b6c5364934e9b32900acb94b1ef21788f958791`. Compare
+from [Library 5.2.0](https://github.com/sgttomas/chirality-library/tree/efb9eb32c1fb64e8654874f3bfda969cd6785454)
+at `efb9eb32c1fb64e8654874f3bfda969cd6785454`. Compare
 [upstream.json](../frontend/upstream.json) and the
 [Library pin](../methods/library.json) with the actual sources before
 changing either. Project authoring uses the same Library revision.
@@ -35,16 +35,13 @@ reloading clears unsaved work. Reopening a comparison restores its two
 arrangements and notes. The case does not include conversations or a
 copy of every method in the window.
 
-The [App method](../methods/engineer-the-environment/SKILL.md) is a
-draft. The 21 supplied Skills retain the release files byte for byte.
-Read **Source and conditions** for the qualified identity, revision,
+The 32 supplied Skills retain the Library 5.2.0 release files byte for
+byte, including **Engineer the environment** and its companion comparison
+guide. Read **Source and conditions** for the qualified identity, revision,
 original package digest and links to shared prerequisites. **Show source**
 displays the entry. A brief carries only the chosen instructions and steering.
-When the selected edition lacks a dedicated thinking or method Skill,
-those starting points still support a request in your own words. Copying
-or drafting that request takes only what you typed. The Framework view
-takes its questions directly from the selected package when present.
-Only **Add to brief** copies a question into your steering.
+The Framework view takes its 12 questions directly from `create-skill`’s
+matrix resource. Only **Add to brief** copies a question into your steering.
 
 **Save package** writes `skills/<name>/` with the entry, `execution.json`
 and all companions. The ZIP also carries `LICENSE.md` and `SOURCE.json`
@@ -110,6 +107,33 @@ patches, supported platforms, locks and adjacent client behaviour.
 Exercise the same task against the new version, including a named
 unavailable environment. Retain the bundled client until the proposed
 combination has been examined. Never overwrite an older trusted path.
+
+## Finding the project records
+
+Each deliverable has a locality, `execution/PKG-nn/DEL-nn-nn/`, holding
+only `ScopeOfWork.md` and `deliverable.yaml`; code, tests, schemas,
+fixtures and validation references live outside `execution/`. From the
+App repository root (with Git/HEAD, Python 3.12+, PyYAML and the
+selected Library checkout at the absolute path `LIBRARY_ROOT`), run:
+
+```sh
+PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project . neighborhood DEL-nn-nn
+PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project . touches origin/main...HEAD
+```
+
+Use a clean App tree without other projects inside it; the query walks
+ignored directories too. If a staged copy is present, leave it intact:
+use a clean export in a separate Git checkout at the same revision for
+committed comparisons and inspect uncommitted work in the original.
+Check the reported revision, differences and errors before relying on
+the result. A query that fails is not an empty answer: read the files
+directly and report the check unavailable.
+
+For example, to trace a change to draft insertion begin at DEL-10-02,
+follow the need for a reviewed message to DEL-09-03 and the need for a
+reliable return route to DEL-10-01, check which test uses a stand-in
+and which exercises the actual caller, and use `origin/main...HEAD`
+when local `main` is stale.
 
 ## Before integrating the views
 

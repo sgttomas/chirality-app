@@ -1,7 +1,7 @@
-import { library, workshop, type Skill } from "./skills";
+import { library, type Skill } from "./skills";
 import type { DeskLanguage } from "./deskLanguage";
 
-export const collection = [workshop, ...library];
+export const collection = library;
 const byName = new Map(collection.map((s) => [s.method.name, s]));
 export const pick = (id: string) => byName.get(id);
 

@@ -1,4 +1,4 @@
-import { available, collection, find, parseFramework, pick } from "./discovery";
+import { available, collection, find, framework, parseFramework, pick } from "./discovery";
 import { english } from "./deskLanguage";
 
 import { expect, it } from "vite-plus/test";
@@ -16,10 +16,9 @@ import {
   revise,
   startWork,
   templateFor,
-  workshop,
 } from "./skills";
 
-const reserved = new Set([catalog.draft.name, ...catalog.methods.map((m) => m.name)]);
+const reserved = new Set(catalog.methods.map((m) => m.name));
 
 it("keeps the attribution of a separate draft independent of its editable instructions", () => {
   for (const skill of library) {
@@ -50,7 +49,7 @@ it("keeps the attribution of a separate draft independent of its editable instru
 it("uses the exact supplied entry or the exact assembled variation for every skill", () => {
   const steering = "  Show me one counterexample.\n";
   const start = steering + "\n\nUse the following instructions for this request.\n\n";
-  for (const skill of [workshop, ...library]) {
+  for (const skill of library) {
     const template = templateFor(skill);
     expect(template.blocked).not.toBe(true);
     const work = { ...startWork(skill), steering, file: "execution.json" };
@@ -77,7 +76,7 @@ it("uses the exact supplied entry or the exact assembled variation for every ski
 });
 
 it("takes every supplied companion and execution condition unchanged while editing one entry", () => {
-  expect(library).toHaveLength(21);
+  expect(library).toHaveLength(32);
   for (const skill of library) {
     const { method } = skill;
     const before = JSON.stringify(method);
@@ -87,7 +86,7 @@ it("takes every supplied companion and execution condition unchanged while editi
     const kit = packageFor(skill, template, edit);
     expect(kit?.files[entry]).toBe(assemble(template, edit));
     expect(kit?.files[entry]).toContain(
-      "chirality-commit: 4b6c5364934e9b32900acb94b1ef21788f958791",
+      "chirality-commit: efb9eb32c1fb64e8654874f3bfda969cd6785454",
     );
     expect(kit?.files[entry]).toContain("skills/" + method.name + "/SKILL.md");
     expect(kit?.files[entry]).not.toContain("\nallowed-tools:");
@@ -176,6 +175,7 @@ it("refuses a relabelled source, a missing condition and a template from a names
 it("keeps every supplied entry reachable by exact name, independently of discovery suggestions", () => {
   const guides = available(english.guides);
   const shown = [...guides.grouped.flatMap((group) => group.skills), ...guides.other];
+  expect(guides.other).toEqual([]);
   expect(shown.map((s) => s.id).sort()).toEqual(collection.map((s) => s.id).sort());
   expect(guides.paths[guides.sheetIndex]?.title).toBe("Make it in a spreadsheet");
   for (const skill of collection) {
@@ -183,6 +183,9 @@ it("keeps every supplied entry reachable by exact name, independently of discove
     for (const query of [id, id.replaceAll("-", " ")]) {
       expect(find(query, collection, guides)[0]).toBe(skill);
     }
+  }
+  for (const word of ["Excel", "workbook", "spreadsheet"]) {
+    expect(find(word, collection, guides)).toContain(pick("develop-an-instrument"));
   }
   const file = fromMarkdown("file.md", "---\nname: project-setup\n---\nMy own copy", 1);
   const selected = find("project-setup", [file, ...collection], guides);
@@ -193,6 +196,8 @@ it("keeps every supplied entry reachable by exact name, independently of discove
 });
 
 it("takes all twelve questions from the given matrix without assigning a skill to a cell", () => {
+  expect(framework?.planes).toHaveLength(3);
+  expect(framework?.matrix).toHaveLength(4);
   const rows = [
     "| | A | B | C |",
     "|---|---|---|---|",

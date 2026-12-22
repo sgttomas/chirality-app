@@ -113,7 +113,6 @@ export function deskLanguage(gt: Translate) {
     fileError: gt`Choose a non-empty UTF-8 Markdown file up to 500,000 characters.`,
     dismissError: gt`Dismiss file error`,
     openedFile: gt`Opened file`,
-    originalDraft: gt`Original draft`,
     steering: gt`Your steering`,
     workshopHint: gt`Where did you have to step in? What should happen next time?`,
     skillHint: gt`What should the agent do with this skill?`,
