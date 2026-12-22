@@ -90,138 +90,6 @@ export function discoveryText(gt: Translate) {
       gt`Build and check a data application against an accepted specification.`,
     ],
   ];
-  const situations: Problem[] = [
-    [
-      gt`Two estimates agree, but count different work.`,
-      "estimate price staffing totals double counting",
-      [
-        [
-          "question-the-comparison",
-          gt`Trace the hours included in each estimate before using the totals.`,
-        ],
-        ["analysis-binding", gt`Trace the calculation to its inputs and assumptions.`],
-        ["define-work", gt`Check which contributions each estimate should cover.`],
-        [
-          "discover-what-you-decided-for-me",
-          gt`Try another defensible way to count the same hours. Which choice was implicit?`,
-        ],
-      ],
-    ],
-    [
-      gt`I keep correcting the same decision.`,
-      "correction mistake repeat rules instruction prompt",
-      [
-        [
-          "engineer-the-environment",
-          gt`Change what the next agent can find before it makes the decision.`,
-        ],
-        ["develop-a-method", gt`Try a different way to make the decision on the next case.`],
-        ["create-skill", gt`Capture a judgment you want someone to exercise on other jobs.`],
-        [
-          "reflect-on-work",
-          gt`Reconsider whether the original instruction still serves its purpose.`,
-        ],
-      ],
-    ],
-    [
-      gt`The checks passed. The result still looks wrong.`,
-      "test validation stale report discrepancy",
-      [
-        [
-          "exercise-the-system",
-          gt`Follow one changed input all the way to the result the recipient sees.`,
-        ],
-        [
-          "bounded-reconciliation",
-          gt`Trace a particular change into the caller or document that still disagrees.`,
-        ],
-        ["reconciliation", gt`Check that the result still serves the intended use.`],
-        ["software-activation", gt`Check whether the development tools ever exercised that path.`],
-      ],
-    ],
-    [
-      gt`My answer depends on a fact we can’t establish.`,
-      "uncertain assumption unknown",
-      [
-        ["domain-knowledge-intake", gt`Find the source or limits of a proposed assumption.`],
-        ["reflect-on-work", gt`Would changing the question remove the need for the assumption?`],
-        [
-          "engineer-away-the-uncertainty",
-          gt`Can a different design serve under either assumption?`,
-        ],
-        [
-          "develop-my-thinking",
-          gt`Vary the unknown and see where the preferred alternative changes.`,
-        ],
-      ],
-    ],
-    [
-      gt`I have one good spreadsheet. A colleague needs it next month.`,
-      "excel worksheet workbook calculation reusable handover",
-      [
-        [
-          "develop-an-instrument",
-          gt`Make the inputs and limits clear enough for your colleague to try a new case.`,
-        ],
-        ["analysis-binding", gt`Show how the workbook turns inputs into the result.`],
-        ["create-skill", gt`Keep the judgments that a colleague needs to make.`],
-        [
-          "create-workflow",
-          gt`Coordinate recurring contributions if the calculation depends on a handoff or a wait.`,
-        ],
-      ],
-    ],
-    [
-      gt`A change in scope might have affected other teams.`,
-      "scope amendment downstream impact",
-      [
-        ["scope-change", gt`Describe and decide the amendment before applying it.`],
-        ["dependency-extract", gt`Identify who needs what from the affected work.`],
-        [
-          "audit-scope-closure",
-          gt`Ask an independent reviewer to check where an accepted change took effect.`,
-        ],
-      ],
-    ],
-    [
-      gt`Two workbooks give different answers after a restart.`,
-      "excel replay refreshed data runs",
-      [
-        [
-          "exercise-the-system",
-          gt`Compare an earlier reading with a fresh calculation and check what resumed.`,
-        ],
-        [
-          "question-the-comparison",
-          gt`Identify which revision and which counting rule each result used.`,
-        ],
-        ["analysis-binding", gt`Check which input set each workbook actually used.`],
-        ["bounded-reconciliation", gt`Follow the changed value through the affected reports.`],
-        ["create-workflow", gt`Specify which steps to replay and which inputs to read again.`],
-      ],
-    ],
-    [
-      gt`I want to know what the agent assumed on my behalf.`,
-      "default assumptions decision explanation",
-      [
-        [
-          "discover-what-you-decided-for-me",
-          gt`Show two plausible answers to the same request and the choice between them.`,
-        ],
-        ["define-work", gt`Check where the request left room for a decision.`],
-        ["reflect-on-work", gt`Use that difference to reconsider the original question.`],
-      ],
-    ],
-    [
-      gt`I need an agent to pick up a job after a pause.`,
-      "automation approval workflow handoff repeat",
-      [
-        ["create-workflow", gt`Design the handoff, including what the next step can rely on.`],
-        ["project-setup", gt`Make the scope and dependencies available when work resumes.`],
-        ["create-skill", gt`Preserve how to make a judgment if a written method is enough.`],
-      ],
-    ],
-  ];
   const sheet = gt`Make it in a spreadsheet`;
   const paths: Problem[] = [
     [
@@ -263,10 +131,10 @@ export function discoveryText(gt: Translate) {
           "develop-an-instrument",
           gt`Build the first working formula and check it against an example.`,
         ],
-        ["develop-a-method", gt`Try changing how you count the hours. What should stay the same?`],
+        ["develop-a-method", gt`Try changing a rule in the calculation. What should stay the same?`],
         ["analysis-binding", gt`Which inputs and assumptions does the formula rely on?`],
         ["question-the-comparison", gt`Which comparison will answer the client’s question?`],
-        ["develop-my-thinking", gt`What happens to the comparison when the hourly rate changes?`],
+        ["develop-my-thinking", gt`Vary one premise and see where the preferred choice changes.`],
 
         [
           "engineer-the-environment",
@@ -294,5 +162,5 @@ export function discoveryText(gt: Translate) {
     ],
   ];
 
-  return { starts, subjects, situations, paths, sheet };
+  return { starts, subjects, paths, sheet };
 }

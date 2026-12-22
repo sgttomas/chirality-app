@@ -27,9 +27,6 @@
   .woven .mast {
     gap: 14px;
   }
-  .woven .question > button {
-    padding-block: 13px;
-  }
   .woven .path-links button {
     padding: 11px 13px;
   }
@@ -112,12 +109,6 @@
     top: 7px;
     right: 6px;
   }
-  .woven .question > button .answer {
-    display: none;
-  }
-  .woven .question > button svg {
-    margin-left: auto;
-  }
   .woven .section-head {
     gap: 6px;
     padding-bottom: 7px;
@@ -180,19 +171,11 @@
     color: var(--ink);
     font-weight: 500;
   }
-  .woven .focus-q,
-  .woven .trial {
+  .woven .focus-q {
     padding: 14px;
   }
   .woven .offered > span {
     flex: 1 1 80%;
-  }
-  .woven .out .r-head {
-    flex-wrap: wrap;
-  }
-  .woven .out .r-head span {
-    order: 3;
-    width: 100%;
   }
   .woven .ch-pages {
     column-gap: 13px;
@@ -223,17 +206,11 @@
 .woven .door-text {
   line-height: 1.42;
 }
-.woven .question > button {
-  padding-block: 13px;
-}
 .woven .signature:focus-visible {
   outline-offset: 3px;
 }
 .woven .focus-q {
   scroll-margin: 10px;
-}
-.woven .question {
-  scroll-margin: 12px;
 }
 .woven .ch-heading h1 {
   font: 600 clamp(25px, 2.9cqw, 32px)/1.25 var(--serif);
@@ -396,9 +373,6 @@
   }
   .woven .lookup kbd {
     display: none;
-  }
-  .woven .ch-headline {
-    min-width: 0;
   }
   .woven .ch-titleline .ch-case-title {
     font-size: 17px;

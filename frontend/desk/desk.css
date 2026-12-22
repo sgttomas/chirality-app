@@ -9,10 +9,6 @@
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
-.ch-kicker {
-  color: var(--ch-accent);
-  margin-bottom: 7px;
-}
 .ch-heading h1 {
   font:
     500 clamp(28px, 2.8cqw, 40px)/1.12 Georgia,
@@ -394,10 +390,6 @@
   .ch-heading h1 {
     font-size: 29px;
   }
-  .ch-desk .ch-headline {
-    align-items: flex-start;
-    gap: 14px;
-  }
   .ch-desk .ch-prompt textarea {
     font-size: 16px;
   }
@@ -426,9 +418,6 @@
   }
   .ch-desk .ch-titleline .ch-tools {
     gap: 6px;
-  }
-  .ch-desk .ch-choose {
-    margin: 0 2px 0 0;
   }
 }
 @container (max-width: 350px) {
@@ -471,50 +460,6 @@
 }
 .ch-basis .ch-hint {
   margin-top: 6px;
-}
-.ch-points {
-  margin-top: 22px;
-  border-top: 1px solid var(--ch-line);
-}
-.ch-points details {
-  border-bottom: 1px solid var(--ch-line);
-  padding: 0 4px;
-}
-.ch-points summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 15px 0;
-  list-style: none;
-  font-size: 16px;
-  font-weight: 570;
-}
-.ch-points summary::-webkit-details-marker {
-  display: none;
-}
-.ch-points summary small {
-  display: block;
-  margin-top: 2px;
-  color: var(--ch-dim);
-  font-size: 13px;
-  font-weight: 400;
-}
-.ch-points summary:hover,
-.ch-points details[open] summary {
-  color: var(--ch-accent);
-}
-.ch-points details[open] summary svg {
-  transform: rotate(90deg);
-}
-.ch-points details > p {
-  max-width: 74ch;
-  font-size: 15px;
-  line-height: 1.55;
-}
-.ch-points details > .ch-tools {
-  gap: 16px;
-  padding: 16px 0 20px;
 }
 
 .ch-error {

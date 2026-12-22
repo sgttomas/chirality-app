@@ -15,36 +15,33 @@ instrument. You can begin there without T3, an account or a network.
 Open **Skills** in T3 Code or open the standalone file. The same
 workspace offers three starting points.
 
-- **Develop my thinking** lets you change the number of meetings and see
-  when a different staffing plan takes fewer hours.
-- **Develop a method** starts with something you want to do. Write a
-  request in your own words or try changing what two estimators see
-  before they count. **Make it in a spreadsheet** lets you vary hours
-  and rates and inspect two ways of explaining the same fee change.
+- **Develop my thinking** opens with a question you want to examine
+  and related Skills from the selected edition.
+- **Develop a method** starts with something you want to do, in your
+  own words, alongside related Skills and project paths.
 - **Engineer the environment** lets you compare what reaches an agent
   before a decision.
 
-Explore **Situations**, follow a **Project path** in either direction or
-open **All skills** by purpose or name. Press `/` to search. Pins, recent
-choices and unsaved work stay in the current window until reload. The
-available Skills come from the selected edition and the App draft.
-The Framework view requires a Library edition with the matrix in
-`create-skill`. Library 5.0.0 lacks that resource.
+Follow a **Project path** in either direction or open **All skills** by
+purpose or name. Press `/` to search. Pins, recent choices and unsaved
+work stay in the current window until reload. The available Skills come
+from the selected edition and the App draft. The Framework view requires
+a Library edition with the matrix in `create-skill`. Library 5.0.0 lacks
+that resource.
 
 ## Start with a correction
 
-Open **Skills → Engineer the environment**. The first case asks how to
-treat additional checking hours in a forecast. On one side the agent
-sees the request alone. On the other it also sees a suggestion to find
-the project's current practice. Change the request or move the suggestion
-into a separate file or a later reply.
+Open **Skills → Engineer the environment**. **Compare** starts blank.
+Enter a request and one instruction to vary, then choose where the
+instruction goes on each side—left out, in the opening brief, in a
+separate file or after the first reply.
 
 - **Brief** combines your own steering with the method you
   choose. Review the full text. **To draft** returns to an eligible
   empty T3 composer. Check its destination and choose **Insert in draft**
   or **Cancel**. Sending remains a separate action. **Copy** works even
   when there is no eligible destination.
-- **Compare** keeps observations with their inputs. **Save case**
+- **Observe** keeps observations with their inputs. **Save case**
   includes your private notes. **Open case** brings it back. Give a
   participant only the intended message and any chosen reference.
 - **Edit a copy** leaves the original available. Save a file or a

@@ -231,71 +231,6 @@
 .woven .related {
   margin-top: 32px;
 }
-.woven .trial {
-  padding: 22px;
-  border-radius: 8px;
-  border: 1px solid var(--rule);
-  background: var(--sheet);
-  max-width: 710px;
-}
-.woven .trial h2 {
-  margin: 10px 0;
-}
-.woven .trial p {
-  margin: 12px 0;
-  font-size: 14px;
-}
-.woven .slider {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin: 18px 0;
-}
-.woven .slider label {
-  display: block;
-  flex: 1 1 125px;
-  font-weight: 500;
-}
-.woven .slider output {
-  float: right;
-  font-family: var(--ch-mono);
-  font-size: 13px;
-}
-.woven .slider input {
-  display: block;
-  accent-color: var(--rust);
-  width: 100%;
-  margin: 10px 0;
-}
-.woven .out {
-  margin-bottom: 15px;
-}
-.woven .out strong,
-.woven .amount strong {
-  font: 500 15px var(--ch-mono);
-}
-.woven .out span {
-  color: var(--secondary-ink);
-  font-size: 13px;
-}
-.woven .meter {
-  height: 9px;
-  margin-top: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--ground);
-}
-.woven .meter div {
-  height: 100%;
-  background: var(--slate);
-}
-.woven .plan1 .meter div {
-  background: var(--sage);
-}
-.woven .amount {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--rule);
-}
 .woven .blank {
   padding: 25px 0;
   color: var(--secondary-ink);
@@ -313,61 +248,14 @@
   color: var(--faint);
   font-family: "Chirality Plex Sans", sans-serif;
 }
-.woven .trial .switch {
-  width: fit-content;
-}
 .woven .method-tools {
   margin: 12px 0 24px;
 }
-.woven .split {
-  width: 100%;
-  border-collapse: collapse;
-  margin-block: 14px;
-  font-size: clamp(12px, 2cqw, 14px);
-}
-.woven .split :is(th,td) {
-  border-bottom: 1px solid var(--rule);
-  padding: 8px 3px;
-  text-align: right;
-}
-.woven .split th {
-  font-weight: 500;
-  color: var(--secondary-ink);
-}
-.woven .split th[scope="row"] {
-  text-align: left;
-}
-.woven .split tbody td {
-  font-family: var(--ch-mono);
-}
-.woven .trial code {
-  font: 13px var(--ch-mono);
+.woven .result,
+.woven .back-line,
+.woven .offered {
   overflow-wrap: anywhere;
 }
-.woven .result, .woven .back-line, .woven .offered {
-  overflow-wrap: anywhere;
-}
-.woven .trial + .method-row, .woven .project-example {
+.woven .project-example {
   margin-top: 16px;
-}
-.woven .path-sheet .trial {
-  margin-top: 16px;
-}
-
-.woven .method-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.12fr;
-  gap: 28px;
-  align-items: start;
-}
-.woven .method-grid .related {
-  margin: 0;
-}
-.woven .method-grid .switch {
-  flex-wrap: wrap;
-}
-@container (max-width: 820px) {
-  .woven .method-grid {
-    grid-template-columns: 1fr;
-  }
 }

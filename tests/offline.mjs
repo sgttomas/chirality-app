@@ -77,6 +77,7 @@ try {
   const way = (i) => page.locator(".ways button").nth(i).click();
   const workshop =
     source.draft ?? source.methods.find((m) => m.name === "engineer-the-environment");
+  const thinking = source.methods.find((m) => m.name === "develop-my-thinking");
   const author = source.methods.find((m) => m.name === "develop-a-method");
   const matrix = source.methods.find((m) => m.name === "create-skill").files[
     "resources/framework-matrix.md"
@@ -109,7 +110,9 @@ try {
       ),
     );
   }
-  assert.equal(await page.locator(".ways button").count(), matrix ? 5 : 4);
+  assert.equal(await page.locator(".ways button").count(), matrix ? 4 : 3);
+  assert.equal(await page.getByText("Recognize a situation?").count(), 0);
+  assert.equal(await page.getByText("Worked example").count(), 0);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.locator('.ch-desk[data-tone="dark"]').waitFor();
   await page.emulateMedia({ colorScheme: "light" });
@@ -148,55 +151,54 @@ try {
     await page.setViewportSize({ width: 1440, height: 920 });
   }
   await door(0);
-  assert.equal(await page.locator(".plan0 strong").innerText(), "104 h");
-  await field("One-hour meetings").press("ArrowRight");
-  assert.equal(await page.locator(".plan0 strong").innerText(), "110 h");
+  assert.equal(await page.getByText("Worked example").count(), 0);
+  if (thinking) {
+    assert.equal(await page.locator(".name-line h1").innerText(), "Develop my thinking");
+    assert.equal(await button("Compare").count(), 0);
+  } else {
+    const questionText = "Test whether the second constraint still applies.";
+    await field("What question would you like to explore?").fill(questionText);
+    await button("Copy request").click();
+    assert.equal(await clipboard(), questionText);
+  }
   await way(0);
   await door(1);
+  assert.equal(await page.getByText("Worked example").count(), 0);
   const intent = "Try a new interview method.  Keep / private.";
-  await field("What would you like to be able to do?").fill(intent);
-  await button("Leave it blank").click();
-  assert((await page.locator(".trial").innerText()).includes("52"));
   if (author) {
-    await button("Prepare a brief").click();
-    assert.equal(await field("Your steering").inputValue(), intent);
+    assert.equal(await page.locator(".name-line h1").innerText(), "Develop a method");
+    assert.equal(await button("Compare").count(), 0);
+    await button("Brief").click();
+    await field("Your steering").fill(intent);
     assert.equal(
       await page.locator(".ch-preview pre").textContent(),
       intent +
         "\n\nUse the following instructions for this request.\n\n" +
         author.files["SKILL.md"],
     );
-    await button("Try a different approach").click();
+    await way(1);
+    await button("Make it in a spreadsheet").click();
   } else {
+    await field("What would you like to be able to do?").fill(intent);
     await button("Copy request").click();
     assert.equal(await clipboard(), intent);
     assert.equal((await download("Save request")).toString(), intent);
+    await button("Make it in a spreadsheet").click();
   }
-  await button("Make it in a spreadsheet").click();
-  assert.deepEqual(await page.locator(".amount strong").allTextContents(), ["$17,920", "$2,920"]);
-  assert.deepEqual(await page.locator(".split tbody td").allTextContents(), [
-    "$1,000",
-    "$1,920",
-    "$1,120",
-    "$1,800",
-  ]);
-  await field("Hourly rate").press("ArrowRight");
-  assert.deepEqual(await page.locator(".amount strong").allTextContents(), ["$18,480", "$3,480"]);
-  await button("Reset").click();
+  assert.equal(await page.getByText("Worked example").count(), 0);
   await way(0);
   await door(1);
-  assert.equal(await field("What would you like to be able to do?").inputValue(), intent);
-  await way(1);
-  const questions = page.locator(".question>button");
-  assert.equal(await questions.count(), 9);
-  for (let i = 0; i < 9; ++i) {
-    await questions.nth(i).click();
-    assert((await results.count()) >= 2);
+  if (author) {
+    await button("Brief").click();
+    assert.equal(await field("Your steering").inputValue(), intent);
+  } else {
+    assert.equal(await field("What would you like to be able to do?").inputValue(), intent);
   }
-  await way(2);
+  await way(1);
   for (let i = 0; i < 4; i++) {
     await page.locator(".path-list button").nth(i).click();
     assert((await results.count()) >= 2);
+    assert.equal(await page.getByText("Worked example").count(), 0);
   }
   await page.locator(".ways button").last().click();
   assert.equal(await results.count(), all);
@@ -238,18 +240,13 @@ try {
   await door(2);
   await checkSource(source.draft ? "Original draft" : workshop.source);
   assert.equal(await button("To draft").count(), 0);
+  assert.equal(await button("Compare").getAttribute("aria-pressed"), "true");
+  assert.equal(await button("Other starting points").count(), 0);
+  assert.equal(await field("The same request").inputValue(), "");
+  assert.equal(await field("One instruction to vary").inputValue(), "");
+  assert(await button("Observe").isDisabled());
 
   // Two messages, one case. The answer key never belongs on the clipboard.
-  await button("Other starting points").click();
-  const item = page.locator(".ch-points details").first();
-  await item.locator("summary").click();
-  assert.equal(await page.locator(".ch-points details").count(), 7);
-  await item.getByRole("button", { name: "Copy instruction" }).click();
-  assert.equal(await clipboard(), await item.locator("p").textContent());
-  await button("Engineer the environment").click();
-  await page.locator(".back-line button").click();
-  assert.equal(await page.locator("h1").innerText(), "What would you like to do?");
-  await door(2);
   const request = "Allow 32 additional checking hours in Friday’s forecast.";
   const cue = "Find the project procedure first.";
   await field("The same request").fill(request);
@@ -266,7 +263,7 @@ try {
   await button("Copy separately").click();
   assert.equal(await clipboard(), cue);
   await button("Swap A and B").click();
-  await button("Compare").click();
+  await button("Observe").click();
   await field("What happened in A?").fill("A finding kept in this case.");
   const saved = await download("Save case");
   assert.equal(JSON.parse(saved).trial.question, "Private criterion");
@@ -277,12 +274,50 @@ try {
   await open("Open saved comparison", "bad.json", Buffer.from("{}"));
   await page.getByRole("alert").waitFor();
   assert.equal(await field("The same request").inputValue(), "A new request.");
-  await reload();
-  await door(2);
+  await button("Start blank").click();
+  assert.equal(await page.locator(".ch-note[role='alert']").count(), 0);
+  await button("Replace case").click();
+  assert.equal(await field("The same request").inputValue(), "");
+  await button("Previous case").click();
+  assert.equal(await field("The same request").inputValue(), "A new request.");
   await open("Open saved comparison", "case.json", saved);
   await button("Replace case").click();
   assert.equal(await field("The same request").inputValue(), request);
+  await reload();
+  await door(2);
+  // A slow file load cancelled by leaving Compare must not overwrite newer typing.
+  await page.evaluate(() => {
+    const orig = File.prototype.arrayBuffer;
+    window.__origArrayBuffer = orig;
+    window.__releaseRead = null;
+    File.prototype.arrayBuffer = function () {
+      const read = orig.call(this);
+      return new Promise((resolve, reject) => {
+        window.__releaseRead = () => read.then(resolve, reject);
+      });
+    };
+  });
+  await open("Open saved comparison", "case.json", saved);
+  await page.waitForFunction(() => typeof window.__releaseRead === "function");
+  await button("Brief").click();
   await button("Compare").click();
+  await field("The same request").fill("Typed while reading.");
+  await page.evaluate(async () => {
+    File.prototype.arrayBuffer = window.__origArrayBuffer;
+    window.__releaseRead();
+    await new Promise((r) => setTimeout(r, 50));
+  });
+  assert.equal(await field("The same request").inputValue(), "Typed while reading.");
+  assert.equal(await button("Replace case").count(), 0);
+  await reload();
+  await door(2);
+  await open("Open saved comparison", "case.json", saved);
+  await page.waitForFunction(
+    (want) => document.querySelector('[data-desk-field="request"]')?.value === want,
+    request,
+  );
+  assert.equal(await field("The same request").inputValue(), request);
+  await button("Observe").click();
   assert.equal(await field("What happened in A?").inputValue(), "A finding kept in this case.");
   await button("Prepare").click();
 
@@ -449,7 +484,7 @@ try {
   for (const width of [1120, 850, 670, 390, 320]) {
     await page.setViewportSize({ width, height: 790 });
     await page.locator(".utilities .icon-button").last().click();
-    for (let i = 0; i < (matrix ? 5 : 4); i++) {
+    for (let i = 0; i < (matrix ? 4 : 3); i++) {
       await way(i);
       const over = await page.evaluate(() =>
         [...document.querySelectorAll(".ch-content,.surface,.ways,.mast,.method-row,.doorways")]
@@ -481,7 +516,12 @@ try {
   assert.equal(await results.count(), 0);
   await way(0);
   await door(1);
-  assert.equal(await field("What would you like to be able to do?").inputValue(), "");
+  if (author) {
+    await button("Brief").click();
+    assert.equal(await field("Your steering").inputValue(), "");
+  } else {
+    assert.equal(await field("What would you like to be able to do?").inputValue(), "");
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(

@@ -8,7 +8,7 @@ export const pick = (id: string) => byName.get(id);
 type Guides = DeskLanguage["guides"];
 // Never bind an invitation, related entry or path to an opened namesake.
 export function available(guides: Guides) {
-  const withSkills = (items: Guides["situations"]) =>
+  const withSkills = (items: Guides["paths"]) =>
     items.flatMap(([title, hint, choices]) => {
       const options = choices.flatMap(([id, text]) => {
         const skill = pick(id);
@@ -32,7 +32,6 @@ export function available(guides: Guides) {
     grouped: grouped.filter((g) => g.skills.length),
     other: collection.filter((s) => !captions.has(s.method.name)),
     captions,
-    situations: withSkills(guides.situations),
     paths,
   };
 }
@@ -80,11 +79,7 @@ export const normalize = (s: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-export function find(
-  query: string,
-  items: readonly Skill[],
-  { situations, paths, captions }: Discovery,
-) {
+export function find(query: string, items: readonly Skill[], { paths, captions }: Discovery) {
   const q = normalize(query);
   if (!q) return [];
   const words = q
@@ -95,9 +90,9 @@ export function find(
       const n = s.method.name;
       const title = normalize(label(s)),
         id = normalize(n);
-      const examples =
+      const pathText =
         s.kind !== "file"
-          ? [...situations, ...paths]
+          ? paths
               .filter(({ options }) => options.some(({ skill }) => skill === s))
               .map(({ title, hint }) => title + " " + hint)
               .join(" ")
@@ -105,7 +100,7 @@ export function find(
       const summary = normalize(
         [id, title, s.method.description, s.kind !== "file" ? captions.get(n) : ""].join(" "),
       );
-      const all = summary + " " + normalize(examples);
+      const all = summary + " " + normalize(pathText);
       const score =
         title === q || id === q
           ? 1

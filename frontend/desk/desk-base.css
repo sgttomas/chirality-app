@@ -46,8 +46,7 @@
   cursor: default;
 }
 .ch-desk :focus-visible,
-.ch-load:focus-within,
-.ch-choose:focus-within {
+.ch-load:focus-within {
   outline: 2px solid var(--ch-accent);
   outline-offset: 2px;
 }
@@ -66,14 +65,12 @@
     .ch-link,
     .ch-tools,
     .ch-heading button,
-    .ch-headline,
     .ch-between,
     .ch-tabs,
     .ch-tabs button,
     .ch-actions,
     .ch-select,
     .ch-tag,
-    .ch-choose,
     .ch-bottom,
     .ch-titleline,
     .ch-confirm,
@@ -83,16 +80,15 @@
   align-items: center;
   gap: 7px;
 }
-.ch-desk
-  :is(.ch-actions, .ch-tools, .ch-between, .ch-titleline, .ch-identity, .ch-confirm, .ch-headline) {
+.ch-desk :is(.ch-actions, .ch-tools, .ch-between, .ch-titleline, .ch-identity, .ch-confirm) {
   flex-wrap: wrap;
   min-width: 0;
   gap: 10px;
 }
-.ch-desk :is(.ch-headline, .ch-actions, .ch-between, .ch-titleline) {
+.ch-desk :is(.ch-actions, .ch-between, .ch-titleline) {
   justify-content: space-between;
 }
-.ch-desk :is(.ch-link, .ch-btn, .ch-select, .ch-choose, .ch-tag) {
+.ch-desk :is(.ch-link, .ch-btn, .ch-select, .ch-tag) {
   font-size: 13px;
   line-height: 1.4;
   font-weight: 530;
@@ -125,25 +121,18 @@
 .ch-desk .ch-danger {
   color: var(--ch-alert);
 }
-.ch-desk .ch-link,
-.ch-desk .ch-choose {
+.ch-desk .ch-link {
   color: var(--ch-accent);
   cursor: pointer;
   min-height: 28px;
 }
-.ch-desk .ch-link:hover,
-.ch-desk .ch-choose:hover {
+.ch-desk .ch-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.ch-desk .ch-choose {
-  margin-right: 6px;
-  gap: 3px;
 }
 .ch-desk .ch-tools {
   gap: 8px;
 }
-.ch-kicker,
 .ch-packet h4,
 .ch-recap h4 {
   font-size: 11px;
@@ -153,12 +142,10 @@
   font-weight: 640;
   color: var(--ch-dim);
 }
-.ch-load,
-.ch-choose {
+.ch-load {
   position: relative;
 }
-.ch-load input,
-.ch-choose select {
+.ch-load input {
   position: absolute;
   inset: 0;
   width: 100%;

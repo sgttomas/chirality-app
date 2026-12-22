@@ -407,54 +407,14 @@
   margin-top: clamp(24px, 3.7cqw, 45px);
   padding-bottom: 10px;
 }
-.woven .problems {
-  border-top: 1px solid var(--rule);
-}
-.woven .question {
-  border-bottom: 1px solid var(--rule);
-}
-.woven .question > button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: clamp(14px, 1.45cqw, 16px);
-  padding: 15px 4px;
-  line-height: 1.35;
-  font-weight: 500;
-}
-.woven .question > button:hover,
-.woven .question > button[aria-expanded="true"] {
-  color: var(--rust);
-}
-.woven .question > button .answer {
-  margin-left: auto;
-  text-align: right;
-  color: var(--faint);
-  font-size: 13px;
-  font-weight: 400;
-}
-.woven .question > button[aria-expanded="true"] .answer {
-  display: none;
-}
-.woven .question > button svg,
 .woven .path-links svg,
 .woven .path-list svg {
   color: var(--faint);
   height: 15px;
 }
-.woven .question > button[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-  margin-left: auto;
-}
-.woven .question .matches {
-  padding: 0 12px 6px 25px;
-  border-left: 2px solid var(--rust);
-  margin: 0 0 12px 4px;
-}
 .woven .path-links {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
 }
 .woven .path-links button {

@@ -1,10 +1,8 @@
 import { expect, it } from "vite-plus/test";
 import {
   blank,
-  checking,
-  examples,
   filename,
-  isExample,
+  isBlank,
   packet,
   parseCase,
   placements,
@@ -65,16 +63,19 @@ it("requires the request and only the instruction needed for that side", () => {
 });
 
 it("reopens the actual comparison separately from its portable messages", () => {
-  for (const current of [blank, ...examples, inquiry]) {
+  for (const current of [blank, inquiry]) {
     const reopened = parseCase(serialize(current));
     expect(reopened).toEqual(current);
     expect(reopened).not.toBe(current);
   }
-  expect(isExample(checking)).toBe(true);
-  expect(isExample({ ...checking, question: "Changed privately" })).toBe(false);
+  expect(isBlank(blank)).toBe(true);
+  expect(isBlank({ ...blank, question: "Changed privately" })).toBe(false);
+  expect(isBlank(inquiry)).toBe(false);
   expect(recorded(inquiry)).toBe(true);
   const next = vary(inquiry);
   expect(recorded(next)).toBe(false);
+  expect(next.name).toBe("Trial identity · variation");
+  expect(vary(blank).name).toBe("");
   expect(next.question).toBe(notes.question);
   expect(next.counter).toBe(notes.counter);
   expect(packet(next, "a")).toEqual(packet(inquiry, "a"));
