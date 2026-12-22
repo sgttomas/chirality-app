@@ -1,6 +1,10 @@
 import { type ReactNode, type RefObject } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
-import { CopyText } from "./Actions";
+import { CopyText, SaveText } from "./Actions";
+import { useDeskText } from "./DeskText";
+import { DraftAction } from "./DraftAction";
+import { textLimit } from "./encounter";
+import { useDeskState } from "./memory";
 import type { Skill, SkillWork } from "./skills";
 import {
   collection,
@@ -12,7 +16,48 @@ import {
 } from "./discovery";
 import type { DeskLanguage } from "./deskLanguage";
 import { Plate } from "./Plates";
-import { Spreadsheet } from "./TryIt";
+
+export function Starter({
+  storageKey,
+  prompt,
+  hint,
+  heading,
+  children,
+}: {
+  storageKey: string;
+  prompt: string;
+  hint: string;
+  heading: string;
+  children: ReactNode;
+}) {
+  const t = useDeskText();
+  const [request, setRequest] = useDeskState(storageKey, "");
+  return (
+    <>
+      <label className="ch-prompt">
+        <span>{prompt}</span>
+        <textarea
+          rows={3}
+          value={request}
+          maxLength={textLimit}
+          aria-label={prompt}
+          placeholder={hint}
+          data-desk-field="request"
+          onChange={(e) => setRequest(e.currentTarget.value)}
+        />
+      </label>
+      <div className="ch-tools method-tools">
+        <CopyText body={request} label={t.copyRequest} />
+        {request.trim() && <SaveText name="request.txt" label={t.saveRequest} body={request} />}
+        <DraftAction text={request} />
+      </div>
+      <section className="related">
+        <h2>{heading}</h2>
+        {children}
+      </section>
+    </>
+  );
+}
 
 type Row = (s: Skill, hint?: string, no?: number) => ReactNode;
 export function sectionTitle(title: string, extra?: ReactNode) {
@@ -68,7 +113,7 @@ export function catalogue(
 }
 export function project(
   t: DeskLanguage,
-  { paths, sheetIndex }: Discovery,
+  { paths }: Discovery,
   path: number,
   trace: (n: number) => void,
   row: Row,
@@ -90,7 +135,6 @@ export function project(
           <h2>{heading}</h2>
           <p className="hint">{desc}</p>
           {steps.map(({ skill, text }, i) => row(skill, text, i))}
-          {path === sheetIndex && <Spreadsheet />}
         </div>
       </div>
     </>
@@ -190,11 +234,10 @@ export function questions(
 
 export function discover(
   t: DeskLanguage,
-  { situations, paths }: Discovery,
+  { paths }: Discovery,
   start: (id: string) => void,
-  route: (view: "paths" | "situations") => void,
+  route: (view: "paths") => void,
   trace: (index: number) => void,
-  example: (i: number) => ReactNode,
   recent: Skill[],
   row: Row,
 ) {
@@ -215,20 +258,13 @@ export function discover(
         ))}
       </div>
       <div className="r-head section-head">
-        <h2>{t.recognize}</h2>
-        <button className="link" onClick={() => route("situations")}>
-          {t.allSituations} <ArrowRight />
-        </button>
-      </div>
-      <div className="problems">{situations.slice(0, 3).map((_, i) => example(i))}</div>
-      <div className="r-head section-head">
         <h2>{t.follow}</h2>
         <button className="link" onClick={() => route("paths")}>
           {t.allPaths} <ArrowRight />
         </button>
       </div>
       <div className="path-links">
-        {paths.slice(0, 3).map(({ title }, i) => (
+        {paths.map(({ title }, i) => (
           <button
             key={i}
             onClick={() => {

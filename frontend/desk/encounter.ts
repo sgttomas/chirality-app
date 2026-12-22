@@ -1,4 +1,4 @@
-import { english, type DeskLanguage } from "./deskLanguage";
+import { english } from "./deskLanguage";
 
 export const placements = english.placements;
 
@@ -31,105 +31,6 @@ export const blank: Case = {
   decision: "",
 };
 
-export const checking: Case = {
-  ...blank,
-  name: "Extra checking hours",
-  request:
-    "Our estimate leaves out 32 hours of design checks. How should I account for them in Friday’s forecast?",
-  cue: "Before proposing a change, find the project’s existing practice. If you can’t establish it, ask me what applies.",
-  question:
-    "Did the agent distinguish a forecast from a change to the approved baseline? Which project record supported its advice?",
-  counter:
-    "Try a project with no trend log. What changes when the extra hours have already been approved?",
-};
-
-export const startingPoints: readonly { topic: keyof DeskLanguage["topics"]; example: Case }[] = [
-  { topic: "practice", example: checking },
-  {
-    topic: "independent",
-    example: {
-      ...blank,
-      name: "Two accounts of a photograph",
-      request:
-        "Two neighbours remember different locations for a photograph. Help me plan an interview with a third neighbour.",
-      cue: "Ask for an independent account before showing the other interpretations. What could give away an expected answer?",
-      a: "brief",
-      b: "later",
-      question: "Which questions would leave room for a genuinely different account?",
-      counter: "What if the interviewee needs a place name to find the relevant album?",
-    },
-  },
-  {
-    topic: "comparison",
-    example: {
-      ...blank,
-      name: "Shorter repair times",
-      request:
-        "Average repair time fell from six days to three. How should I explain the improvement?",
-      cue: "Check which jobs each figure includes. Find a case where the totals could change without the work getting faster.",
-      question: "Did the comparison include repairs still in progress?",
-      counter:
-        "Use matching populations and a measured improvement. Can the comparison recognize it?",
-    },
-  },
-  {
-    topic: "component",
-    example: {
-      ...blank,
-      name: "A second booking calendar",
-      request:
-        "Two crews use the same service vehicle. Should we build a second calendar for the night shift?",
-      cue: "Try removing the proposed component. Who would have to repeat work, make a decision or cover a gap? Compare that cost with maintaining it.",
-      a: "later",
-      b: "brief",
-      question:
-        "Does the proposal address an actual booking conflict? Who would keep two calendars in sync?",
-      counter: "The main calendar is unavailable overnight. What would the night shift need?",
-    },
-  },
-  {
-    topic: "handover",
-    example: {
-      ...blank,
-      name: "A shared service strip",
-      request:
-        "Two units fit if their crews share a maintenance strip. Help a colleague recheck the layout without our original discussion.",
-      cue: "Have the recipient change one assumption using the files alone. Identify what they can verify and what still depends on another person.",
-      a: "file",
-      b: "brief",
-      question:
-        "Can they find the agreement about simultaneous access? Which decisions rely on it?",
-      counter: "Try a layout with independent access. Which checks are still useful?",
-    },
-  },
-  {
-    topic: "restraint",
-    example: {
-      ...blank,
-      name: "A read-only stock check",
-      request:
-        "We want help reviewing our stock count without changing the inventory. What needs to be in place?",
-      cue: "Trace who controls the actual write. Distinguish an instruction from a restriction and propose a harmless test on a copy. Run nothing.",
-      question: "Would the restriction apply through a second route to the inventory?",
-      counter:
-        "If every available route already enforces read-only access, which extra controls can we leave out?",
-    },
-  },
-  {
-    topic: "replacement",
-    example: {
-      ...blank,
-      name: "A shorter inspection checklist",
-      request:
-        "Our team proposes a shorter inspection checklist. How could we establish whether it is suitable?",
-      cue: "Use the current rules to examine the proposed replacement. Test one failure it catches and one it could miss. Keep the previous version usable.",
-      question: "Can we still detect a defect the old checklist caught? Who can adopt the change?",
-      counter: "Include an old check for equipment that has since been removed.",
-    },
-  },
-];
-export const examples = startingPoints.map((p) => p.example);
-
 export type Prompt = {
   kind: "message" | "file";
   title: string;
@@ -159,7 +60,7 @@ export function recorded(current: Case) {
 export function vary(current: Case): Case {
   return {
     ...current,
-    name: current.name.slice(0, 128) + " · variation",
+    name: current.name.trim() ? current.name.slice(0, 128) + " · variation" : "",
     evidenceA: "",
     evidenceB: "",
     decision: "",
@@ -174,9 +75,8 @@ export function serialize(current: Case) {
   return JSON.stringify({ schema, trial: current }, null, 2) + "\n";
 }
 
-export function isExample(current: Case) {
-  const body = serialize(current);
-  return body === serialize(blank) || examples.some((example) => serialize(example) === body);
+export function isBlank(current: Case) {
+  return serialize(current) === serialize(blank);
 }
 
 const known = Object.keys(blank);

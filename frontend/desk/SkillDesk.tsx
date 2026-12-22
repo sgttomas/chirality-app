@@ -8,7 +8,6 @@ import {
   BookOpen,
   Bookmark,
   Check,
-  ChevronRight,
   Compass,
   FilePenLine,
   FlaskConical,
@@ -20,10 +19,9 @@ import { Toolbar, type View } from "./Toolbar";
 import { SkillPane } from "./Pane";
 import { PrepareBrief, FilePicker } from "./Handover";
 import { SkillReader, SkillEditor } from "./SkillReader";
-import { StartingPoints, matchesTopic } from "./StartingPoints";
-import { Comparison, changeCase, type ComparisonWork } from "./Comparison";
-import { checking, textLimit } from "./encounter";
-import { sectionTitle, discover, catalogue, project, questions } from "./Explore";
+import { Comparison, type ComparisonWork } from "./Comparison";
+import { blank, textLimit } from "./encounter";
+import { Starter, sectionTitle, discover, catalogue, project, questions } from "./Explore";
 import {
   library,
   libraryLabel,
@@ -34,7 +32,6 @@ import {
   type SkillWork,
 } from "./skills";
 import { available, collection, find, label, pick } from "./discovery";
-import { Method, Staffing, Spreadsheet } from "./TryIt";
 import "./desk.css";
 import "./woven.css";
 
@@ -54,7 +51,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   const [dark, toggle] = useDeskTheme(standalone);
   const { starts } = t.guides;
   const guides = available(t.guides);
-  const { captions, situations, paths } = guides;
+  const { captions } = guides;
   const [view, jump] = useDeskState<View>("view", "discover");
   const [stack, move] = useDeskState<Trail[]>("stack", []);
   const [query, search] = useDeskState("query", "");
@@ -64,12 +61,11 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   const [files, load] = useDeskState<Skill[]>("files", []);
   const [work, edit] = useDeskState<Record<string, SkillWork>>("work", {});
   const [comparison, setComparison] = useDeskState<ComparisonWork>("comparison", {
-    trial: checking,
+    trial: blank,
     observing: false,
     previous: null,
     showNotes: false,
   });
-  const [situation, choose] = useDeskState<number | null>("situation", null);
   const [path, trace] = useDeskState("path", 0);
   const [byName, sort] = useDeskState("byName", false);
   const [question, ask] = useDeskState("question", "");
@@ -101,7 +97,6 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     pins: t.pinned,
     thinking: starts[0][1],
     method: starts[1][1],
-    ideas: t.otherStarts,
   }[view];
   const currentWork = (s: Skill) => work[s.id] ?? startWork(s);
   const update = (s: Skill, w: SkillWork) => edit((prev) => ({ ...prev, [s.id]: w }));
@@ -125,7 +120,6 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     if (skill) move((prev) => [...prev.slice(0, -1), { skill, page: p }]);
   };
   const home = () => {
-    choose(null);
     route("discover");
     main.current?.scrollTo(0, 0);
   };
@@ -140,8 +134,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
       if (stack.length === 1 && query.trim()) setSearching(true);
       return;
     }
-    if (view === "situations" && situation !== null) choose(null);
-    else home();
+    home();
   };
   const openFile = (s: Skill) => {
     search("");
@@ -226,29 +219,6 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
       </div>
     );
   };
-  const browse = (i: number) => {
-    route("situations");
-    choose(i);
-    requestAnimationFrame(() =>
-      main.current?.querySelector(".question:has(.matches)")?.scrollIntoView({ block: "nearest" }),
-    );
-  };
-  const example = (i: number) => {
-    const { title, options } = situations[i]!;
-    const open = view === "situations" && situation === i;
-    return (
-      <div className="question" key={i}>
-        <button aria-expanded={open} onClick={() => (open ? choose(null) : browse(i))}>
-          <span>{title}</span>
-          <span className="answer">{label(options[0]!.skill)}</span>
-          <ChevronRight />
-        </button>
-        {open && (
-          <div className="matches">{options.map(({ skill, text }) => row(skill, text))}</div>
-        )}
-      </div>
-    );
-  };
   const filepicker = <FilePicker key={where} index={files.length + 1} onOpen={openFile} />;
   const searchResults = () => (
     <section>
@@ -258,7 +228,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           {results.length === 1 ? t.oneMatch : t.matchesCount(String(results.length))}
         </span>,
       )}
-      {!results.length && !matchesTopic(query, t) && (
+      {!results.length && (
         <div className="blank">
           {t.noMatches}{" "}
           <button className="link" onClick={() => route("index")}>
@@ -267,69 +237,20 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
         </div>
       )}
       {results.map((s) => row(s))}
-      {matchesTopic(query, t) && (
-        <button className="link" onClick={() => route("ideas")}>
-          {t.otherStarts} <ArrowRight />
-        </button>
-      )}
     </section>
   );
   const showTitle = (id: View) => {
-    if (id === "situations") choose(null);
     route(id);
     requestAnimationFrame(() => main.current?.scrollTo(0, 0));
   };
   function start(id: string) {
     const target = pick(id);
-    if (target) {
-      if (view === "ideas") jump("discover");
-      select(target, "compare");
-    } else route(id === "develop-my-thinking" ? "thinking" : "method");
+    if (target) select(target, id === "engineer-the-environment" ? "compare" : "read");
+    else route(id === "develop-my-thinking" ? "thinking" : "method");
   }
   function sheet() {
     trace(guides.sheetIndex);
     route("paths");
-  }
-  function method(s?: Skill) {
-    const w = s && currentWork(s);
-    const brief = s && w && (
-      <>
-        <label className="ch-prompt">
-          <span>{t.methodPrompt}</span>
-          <textarea
-            rows={3}
-            maxLength={textLimit}
-            aria-label={t.methodPrompt}
-            placeholder={t.methodHint}
-            data-desk-field="steering"
-            value={w.steering}
-            onChange={(e) => update(s, { ...w, steering: e.currentTarget.value })}
-          />
-        </label>
-        <div className="ch-tools method-tools">
-          <button className="ch-btn ch-primary" onClick={() => go("use")}>
-            {t.prepareBrief} <ArrowRight />
-          </button>
-        </div>
-      </>
-    );
-    return (
-      <Method brief={brief}>
-        <button className="link project-example" onClick={sheet}>
-          {t.guides.sheet} <ArrowRight />
-        </button>
-        {[
-          "develop-an-instrument",
-          "create-skill",
-          "create-workflow",
-          "software-prd",
-          "data-app-spec",
-        ].map((id) => {
-          const entry = pick(id);
-          return entry && row(entry);
-        })}
-      </Method>
-    );
   }
   function show() {
     if (activeSearch) return searchResults();
@@ -337,30 +258,47 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
       return (
         <>
           {sectionTitle(caption)}
-          <Staffing next={() => start("develop-a-method")} />
+          <Starter
+            storageKey="thinking-request"
+            prompt={t.thinkingPrompt}
+            hint={t.thinkingHint}
+            heading={t.related}
+          >
+            {["reflect-on-work", "define-work", "domain-knowledge-intake", "reconciliation"].map(
+              (id) => {
+                const entry = pick(id);
+                return entry && row(entry);
+              },
+            )}
+          </Starter>
         </>
       );
     if (view === "method")
       return (
         <>
           {sectionTitle(caption)}
-          {method()}
-        </>
-      );
-    if (view === "ideas")
-      return (
-        <>
-          <button className="link" onClick={() => start("engineer-the-environment")}>
-            <ArrowLeft />
-            {starts[2][1]}
-          </button>
-          <StartingPoints
-            current={comparison.trial}
-            onTry={(trial) => {
-              setComparison(changeCase(comparison, trial));
-              start("engineer-the-environment");
-            }}
-          />
+          <Starter
+            storageKey="method-request"
+            prompt={t.methodPrompt}
+            hint={t.methodHint}
+            heading={t.chooseWay}
+          >
+            {guides.sheetIndex >= 0 && (
+              <button className="link project-example" onClick={sheet}>
+                {t.guides.sheet} <ArrowRight />
+              </button>
+            )}
+            {[
+              "develop-an-instrument",
+              "create-skill",
+              "create-workflow",
+              "software-prd",
+              "data-app-spec",
+            ].map((id) => {
+              const entry = pick(id);
+              return entry && row(entry);
+            })}
+          </Starter>
         </>
       );
     if (view === "pins")
@@ -382,13 +320,6 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     if (view === "matrix")
       return questions(t, question, ask, carry, route, main, select, update, currentWork);
     if (view === "index") return catalogue(t, guides, byName, sort, files, row);
-    if (view === "situations")
-      return (
-        <>
-          {sectionTitle(t.work)}
-          <div className="problems">{situations.map((_, i) => example(i))}</div>
-        </>
-      );
     if (view === "paths") return project(t, guides, path, trace, row);
     if (view === "about")
       return (
@@ -407,7 +338,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           </button>
         </>
       );
-    return discover(t, guides, start, showTitle, trace, example, recent, row);
+    return discover(t, guides, start, showTitle, trace, recent, row);
   }
   function questionOffer() {
     if (!offer || !question || (!skill && view === "matrix" && !activeSearch)) return null;
@@ -445,8 +376,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     const w = currentWork(s),
       name = s.method.name,
       prose = s.kind !== "file";
-    const canTry =
-      prose && (starts.some(([id]) => id === name) || name === "develop-an-instrument");
+    const canCompare = prose && name === "engineer-the-environment";
     const props = {
       skill: s,
       work: w,
@@ -467,14 +397,8 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     const before = stack.at(-2);
     const buttons: [Page, string, typeof BookOpen][] = [
       ["read", t.read, BookOpen],
-      ...(canTry
-        ? [
-            ["compare", name === "develop-a-method" ? t.practice : t.tryExample, FlaskConical] as [
-              Page,
-              string,
-              typeof BookOpen,
-            ],
-          ]
+      ...(canCompare
+        ? [["compare", t.compare, FlaskConical] as [Page, string, typeof BookOpen]]
         : []),
       ["adapt", t.editCopy, FilePenLine],
       ["use", t.brief, MessageSquareText],
@@ -524,19 +448,8 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           <SkillEditor {...props} />
         ) : page === "use" ? (
           <PrepareBrief {...props} />
-        ) : name === "engineer-the-environment" ? (
-          <>
-            <button className="link" onClick={() => route("ideas")}>
-              {t.otherStarts} <ArrowRight />
-            </button>
-            <Comparison work={comparison} set={setComparison} />
-          </>
-        ) : name === "develop-a-method" ? (
-          method(s)
-        ) : name === "develop-an-instrument" ? (
-          <Spreadsheet />
         ) : (
-          <Staffing next={() => start("develop-a-method")} />
+          <Comparison work={comparison} set={setComparison} />
         )}
         {prose && links.length > 0 && page === "read" && (
           <section className="related">

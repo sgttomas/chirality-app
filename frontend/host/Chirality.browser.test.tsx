@@ -74,6 +74,7 @@ it(
     await expect
       .element(page.getByRole("heading", { name: "Engineer the environment" }))
       .toBeVisible();
+    await expect.element(page.getByLabelText("The same request")).toHaveValue("");
     await page.getByLabelText("The same request").fill("Private comparison only");
     await userEvent.click(button("Brief"));
     const question = "I had to ask the agent to check the project practice first.";
@@ -105,7 +106,7 @@ it(
     await expect.element(page.getByText("Workflows are off", { exact: true })).toBeVisible();
     await userEvent.click(link("Skills"));
     await vi.waitFor(() => expect(document.querySelector(".ch-content")?.scrollTop).toBe(160));
-    await userEvent.click(button("Try an example"));
+    await userEvent.click(button("Compare"));
     await expect
       .element(page.getByLabelText("The same request"))
       .toHaveValue("Private comparison only");

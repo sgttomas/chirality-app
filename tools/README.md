@@ -40,13 +40,11 @@ draft. The 21 supplied Skills retain the release files byte for byte.
 Read **Source and conditions** for the qualified identity, revision,
 original package digest and links to shared prerequisites. **Show source**
 displays the entry. A brief carries only the chosen instructions and steering.
-The method example also supports a request in your own words when
-the selected edition lacks a dedicated Skill. Copying or drafting that
-request takes only what you typed. A spreadsheet example shows arithmetic
-and formulas locally. It does not open Excel or recalculate an existing
-workbook. The Framework view takes its questions directly from the
-selected package when present. Only **Add to brief** copies a question
-into your steering.
+When the selected edition lacks a dedicated thinking or method Skill,
+those starting points still support a request in your own words. Copying
+or drafting that request takes only what you typed. The Framework view
+takes its questions directly from the selected package when present.
+Only **Add to brief** copies a question into your steering.
 
 **Save package** writes `skills/<name>/` with the entry, `execution.json`
 and all companions. The ZIP also carries `LICENSE.md` and `SOURCE.json`

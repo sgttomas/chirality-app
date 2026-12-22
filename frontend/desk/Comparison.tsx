@@ -16,9 +16,8 @@ import {
   type Placement,
   type Side,
   blank,
-  examples,
   filename,
-  isExample,
+  isBlank,
   maxCaseBytes,
   packet,
   parseCase,
@@ -37,7 +36,7 @@ export type ComparisonWork = {
 };
 
 export function changeCase(work: ComparisonWork, next: Case): ComparisonWork {
-  const previous = !isExample(work.trial)
+  const previous = !isBlank(work.trial)
     ? work.trial
     : work.previous === next
       ? null
@@ -178,7 +177,7 @@ export function Comparison({
   }
   function select(next: Case) {
     cancel();
-    if (isExample(trial)) replace(next);
+    if (isBlank(trial)) replace(next);
     else setPending(next);
   }
   async function load(file: File) {
@@ -186,7 +185,11 @@ export function Comparison({
     const request = revision.current;
     try {
       const source = await copyBytes(file, maxCaseBytes);
-      if (request === revision.current) setPending(parseCase(source.replace(/^\uFEFF/, "")));
+      const next = parseCase(source.replace(/^\uFEFF/, ""));
+      if (request === revision.current) {
+        if (isBlank(trial)) replace(next);
+        else setPending(next);
+      }
     } catch {
       if (request === revision.current) fail(true);
     }
@@ -225,27 +228,11 @@ export function Comparison({
           placeholder={t.nameCase}
         />
         <div className="ch-tools">
-          <label className="ch-choose">
-            {t.examples} <ChevronDown aria-hidden />
-            <select
-              value=""
-              aria-label={t.selectExample}
-              onChange={(e) => {
-                const selected = e.currentTarget.value;
-                if (selected) select(examples[Number(selected)] ?? blank);
-              }}
-            >
-              <option value="" disabled>
-                {t.chooseCase}
-              </option>
-              <option value="-1">{t.startBlank}</option>
-              {examples.map((ex, i) => (
-                <option key={ex.name} value={i}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!isBlank(trial) && (
+            <button type="button" className="ch-btn" onClick={() => setPending(blank)}>
+              {t.startBlank}
+            </button>
+          )}
           <OpenFile
             name={t.openSaved}
             label={t.openCase}
@@ -286,7 +273,7 @@ export function Comparison({
             disabled={!canCompare}
             onClick={() => set({ ...work, observing: true })}
           >
-            <ListChecks aria-hidden /> {t.compare}
+            <ListChecks aria-hidden /> {t.observe}
           </button>
         </div>
         {previous && (

@@ -8,7 +8,6 @@ import {
   Moon,
   Search,
   Sun,
-  Tags,
   X,
 } from "lucide-react";
 import { useDeskText } from "./DeskText";
@@ -17,12 +16,11 @@ import { collection, framework } from "./discovery";
 
 const views = [
   ["discover", Compass],
-  ["situations", Tags],
   ["paths", ListTree],
   ["matrix", Grid3X3],
   ["index", LibraryBig],
 ] as const;
-export type View = (typeof views)[number][0] | "pins" | "about" | "thinking" | "method" | "ideas";
+export type View = (typeof views)[number][0] | "pins" | "about" | "thinking" | "method";
 
 type Props = {
   standalone: boolean;
