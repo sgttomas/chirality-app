@@ -202,7 +202,13 @@ export function useCasePicker({ work, set }: ComparisonProps) {
     <>
       {pending && (
         <ConfirmChange
-          question={pending.name ? t.replaceWith(pending.name) : t.replaceBlank}
+          question={
+            pending.name.trim()
+              ? t.replaceWith(pending.name)
+              : isBlank(pending)
+                ? t.replaceBlank
+                : t.replaceUnnamed
+          }
           cancel={cancel}
           accept={() => replace(pending)}
         />

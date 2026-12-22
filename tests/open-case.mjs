@@ -53,6 +53,7 @@ export async function exerciseCaseOpening(page, saved) {
   const replacement = Buffer.from(JSON.stringify(other, null, 2) + "\n");
   await open(replacement);
   await button("Replace case").waitFor();
+  assert.equal(await page.locator(".ch-confirm p").innerText(), "Replace this case with Second case?");
   assert(await button("Cancel").evaluate((el) => document.activeElement === el));
   await page.keyboard.press("Escape");
   await compare();
@@ -66,6 +67,15 @@ export async function exerciseCaseOpening(page, saved) {
   await button("Save case").waitFor();
   assert.equal(await pane.evaluate((el) => el.scrollTop), 0);
   assert.notEqual(await request.evaluate((el) => el.selectionStart), 3);
+  await check(replacement);
+  await discover();
+  await open(saved);
+  assert.equal(
+    await page.locator(".ch-confirm p").innerText(),
+    "Replace this case with an unnamed case?",
+  );
+  await button("Cancel").click();
+  await compare();
   await check(replacement);
   await button("Previous case").click();
   await button("Replace case").click();

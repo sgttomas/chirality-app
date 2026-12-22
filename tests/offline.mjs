@@ -290,11 +290,16 @@ try {
   assert.equal(await field("The same request").inputValue(), "A new request.");
   await button("Start blank").click();
   assert.equal(await page.locator(".ch-note[role='alert']").count(), 0);
+  assert.equal(await page.locator(".ch-confirm p").innerText(), "Replace this case with a blank case?");
   await button("Replace case").click();
   assert.equal(await field("The same request").inputValue(), "");
   await button("Previous case").click();
   assert.equal(await field("The same request").inputValue(), "A new request.");
   await open("Open saved comparison", "case.json", saved);
+  assert.equal(
+    await page.locator(".ch-confirm p").innerText(),
+    "Replace this case with an unnamed case?",
+  );
   await button("Replace case").click();
   assert.equal(await field("The same request").inputValue(), request);
   await reload();
