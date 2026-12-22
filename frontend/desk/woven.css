@@ -194,9 +194,6 @@
     order: 3;
     width: 100%;
   }
-  .woven .back-line .mono {
-    display: none;
-  }
   .woven .ch-pages {
     column-gap: 13px;
   }
@@ -278,6 +275,7 @@
 }
 
 .woven:not(.ch-standalone) .mast {
+  margin: 0;
   padding: 0;
   gap: 10px;
   order: 2;

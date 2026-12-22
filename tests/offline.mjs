@@ -125,6 +125,28 @@ try {
     assert.equal(await page.locator("h1").innerText(), "What would you like to do?");
     assert(await search.evaluate((el) => document.activeElement === el));
   }
+  await search.fill("project-setup");
+  await search.press("Enter");
+  await button("Clear search").click();
+  assert.equal(await search.inputValue(), "");
+  assert.equal(await page.locator(".name-line h1").innerText(), "Project setup");
+  await search.fill("project-setup");
+  await search.press("Enter");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("h1").innerText(), "Search");
+  await page.keyboard.press("Escape");
+  assert.equal(await search.inputValue(), "");
+  assert.equal(await page.locator("h1").innerText(), "What would you like to do?");
+  const originLabel = page.locator(".back-line .mono");
+  async function checkSource(source) {
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 790 });
+      assert(await originLabel.isVisible(), "Missing origin at " + width);
+      assert((await originLabel.innerText()).includes(source), "Wrong origin at " + width);
+      assert(await originLabel.evaluate((el) => el.getBoundingClientRect().right <= innerWidth));
+    }
+    await page.setViewportSize({ width: 1440, height: 920 });
+  }
   await door(0);
   assert.equal(await page.locator(".plan0 strong").innerText(), "104 h");
   await field("One-hour meetings").press("ArrowRight");
@@ -214,6 +236,7 @@ try {
   }
   await way(0);
   await door(2);
+  await checkSource(source.draft ? "Original draft" : workshop.source);
   assert.equal(await button("To draft").count(), 0);
 
   // Two messages, one case. The answer key never belongs on the clipboard.
@@ -224,6 +247,9 @@ try {
   await item.getByRole("button", { name: "Copy instruction" }).click();
   assert.equal(await clipboard(), await item.locator("p").textContent());
   await button("Engineer the environment").click();
+  await page.locator(".back-line button").click();
+  assert.equal(await page.locator("h1").innerText(), "What would you like to do?");
+  await door(2);
   const request = "Allow 32 additional checking hours in Friday’s forecast.";
   const cue = "Find the project procedure first.";
   await field("The same request").fill(request);
@@ -366,12 +392,14 @@ try {
   );
   await button("Back to skill").click();
   await field("Read a resource").selectOption("execution.json");
+  await checkSource(original.source);
   assert.equal(
     await page.locator(".ch-reader > pre").textContent(),
     original.files["execution.json"],
   );
   await button("Back to skill").click();
   await button("Edit a copy").click();
+  await checkSource(original.source);
   await field("Local skill name").fill("software-prd");
   assert.equal(await button("Save package").count(), 0);
   await field("Local skill name").fill("my-setup");
@@ -403,6 +431,9 @@ try {
       .waitFor();
     await button("Copy skill").click();
     assert.equal(await clipboard(), local);
+    await checkSource("Local file · " + origin + ".md");
+    await button("Edit a copy").click();
+    await checkSource("Local file · " + origin + ".md");
   }
   await field("Find a skill").fill("project-setup");
   assert.equal(

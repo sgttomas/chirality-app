@@ -281,8 +281,10 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   };
   function start(id: string) {
     const target = pick(id);
-    if (target) select(target, "compare");
-    else route(id === "develop-my-thinking" ? "thinking" : "method");
+    if (target) {
+      if (view === "ideas") jump("discover");
+      select(target, "compare");
+    } else route(id === "develop-my-thinking" ? "thinking" : "method");
   }
   function sheet() {
     trace(guides.sheetIndex);
@@ -487,7 +489,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
             {s.kind === "library"
               ? s.method.source
               : s.kind === "file"
-                ? t.localFile
+                ? t.localFile + " · " + s.method.description
                 : t.originalDraft}
           </span>
         </div>

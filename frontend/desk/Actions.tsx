@@ -38,7 +38,7 @@ export function OpenFile({
   className?: string;
 }) {
   return (
-    <label className={className + " ch-load"}>
+    <label className={className + " ch-load"} title={label}>
       <FolderOpen aria-hidden /> {label}
       <input
         type="file"

@@ -192,6 +192,12 @@
 }
 .woven .back-line {
   margin-bottom: 15px;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.woven .back-line .mono {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .woven .name-line {
   gap: 18px;
