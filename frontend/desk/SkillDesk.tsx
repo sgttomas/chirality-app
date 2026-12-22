@@ -1,5 +1,5 @@
 import { useDeskText } from "./DeskText";
-import { useDeskState } from "./memory";
+import { useDeskState, useDeskTheme } from "./memory";
 import { useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -51,11 +51,7 @@ const patterns: Record<string, string[]> = {
 
 export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   const t = useDeskText();
-  const [dark, tone] = useDeskState("dark", () =>
-    standalone
-      ? window.matchMedia("(prefers-color-scheme:dark)").matches
-      : document.documentElement.classList.contains("dark"),
-  );
+  const [dark, toggle] = useDeskTheme(standalone);
   const { starts } = t.guides;
   const guides = available(t.guides);
   const { captions, situations, paths } = guides;
@@ -109,9 +105,10 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   }[view];
   const currentWork = (s: Skill) => work[s.id] ?? startWork(s);
   const update = (s: Skill, w: SkillWork) => edit((prev) => ({ ...prev, [s.id]: w }));
-  const select = (s: Skill, mode: Page = "read") => {
-    if (mode === "read" && currentWork(s).file !== "SKILL.md") {
-      update(s, { ...currentWork(s), file: "SKILL.md", fragment: null });
+  const select = (s: Skill, mode: Page = "read", fragment: string | null = null) => {
+    const w = currentWork(s);
+    if (mode === "read" && (w.file !== "SKILL.md" || w.fragment !== fragment)) {
+      update(s, { ...w, file: "SKILL.md", fragment });
     }
     const next = { skill: s, page: mode };
     move((prev) => [...(activeSearch ? [] : prev.filter((t) => t.skill.id !== s.id)), next]);
@@ -152,9 +149,9 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     select(s);
   };
   const clear = () => {
+    finder.current?.focus();
     search("");
     setSearching(false);
-    finder.current?.focus();
   };
   useEffect(() => {
     if (!activeSearch && document.activeElement !== finder.current)
@@ -513,11 +510,11 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
         {page === "read" ? (
           <SkillReader
             {...props}
-            follow={(target) => {
+            follow={(target, fragment) => {
               if (target === "matrix") route("matrix");
               else {
                 const other = pick(target);
-                if (other) select(other);
+                if (other) select(other, "read", fragment);
               }
             }}
           />
@@ -555,11 +552,12 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     >
       <Toolbar
         dark={dark}
-        toggle={() => tone(!dark)}
+        toggle={toggle}
         standalone={standalone}
         view={view}
         finder={finder}
         query={query}
+        focusSearch={() => setSearching(true)}
         updateSearch={(q) => {
           search(q);
           setSearching(true);

@@ -1,16 +1,28 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { library } from "./skills";
 // Only follow an exact supplied entry or a known resource in this edition.
 // Its full Markdown remains available separately, including every outbound reference.
 type Reader = {
   raw: string;
-  follow: (target: string) => void;
+  follow: (target: string, fragment?: string) => void;
+  fragment: string | null;
   files: Readonly<Record<string, string>>;
   open: (path: string, fragment?: string) => void;
 };
 
-export function MethodText({ raw, files, open, follow }: Reader) {
+export const headingSlug = (text: string) =>
+  text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9 -]/g, "")
+    .replaceAll(" ", "-");
+
+export function MethodText({ raw, files, open, follow, fragment }: Reader) {
+  const target = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    target.current?.scrollIntoView({ block: "center" });
+  }, [fragment]);
   function words(line: string) {
     const children: ReactNode[] = [];
     let from = 0;
@@ -32,7 +44,12 @@ export function MethodText({ raw, files, open, follow }: Reader) {
             : other?.method.name;
         children.push(
           cross ? (
-            <button key={part.index} type="button" className="ch-ref" onClick={() => follow(cross)}>
+            <button
+              key={part.index}
+              type="button"
+              className="ch-ref"
+              onClick={() => follow(cross, fragment)}
+            >
               {label}
             </button>
           ) : path && Object.hasOwn(files, path) ? (
@@ -82,8 +99,14 @@ export function MethodText({ raw, files, open, follow }: Reader) {
     const heading = /^#{1,6}\s+(.+)$/.exec(line)?.[1];
     if (!line.trim() || heading || /^(?:```|~~~)/.test(line)) {
       flush(n);
-      if (heading) blocks.push(<h3 key={"h" + n}>{words(heading)}</h3>);
-      else if (line.trim()) fence = line.slice(0, 3);
+      if (heading) {
+        const linked = fragment && headingSlug(heading) === fragment;
+        blocks.push(
+          <h3 key={"h" + n} ref={linked ? target : null}>
+            {linked ? <mark>{words(heading)}</mark> : words(heading)}
+          </h3>,
+        );
+      } else if (line.trim()) fence = line.slice(0, 3);
     } else {
       if (/^(?:[-*]|\d+\.)\s/.test(line)) flush(n);
       content.push(line);

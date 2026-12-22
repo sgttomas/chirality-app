@@ -110,6 +110,21 @@ try {
     );
   }
   assert.equal(await page.locator(".ways button").count(), matrix ? 5 : 4);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.locator('.ch-desk[data-tone="dark"]').waitFor();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.locator('.ch-desk[data-tone="light"]').waitFor();
+  const search = field("Find a skill");
+  for (const action of ["click", "keyboard", "escape"]) {
+    await search.fill("scope");
+    await results.first().waitFor();
+    if (action === "click") await button("Clear search").click();
+    if (action === "keyboard") await button("Clear search").press("Enter");
+    if (action === "escape") await results.first().press("Escape");
+    assert.equal(await search.inputValue(), "", "Clear via " + action);
+    assert.equal(await page.locator("h1").innerText(), "What would you like to do?");
+    assert(await search.evaluate((el) => document.activeElement === el));
+  }
   await door(0);
   assert.equal(await page.locator(".plan0 strong").innerText(), "104 h");
   await field("One-hour meetings").press("ArrowRight");
@@ -276,6 +291,13 @@ try {
   assert(await button("Copy brief").isDisabled());
   await button("Restore copy").click();
   assert((await page.locator(".ch-preview pre").textContent()).endsWith("A different approach."));
+
+  await search.fill("bounded-reconciliation");
+  await search.press("Enter");
+  await button("the scope leads").click();
+  assert.equal(await page.locator(".ch-article h3 mark").textContent(), "What a scope says");
+  await page.locator(".back-line button").click();
+  assert.equal(await page.locator(".name-line h1").innerText(), "Bounded reconciliation");
 
   // Read and export the release package before making a separate variation.
   await field("Find a skill").fill("create-skill");

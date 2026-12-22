@@ -29,6 +29,7 @@ type Props = {
   view: View;
   finder: RefObject<HTMLInputElement | null>;
   query: string;
+  focusSearch: () => void;
   updateSearch: (value: string) => void;
   submit: () => void;
   clear: () => void;
@@ -45,6 +46,7 @@ export function Toolbar({
   view,
   finder,
   query,
+  focusSearch,
   updateSearch,
   submit,
   clear,
@@ -76,9 +78,7 @@ export function Toolbar({
             placeholder={t.lookup}
             aria-label={t.find}
             aria-keyshortcuts="/"
-            onFocus={() => {
-              if (query.trim()) updateSearch(query);
-            }}
+            onFocus={focusSearch}
             onKeyDown={(e) => {
               if (e.key === "Enter" && activeSearch && !e.nativeEvent.isComposing) {
                 e.preventDefault();
@@ -115,12 +115,7 @@ export function Toolbar({
             <Bookmark fill={pinned ? "currentColor" : "none"} />
             {pinned || null}
           </button>
-          <button
-            className="icon-button"
-
-            aria-label={dark ? t.light : t.dark}
-            onClick={toggle}
-          >
+          <button className="icon-button" aria-label={dark ? t.light : t.dark} onClick={toggle}>
             {dark ? <Sun /> : <Moon />}
           </button>
         </div>
