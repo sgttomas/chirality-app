@@ -237,6 +237,8 @@ it("finds the supplied method from its own starting point or project step", () =
     expect(matches).not.toContain(copy);
   }
   expect(find("promised result", collection, guides)).toEqual([pick("exercise-the-system")]);
+  expect(find("promised res", collection, guides)).toEqual([pick("exercise-the-system")]);
+  expect(find("in the", collection, guides)).toEqual([]);
   expect(find("change desktop theme", collection, guides)).toEqual([]);
 });
 
@@ -252,13 +254,19 @@ it("uses the current guide language without carrying a previous translation into
         [
           ["develop-an-instrument", "Construire le classeur."],
           ["analysis-binding", "Vérifier les hypothèses."],
+          ["develop-a-method", "計算式はどの入力と前提に依存していますか？"],
         ],
       ],
     ],
   });
   expect(find("approfondir ma réflexion", collection, guides)).toEqual([pick(first[0])]);
+  expect(find("réflexion", collection, guides)).toEqual([pick(first[0])]);
   expect(find("Modifier une hypothèse", collection, guides)).toEqual([pick(first[0])]);
   expect(find("VÉRIFIER LES HYPOTHÈSES", collection, guides)).toEqual([pick("analysis-binding")]);
+  expect(find("Vérifier les hypothèses".normalize("NFD"), collection, guides)).toEqual([
+    pick("analysis-binding"),
+  ]);
+  expect(find("入力と前提", collection, guides)).toEqual([pick("develop-a-method")]);
   expect(find("Vérifier les hypothèses", collection, available(english.guides))).toEqual([]);
 });
 
