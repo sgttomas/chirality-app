@@ -38,8 +38,10 @@ code_paths:
   - frontend/desk/encounter.test.ts
   - frontend/desk/DraftAction.test.tsx
   - tests/offline.mjs
+  - tests/open-case.mjs
 checks:
   - frontend/desk/DeskText.test.tsx
   - frontend/desk/encounter.test.ts
   - frontend/desk/DraftAction.test.tsx
   - tests/offline.mjs
+  - tests/open-case.mjs

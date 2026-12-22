@@ -41,8 +41,9 @@ separate file or after the first reply.
   or **Cancel**. Sending remains a separate action. **Copy** works even
   when there is no eligible destination.
 - **Observe** keeps observations with their inputs. **Save case**
-  includes your private notes. **Open case** brings it back. Give a
-  participant only the intended message and any chosen reference.
+  includes your private notes. Use **Open case** on Discover or Compare
+  to return to it. Give a participant only the intended message and any
+  chosen reference.
 - **Edit a copy** leaves the original available. Save a file or a
   Library package before closing or reloading. **Save package** includes
   the Skill folder, source record and licence. Reopen a Markdown entry

@@ -6,6 +6,7 @@ import { chromium } from "playwright-core";
 import JSZip from "jszip";
 import { parse } from "yaml";
 import { report } from "./advisory.mjs";
+import { exerciseCaseOpening } from "./open-case.mjs";
 
 const source = JSON.parse(readFileSync("frontend/desk/catalog.json"));
 const file = resolve("dist/Chirality.html");
@@ -297,31 +298,38 @@ try {
   await button("Replace case").click();
   assert.equal(await field("The same request").inputValue(), request);
   await reload();
-  await door(2);
-  // A slow file load cancelled by leaving Compare must not overwrite newer typing.
-  await page.evaluate(() => {
-    const orig = File.prototype.arrayBuffer;
-    window.__origArrayBuffer = orig;
-    window.__releaseRead = null;
-    File.prototype.arrayBuffer = function () {
-      const read = orig.call(this);
-      return new Promise((resolve, reject) => {
-        window.__releaseRead = () => read.then(resolve, reject);
-      });
-    };
-  });
-  await open("Open saved comparison", "case.json", saved);
-  await page.waitForFunction(() => typeof window.__releaseRead === "function");
-  await button("Brief").click();
-  await button("Compare").click();
-  await field("The same request").fill("Typed while reading.");
-  await page.evaluate(async () => {
-    File.prototype.arrayBuffer = window.__origArrayBuffer;
-    window.__releaseRead();
-    await new Promise((r) => setTimeout(r, 50));
-  });
-  assert.equal(await field("The same request").inputValue(), "Typed while reading.");
-  assert.equal(await button("Replace case").count(), 0);
+  await exerciseCaseOpening(page, saved);
+  // Leaving either file picker cancels a slow read, even when Compare is the destination.
+  for (const fromDiscover of [false, true]) {
+    await reload();
+    if (!fromDiscover) await door(2);
+    await page.evaluate(() => {
+      const orig = File.prototype.arrayBuffer;
+      window.__origArrayBuffer = orig;
+      window.__releaseRead = null;
+      File.prototype.arrayBuffer = function () {
+        const read = orig.call(this);
+        return new Promise((resolve, reject) => {
+          window.__releaseRead = () => read.then(resolve, reject);
+        });
+      };
+    });
+    await open("Open saved comparison", "case.json", saved);
+    await page.waitForFunction(() => typeof window.__releaseRead === "function");
+    if (fromDiscover) await door(2);
+    else {
+      await button("Brief").click();
+      await button("Compare").click();
+    }
+    await field("The same request").fill("Typed while reading.");
+    await page.evaluate(async () => {
+      File.prototype.arrayBuffer = window.__origArrayBuffer;
+      await window.__releaseRead();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
+    assert.equal(await field("The same request").inputValue(), "Typed while reading.");
+    assert.equal(await button("Replace case").count(), 0);
+  }
   await reload();
   await door(2);
   await open("Open saved comparison", "case.json", saved);

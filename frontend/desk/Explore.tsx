@@ -1,6 +1,8 @@
 import { type ReactNode, type RefObject } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { CopyText } from "./Actions";
+import { useCasePicker, type ComparisonProps } from "./Comparison";
+import { useDeskText } from "./DeskText";
 import type { Skill, SkillWork } from "./skills";
 import {
   collection,
@@ -186,6 +188,17 @@ export function questions(
   );
 }
 
+function DiscoverHeading(props: ComparisonProps) {
+  const t = useDeskText();
+  const { picker, feedback } = useCasePicker(props);
+  return (
+    <>
+      {sectionTitle(t.explore, picker)}
+      {feedback}
+    </>
+  );
+}
+
 export function discover(
   t: DeskLanguage,
   { paths, starts }: Discovery,
@@ -194,10 +207,11 @@ export function discover(
   trace: (index: number) => void,
   recent: Skill[],
   row: Row,
+  comparison?: ComparisonProps,
 ) {
   return (
     <>
-      {sectionTitle(t.explore)}
+      {comparison ? <DiscoverHeading {...comparison} /> : sectionTitle(t.explore)}
       <div className="doorways">
         {starts.map(({ skill, title, text, plate }) => (
           <button key={skill.id} className={"door door" + plate} onClick={() => start(skill)}>

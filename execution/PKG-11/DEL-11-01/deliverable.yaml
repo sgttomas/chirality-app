@@ -67,10 +67,12 @@ code_paths:
   - .gitignore
   - tests/build.test.mjs
   - tests/offline.mjs
+  - tests/open-case.mjs
   - tests/frontend-restore.ts
   - frontend/host/Chirality.browser.test.tsx
 checks:
   - tests/build.test.mjs
   - tests/offline.mjs
+  - tests/open-case.mjs
   - tests/frontend-restore.ts
   - frontend/host/Chirality.browser.test.tsx
