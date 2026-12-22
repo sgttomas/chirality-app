@@ -6,7 +6,7 @@ metadata:
   surface: bootstrap
   upstream:
     source: skills/project-setup/resources/project-entry.md
-    edition: library-v5.2.0
+    edition: library-v5.3.0
 ---
 <init-prompt>
 Act as HELP_HUMAN and Agent 0 for Chirality App. Resolve REPO_ROOT with
@@ -41,6 +41,7 @@ frontends and earlier conversations untouched.
 
 Resolve the Library source for this undertaking from AGENTS.md. Verify
 that checkout separately and read `agents/AGENT_HELP_HUMAN.md` there.
+Follow its link to `docs/thesis/CHIRALITY_FRAMEWORK.md` in that checkout.
 Load other roles and methods from that revision as needed. Report
 unavailable sources without substituting a different edition.
 

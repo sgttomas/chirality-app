@@ -86,7 +86,7 @@ it("takes every supplied companion and execution condition unchanged while editi
     const kit = packageFor(skill, template, edit);
     expect(kit?.files[entry]).toBe(assemble(template, edit));
     expect(kit?.files[entry]).toContain(
-      "chirality-commit: efb9eb32c1fb64e8654874f3bfda969cd6785454",
+      "chirality-commit: fc683dce2c55a99fb90a042a4bb845a6f0152818",
     );
     expect(kit?.files[entry]).toContain("skills/" + method.name + "/SKILL.md");
     expect(kit?.files[entry]).not.toContain("\nallowed-tools:");

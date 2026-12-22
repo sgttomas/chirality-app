@@ -14,13 +14,35 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { catalogue, inventory } from "../methods/catalog.mjs";
+import pin from "../methods/library.json" with { type: "json" };
 
 const source = process.env.LIBRARY_SOURCE;
 const read = (p) => readFileSync(join(source, p), "utf8");
-const commit = "efb9eb32c1fb64e8654874f3bfda969cd6785454";
+const commit = "fc683dce2c55a99fb90a042a4bb845a6f0152818";
 const original = `https://github.com/sgttomas/chirality-library/blob/${commit}/`;
 
-test("Library 5.2.0's verified Skills enter the desk unchanged with explicit execution limits", () => {
+test("App entry and supplied Skills use the same Library and Agent 0 can reach the Framework", () => {
+  const files = inventory(source);
+  const entry = readFileSync(new URL("../init-prompt.md", import.meta.url), "utf8");
+  const standing = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8");
+  const template = "skills/project-setup/resources/project-entry.md";
+  for (const doc of [entry, standing]) {
+    const { upstream } = parse(doc.split("---\n")[1]).metadata;
+    assert.deepEqual(upstream, { source: template, edition: pin.tag });
+  }
+  assert(standing.includes(`at \`${pin.tag}\` (\`${pin.commit}\`)`));
+  const organisation = (doc) => doc.split("## How agents are organised\n")[1].split("\n## ")[0];
+  assert.equal(organisation(standing), organisation(read(template)));
+
+  const role = "agents/AGENT_HELP_HUMAN.md";
+  const framework = "docs/thesis/CHIRALITY_FRAMEWORK.md";
+  assert(entry.includes(`\`${role}\``));
+  assert(entry.includes(`\`${framework}\``));
+  assert(read(role).includes(`](../${framework})`));
+  assert(files.has(framework));
+});
+
+test("Library 5.3.0's verified Skills enter the desk unchanged with explicit execution limits", () => {
   const { methods, notice } = catalogue(source);
   const release = JSON.parse(read("skills/index.json")).methods;
   const trusted = JSON.parse(read("skills/integrity.json")).packages;
@@ -52,7 +74,7 @@ test("Library 5.2.0's verified Skills enter the desk unchanged with explicit exe
     const pkg = methods.find((m) => m.name === row.name);
     assert(pkg);
     assert.deepEqual(Object.keys(pkg.files).sort(), row.resources);
-    assert.equal(pkg.origin.release, "library-v5.2.0");
+    assert.equal(pkg.origin.release, "library-v5.3.0");
     assert.equal(pkg.origin.commit, commit);
     assert.equal(pkg.origin.path, "skills/" + row.name + "/SKILL.md");
     assert.equal(pkg.origin.identity, "chirality-library:bundled:skill:" + row.name);
@@ -117,5 +139,5 @@ test("a missing condition, extra entry, changed bytes, symlink or changed execut
   writeFileSync(extra, "different method");
   assert.throws(() => catalogue(folder), /extra/);
   rmSync(extra);
-  assert.equal(inventory(folder).size, 464);
+  assert.equal(inventory(folder).size, 469);
 });
