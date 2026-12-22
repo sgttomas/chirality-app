@@ -79,14 +79,40 @@ export const framework = parseFramework(matrixSource?.method.files[matrixPath]);
 export const normalize = (s: string) =>
   s
     .toLowerCase()
+    .normalize("NFC")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-export function find(query: string, items: readonly Skill[], { paths, subjects }: Discovery) {
+
+const wordBreaks =
+  typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "word" })
+    : null;
+
+export function find(query: string, items: readonly Skill[], { starts, paths, subjects }: Discovery) {
   const q = normalize(query);
   if (!q) return [];
   const words = q
     .split(" ")
     .filter((w) => !["a", "the", "and", "my", "i", "in", "to", "an", "is", "for"].includes(w));
+  // Some languages have word boundaries without spaces. On older clients
+  // full prompts remain searchable even without a word segmenter.
+  const unspacedPhrase =
+    !q.includes(" ") && (wordBreaks?.segment(q).containing(0)?.segment.length ?? q.length) < q.length;
+  // Bind guide phrases to the supplied step by identity. Allow a partial
+  // title, but require more than one search term for a fragment of prose.
+  const prompted = new Set<Skill>();
+  const matches = (text: string) => {
+    const prompt = normalize(text);
+    if (prompt === q) return true;
+    if (unspacedPhrase) return prompt.includes(q);
+    return words.length >= 2 && ` ${prompt}`.includes(` ${q}`);
+  };
+  for (const { skill, title, text } of starts) {
+    if (normalize(title).includes(q) || matches(text)) prompted.add(skill);
+  }
+  for (const { options } of paths) {
+    for (const { skill, text } of options) if (matches(text)) prompted.add(skill);
+  }
   return items
     .map((s) => {
       const subject = subjects.get(s);
@@ -106,7 +132,7 @@ export function find(query: string, items: readonly Skill[], { paths, subjects }
           ? 1
           : title.includes(q) || id.includes(q)
             ? 2
-            : summary.includes(q)
+            : summary.includes(q) || prompted.has(s)
               ? 3
               : words.length && words.every((w) => summary.includes(w))
                 ? 4
