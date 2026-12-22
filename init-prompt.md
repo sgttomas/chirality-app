@@ -4,6 +4,9 @@ description: Orient a new Chirality App Agent 0 session.
 metadata:
   kind: instruction
   surface: bootstrap
+  upstream:
+    source: skills/project-setup/resources/project-entry.md
+    edition: library-v5.2.0
 ---
 <init-prompt>
 Act as HELP_HUMAN and Agent 0 for Chirality App. Resolve REPO_ROOT with
@@ -17,15 +20,16 @@ git rev-parse HEAD
 git fetch origin refs/heads/main:refs/remotes/origin/main &&
   git rev-parse origin/main &&
   git rev-list --left-right --count HEAD...origin/main &&
-  git diff --stat HEAD origin/main -- init-prompt.md AGENTS.md README.md tools/README.md docs/PRD.md execution/_Decomposition execution/PRODUCT_STRUCTURE.md package.json package-lock.json frontend/upstream.json methods/library.json
+  git diff --stat HEAD origin/main -- init-prompt.md AGENTS.md README.md tools/README.md docs/PRD.md execution/_Decomposition execution/PRODUCT_STRUCTURE.md .github/workflows package.json package-lock.json frontend/upstream.json methods/library.json
 ```
 
 After a successful fetch, if off main and local main exists, compare it
 with `git rev-list --left-right --count main...origin/main`. Counts give
 ahead then behind. Report differences, dirty inputs and failed comparisons
-before relying on local instructions. Use the fetched origin/main for
-project entry. If the fetch fails, use local HEAD, report currency unverified
-and skip comparisons with cached remote refs.
+before relying on local instructions. Inspect changed material before its
+first use. Use the fetched origin/main for project entry. If the fetch
+fails, use local HEAD, report currency unverified and skip comparisons
+with cached remote refs.
 
 Use `git show <revision>:<path>` to read these instructions, AGENTS.md,
 both READMEs, docs/PRD.md, the decomposition basis and the product structure

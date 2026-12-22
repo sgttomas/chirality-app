@@ -4,6 +4,9 @@ description: How to work on the Chirality custom frontend for T3 Code.
 metadata:
   kind: instruction
   surface: standing
+  upstream:
+    source: skills/project-setup/resources/project-entry.md
+    edition: library-v5.2.0
 ---
 # Working in chirality-app
 
@@ -15,135 +18,81 @@ desktop in full. The [reference source](https://github.com/sgttomas/chirality-ap
 retains its own instructions. Do not import, change or delete a profile
 as a consequence of retirement.
 
-Read the [decomposition](execution/_Decomposition/DECOMPOSITION.md)
-and [product structure](execution/PRODUCT_STRUCTURE.md) together.
+Read the [decomposition](execution/_Decomposition/DECOMPOSITION.md),
+[deliverable register](execution/_Decomposition/Deliverables.csv) and
+[product structure](execution/PRODUCT_STRUCTURE.md) together.
 Check the owner's current direction and the product basis before planning.
 Requirements, intentions, experiments and open choices have different standing.
 
-## Finding the project records
-
-Use a clean App tree without other projects inside it. The query walks
-ignored directories too. If a staged copy is present, leave it intact.
-Use a clean export in a separate Git checkout at the same revision for
-committed comparisons and inspect uncommitted work in the original.
-Check the reported revision, differences and errors before using the result.
-
-For example, to trace a change to draft insertion begin at DEL-10-02.
-Follow the need for a reviewed message to DEL-09-03 and the need for
-a reliable return route to DEL-10-01. Check which test uses a stand-in
-and which one exercises the actual caller. Use the fetched base in
-`touches origin/main...HEAD` when local `main` is stale.
-
-## How the work is organised
-
-The decomposition names the packages and deliverables, listed in
-[the deliverable register](execution/_Decomposition/Deliverables.csv). Each deliverable has a
-locality, `execution/PKG-nn/DEL-nn-nn/`, holding only its
-scope of work (`ScopeOfWork.md`: what the part must achieve, under what
-conditions, and what would show it adequate) and its needs and code paths
-(`deliverable.yaml`); code, tests, schemas, fixtures and validation references
-live in the project's code locations, outside `execution/`. The scope leads: where code and scope disagree, the
-difference is work to do or a finding to report.
-
-From a purpose, find the part in that list, open its scope, then check its
-declared inputs and consumers with `<query> neighborhood DEL-nn-nn`. From a
-change, ask which deliverables it bears on: `<query> touches main...HEAD`.
-`<query>` is `PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project .`, run from the App repository root with Git/HEAD, Python 3.12+, PyYAML and the selected Library checkout at the absolute path `LIBRARY_ROOT`. Read the scope and its needs, then the code. A query that
-fails is not an empty answer: read the files and say the check was
-unavailable.
-
-Before a pull request merges, whoever did the work reconciles it with each
-scope, need and code path that `<query> touches main...HEAD` shows it bears on
-(method: `bounded-reconciliation`), making the warranted edits within their
-authority in the same pull request; whoever integrates checks that they agree.
-
-A changed commitment or criterion is the owner's unless an explicit delegation
-covers it. If a criterion looks wrong, cannot be met or no longer serves its
-purpose, say what you found and what you would change; without such a
-delegation the correction goes to the owner. Never weaken its check, build
-around it or present an unmet criterion as passed. Carry on with what it does
-not affect; the other criteria stay in force. Take an assumption you were given that proves false, and its
-consequence, to whoever integrates your work.
-
 ## How agents are organised
 
-Agent 0 (role `HELP_HUMAN`) holds the whole project with the owner; where the
-owner works with one agent and no other holds that perspective, that agent
-does, whatever role it entered through. A Type 1 (`WORKING_ITEMS` or
-`HELPS_HUMANS`) holds one undertaking in a thread of its own, at Agent 0's
-level. A Type 2 (`TASK` or `INTERLOCUTOR`) has one bounded assignment as a
-child of the agent that delegated it, reports back to it and starts no agent. Agent 0 and a
-Type 1 may start a Type 1 in a new thread or delegate to Type 2 agents. If the
-host cannot start a thread, Agent 0 tells the owner and does not run a Type 1
-as a child. Models and effort come from the owner's steering for the session,
-never from a file.
+The user selects models and reasoning effort for this session and its
+delegates. If a selection is unavailable, report it and leave the choice
+with the user. Files, skills and workflows cannot choose substitutes.
 
-Read your role text once, before you start, in the selected Library:
-`agents/AGENT_<ROLE>.md`. An assignment gives the role to load, what is wanted
-and why, what it rests on, what may be read and written, who integrates the
-result, how it will be reviewed, which choices are not the assignee's, and how
-to reach the assigner. A return links its evidence, including the reviewed
-head for a pull request; the assigner checks it against the artifacts and
-reads the assignee's session only when a return is missing or disagrees with
-them. Whoever owns a result owns its repair. When the owner's steering changes
-an undertaking's scope or how it fits with other work, a Type 1 tells Agent 0
-and whoever integrates the affected work.
+- Agent 0 (`HELP_HUMAN`) holds the whole project with the owner. If no other agent
+  holds that responsibility, a sole agent working with the owner takes it and reads that role.
+- A Type 1 (`HELPS_HUMANS` for design or `WORKING_ITEMS` for implementation)
+  owns an undertaking in its own top-level thread. Agent 0 or a Type 1 can
+  start one. If the host cannot, Agent 0 tells the owner. Never substitute a child.
+- A Type 2 is a child with one bounded assignment. It returns to the caller
+  and starts no agents. Agent 0 and Type 1 may delegate to `TASK`.
+- When the owner opts in, Agent 0 keeps one continuing child, the `INTERLOCUTOR`,
+  for consequential advice outside PRs and review. Agent 0 decides.
 
-No agent approves its own work. Every pull request receives independent
-review before merge. Routing selects checks and directs reviewer attention.
-The owner's steering says how many reviewers. Each review uses a fresh agent
-that did not write the work, examines the artifacts and what governs them
-directly and not the author's account, builds and runs the code where
-practical, and says what it read and what it did not. A blocking finding is a
-failing check, a reproduction (or trial-by-use miss), or a named written
-acceptance criterion or contract requirement that is unmet; anything else is a
-note the integrator may drop, and a reproduced defect lands as a check. One
-round is normal. When blocking findings require repair, at most one second
-check runs, by a fresh agent given the findings and the repair, and re-runs
-only what failed, including any landed defect check. Stop at two rounds: the integrator then
-decides what is unresolved within its authority, and that waives no required
-check or reserved choice. For an instruction or workflow change that claims
-agents will act differently, normal evidence by use is a blind trial alongside
-review, commissioned by the author or reviewer: a fresh agent tries it on a
-representative case without the author's conclusions. Removing redundant text
-needs no trial.
+Use one coordinator per result and disjoint concurrent writes. Give the role,
+purpose, basis, read and write limits, reserved choices, review, integrator
+and return route. The result owner repairs it. The caller checks the return
+against the work and owns cleanup for its delegates. Type 1 alerts
+Agent 0 and the integrator when steering changes scope or fit.
 
-The INTERLOCUTOR is a second opinion for Agent 0 on a consequential decision,
-in a session the owner opts in. Agent 0 keeps the same one as its child
-through the session, continued by message, brings it a proposal while its
-advice can still change it, and carries on with unaffected work while it
-answers. It is not consulted on pull requests or in review rounds. Agent 0
-keeps the decision: the advice needs no sign-off, changes no reserved choice,
-hold or required check, and does not replace independent review.
-
-## Library source for the work
+## Library source and methods
 
 For project work and supplied Skills use `sgttomas/chirality-library`
-at `library-v5.0.0` (`4b6c5364934e9b32900acb94b1ef21788f958791`).
+at `library-v5.2.0` (`efb9eb32c1fb64e8654874f3bfda969cd6785454`).
 The product pin is in `methods/library.json`.
 Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
-and check for local differences in the inputs before relying on it.
-Load roles through `agents/` and Skills through `skills/index.json`.
-Read the package’s `SKILL.md`, relevant resources and `execution.json`.
-Keep source identity visible when names collide. Use `create-skill`
-when authoring a reusable method. A role grants no host permissions.
+and check for local differences before relying on it.
+Read `agents/AGENT_<ROLE>.md` once before work and discover Skills through
+`skills/index.json` by `Skill: <name>` or qualified identity.
+Read each package’s `SKILL.md`, needed resources and `execution.json`.
+Keep source identity visible, expose collisions and missing prerequisites,
+and pause only dependent work. A role or listing grants no host permissions.
+Keep private drafts outside discovery and loaders. Use repository sources
+and host facts in briefs, keep instructions out of scratch and save no memories.
 
 ## Coordination
 
-Where authorized, take cross-project needs to the current Agent 0 of the
-affected project in T3 Code. Verify the destination and give the revision,
-relevant files and whether work is blocked. A message carries no owner
-authority. Each project decides and records its own commitments.
-Root findings require owner review. Any work here by another project
-needs App authority, the same PR and review rules and clearance for public
-material. No access to other sessions or issue-writing grant follows.
+Each project has one top-level Agent 0 in T3 Code. Where authorized,
+verify the current Agent 0 of an affected project before messaging it
+with the need, revision, relevant files and blocking effect. Contact
+only affected projects. A message carries no owner authority; each
+project decides and records its own commitments. Root findings require
+owner review. Any work here by Root or another project needs App
+authority, App PR and review rules and clearance for public material.
+No access to other sessions or issue-writing grant follows.
+
+## How the work is organised
+
+The scope governs. Read it and the declared needs before the code. See the
+[query guide](tools/README.md#finding-the-project-records) for `neighborhood` by purpose or
+`touches main...HEAD` by change. If a query fails, report it and read the sources.
+Before merge the author applies `bounded-reconciliation` in the same PR
+and the integrator checks agreement. Use `create-skill` before writing
+or revising skills. Regenerate affected indexes from source. Refer questions of
+purpose or practice to Agent 0 and the human for `reflect-on-work`.
 
 ## What belongs here
 
 Keep project meaning in the scopes and structure, and executable checks
-with the code. Keep decisions with the text they govern and change evidence
-in the PR. Derive views as needed. Preserve privacy and use the minimum
-material that readers need to review, use or recover the work.
+with the code. Decisions edit the text they govern; keep change evidence
+in the PR and derive views as needed. No parallel registers, handoff
+chains or hand-maintained progress or lifecycle state. Keep credentials
+and private material out of public work. Before moving or retiring a
+holding, inspect affected uses and establish its replacement or
+historical standing, recoverability and authority to remove it. Once
+work is integrated, remove unused scratch, worktrees, branches and build
+output; the delegating agent cleans up for its children and reviewers.
 
 ## How to work
 
@@ -187,10 +136,16 @@ material that readers need to review, use or recover the work.
 
 ## Git, PRs and merging
 
+The owner reserves acceptance, releases, risk acceptance, holds and
+changes to commitments, acceptance criteria, repository settings, branch
+protection, rulesets and required checks unless an explicit delegation
+recorded here covers them. None is recorded. Never weaken a check, build
+around a criterion or present an unmet criterion as passed; take a
+wrong or unmet criterion, or a false assumption and its consequence, to
+the owner or integrator while continuing unaffected work.
+
 Branch from `main` with a prefix naming the author (`claude/`, `codex/`,
-`gemini/`). No force pushes or history rewrites. Any change to repository
-settings, branch protection, rulesets or required checks requires the owner's
-approval first.
+`gemini/`). No force pushes or history rewrites.
 
 Three things before a PR merges.
 
@@ -206,19 +161,31 @@ Three things before a PR merges.
    head commit and records that commit, the commands run and safe-to-publish
    outputs in the PR. This repository is public. Private evidence stays out of
    the PR and is kept where reviewers can read it until merge.
-3. **Independent review.** Follow "How agents are organised" above. For
-   high-consequence changes, each reviewer runs the decisive check
-   or comparison at the reviewed commit. Judge the effect, including
-   method and dependency pins, activation, private content, draft or
-   server targeting, build integrity, desktop authority and recovery.
+3. **Independent review.** No agent approves its own work. Every pull
+   request receives independent review before merge; the owner's steering
+   sets reviewer count. Assign a fresh non-author to use
+   `conduct-independent-review` at the reviewed revision, examining
+   artifacts and governing sources directly, building and running where
+   practical, and stating what it read and did not. Blocking findings are
+   failing checks, reproductions (or trial-by-use misses) or named unmet
+   written obligations; other suggestions are notes and reproduced defects
+   land as checks. After repairs allow at most one fresh recheck of the
+   failures and their checks, after which the integrator decides within
+   its authority without waiving any required check or reserved choice.
+   For high-consequence changes (method and dependency pins, activation,
+   private content, draft or server targeting, build integrity, desktop
+   authority and recovery), each reviewer runs the decisive check or
+   comparison at the reviewed commit. For an instruction or skill change
+   claiming changed agent conduct, arrange a blind trial alongside review;
+   removing redundant text needs no trial.
 
 When an interface changes, check the affected `MustHold` conditions
 against the actual provider and callers. All module roots retain review.
 
 Changed-line coverage is advisory. Review gaps, unavailable measurements
-and removed behaviour. A failed test or missing required evidence still blocks reliance. Use mutation
-locally for a specific risk or disputed assertion. No routine mutation
-run is required. Prefer a direct regression for a known fault.
+and removed behaviour. A failed test or missing required evidence still
+blocks reliance. Use mutation locally for a specific risk or disputed
+assertion; prefer a direct regression for a known fault.
 
 Budget six minutes for each PR or main harness and ten minutes for a full
 nightly, excluding queue time. Follow [the verification commands](tools/README.md#hosted-verification)
@@ -241,11 +208,10 @@ both merging and arming auto-merge:
 - **Clean merges stay put:** a PR that merges cleanly is not updated or re-run
   merely because another PR touched the same file, **except** for overlapping
   high-consequence changes (the same effect or trust boundary, even in
-  different files): while an earlier
-  PR touching the same high-consequence area is open or armed, the later PR
-  stays unarmed; once an earlier overlapping change lands on `main`, the later
-  PR takes `main` and its reviewers repeat the decisive verification before it
-  merges or is armed.
+  different files): while an earlier PR touching the same high-consequence
+  area is open or armed, the later PR stays unarmed; once an earlier
+  overlapping change lands on `main`, the later PR takes `main` and its
+  reviewers repeat the decisive verification before it merges or is armed.
 
 ### Post-merge, nightly and release qualification
 
@@ -253,10 +219,10 @@ both merging and arming auto-merge:
   workflows, failed and cancelled main jobs trigger a `nightly` issue
   report naming the commit and run URL. Check for missing reports.
 - `nightly.yml` runs the project, direct and full integration suites
-  on `main` nightly and on Agent 0's dispatch after a
-  batch of merges. A scheduled run skips only when the most recently finished
-  `nightly.yml` run on `main` passed at `main`'s current head (a pass followed
-  by a failure at the same head does not skip; manual dispatch never skips).
+  on `main` nightly and on Agent 0's dispatch after a batch of merges. A
+  scheduled run skips only when the most recently finished `nightly.yml`
+  run on `main` passed at `main`'s current head (a pass followed by a
+  failure at the same head does not skip; manual dispatch never skips).
 - **Qualification.** Before claiming a supported pairing, check the
   actual installed version, independent inventory and host restore
   controls in an authorized isolated environment. Preserve the limits of

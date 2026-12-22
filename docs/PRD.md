@@ -87,7 +87,7 @@ The first instrument is a way of developing a method as the person works.
 The frontend calls readable methods **Skills** and reserves
 **Workflows** for executable arrangements of steps that T3 Code runs.
 A person can try an instruction in one conversation without commissioning
-a program. Library 5.0.0 supplies its methods as Skills.
+a program. Library 5.2.0 supplies its methods as Skills.
 
 ### Engineering the environment
 
@@ -225,7 +225,7 @@ they control.
   delegation and executable Workflows. App maintains its changes and
   establishes which combinations work. An upstream capability alone
   does not establish that a particular use is supported.
-- The [Chirality Library](https://github.com/sgttomas/chirality-library/tree/library-v5.0.0)
+- The [Chirality Library](https://github.com/sgttomas/chirality-library/tree/library-v5.2.0)
   supplies methods, roles and tools. Keep the identity of a supplied
   method available through any adaptation. People can develop local
   variations without changing that source. They can begin without a
@@ -301,8 +301,8 @@ privately, decline it or keep a separate copy that another session can
 use. Show how to recover the earlier version. A draft stays outside agent
 discovery until the person chooses to make it available.
 
-Supply the 21 [Agent Skills](https://agentskills.io/specification) from
-the verified [Library 5.0.0 catalogue](https://github.com/sgttomas/chirality-library/blob/4b6c5364934e9b32900acb94b1ef21788f958791/skills/README.md)
+Supply the 32 [Agent Skills](https://agentskills.io/specification) from
+the verified [Library 5.2.0 catalogue](https://github.com/sgttomas/chirality-library/blob/efb9eb32c1fb64e8654874f3bfda969cd6785454/skills/README.md)
 unchanged. Preserve the original edition, kind, name and path. Check each
 `SKILL.md` against its source, resources, shared tools and links. Retain
 each package’s `execution.json` separately. Its role and tool conditions

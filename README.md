@@ -15,19 +15,18 @@ instrument. You can begin there without T3, an account or a network.
 Open **Skills** in T3 Code or open the standalone file. The same
 workspace offers three starting points.
 
-- **Develop my thinking** opens with a question you want to examine
-  and related Skills from the selected edition.
-- **Develop a method** starts with something you want to do, in your
-  own words, alongside related Skills and project paths.
-- **Engineer the environment** lets you compare what reaches an agent
-  before a decision.
+- **Develop my thinking** opens the method for exploring a question by
+  changing one premise at a time.
+- **Develop a method** opens the method for trying a way of doing
+  something and revising it through use.
+- **Engineer the environment** opens the comparison workbench for
+  testing what reaches an agent before a decision.
 
-Follow a **Project path** in either direction or open **All skills** by
-purpose or name. Press `/` to search. Pins, recent choices and unsaved
-work stay in the current window until reload. The available Skills come
-from the selected edition and the App draft. The Framework view requires
-a Library edition with the matrix in `create-skill`. Library 5.0.0 lacks
-that resource.
+Follow a **Project path** in either direction, pick a **Framework**
+question or open **All skills** by purpose or name. Press `/` to search.
+Pins, recent choices and unsaved work stay in the current window until
+reload. All 32 available Skills come directly from the selected Library
+edition.
 
 ## Start with a correction
 
@@ -49,9 +48,8 @@ separate file or after the first reply.
   the Skill folder, source record and licence. Reopen a Markdown entry
   with **Open skill file**. A loose file brings no companions with it.
 
-**Skills** are readable methods. The 21 supplied packages come directly
-from [Library 5.0.0](https://github.com/sgttomas/chirality-library/tree/library-v5.0.0/skills).
-**Engineer the environment** is App’s own draft.
+**Skills** are readable methods. The 32 supplied packages come directly
+from [Library 5.2.0](https://github.com/sgttomas/chirality-library/tree/library-v5.2.0/skills).
 **Workflows** are programs managed by a T3 server.
 They can stay off. Reading, copying or saving a Skill never
 registers one with an agent or enables a Workflow. A workflow definition

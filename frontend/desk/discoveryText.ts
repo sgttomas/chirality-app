@@ -47,6 +47,11 @@ export function discoveryText(gt: Translate) {
       "exercise-the-system",
       gt`Try a real path through the system, including where it can fail.`,
     ],
+    [
+      "",
+      "conduct-independent-review",
+      gt`Independently examine someone else’s work against its governing requirements.`,
+    ],
     ["", "engineer-away-the-uncertainty", gt`Find a design that depends less on an unknown.`],
     ["", "reflect-on-work", gt`Reconsider a purpose or practice in light of what happened.`],
     [gt`Plan a project`, "define-work", gt`Clarify the contribution needed and who will use it.`],

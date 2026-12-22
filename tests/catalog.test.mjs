@@ -17,26 +17,42 @@ import { catalogue, inventory } from "../methods/catalog.mjs";
 
 const source = process.env.LIBRARY_SOURCE;
 const read = (p) => readFileSync(join(source, p), "utf8");
-const commit = "4b6c5364934e9b32900acb94b1ef21788f958791";
+const commit = "efb9eb32c1fb64e8654874f3bfda969cd6785454";
 const original = `https://github.com/sgttomas/chirality-library/blob/${commit}/`;
 
-test("Library 5's verified Skills enter the desk unchanged with explicit execution limits", () => {
-  const { methods, notice, draft } = catalogue(source);
+test("Library 5.2.0's verified Skills enter the desk unchanged with explicit execution limits", () => {
+  const { methods, notice } = catalogue(source);
   const release = JSON.parse(read("skills/index.json")).methods;
   const trusted = JSON.parse(read("skills/integrity.json")).packages;
   assert.equal(notice, read("LICENSE.md"));
-  assert.equal(methods.length, 21);
+  assert.equal(methods.length, 32);
   const names = methods.map((m) => m.name).sort();
   assert.deepEqual(names, Object.keys(trusted).sort());
-  assert(names.includes("create-skill") && !names.includes("create-workflow"));
-  assert.equal(draft.name, "engineer-the-environment");
-  assert(!names.includes(draft.name));
+  for (const required of [
+    "create-skill",
+    "create-workflow",
+    "develop-my-thinking",
+    "develop-a-method",
+    "develop-an-instrument",
+    "engineer-the-environment",
+    "conduct-independent-review",
+  ]) {
+    assert(names.includes(required), "Missing skill " + required);
+  }
+  assert(
+    methods.find((m) => m.name === "create-skill").files["resources/framework-matrix.md"],
+  );
+  assert(
+    methods.find((m) => m.name === "engineer-the-environment").files[
+      "resources/compare-conditions.md"
+    ],
+  );
   let resources = 0;
   for (const row of release) {
     const pkg = methods.find((m) => m.name === row.name);
     assert(pkg);
     assert.deepEqual(Object.keys(pkg.files).sort(), row.resources);
-    assert.equal(pkg.origin.release, "library-v5.0.0");
+    assert.equal(pkg.origin.release, "library-v5.2.0");
     assert.equal(pkg.origin.commit, commit);
     assert.equal(pkg.origin.path, "skills/" + row.name + "/SKILL.md");
     assert.equal(pkg.origin.identity, "chirality-library:bundled:skill:" + row.name);
@@ -72,7 +88,7 @@ test("Library 5's verified Skills enter the desk unchanged with explicit executi
     }
     assert.deepEqual(pkg.origin.links, [...links].sort());
   }
-  assert.equal(resources, 88);
+  assert.equal(resources, 102);
   assert.deepEqual(
     JSON.parse(methods.find((m) => m.name === "project-setup").files["execution.json"])
       .compatible_roles,
@@ -101,5 +117,5 @@ test("a missing condition, extra entry, changed bytes, symlink or changed execut
   writeFileSync(extra, "different method");
   assert.throws(() => catalogue(folder), /extra/);
   rmSync(extra);
-  assert.equal(inventory(folder).size, 439);
+  assert.equal(inventory(folder).size, 464);
 });

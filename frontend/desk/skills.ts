@@ -20,15 +20,9 @@ export type Method = {
 
 export type Skill = {
   id: string;
-  kind: "workshop" | "library" | "file";
+  kind: "library" | "file";
   label: string;
   method: Method;
-};
-export const workshop: Skill = {
-  id: "workshop",
-  kind: "workshop",
-  label: catalog.draft.files[entry]?.match(/^# (.+)$/m)?.[1] ?? catalog.draft.name,
-  method: catalog.draft,
 };
 export const library: readonly Skill[] = catalog.methods.map((method) => ({
   id: "library/" + method.name,
@@ -36,9 +30,10 @@ export const library: readonly Skill[] = catalog.methods.map((method) => ({
   label: method.name.replaceAll("-", " "),
   method,
 }));
+export const workshop: Skill = library.find((s) => s.method.name === "engineer-the-environment")!;
 export const notice = catalog.notice;
 export const libraryLabel = catalog.methods[0]?.source;
-export const reserved = new Set([workshop.method.name, ...library.map((s) => s.method.name)]);
+export const reserved = new Set(library.map((s) => s.method.name));
 export const maxEntryLength = 500_000;
 
 export function fromMarkdown(filename: string, text: string, index: number): Skill {
