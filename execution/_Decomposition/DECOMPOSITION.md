@@ -31,7 +31,7 @@ The structure below is a proposal for the owner to decide together with
 the runnable implementation. The change record identifies the exact
 revision examined and the decisions taken. The original decomposition used
 [software-decomp](https://github.com/sgttomas/chirality-library/tree/ba23c9108b9ddb267ea1fc6ea1c12d5e4368740f/workflows/software-decomp)
-in Library 3.11.0. Project tools and supplied Skills now use Library 5.2.0.
+in Library 3.11.0. Project tools and supplied Skills now use Library 5.3.0.
 
 ## Structured scope of work
 
@@ -129,7 +129,7 @@ for this undertaking. No dependency-order departures.
 
 | ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MOD-08 | Library | Supply the selected method sources, tools and conditions. | Library authoring and publication. | PKG-09 | none | Source files | external | yes | External Library 5.2.0 | Exact revision in `methods/library.json`. |
+| MOD-08 | Library | Supply the selected method sources, tools and conditions. | Library authoring and publication. | PKG-09 | none | Source files | external | yes | External Library 5.3.0 | Exact revision in `methods/library.json`. |
 | MOD-09 | T3 Code | Provide ordinary development tools, conversations, workflow services and frontend selection. | Account, provider, storage and execution mechanisms. | PKG-10 | none | Desktop, web client and server | external | yes | External T3 Code 0.1.17 | Web sources in `frontend/upstream.json`. |
 | MOD-10 | Method preparation | Derive the readable collection from the verified Library edition. | Verification, original locations, conversion and conditions of use. | PKG-09 | MOD-08 | Node at build time | proposed | yes | `methods/` | Generated data stays outside discovery. |
 | MOD-11 | Direct instrument | Keep editable alternatives, material to share and private observations distinct. | Selection, comparison, editing and file operations. | PKG-09 | MOD-10 | Browser | proposed | yes | `frontend/desk/` | Offline and hosted entries compile the same interaction. |
@@ -166,7 +166,7 @@ and composer behaviour and MOD-13 for presentation and build settings.
 
 | InterfaceID | ProviderModuleID | Kind | Offers | MustHold | DefinedBy | ChangeRule | Standing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| IF-23 | MOD-08 | cross-repository | Library catalogue, files, roles and licences | Read the selected release, indexed resources, authority limits and executable bits together. | [Library 5.2.0](https://github.com/sgttomas/chirality-library/tree/efb9eb32c1fb64e8654874f3bfda969cd6785454) | in step with Library pin | exists |
+| IF-23 | MOD-08 | cross-repository | Library catalogue, files, roles and licences | Read the selected release, indexed resources, authority limits and executable bits together. | [Library 5.3.0](https://github.com/sgttomas/chirality-library/tree/fc683dce2c55a99fb90a042a4bb845a6f0152818) | in step with Library pin | exists |
 | IF-24 | MOD-09 | process | Custom frontend and restore | The person chooses the trusted directory for a matching desktop. Restoring the bundled UI does not roll back work. | [Desktop facility](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/custom-frontends.md) | in step with host | exists |
 | IF-25 | MOD-09 | in-process | Host navigation, draft and workflow controls | Identify destination within its environment. A definition, a run, a choice and an observed effect are different. | [Web client](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d/apps/web) | in step with host | exists |
 | IF-26 | MOD-10 | stored format | Readable Skill collection | Identify edition, origin, kind, name and path. Verify the package digest and retain the original files, licence and execution conditions. No tool pre-approval. Reject an incomplete basis. | `methods/catalog.mjs` | in step with IF-23 | proposed |

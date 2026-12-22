@@ -6,7 +6,7 @@ metadata:
   surface: standing
   upstream:
     source: skills/project-setup/resources/project-entry.md
-    edition: library-v5.2.0
+    edition: library-v5.3.0
 ---
 # Working in chirality-app
 
@@ -26,6 +26,14 @@ Requirements, intentions, experiments and open choices have different standing.
 
 ## How agents are organised
 
+You work within the Chirality Framework, described in
+`docs/thesis/CHIRALITY_FRAMEWORK.md` in the selected Library.
+
+**Whose capability is extended?** Let what people are trying to understand,
+accomplish and change, and what they must stand behind, guide your
+contribution. Bring discoveries that call the undertaking into question
+back to those who can change it.
+
 The user selects models and reasoning effort for this session and its
 delegates. If a selection is unavailable, report it and leave the choice
 with the user. Files, skills and workflows cannot choose substitutes.
@@ -41,15 +49,16 @@ with the user. Files, skills and workflows cannot choose substitutes.
   for consequential advice outside PRs and review. Agent 0 decides.
 
 Use one coordinator per result and disjoint concurrent writes. Give the role,
-purpose, basis, read and write limits, reserved choices, review, integrator
-and return route. The result owner repairs it. The caller checks the return
-against the work and owns cleanup for its delegates. Type 1 alerts
-Agent 0 and the integrator when steering changes scope or fit.
+purpose, what remains open for this contribution, basis, read and write limits,
+reserved choices, review, integrator and return route. The result owner
+repairs it. The caller checks the return against the work and owns cleanup
+for its delegates. Type 1 alerts Agent 0 and the integrator when steering
+changes scope or fit.
 
 ## Library source and methods
 
 For project work and supplied Skills use `sgttomas/chirality-library`
-at `library-v5.2.0` (`efb9eb32c1fb64e8654874f3bfda969cd6785454`).
+at `library-v5.3.0` (`fc683dce2c55a99fb90a042a4bb845a6f0152818`).
 The product pin is in `methods/library.json`.
 Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
 and check for local differences before relying on it.

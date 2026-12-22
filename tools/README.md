@@ -5,8 +5,8 @@
 The App uses the web client of [T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d)
 at `7d83e0cad934e53da313b1e4e410695d9706669d`. The desktop is a
 separate prerequisite for the hosted view. The original methods come
-from [Library 5.2.0](https://github.com/sgttomas/chirality-library/tree/efb9eb32c1fb64e8654874f3bfda969cd6785454)
-at `efb9eb32c1fb64e8654874f3bfda969cd6785454`. Compare
+from [Library 5.3.0](https://github.com/sgttomas/chirality-library/tree/fc683dce2c55a99fb90a042a4bb845a6f0152818)
+at `fc683dce2c55a99fb90a042a4bb845a6f0152818`. Compare
 [upstream.json](../frontend/upstream.json) and the
 [Library pin](../methods/library.json) with the actual sources before
 changing either. Project authoring uses the same Library revision.
@@ -35,7 +35,7 @@ reloading clears unsaved work. Reopening a comparison restores its two
 arrangements and notes. The case does not include conversations or a
 copy of every method in the window.
 
-The 32 supplied Skills retain the Library 5.2.0 release files byte for
+The 32 supplied Skills retain the Library 5.3.0 release files byte for
 byte, including **Engineer the environment** and its companion comparison
 guide. Read **Source and conditions** for the qualified identity, revision,
 original package digest and links to shared prerequisites. **Show source**

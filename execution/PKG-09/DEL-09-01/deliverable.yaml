@@ -1,8 +1,8 @@
 id: DEL-09-01
 name: Build the supplied Skills
 needs:
-  - from: external:Chirality Library 5.2.0
-    condition: IF-23 supplies the release tree at efb9eb32c1fb64e8654874f3bfda969cd6785454, index, licence
+  - from: external:Chirality Library 5.3.0
+    condition: IF-23 supplies the release tree at fc683dce2c55a99fb90a042a4bb845a6f0152818, index, licence
       and conditions against which each supplied Skill can be checked.
     evidence: methods/library.json
   - from: doc:docs/PRD.md
