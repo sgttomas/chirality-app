@@ -85,6 +85,16 @@ try {
   const results = page.locator(".method-row .result");
   await page.getByRole("heading", { name: "What would you like to do?" }).waitFor();
   await page.evaluate(() => document.fonts.ready);
+  const icon = readFileSync("frontend/artwork/chirality.svg").toString("base64");
+  const mark = page.locator(".signature img");
+  assert.equal(await mark.getAttribute("src"), "data:image/svg+xml;base64," + icon);
+  assert.equal(
+    await mark.evaluate(async (img) => {
+      await img.decode();
+      return img.naturalWidth;
+    }),
+    128,
+  );
   assert.deepEqual(await page.locator(".door-title").allInnerTexts(), [
     "Develop my thinking",
     "Develop a method",

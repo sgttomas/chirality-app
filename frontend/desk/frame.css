@@ -188,10 +188,9 @@
   gap: 9px;
   flex: none;
 }
-.woven .signature > svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 2.65;
+.woven .signature > img {
+  width: 32px;
+  height: 32px;
 }
 .woven .signature > span {
   font: 600 20px/1.1 var(--serif);

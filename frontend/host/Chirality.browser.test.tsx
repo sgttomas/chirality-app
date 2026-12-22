@@ -57,6 +57,10 @@ it(
       .element(page.getByRole("heading", { name: "What would you like to do?" }))
       .toBeVisible();
     await document.fonts.ready;
+    const logo = link("Chirality home").element().querySelector("img");
+    expect(logo?.getAttribute("src")).toBe("/chirality.svg");
+    await logo!.decode();
+    expect(logo!.naturalWidth).toBe(128);
     await userEvent.click(page.getByRole("button", { name: /^Develop a method/ }).first());
     await expect
       .element(page.getByRole("heading", { name: "Develop a method", exact: true }))

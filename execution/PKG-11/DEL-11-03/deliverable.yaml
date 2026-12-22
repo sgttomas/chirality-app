@@ -17,6 +17,7 @@ code_paths:
   - tools/assemble.mjs
   - tools/offline.mjs
   - tools/frontend.mjs
+  - frontend/artwork/chirality.svg
   - frontend/artwork/shell.patch
   - frontend/upstream.json
   - package.json

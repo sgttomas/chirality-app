@@ -24,6 +24,7 @@ code_paths:
   - frontend/desk/DeskText.ts
   - frontend/desk/deskLanguage.ts
   - frontend/desk/DeskText.test.tsx
+  - frontend/artwork/chirality.svg
   - frontend/desk/Brand.tsx
   - frontend/desk/Explore.tsx
   - frontend/desk/Toolbar.tsx
