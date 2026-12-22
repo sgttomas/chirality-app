@@ -83,7 +83,7 @@ function LinkedText({ text, fragment }: { text: string; fragment: string | null 
   );
 }
 
-export function SkillReader(props: Props) {
+export function SkillReader(props: Props & { follow: (target: string) => void }) {
   const t = useDeskText();
   const { skill, work, change } = props;
   const method = skill.method;
@@ -127,7 +127,7 @@ export function SkillReader(props: Props) {
               type="button"
               onClick={() => change({ ...work, source: !work.source })}
             >
-              {work.source ? t.read : t.showSource}
+              {work.source ? t.formatted : t.showSource}
             </button>
           )}
           {work.file !== entry && (
@@ -163,7 +163,7 @@ export function SkillReader(props: Props) {
         </details>
       )}
       {reading ? (
-        <MethodText raw={article} files={method.files} open={open} />
+        <MethodText raw={article} files={method.files} open={open} follow={props.follow} />
       ) : (
         <pre key={work.file} className="ch-raw" tabIndex={0}>
           <LinkedText text={body} fragment={work.fragment} />

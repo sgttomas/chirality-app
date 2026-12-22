@@ -25,6 +25,18 @@ code_paths:
   - frontend/desk/deskLanguage.ts
   - frontend/desk/DeskText.test.tsx
   - frontend/desk/Brand.tsx
+  - frontend/desk/Explore.tsx
+  - frontend/desk/Toolbar.tsx
+  - frontend/desk/Pane.tsx
+  - frontend/desk/Plates.tsx
+  - frontend/desk/TryIt.tsx
+  - frontend/desk/discovery.ts
+  - frontend/desk/discoveryText.ts
+  - frontend/desk/memory.ts
+  - frontend/desk/font.css
+  - frontend/desk/frame.css
+  - frontend/desk/views.css
+  - frontend/desk/woven.css
   - frontend/desk/SkillDesk.tsx
   - frontend/desk/SkillReader.tsx
   - frontend/desk/MethodText.tsx

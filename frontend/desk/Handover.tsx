@@ -149,7 +149,11 @@ export function PrepareBrief({
           data-desk-field="steering"
           rows={4}
           maxLength={textLimit}
-          placeholder={skill.kind === "workshop" ? t.workshopHint : t.skillHint}
+          placeholder={
+            skill.kind !== "file" && skill.method.name === "engineer-the-environment"
+              ? t.workshopHint
+              : t.skillHint
+          }
           value={work.steering}
           onChange={(e) => change({ ...work, steering: e.currentTarget.value })}
         />

@@ -41,12 +41,6 @@ export const libraryLabel = catalog.methods[0]?.source;
 export const reserved = new Set([workshop.method.name, ...library.map((s) => s.method.name)]);
 export const maxEntryLength = 500_000;
 
-export function matches(skill: Skill, query: string) {
-  return [skill.label, skill.method.name, skill.method.description].some((field) =>
-    field.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-}
-
 export function fromMarkdown(filename: string, text: string, index: number): Skill {
   if (
     !/\.md$/i.test(filename) ||
@@ -112,7 +106,6 @@ export function assemble(template: Template, edit: Edit) {
 }
 
 export type SkillWork = {
-  page: "compare" | "read" | "adapt" | "use";
   file: string;
   fragment: string | null;
   source: boolean;
@@ -125,7 +118,6 @@ export type SkillWork = {
 
 export function startWork(skill: Skill): SkillWork {
   return {
-    page: skill.kind === "workshop" ? "compare" : "read",
     file: entry,
     fragment: null,
     source: skill.kind === "file",

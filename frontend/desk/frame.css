@@ -1,0 +1,473 @@
+@import "./font.css";
+.woven.ch-desk {
+  --ground: #f2f1ed;
+  --sheet: #fff;
+  --ink: #222120;
+  --secondary-ink: #5c5a55;
+  --faint: #706e68;
+  --rule: #e2e0da;
+  --strong: #cfccc4;
+  --brand: #4a3423;
+  --soft: #efede8;
+  --rust: #99552f;
+  --sage: #526e54;
+  --slate: #546785;
+  --rose: #9c6479;
+  --focus: #f1e5d6;
+  --ch-mono: "Chirality Plex Mono", monospace;
+  --serif: "Chirality Plex Serif", Georgia, serif;
+  --ch-ink: var(--ink);
+  --ch-bg: var(--sheet);
+  --ch-dim: var(--secondary-ink);
+  --ch-soft: var(--focus);
+  --ch-accent: var(--rust);
+  --ch-line: var(--rule);
+  --ch-quiet: var(--soft);
+  --ch-nav: var(--ground);
+  --ch-a: var(--slate);
+  --ch-b: var(--sage);
+  --ch-a-bg: color-mix(in srgb, var(--slate) 11%, var(--sheet));
+  --ch-b-bg: color-mix(in srgb, var(--sage) 11%, var(--sheet));
+  background: var(--sheet);
+  color: var(--ink);
+  color-scheme: light;
+  font:
+    400 14px/1.5 "Chirality Plex Sans",
+    -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.woven.ch-desk[data-tone="dark"] {
+  color-scheme: dark;
+  --ground: #161615;
+  --sheet: #1e1e1c;
+  --ink: #e8e7e2;
+  --secondary-ink: #b9b7b0;
+  --faint: #a09f98;
+  --rule: #363632;
+  --strong: #514f47;
+  --brand: #e8e7e2;
+  --soft: #2a2a27;
+  --rust: #da9266;
+  --sage: #a3c1a0;
+  --slate: #a0b4d6;
+  --rose: #c795ac;
+  --focus: #3c2c22;
+}
+.woven.ch-standalone {
+  height: 100dvh;
+}
+.woven * {
+  min-width: 0;
+}
+.woven :is(h1, h2, h3, h4, .door-title) {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  line-height: 1.24;
+  text-wrap: balance;
+}
+.woven h1 {
+  font-size: clamp(26px, 3.25cqw, 35px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+.woven h2 {
+  font-size: clamp(19px, 2.1cqw, 23px);
+  font-weight: 500;
+  letter-spacing: -0.026em;
+}
+.woven .r-head,
+.woven .icon-button,
+.woven .link,
+.woven .chip,
+.woven .utilities,
+.woven .signature,
+.woven .lookup,
+.woven .ways,
+.woven .ways button,
+.woven .path-links button,
+.woven .path-list button,
+.woven .switch,
+.woven .offered {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.woven .r-head,
+.woven .path-links button,
+.woven .path-list button {
+  justify-content: space-between;
+}
+.woven .chip,
+.woven .link {
+  color: var(--rust);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 30px;
+  line-height: 1.35;
+  gap: 5px;
+}
+.woven .link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.woven .icon-button {
+  align-self: center;
+  justify-content: center;
+  color: var(--secondary-ink);
+  height: 32px;
+  min-width: 32px;
+  border-radius: 6px;
+  padding: 0 6px;
+  gap: 3px;
+  font-size: 12px;
+}
+.woven .icon-button[aria-pressed="true"],
+.woven .icon-button:hover {
+  background: var(--soft);
+  color: var(--rust);
+}
+.woven .chip,
+.woven .ch-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--strong);
+  background: var(--sheet);
+  box-shadow: none;
+  border-radius: 6px;
+  color: var(--ink);
+  min-height: 31px;
+  font-size: 12.5px;
+}
+.woven .chip:hover,
+.woven .ch-btn:hover {
+  border-color: var(--faint);
+  background: var(--ground);
+}
+.woven .ch-btn.ch-primary,
+.woven .ch-btn.ch-primary:hover {
+  background: var(--ink);
+  color: var(--sheet);
+  border-color: transparent;
+}
+.woven .ch-btn.ch-primary:hover {
+  opacity: 0.88;
+}
+.woven .chip svg,
+.woven .link svg {
+  width: 14px;
+  height: 14px;
+}
+.woven .mono,
+.woven .number,
+.woven .num,
+.woven footer,
+.woven .count {
+  font: 400 11px/1.4 var(--ch-mono);
+  color: var(--faint);
+}
+.woven .top-wrap {
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
+}
+.woven .mast,
+.woven .ways,
+.woven .surface {
+  max-width: 1120px;
+  width: 100%;
+  padding-inline: clamp(24px, 5cqw, 70px);
+  margin: auto;
+}
+.woven .mast {
+  gap: 18px;
+  padding-block: 21px 12px;
+}
+.woven .signature {
+  color: var(--brand);
+  gap: 9px;
+  flex: none;
+}
+.woven .signature > svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.65;
+}
+.woven .signature > span {
+  font: 600 20px/1.1 var(--serif);
+  letter-spacing: -0.04em;
+}
+.woven .signature > em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--secondary-ink);
+  margin-left: 3px;
+  border-left: 1px solid var(--strong);
+  padding-left: 12px;
+}
+.woven .lookup {
+  border: 1px solid var(--strong);
+  border-radius: 8px;
+  background: var(--sheet);
+  height: 36px;
+  flex: 1;
+  max-width: 390px;
+  padding: 0 9px 0 11px;
+  color: var(--faint);
+}
+.woven .lookup input {
+  font-size: 13px;
+  flex: 1;
+  outline: 0;
+  min-height: 30px;
+  color: var(--ink);
+}
+.woven .lookup input::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+.woven .lookup input::-webkit-search-cancel-button {
+  display: none;
+}
+.woven .lookup:focus-within {
+  border-color: var(--rust);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.woven .lookup kbd {
+  font: 11px var(--ch-mono);
+  min-width: 19px;
+  text-align: center;
+  background: var(--ground);
+  border: 1px solid var(--rule);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.woven .lookup .icon-button {
+  height: 25px;
+  min-width: 25px;
+}
+.woven .utilities {
+  gap: 3px;
+  flex: none;
+}
+.woven .utilities .ch-file {
+  border: 0;
+  padding: 0;
+  position: relative;
+}
+.woven .ch-file .ch-error {
+  position: absolute;
+  right: 0;
+  top: 34px;
+  width: 205px;
+  padding: 9px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  z-index: 3;
+}
+.woven .utilities .ch-load {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 0 8px;
+  color: var(--secondary-ink);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.woven .ch-load:hover {
+  background: var(--soft);
+  color: var(--ink);
+  text-decoration: none;
+}
+.woven .ways {
+  gap: clamp(20px, 3cqw, 40px);
+  margin-bottom: -1px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.woven .ways button {
+  gap: 7px;
+  padding: 11px 1px 12px;
+  min-height: 42px;
+  font-size: 13.5px;
+  line-height: 1.2;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  color: var(--secondary-ink);
+  white-space: nowrap;
+  flex: none;
+}
+.woven .ways button:hover {
+  color: var(--ink);
+}
+.woven .ways button[aria-pressed="true"] {
+  color: var(--rust);
+  border-color: var(--rust);
+}
+.woven .ways button:focus-visible {
+  outline-offset: -3px;
+}
+.woven .ways svg {
+  width: 15px;
+  height: 15px;
+}
+.woven .number {
+  color: var(--secondary-ink);
+  background: var(--soft);
+  padding: 1px 6px;
+  border-radius: 20px;
+}
+.woven .surface {
+  padding-block: clamp(26px, 3.8cqw, 48px) 14px;
+}
+.woven .surface.reading {
+  max-width: 960px;
+  padding-top: 20px;
+}
+.woven .heading {
+  margin-bottom: clamp(18px, 2.3cqw, 28px);
+  flex-wrap: wrap;
+}
+.woven .doorways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(10px, 1.5cqw, 22px);
+}
+.woven .door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(14px, 1.95cqw, 23px) clamp(17px, 2.2cqw, 26px);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: var(--sheet);
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
+  isolation: isolate;
+}
+.woven .door0 {
+  --pen: var(--slate);
+}
+.woven .door1 {
+  --pen: var(--sage);
+}
+.woven .door2 {
+  --pen: var(--rust);
+}
+.woven .print {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(105px, 12.8cqw, 144px);
+  width: 100%;
+  color: var(--pen);
+}
+.woven .door::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(105px, 12.8cqw, 144px);
+  border-radius: 8px 8px 0 0;
+  background: color-mix(in srgb, var(--pen) 6%, var(--sheet));
+  z-index: -1;
+}
+.woven .door .plate {
+  width: 82%;
+  max-width: 207px;
+  height: 84%;
+  stroke-width: 1;
+  overflow: visible;
+}
+.woven .door .go {
+  position: absolute;
+  right: 11px;
+  top: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--pen);
+}
+.woven .door:hover,
+.woven .door:focus-visible {
+  border-color: var(--pen);
+  background: color-mix(in srgb, var(--pen) 3%, var(--sheet));
+}
+.woven .door-title {
+  font-size: clamp(17px, 2.05cqw, 23px);
+  margin-top: clamp(13px, 1.5cqw, 20px);
+  letter-spacing: -0.027em;
+  line-height: 1.2;
+}
+.woven .door-text {
+  font-size: clamp(13px, 1.35cqw, 15px);
+  line-height: 1.47;
+  color: var(--secondary-ink);
+  margin-top: 8px;
+  text-wrap: pretty;
+}
+.woven .section-head {
+  margin-top: clamp(24px, 3.7cqw, 45px);
+  padding-bottom: 10px;
+}
+.woven .problems {
+  border-top: 1px solid var(--rule);
+}
+.woven .question {
+  border-bottom: 1px solid var(--rule);
+}
+.woven .question > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: clamp(14px, 1.45cqw, 16px);
+  padding: 15px 4px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.woven .question > button:hover,
+.woven .question > button[aria-expanded="true"] {
+  color: var(--rust);
+}
+.woven .question > button .answer {
+  margin-left: auto;
+  text-align: right;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 400;
+}
+.woven .question > button[aria-expanded="true"] .answer {
+  display: none;
+}
+.woven .question > button svg,
+.woven .path-links svg,
+.woven .path-list svg {
+  color: var(--faint);
+  height: 15px;
+}
+.woven .question > button[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+  margin-left: auto;
+}
+.woven .question .matches {
+  padding: 0 12px 6px 25px;
+  border-left: 2px solid var(--rust);
+  margin: 0 0 12px 4px;
+}
+.woven .path-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.woven .path-links button {
+  background: var(--ground);
+  padding: 14px 15px;
+  border-radius: 7px;
+  line-height: 1.4;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+.woven .path-links button:hover {
+  background: var(--soft);
+  color: var(--rust);
+}

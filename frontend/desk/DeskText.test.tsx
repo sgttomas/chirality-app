@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vite-plus/test";
+import { Method } from "./TryIt";
 import { Comparison } from "./Comparison";
 import { DeskText } from "./DeskText";
 import { DraftContext } from "./DraftAction";
@@ -93,4 +94,16 @@ it("switches the steering label and leaves the selected variation byte-for-byte 
     "  A file.  \n\nUse the following instructions for this request.\n\n" + body,
   ]);
   expect(after.offers).toEqual(renderWithText(view).offers);
+});
+
+it("keeps a plain method request separate from examples, translations and implied instructions", () => {
+  const before = renderWithText(<Method>{null}</Method>);
+  const after = renderWithText(<Method>{null}</Method>, {
+    ...translated,
+    methodPrompt: "Que souhaitez-vous faire ?",
+  });
+  expect(before.html).toContain("What would you like to be able to do?");
+  expect(after.html).toContain("Que souhaitez-vous faire ?");
+  expect(before.offers).toEqual([]);
+  expect(after.offers).toEqual([]);
 });

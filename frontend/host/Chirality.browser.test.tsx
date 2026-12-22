@@ -54,10 +54,24 @@ it(
     const before = [...dispatchedCommands()];
     await userEvent.click(link("Skills"));
     await expect
+      .element(page.getByRole("heading", { name: "What would you like to do?" }))
+      .toBeVisible();
+    await document.fonts.ready;
+    await userEvent.click(page.getByRole("button", { name: /^Develop a method/ }).first());
+    await expect
+      .element(page.getByRole("heading", { name: "Develop a method", exact: true }))
+      .toBeVisible();
+    await userEvent.click(button("Project paths"));
+    await userEvent.click(button("Make it in a spreadsheet"));
+    await userEvent.click(button("Discover").first());
+    await userEvent.click(page.getByRole("button", { name: /^Develop my thinking/ }).first());
+    await userEvent.click(button("Discover").first());
+    await userEvent.click(page.getByRole("button", { name: /^Engineer the environment/ }).first());
+    await expect
       .element(page.getByRole("heading", { name: "Engineer the environment" }))
       .toBeVisible();
     await page.getByLabelText("The same request").fill("Private comparison only");
-    await userEvent.click(button("Prepare a brief"));
+    await userEvent.click(button("Brief"));
     const question = "I had to ask the agent to check the project practice first.";
     await page.getByLabelText("Your steering").fill(question);
     const pre = document.querySelector(".ch-preview pre")!;
@@ -79,7 +93,7 @@ it(
     await userEvent.click(link("Skills"));
     await expect.element(page.getByLabelText("Your steering")).toHaveValue(question);
     expect(button("To draft").query()).toBeNull();
-    await userEvent.click(button("Read skill"));
+    await userEvent.click(button("Read"));
     const pane = document.querySelector(".ch-content")!;
     pane.scrollTop = 160;
     expect(pane.scrollTop).toBe(160);
@@ -87,7 +101,7 @@ it(
     await expect.element(page.getByText("Workflows are off", { exact: true })).toBeVisible();
     await userEvent.click(link("Skills"));
     await vi.waitFor(() => expect(document.querySelector(".ch-content")?.scrollTop).toBe(160));
-    await userEvent.click(button("Try it"));
+    await userEvent.click(button("Try an example"));
     await expect
       .element(page.getByLabelText("The same request"))
       .toHaveValue("Private comparison only");

@@ -1,460 +1,597 @@
-import { useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from "react";
+import { useDeskText } from "./DeskText";
+import { useDeskState } from "./memory";
+import { useEffect, useRef } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   BookOpen,
+  Bookmark,
   Check,
-  ChevronLeft,
+  ChevronRight,
+  Compass,
   FilePenLine,
-  FileText,
   FlaskConical,
-  Layers,
-  ListFilter,
+  Grid3X3,
   MessageSquareText,
-  Search,
   X,
 } from "lucide-react";
-import { useDeskText } from "./DeskText";
+import { Toolbar, type View } from "./Toolbar";
+import { SkillPane } from "./Pane";
+import { PrepareBrief, FilePicker } from "./Handover";
+import { SkillReader, SkillEditor } from "./SkillReader";
 import { StartingPoints, matchesTopic } from "./StartingPoints";
-import { changeCase, Comparison, type ComparisonWork } from "./Comparison";
-import { FilePicker, PrepareBrief } from "./Handover";
-import { SkillEditor, SkillReader } from "./SkillReader";
-import { checking, type Case } from "./encounter";
+import { Comparison, changeCase, type ComparisonWork } from "./Comparison";
+import { checking, textLimit } from "./encounter";
+import { sectionTitle, discover, catalogue, project, questions } from "./Explore";
 import {
   library,
   libraryLabel,
-  matches,
   notice,
-  startWork,
   templateFor,
-  workshop,
+  startWork,
   type Skill,
   type SkillWork,
 } from "./skills";
-import { Wordmark } from "./Brand";
+import { available, collection, find, label, pick } from "./discovery";
+import { Method, Staffing, Spreadsheet } from "./TryIt";
 import "./desk.css";
+import "./woven.css";
 
-type Desk = {
-  selected: Skill;
-  ideas: boolean;
-  opened: Skill[];
-  work: Record<string, SkillWork>;
-  comparison: ComparisonWork;
-  search: string;
+type Page = "compare" | "read" | "adapt" | "use";
+type Trail = { skill: Skill; page: Page };
+const patterns: Record<string, string[]> = {
+  "develop-my-thinking": ["develop-a-method", "develop-an-instrument", "question-the-comparison"],
+  "develop-a-method": ["develop-an-instrument", "create-skill", "create-workflow"],
+  "develop-an-instrument": ["develop-a-method", "create-skill", "create-workflow"],
+  "engineer-the-environment": ["exercise-the-system", "reflect-on-work", "software-activation"],
+  "create-workflow": ["create-skill", "engineer-the-environment", "exercise-the-system"],
+  "question-the-comparison": ["exercise-the-system", "discover-what-you-decided-for-me"],
 };
-
-function emptyDesk(): Desk {
-  return {
-    selected: workshop,
-    ideas: false,
-    opened: [],
-    work: {},
-    comparison: { trial: checking, observing: false, previous: null, showNotes: false },
-    search: "",
-  };
-}
-
-// Retain work during navigation in this window only. No route, file or browser storage writes.
-const memory = new Map<boolean, Desk>();
-const positions = new Map<string, number>();
-type Cursor = {
-  start: number;
-  end: number;
-  direction: "forward" | "backward" | "none";
-  top: number;
-};
-const cursors = new Map<string, Cursor>();
-
-function rememberFields(pane: HTMLElement, where: string) {
-  const fields = () =>
-    Array.from(pane.querySelectorAll<HTMLTextAreaElement>("textarea[data-desk-field]"));
-  const key = (el: HTMLTextAreaElement) => where + "/" + el.dataset.deskField;
-  for (const el of fields()) {
-    const saved = cursors.get(key(el));
-    if (saved) {
-      el.setSelectionRange(saved.start, saved.end, saved.direction);
-      el.scrollTop = saved.top;
-    }
-  }
-  return () => {
-    for (const el of fields()) {
-      cursors.set(key(el), {
-        start: el.selectionStart,
-        end: el.selectionEnd,
-        direction: el.selectionDirection,
-        top: el.scrollTop,
-      });
-    }
-  };
-}
-// The pane is keyed so its layout cleanup reads the departing controls before DOM removal.
-function SkillPane({
-  where,
-  node,
-  drawer,
-  children,
-}: {
-  where: string;
-  node: RefObject<HTMLDivElement | null>;
-  drawer: boolean;
-  children: ReactNode;
-}) {
-  useLayoutEffect(() => {
-    const pane = node.current;
-    if (!pane) return;
-    const saveFields = rememberFields(pane, where);
-    pane.scrollTo({ top: positions.get(where) ?? 0 });
-    return () => {
-      saveFields();
-      positions.set(where, pane.scrollTop);
-    };
-  }, [node, where]);
-  return (
-    <div className="ch-content" ref={node} tabIndex={-1} inert={drawer}>
-      {children}
-    </div>
-  );
-}
-
-type Page = SkillWork["page"];
-
-function Heading({ skill, work, go }: { skill: Skill; work: SkillWork; go: (page: Page) => void }) {
-  const t = useDeskText();
-  const first = skill.kind === "workshop";
-  const trying = work.page === "compare";
-  return (
-    <header className="ch-heading">
-      <div className="ch-kicker">
-        {first ? t.workshop : skill.kind === "file" ? t.localFile : skill.method.source}
-      </div>
-      <div className="ch-headline">
-        <h1>{skill.label}</h1>
-        {trying && (
-          <button type="button" className="ch-btn ch-primary" onClick={() => go("use")}>
-            {t.prepareBrief} <ArrowRight aria-hidden />
-          </button>
-        )}
-      </div>
-      <p className="ch-lede">{first ? t.introduction : skill.method.description}</p>
-      <div className="ch-pages" role="group" aria-label={t.skillView}>
-        {first && (
-          <button type="button" aria-pressed={trying} onClick={() => go("compare")}>
-            <FlaskConical aria-hidden /> {t.tryIt}
-          </button>
-        )}
-        <button type="button" aria-pressed={work.page === "read"} onClick={() => go("read")}>
-          <BookOpen aria-hidden /> {t.readSkill}
-        </button>
-        <button type="button" aria-pressed={work.page === "adapt"} onClick={() => go("adapt")}>
-          <FilePenLine aria-hidden /> {t.editCopy}
-          {work.edit && <Check className="ch-edited" aria-hidden />}
-        </button>
-        {!trying && (
-          <button type="button" aria-pressed={work.page === "use"} onClick={() => go("use")}>
-            <MessageSquareText aria-hidden /> {t.brief}
-          </button>
-        )}
-      </div>
-    </header>
-  );
-}
-
-function SkillList({
-  desk,
-  pick,
-  browse,
-}: {
-  desk: Desk;
-  pick: (skill: Skill) => void;
-  browse: () => void;
-}) {
-  const t = useDeskText();
-  const visible = (s: Skill) => matches(s, desk.search);
-  const ideas = matchesTopic(desk.search, t);
-  const files = desk.opened.filter(visible);
-  const supplied = library.filter(visible);
-  const row = (s: Skill) => {
-    const Icon = s.kind === "workshop" ? FlaskConical : s.kind === "file" ? FileText : BookOpen;
-    return (
-      <button
-        key={s.id}
-        type="button"
-        aria-current={!desk.ideas && desk.selected.id === s.id ? "page" : undefined}
-        onClick={() => pick(s)}
-      >
-        <Icon aria-hidden />
-        <span>{s.label}</span>
-        {desk.work[s.id]?.edit && <FilePenLine className="ch-edited" aria-label={t.edited} />}
-      </button>
-    );
-  };
-  return (
-    <>
-      {(visible(workshop) || ideas) && <h2>{t.workshop}</h2>}
-      {visible(workshop) && row(workshop)}
-      {ideas && (
-        <button type="button" aria-current={desk.ideas ? "page" : undefined} onClick={browse}>
-          <Layers aria-hidden />
-          <span>{t.otherStarts}</span>
-        </button>
-      )}
-      {files.length > 0 && (
-        <>
-          <h2>{t.openedHere}</h2>
-          {files.map(row)}
-        </>
-      )}
-      {supplied.length > 0 && (
-        <>
-          <h2>{libraryLabel ?? t.library}</h2>
-          {supplied.map(row)}
-        </>
-      )}
-      {!visible(workshop) && !ideas && !files.length && !supplied.length && (
-        <p className="ch-hint">{t.noMatches}</p>
-      )}
-    </>
-  );
-}
-
-const productName = "Chirality";
-
-function StandaloneHeader() {
-  const t = useDeskText();
-  const [about, setAbout] = useState(false);
-  return (
-    <>
-      <div className="ch-brand">
-        <Wordmark /> {productName} <span className="ch-section">{t.skills}</span>
-        <button
-          className="ch-link"
-          aria-expanded={about}
-          type="button"
-          onClick={() => setAbout(!about)}
-        >
-          {about ? t.close : t.about}
-        </button>
-      </div>
-      {about && (
-        <div className="ch-about">
-          <p>{t.aboutText}</p>
-          <details>
-            <summary>{t.licence(libraryLabel ?? t.library)}</summary>
-            <pre>{notice}</pre>
-          </details>
-        </div>
-      )}
-    </>
-  );
-}
 
 export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   const t = useDeskText();
-  const [desk, setDesk] = useState<Desk>(() => memory.get(standalone) ?? emptyDesk());
-  const [drawer, setDrawer] = useState(false);
-  const menu = useRef<HTMLButtonElement>(null);
+  const [dark, tone] = useDeskState("dark", () =>
+    standalone
+      ? window.matchMedia("(prefers-color-scheme:dark)").matches
+      : document.documentElement.classList.contains("dark"),
+  );
+  const { starts } = t.guides;
+  const guides = available(t.guides);
+  const { captions, situations, paths } = guides;
+  const [view, jump] = useDeskState<View>("view", "discover");
+  const [stack, move] = useDeskState<Trail[]>("stack", []);
+  const [query, search] = useDeskState("query", "");
+  const [searching, setSearching] = useDeskState("searching", false);
+  const [pinned, pin] = useDeskState<string[]>("pinned", []);
+  const [recent, track] = useDeskState<Skill[]>("recent", []);
+  const [files, load] = useDeskState<Skill[]>("files", []);
+  const [work, edit] = useDeskState<Record<string, SkillWork>>("work", {});
+  const [comparison, setComparison] = useDeskState<ComparisonWork>("comparison", {
+    trial: checking,
+    observing: false,
+    previous: null,
+    showNotes: false,
+  });
+  const [situation, choose] = useDeskState<number | null>("situation", null);
+  const [path, trace] = useDeskState("path", 0);
+  const [byName, sort] = useDeskState("byName", false);
+  const [question, ask] = useDeskState("question", "");
+  const [offer, carry] = useDeskState("offer", false);
+
   const finder = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const fromDrawer = useRef(false);
-  const skill = desk.selected;
-  const work = desk.work[skill.id] ?? startWork(skill);
-  const template = templateFor(skill);
+  const main = useRef<HTMLDivElement>(null);
+  const entries = [...collection, ...files];
+  const results = searching ? find(query, entries, guides) : [];
+  const last = stack.at(-1);
+  const skill = last?.skill;
+  const activeSearch = searching && !!query.trim();
+  const current = activeSearch
+    ? "search"
+    : skill
+      ? skill.id
+      : view === "paths"
+        ? view + path
+        : view;
+  const page = last?.page ?? "read";
   const where =
-    String(standalone) +
+    current +
     "/" +
-    (desk.ideas
-      ? "ideas"
-      : skill.id + "/" + work.page + (work.page === "read" ? "/" + work.file : ""));
-  const lastView = useRef(where);
-  const navKey = String(standalone) + "/nav";
-  const change = (next: SkillWork) => {
-    setDesk((prev) => ({ ...prev, work: { ...prev.work, [skill.id]: next } }));
-  };
-  const go = (page: Page) => {
-    if (page === work.page) return;
-    change({ ...work, page });
-  };
-  const choose = (selected: Skill) => {
-    setDrawer(false);
-    fromDrawer.current = drawer;
-    setDesk((prev) => ({ ...prev, selected, ideas: false }));
-  };
-  const browse = () => {
-    setDrawer(false);
-    fromDrawer.current = drawer;
-    setDesk((prev) => ({ ...prev, ideas: true }));
-  };
-  const tryCase = (next: Case) => {
-    setDesk((prev) => ({
-      ...prev,
-      selected: workshop,
-      ideas: false,
-      comparison: changeCase(prev.comparison, next),
-      work: {
-        ...prev.work,
-        [workshop.id]: { ...(prev.work[workshop.id] ?? startWork(workshop)), page: "compare" },
-      },
-    }));
-  };
-  const add = (opened: Skill) => {
-    setDrawer(false);
-    setDesk((prev) => ({
-      ...prev,
-      opened: [...prev.opened, opened],
-      search: "",
-      ideas: false,
-      selected: prev.selected.id === skill.id ? opened : prev.selected,
-    }));
-  };
-  const close = () => {
-    setDrawer(false);
-    menu.current?.focus({ preventScroll: true });
-  };
-  function filter(search: string) {
-    if (list.current) list.current.scrollTop = 0;
-    setDesk((prev) => ({ ...prev, search }));
-  }
-
-  useLayoutEffect(() => {
-    memory.set(standalone, desk);
-  }, [standalone, desk]);
-  useLayoutEffect(() => {
-    if (!drawer && (lastView.current !== where || fromDrawer.current)) {
-      content.current?.focus({ preventScroll: true });
-      fromDrawer.current = false;
+    (skill && !activeSearch
+      ? page + (page === "read" ? "/" + (work[skill.id]?.file ?? "SKILL.md") : "")
+      : "");
+  const caption = {
+    ...t,
+    pins: t.pinned,
+    thinking: starts[0][1],
+    method: starts[1][1],
+    ideas: t.otherStarts,
+  }[view];
+  const currentWork = (s: Skill) => work[s.id] ?? startWork(s);
+  const update = (s: Skill, w: SkillWork) => edit((prev) => ({ ...prev, [s.id]: w }));
+  const select = (s: Skill, mode: Page = "read") => {
+    if (mode === "read" && currentWork(s).file !== "SKILL.md") {
+      update(s, { ...currentWork(s), file: "SKILL.md", fragment: null });
     }
-    lastView.current = where;
-  }, [where, drawer]);
-  useLayoutEffect(() => {
-    const nav = list.current;
-    if (nav && (drawer || nav.clientHeight)) nav.scrollTop = positions.get(navKey) ?? 0;
-    return () => {
-      if (nav && nav.clientHeight) positions.set(navKey, nav.scrollTop);
-    };
-  }, [navKey, drawer]);
-  useLayoutEffect(() => {
-    const box = content.current?.parentElement;
-    if (!drawer || !box) return;
+    const next = { skill: s, page: mode };
+    move((prev) => [...(activeSearch ? [] : prev.filter((t) => t.skill.id !== s.id)), next]);
+    setSearching(false);
+    track((prev) => [s, ...prev.filter((t) => t.id !== s.id)].slice(0, 5));
+  };
+  const route = (v: View) => {
+    jump(v);
+    move([]);
+    setSearching(false);
+    search("");
+  };
+  const go = (p: Page) => {
+    if (skill) move((prev) => [...prev.slice(0, -1), { skill, page: p }]);
+  };
+  const home = () => {
+    choose(null);
+    route("discover");
+    main.current?.scrollTo(0, 0);
+  };
+  const back = () => {
+    if (activeSearch) {
+      search("");
+      setSearching(false);
+      return;
+    }
+    if (stack.length) {
+      move((prev) => prev.slice(0, -1));
+      if (stack.length === 1 && query.trim()) setSearching(true);
+      return;
+    }
+    if (view === "situations" && situation !== null) choose(null);
+    else home();
+  };
+  const openFile = (s: Skill) => {
+    search("");
+    load((old) => [...old, s]);
+    select(s);
+  };
+  const clear = () => {
+    search("");
+    setSearching(false);
     finder.current?.focus();
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 850) setDrawer(false);
-    });
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [drawer]);
-
-  const props = { skill, template, work, change };
-  return (
-    <div className={"ch-desk" + (standalone ? " ch-standalone" : "")}>
-      {standalone && <StandaloneHeader />}
-      <div className="ch-layout">
-        <button
-          type="button"
-          ref={menu}
-          className="ch-menu ch-link"
-          aria-expanded={drawer}
-          onClick={() => setDrawer(true)}
-        >
-          <ListFilter aria-hidden /> {t.browse}
+  };
+  useEffect(() => {
+    if (!activeSearch && document.activeElement !== finder.current)
+      main.current?.focus({ preventScroll: true });
+    if (main.current && activeSearch) main.current.scrollTop = 0;
+  }, [where, activeSearch, query]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || !(e.target instanceof HTMLElement)) return;
+      if (e.target !== document.body && !e.target.closest(".ch-desk")) return;
+      const input = e.target.closest("input, textarea, select, [contenteditable]");
+      if (e.key === "/" && !input && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        finder.current?.focus();
+        finder.current?.select();
+      }
+      if (e.key === "Escape") {
+        if (e.target === finder.current || activeSearch) {
+          e.preventDefault();
+          if (query) clear();
+          else finder.current?.blur();
+        } else if (!input && (stack.length || view !== "discover")) {
+          e.preventDefault();
+          back();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  const bookmark = (s: Skill) => {
+    const saved = pinned.includes(s.id);
+    const title = saved ? t.unpin(label(s)) : t.pin(label(s));
+    return (
+      <button
+        type="button"
+        title={title}
+        className="icon-button pin"
+        aria-pressed={saved}
+        aria-label={title}
+        onClick={() => pin((prev) => (saved ? prev.filter((id) => id !== s.id) : [...prev, s.id]))}
+      >
+        <Bookmark fill={saved ? "currentColor" : "none"} />
+      </button>
+    );
+  };
+  const row = (s: Skill, hint?: string, no?: number) => {
+    const source =
+      s.kind === "file"
+        ? t.localFile + " · " + s.method.description
+        : (hint ?? captions.get(s.method.name) ?? s.method.description);
+    return (
+      <div className="method-row" key={s.id}>
+        <button type="button" className="result" onClick={() => select(s)}>
+          {no !== undefined ? <span className="num">{String(no + 1).padStart(2, "0")}</span> : null}
+          <span>
+            <strong>
+              {label(s)}
+              {currentWork(s).edit && <FilePenLine />}
+            </strong>
+            <small>{source}</small>
+          </span>
         </button>
-        {drawer && (
-          <button
-            className="ch-shade"
-            tabIndex={-1}
-            aria-label={t.dismiss}
-            type="button"
-            onClick={close}
-          />
-        )}
-        <aside
-          className={"ch-nav" + (drawer ? " ch-shown" : "")}
-          aria-label={t.skills}
-          onKeyDown={(e) => {
-            if (!drawer) return;
-            if (e.key === "Escape") {
-              e.preventDefault();
-              e.stopPropagation();
-              close();
-            } else if (e.key === "Tab") {
-              const last = e.currentTarget.querySelector<HTMLInputElement>('input[type="file"]');
-              if (e.shiftKey && e.target === finder.current) {
-                e.preventDefault();
-                last?.focus();
-              } else if (!e.shiftKey && e.target === last) {
-                e.preventDefault();
-                finder.current?.focus();
-              }
-            }
-          }}
+        {bookmark(s)}
+        <button
+          className="chip"
+          aria-label={t.prepareFor(label(s))}
+          onClick={() => select(s, "use")}
         >
-          <div className="ch-find">
-            <Search aria-hidden />
-            <input
-              type="search"
-              ref={finder}
-              aria-label={t.find}
-              placeholder={t.find}
-              value={desk.search}
-              onChange={(e) => filter(e.currentTarget.value)}
-            />
-            {desk.search && (
-              <button
-                className="ch-link"
-                type="button"
-                aria-label={t.clearSearch}
-                onClick={() => {
-                  filter("");
-                  finder.current?.focus();
-                }}
-              >
-                <X aria-hidden />
+          {t.brief} <ArrowUpRight />
+        </button>
+      </div>
+    );
+  };
+  const browse = (i: number) => {
+    route("situations");
+    choose(i);
+    requestAnimationFrame(() =>
+      main.current?.querySelector(".question:has(.matches)")?.scrollIntoView({ block: "nearest" }),
+    );
+  };
+  const example = (i: number) => {
+    const { title, options } = situations[i]!;
+    const open = view === "situations" && situation === i;
+    return (
+      <div className="question" key={i}>
+        <button aria-expanded={open} onClick={() => (open ? choose(null) : browse(i))}>
+          <span>{title}</span>
+          <span className="answer">{label(options[0]!.skill)}</span>
+          <ChevronRight />
+        </button>
+        {open && (
+          <div className="matches">{options.map(({ skill, text }) => row(skill, text))}</div>
+        )}
+      </div>
+    );
+  };
+  const filepicker = <FilePicker key={where} index={files.length + 1} onOpen={openFile} />;
+  const searchResults = () => (
+    <section>
+      {sectionTitle(
+        t.search,
+        <span className="count" role="status">
+          {results.length === 1 ? t.oneMatch : t.matchesCount(String(results.length))}
+        </span>,
+      )}
+      {!results.length && !matchesTopic(query, t) && (
+        <div className="blank">
+          {t.noMatches}{" "}
+          <button className="link" onClick={() => route("index")}>
+            {t.index} <ArrowRight />
+          </button>
+        </div>
+      )}
+      {results.map((s) => row(s))}
+      {matchesTopic(query, t) && (
+        <button className="link" onClick={() => route("ideas")}>
+          {t.otherStarts} <ArrowRight />
+        </button>
+      )}
+    </section>
+  );
+  const showTitle = (id: View) => {
+    if (id === "situations") choose(null);
+    route(id);
+    requestAnimationFrame(() => main.current?.scrollTo(0, 0));
+  };
+  function start(id: string) {
+    const target = pick(id);
+    if (target) select(target, "compare");
+    else route(id === "develop-my-thinking" ? "thinking" : "method");
+  }
+  function sheet() {
+    trace(guides.sheetIndex);
+    route("paths");
+  }
+  function method(s?: Skill) {
+    const w = s && currentWork(s);
+    const brief = s && w && (
+      <>
+        <label className="ch-prompt">
+          <span>{t.methodPrompt}</span>
+          <textarea
+            rows={3}
+            maxLength={textLimit}
+            aria-label={t.methodPrompt}
+            placeholder={t.methodHint}
+            data-desk-field="steering"
+            value={w.steering}
+            onChange={(e) => update(s, { ...w, steering: e.currentTarget.value })}
+          />
+        </label>
+        <div className="ch-tools method-tools">
+          <button className="ch-btn ch-primary" onClick={() => go("use")}>
+            {t.prepareBrief} <ArrowRight />
+          </button>
+        </div>
+      </>
+    );
+    return (
+      <Method brief={brief}>
+        <button className="link project-example" onClick={sheet}>
+          {t.guides.sheet} <ArrowRight />
+        </button>
+        {[
+          "develop-an-instrument",
+          "create-skill",
+          "create-workflow",
+          "software-prd",
+          "data-app-spec",
+        ].map((id) => {
+          const entry = pick(id);
+          return entry && row(entry);
+        })}
+      </Method>
+    );
+  }
+  function show() {
+    if (activeSearch) return searchResults();
+    if (view === "thinking")
+      return (
+        <>
+          {sectionTitle(caption)}
+          <Staffing next={() => start("develop-a-method")} />
+        </>
+      );
+    if (view === "method")
+      return (
+        <>
+          {sectionTitle(caption)}
+          {method()}
+        </>
+      );
+    if (view === "ideas")
+      return (
+        <>
+          <button className="link" onClick={() => start("engineer-the-environment")}>
+            <ArrowLeft />
+            {starts[2][1]}
+          </button>
+          <StartingPoints
+            current={comparison.trial}
+            onTry={(trial) => {
+              setComparison(changeCase(comparison, trial));
+              start("engineer-the-environment");
+            }}
+          />
+        </>
+      );
+    if (view === "pins")
+      return (
+        <>
+          {sectionTitle(t.pinnedSession)}
+          {pinned.length ? (
+            pinned.map((id) => row(entries.find((s) => s.id === id)!))
+          ) : (
+            <div className="blank">
+              {t.pinHint}{" "}
+              <button className="link" onClick={() => route("index")}>
+                {t.find} <ArrowRight />
               </button>
-            )}
-            <button
-              className="ch-close ch-link"
-              aria-label={t.closeList}
-              type="button"
-              onClick={close}
-            >
-              <ChevronLeft aria-hidden />
-            </button>
-          </div>
-          <nav
-            className="ch-navrows"
-            aria-label={t.available}
-            ref={list}
-            onScroll={(e) => {
-              if (e.currentTarget.clientHeight) positions.set(navKey, e.currentTarget.scrollTop);
+            </div>
+          )}
+        </>
+      );
+    if (view === "matrix")
+      return questions(t, question, ask, carry, route, main, select, update, currentWork);
+    if (view === "index") return catalogue(t, guides, byName, sort, files, row);
+    if (view === "situations")
+      return (
+        <>
+          {sectionTitle(t.work)}
+          <div className="problems">{situations.map((_, i) => example(i))}</div>
+        </>
+      );
+    if (view === "paths") return project(t, guides, path, trace, row);
+    if (view === "about")
+      return (
+        <>
+          {sectionTitle(t.about)}
+          <p>
+            {libraryLabel} · {t.skillsCount(String(library.length))}
+          </p>
+          <p className="hint">{t.aboutText}</p>
+          <details className="matrix-example">
+            <summary>{t.licence(libraryLabel ?? t.library)}</summary>
+            <pre className="ch-raw">{notice}</pre>
+          </details>
+          <button className="link" onClick={home}>
+            {t.discover} <ArrowRight />
+          </button>
+        </>
+      );
+    return discover(t, guides, start, showTitle, trace, example, recent, row);
+  }
+  function questionOffer() {
+    if (!offer || !question || (!skill && view === "matrix" && !activeSearch)) return null;
+    return (
+      <div className="offered">
+        <Grid3X3 />
+        <span>{question}</span>
+        {skill && !activeSearch && (
+          <button
+            className="chip"
+            disabled={
+              [currentWork(skill).steering, question].filter(Boolean).join("\n\n").length >
+              textLimit
+            }
+            onClick={() => {
+              const w = currentWork(skill);
+              update(skill, {
+                ...w,
+                steering: [w.steering, question].filter(Boolean).join("\n\n"),
+              });
+              carry(false);
+              go("use");
             }}
           >
-            <SkillList desk={desk} pick={choose} browse={browse} />
-          </nav>
-          <FilePicker key={where} index={desk.opened.length + 1} onOpen={add} />
-        </aside>
-        <SkillPane key={where} where={where} node={content} drawer={drawer}>
-          <div className="ch-inner">
-            {desk.ideas ? (
-              <StartingPoints current={desk.comparison.trial} onTry={tryCase} />
-            ) : (
-              <>
-                <Heading skill={skill} work={work} go={go} />
-                {work.page === "compare" ? (
-                  <Comparison
-                    work={desk.comparison}
-                    set={(comparison) => setDesk((prev) => ({ ...prev, comparison }))}
-                  />
-                ) : work.page === "use" ? (
-                  <PrepareBrief {...props} />
-                ) : work.page === "adapt" ? (
-                  <SkillEditor {...props} />
-                ) : (
-                  <SkillReader {...props} />
-                )}
-              </>
-            )}
-          </div>
-        </SkillPane>
+            {t.addToBrief}
+          </button>
+        )}
+        <button className="icon-button" aria-label={t.removeQuestion} onClick={() => carry(false)}>
+          <X />
+        </button>
       </div>
+    );
+  }
+  function reader(s: Skill) {
+    const w = currentWork(s),
+      name = s.method.name,
+      prose = s.kind !== "file";
+    const canTry =
+      prose && (starts.some(([id]) => id === name) || name === "develop-an-instrument");
+    const props = {
+      skill: s,
+      work: w,
+      change: (next: SkillWork) => update(s, next),
+      template: templateFor(s),
+    };
+    const related = prose
+      ? (patterns[name] ??
+        Array.from(
+          new Set(
+            [...s.method.files["SKILL.md"]!.matchAll(/\]\(\.\.\/([\w-]+)\/SKILL\.md/g)].map(
+              (x) => x[1]!,
+            ),
+          ),
+        ))
+      : [];
+    const links = related.flatMap((id) => pick(id) ?? []);
+    const before = stack.at(-2);
+    const buttons: [Page, string, typeof BookOpen][] = [
+      ["read", t.read, BookOpen],
+      ...(canTry
+        ? [
+            ["compare", name === "develop-a-method" ? t.practice : t.tryExample, FlaskConical] as [
+              Page,
+              string,
+              typeof BookOpen,
+            ],
+          ]
+        : []),
+      ["adapt", t.editCopy, FilePenLine],
+      ["use", t.brief, MessageSquareText],
+    ];
+    return (
+      <>
+        <div className="r-head back-line">
+          <button className="link" onClick={back}>
+            <ArrowLeft /> {before ? label(before.skill) : query.trim() ? t.search : caption}
+          </button>
+          <span className="mono">
+            {s.kind === "library"
+              ? s.method.source
+              : s.kind === "file"
+                ? t.localFile
+                : t.originalDraft}
+          </span>
+        </div>
+        <div className="ch-heading">
+          <div className="r-head name-line">
+            <h1>{label(s)}</h1>
+            {bookmark(s)}
+          </div>
+          {prose && <p className="ch-lede">{captions.get(name) ?? s.method.description}</p>}
+          <div className="ch-pages">
+            {buttons.map(([k, t, Icon]) => (
+              <button key={k} aria-pressed={page === k} onClick={() => go(k)}>
+                <Icon />
+                {t}
+                {k === "adapt" && w.edit && <Check />}
+              </button>
+            ))}
+          </div>
+        </div>
+        {page === "read" ? (
+          <SkillReader
+            {...props}
+            follow={(target) => {
+              if (target === "matrix") route("matrix");
+              else {
+                const other = pick(target);
+                if (other) select(other);
+              }
+            }}
+          />
+        ) : page === "adapt" ? (
+          <SkillEditor {...props} />
+        ) : page === "use" ? (
+          <PrepareBrief {...props} />
+        ) : name === "engineer-the-environment" ? (
+          <>
+            <button className="link" onClick={() => route("ideas")}>
+              {t.otherStarts} <ArrowRight />
+            </button>
+            <Comparison work={comparison} set={setComparison} />
+          </>
+        ) : name === "develop-a-method" ? (
+          method(s)
+        ) : name === "develop-an-instrument" ? (
+          <Spreadsheet />
+        ) : (
+          <Staffing next={() => start("develop-a-method")} />
+        )}
+        {prose && links.length > 0 && page === "read" && (
+          <section className="related">
+            <h2>{t.related}</h2>
+            {links.map((entry) => row(entry))}
+          </section>
+        )}
+      </>
+    );
+  }
+  return (
+    <div
+      className={"ch-desk woven" + (standalone ? " ch-standalone" : "")}
+      data-tone={dark ? "dark" : "light"}
+    >
+      <Toolbar
+        dark={dark}
+        toggle={() => tone(!dark)}
+        standalone={standalone}
+        view={view}
+        finder={finder}
+        query={query}
+        updateSearch={(q) => {
+          search(q);
+          setSearching(true);
+        }}
+        submit={() => {
+          if (results[0]) select(results[0]);
+        }}
+        clear={clear}
+        filepicker={filepicker}
+        pinned={pinned.length}
+        activeSearch={activeSearch}
+        showTitle={showTitle}
+        home={home}
+      />
+      <SkillPane key={where} node={main} where={where}>
+        <div className={"surface" + (skill && !activeSearch ? " reading" : "")}>
+          {questionOffer()}
+          {skill && !activeSearch ? reader(skill) : show()}
+          <footer className="r-head">
+            <button className="link" onClick={() => route("about")}>
+              {libraryLabel} · {t.about}
+            </button>
+            {view !== "discover" || skill || activeSearch ? (
+              <button className="link" onClick={home}>
+                <Compass /> {t.discover}
+              </button>
+            ) : (
+              <span>{t.skillsCount(String(collection.length))}</span>
+            )}
+          </footer>
+        </div>
+      </SkillPane>
     </div>
   );
 }

@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 
-// Only an exact companion of this supplied skill can be opened from the reading view.
+import { library } from "./skills";
+// Only follow an exact supplied entry or a known resource in this edition.
 // Its full Markdown remains available separately, including every outbound reference.
 type Reader = {
   raw: string;
+  follow: (target: string) => void;
   files: Readonly<Record<string, string>>;
   open: (path: string, fragment?: string) => void;
 };
 
-export function MethodText({ raw, files, open }: Reader) {
+export function MethodText({ raw, files, open, follow }: Reader) {
   function words(line: string) {
     const children: ReactNode[] = [];
     let from = 0;
@@ -19,8 +21,21 @@ export function MethodText({ raw, files, open }: Reader) {
       const [full, label, ref, code, bold] = part;
       if (ref && label) {
         const [path, fragment] = ref.replace(/^\.\//, "").split("#", 2);
+        const other = library.find((s) => path === "../" + s.method.name + "/SKILL.md");
+        const cross =
+          path === "../create-skill/resources/framework-matrix.md" &&
+          library.some(
+            (s) =>
+              s.method.name === "create-skill" && s.method.files["resources/framework-matrix.md"],
+          )
+            ? "matrix"
+            : other?.method.name;
         children.push(
-          path && Object.hasOwn(files, path) ? (
+          cross ? (
+            <button key={part.index} type="button" className="ch-ref" onClick={() => follow(cross)}>
+              {label}
+            </button>
+          ) : path && Object.hasOwn(files, path) ? (
             <button
               type="button"
               className="ch-ref"
