@@ -1,0 +1,373 @@
+.woven .method-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--rule);
+  padding: 6px 0;
+}
+.woven .method-row:last-child {
+  border: 0;
+}
+.woven .result {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 7px 2px;
+}
+.woven .result strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.woven .result strong svg {
+  color: var(--rust);
+  vertical-align: middle;
+  margin-left: 8px;
+  width: 14px;
+  height: 14px;
+}
+.woven .result:hover strong {
+  color: var(--rust);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.woven .result small,
+.woven .hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--secondary-ink);
+}
+.woven .num {
+  margin-top: 2px;
+  display: block;
+  font-size: 13px;
+  flex: none;
+  color: var(--rust);
+}
+.woven .eyebrow {
+  color: var(--rust);
+  font:
+    500 11px/1.5 "Chirality Plex Sans",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.085em;
+}
+.woven h3.eyebrow {
+  margin: 23px 0 4px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--rule);
+}
+.woven .switch {
+  padding: 3px;
+  background: var(--ground);
+  border-radius: 7px;
+  gap: 2px;
+}
+.woven .switch button {
+  padding: 4px 10px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--secondary-ink);
+}
+.woven .switch button[aria-pressed="true"] {
+  border-color: var(--rule);
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 500;
+}
+.woven .path-grid {
+  display: grid;
+  grid-template-columns: minmax(166px, 26%) 1fr;
+  gap: clamp(20px, 4cqw, 48px);
+}
+.woven .path-list button {
+  width: 100%;
+  padding: 11px 12px;
+  color: var(--secondary-ink);
+  border-radius: 7px;
+  margin-bottom: 3px;
+  line-height: 1.35;
+  font-size: 13.5px;
+}
+.woven .path-list button:hover,
+.woven .path-list button[aria-pressed="true"] {
+  background: var(--ground);
+  color: var(--ink);
+}
+.woven .path-list button[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--rust);
+}
+.woven .path-sheet {
+  padding: 3px 0;
+}
+.woven .path-sheet .hint {
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--rule);
+}
+.woven .path-sheet .method-row {
+  gap: 4px;
+}
+.woven .matrix-top,
+.woven .matrix-line {
+  display: grid;
+  grid-template-columns: 14% repeat(3, 1fr);
+  align-items: stretch;
+}
+.woven .matrix-top b,
+.woven .matrix-line > b {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: 11px 0;
+  overflow-wrap: anywhere;
+}
+.woven .matrix-line > b {
+  color: var(--brand);
+}
+.woven .matrix-top b {
+  padding-inline: 12px;
+  color: var(--rust);
+}
+.woven .matrix-line {
+  border-top: 1px solid var(--rule);
+}
+.woven .matrix {
+  border-bottom: 1px solid var(--rule);
+}
+.woven .matrix-line button {
+  font-size: clamp(13px, 1.36cqw, 15px);
+  line-height: 1.46;
+  padding: 14px 12px;
+  display: block;
+  border-left: 1px solid var(--rule);
+  color: var(--secondary-ink);
+}
+.woven .matrix-line button span {
+  display: none;
+}
+.woven .matrix-line button:hover {
+  background: var(--ground);
+  color: var(--ink);
+}
+.woven .matrix-line button[aria-pressed="true"] {
+  background: var(--focus);
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--rust);
+}
+.woven .matrix-example {
+  margin: 17px 0 12px;
+  font-size: 13px;
+}
+.woven .matrix-example .ch-raw {
+  margin-top: 12px;
+}
+.woven .focus-q,
+.woven .offered {
+  padding: 18px;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rust);
+  border-radius: 7px;
+  margin-top: 18px;
+}
+.woven .focus-q .ch-tools {
+  margin-top: 14px;
+}
+.woven .offered {
+  margin: 0 0 23px;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--rust);
+}
+.woven .offered > span {
+  flex: 1 1 70px;
+  color: var(--ink);
+}
+.woven .back-line {
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.woven .back-line .mono {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.woven .name-line {
+  gap: 18px;
+}
+.woven .name-line .pin {
+  border: 1px solid var(--rule);
+}
+.woven .ch-lede {
+  font-size: 15px;
+  text-wrap: pretty;
+}
+.woven .ch-article {
+  font:
+    400 15.5px/1.68 "Chirality Plex Sans",
+    sans-serif;
+  max-width: 80ch;
+}
+.woven .ch-article h3 {
+  font-size: 21px;
+}
+.woven .ch-pages {
+  margin-top: 13px;
+}
+.woven .ch-pages button[aria-pressed="true"] {
+  color: var(--rust);
+}
+.woven .ch-article pre {
+  white-space: pre;
+  overflow: auto;
+}
+.woven .related {
+  margin-top: 32px;
+}
+.woven .trial {
+  padding: 22px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  max-width: 710px;
+}
+.woven .trial h2 {
+  margin: 10px 0;
+}
+.woven .trial p {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.woven .slider {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.woven .slider label {
+  display: block;
+  flex: 1 1 125px;
+  font-weight: 500;
+}
+.woven .slider output {
+  float: right;
+  font-family: var(--ch-mono);
+  font-size: 13px;
+}
+.woven .slider input {
+  display: block;
+  accent-color: var(--rust);
+  width: 100%;
+  margin: 10px 0;
+}
+.woven .out {
+  margin-bottom: 15px;
+}
+.woven .out strong,
+.woven .amount strong {
+  font: 500 15px var(--ch-mono);
+}
+.woven .out span {
+  color: var(--secondary-ink);
+  font-size: 13px;
+}
+.woven .meter {
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ground);
+}
+.woven .meter div {
+  height: 100%;
+  background: var(--slate);
+}
+.woven .plan1 .meter div {
+  background: var(--sage);
+}
+.woven .amount {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.woven .blank {
+  padding: 25px 0;
+  color: var(--secondary-ink);
+}
+.woven .blank .link {
+  margin-top: 12px;
+}
+.woven footer {
+  margin: 39px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.woven footer .link {
+  font-size: 12px;
+  color: var(--faint);
+  font-family: "Chirality Plex Sans", sans-serif;
+}
+.woven .trial .switch {
+  width: fit-content;
+}
+.woven .method-tools {
+  margin: 12px 0 24px;
+}
+.woven .split {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 14px;
+  font-size: clamp(12px, 2cqw, 14px);
+}
+.woven .split :is(th,td) {
+  border-bottom: 1px solid var(--rule);
+  padding: 8px 3px;
+  text-align: right;
+}
+.woven .split th {
+  font-weight: 500;
+  color: var(--secondary-ink);
+}
+.woven .split th[scope="row"] {
+  text-align: left;
+}
+.woven .split tbody td {
+  font-family: var(--ch-mono);
+}
+.woven .trial code {
+  font: 13px var(--ch-mono);
+  overflow-wrap: anywhere;
+}
+.woven .result, .woven .back-line, .woven .offered {
+  overflow-wrap: anywhere;
+}
+.woven .trial + .method-row, .woven .project-example {
+  margin-top: 16px;
+}
+.woven .path-sheet .trial {
+  margin-top: 16px;
+}
+
+.woven .method-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: 28px;
+  align-items: start;
+}
+.woven .method-grid .related {
+  margin: 0;
+}
+.woven .method-grid .switch {
+  flex-wrap: wrap;
+}
+@container (max-width: 820px) {
+  .woven .method-grid {
+    grid-template-columns: 1fr;
+  }
+}

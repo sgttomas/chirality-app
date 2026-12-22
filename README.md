@@ -10,6 +10,27 @@ affiliation with this project and does not endorse or maintain it.
 Chirality also builds a single offline HTML file with the same direct
 instrument. You can begin there without T3, an account or a network.
 
+## Find a way to begin
+
+Open **Skills** in T3 Code or open the standalone file. The same
+workspace offers three starting points.
+
+- **Develop my thinking** lets you change the number of meetings and see
+  when a different staffing plan takes fewer hours.
+- **Develop a method** starts with something you want to do. Write a
+  request in your own words or try changing what two estimators see
+  before they count. **Make it in a spreadsheet** lets you vary hours
+  and rates and inspect two ways of explaining the same fee change.
+- **Engineer the environment** lets you compare what reaches an agent
+  before a decision.
+
+Explore **Situations**, follow a **Project path** in either direction or
+open **All skills** by purpose or name. Press `/` to search. Pins, recent
+choices and unsaved work stay in the current window until reload. The
+available Skills come from the selected edition and the App draft.
+The Framework view requires a Library edition with the matrix in
+`create-skill`. Library 5.0.0 lacks that resource.
+
 ## Start with a correction
 
 Open **Skills → Engineer the environment**. The first case asks how to
@@ -18,7 +39,7 @@ sees the request alone. On the other it also sees a suggestion to find
 the project's current practice. Change the request or move the suggestion
 into a separate file or a later reply.
 
-- **Prepare a brief** combines your own steering with the method you
+- **Brief** combines your own steering with the method you
   choose. Review the full text. **To draft** returns to an eligible
   empty T3 composer. Check its destination and choose **Insert in draft**
   or **Cancel**. Sending remains a separate action. **Copy** works even

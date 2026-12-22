@@ -1,0 +1,412 @@
+@import "./frame.css";
+@import "./views.css";
+
+@container (max-width:845px) {
+  .woven .mast,
+  .woven .ways,
+  .woven .surface {
+    padding-inline: 22px;
+  }
+  .woven .ways {
+    gap: 22px;
+  }
+  .woven .door-title {
+    min-height: 2.35em;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+  }
+  .woven .door-text {
+    margin-top: 5px;
+  }
+  .woven .utilities .ch-load {
+    font-size: 0;
+    width: 33px;
+    gap: 0;
+  }
+  .woven .mast {
+    gap: 14px;
+  }
+  .woven .question > button {
+    padding-block: 13px;
+  }
+  .woven .path-links button {
+    padding: 11px 13px;
+  }
+}
+@container (max-width:670px) {
+  .woven .mast,
+  .woven .ways,
+  .woven .surface {
+    padding-inline: 16px;
+  }
+  .woven .mast {
+    padding-block: 14px 7px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .woven .lookup {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .woven .signature > span {
+    font-size: 18px;
+  }
+  .woven .ways {
+    gap: 18px;
+  }
+  .woven .ways button {
+    font-size: 12.5px;
+  }
+  .woven .ways svg,
+  .woven .ways .number {
+    display: none;
+  }
+  .woven .surface {
+    padding-block: 20px 12px;
+  }
+  .woven .doorways,
+  .woven .path-grid,
+  .woven .path-links {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .woven .door {
+    display: grid;
+    grid-template-columns: 23% 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 12px;
+    align-items: center;
+    padding: 13px 19px 13px 0;
+    overflow: hidden;
+  }
+  .woven .door::before {
+    width: 23%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .woven .print {
+    height: 100%;
+    grid-row: 1/3;
+  }
+  .woven .door .plate {
+    width: 94%;
+    height: auto;
+  }
+  .woven .door-title {
+    min-height: auto;
+    margin: 0;
+    display: block;
+    align-self: end;
+    font-size: 17px;
+  }
+  .woven .door-text {
+    font-size: 12.5px;
+    margin-top: 3px;
+    align-self: start;
+  }
+  .woven .door .go {
+    width: 13px;
+    height: 13px;
+    top: 7px;
+    right: 6px;
+  }
+  .woven .question > button .answer {
+    display: none;
+  }
+  .woven .question > button svg {
+    margin-left: auto;
+  }
+  .woven .section-head {
+    gap: 6px;
+    padding-bottom: 7px;
+  }
+  .woven .section-head .link {
+    font-size: 12px;
+    flex: none;
+  }
+  .woven .method-row {
+    gap: 2px;
+  }
+  .woven .result strong {
+    font-size: 14px;
+  }
+  .woven .result small {
+    font-size: 12.5px;
+  }
+  .woven .method-row .chip {
+    padding: 5px 7px;
+  }
+  .woven .method-row .chip svg {
+    display: none;
+  }
+  .woven .path-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 6px;
+    gap: 4px;
+  }
+  .woven .path-list button {
+    font-size: 12.5px;
+    border: 1px solid var(--rule);
+    margin: 0;
+    padding: 8px;
+  }
+  .woven .path-list button svg {
+    display: none;
+  }
+  .woven .matrix-top {
+    display: none;
+  }
+  .woven .matrix-line {
+    display: block;
+  }
+  .woven .matrix-line > b {
+    display: block;
+    color: var(--rust);
+    padding: 13px 0 4px;
+  }
+  .woven .matrix-line button {
+    display: flex;
+    width: 100%;
+    border-left: 0;
+    gap: 8px;
+    padding-inline: 0;
+  }
+  .woven .matrix-line button span {
+    display: block;
+    flex: 0 0 76px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .woven .focus-q,
+  .woven .trial {
+    padding: 14px;
+  }
+  .woven .offered > span {
+    flex: 1 1 80%;
+  }
+  .woven .out .r-head {
+    flex-wrap: wrap;
+  }
+  .woven .out .r-head span {
+    order: 3;
+    width: 100%;
+  }
+  .woven .ch-pages {
+    column-gap: 13px;
+  }
+  .woven .ch-pages button {
+    font-size: 12px;
+  }
+  .woven .ch-pages button svg {
+    display: none;
+  }
+  .woven .lookup input {
+    font-size: 16px;
+  }
+  .woven .chip {
+    font-size: 12px;
+  }
+}
+.woven .short-name {
+  display: none;
+}
+.woven .door-title {
+  font-size: clamp(17px, 1.78cqw, 20px);
+}
+.woven .door-title,
+.woven .door-text {
+  width: 100%;
+}
+.woven .door-text {
+  line-height: 1.42;
+}
+.woven .question > button {
+  padding-block: 13px;
+}
+.woven .signature:focus-visible {
+  outline-offset: 3px;
+}
+.woven .focus-q {
+  scroll-margin: 10px;
+}
+.woven .question {
+  scroll-margin: 12px;
+}
+.woven .ch-heading h1 {
+  font: 600 clamp(25px, 2.9cqw, 32px)/1.25 var(--serif);
+}
+.woven .ch-actions {
+  margin-top: 0;
+}
+.woven .ch-actions .ch-tools {
+  flex-wrap: wrap;
+}
+.woven .ch-article h3 {
+  font-family: var(--serif);
+}
+.woven .ch-article p {
+  white-space: normal;
+}
+.woven .ch-article p,
+.woven .ch-lede,
+.woven .result span {
+  overflow-wrap: anywhere;
+}
+.woven .ch-article code {
+  overflow-wrap: anywhere;
+}
+.woven .number {
+  font-style: normal;
+}
+.woven .ch-heading .ch-lede {
+  margin-top: 7px;
+}
+.woven .ch-btn.ch-primary:hover {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.woven .ch-select select {
+  background: transparent;
+  border: none;
+  color: var(--ink);
+}
+
+.woven:not(.ch-standalone) .mast {
+  margin: 0;
+  padding: 0;
+  gap: 10px;
+  order: 2;
+}
+.woven:not(.ch-standalone) .top-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 13px clamp(18px, 3cqw, 46px);
+  padding-bottom: 0;
+}
+.woven:not(.ch-standalone) .mast {
+  width: auto;
+  flex: 1;
+  max-width: 432px;
+  padding-bottom: 12px;
+}
+.woven:not(.ch-standalone) .ways {
+  padding: 0;
+  gap: 22px;
+  margin: 0 0 -1px;
+  width: auto;
+  flex: none;
+  align-self: stretch;
+}
+.woven:not(.ch-standalone) .ways button {
+  padding: 0 0 12px;
+  height: 100%;
+}
+@container (min-width:846px) {
+  .woven .surface {
+    padding-block: clamp(24px, 3cqw, 38px) 12px;
+  }
+  .woven .section-head {
+    margin-top: clamp(22px, 2.93cqw, 34px);
+  }
+  .woven .print,
+  .woven .door::before {
+    height: clamp(105px, 11cqw, 124px);
+  }
+  .woven .door {
+    padding-bottom: 21px;
+  }
+  .woven .path-links button {
+    font-size: 14px;
+  }
+}
+@container (min-width:671px) and (max-width:896px) {
+  .woven .door-title {
+    display: block;
+    min-height: 0;
+    font-size: 18px;
+  }
+  .woven .door-title {
+    max-width: 9.2em;
+    text-wrap: balance;
+  }
+  .woven .door0 .door-title {
+    max-width: 8em;
+  }
+  .woven .door-text {
+    margin-top: 9px;
+  }
+}
+@container (max-width:1100px) {
+  .woven:not(.ch-standalone) .utilities .ch-load {
+    font-size: 0;
+    width: 33px;
+    gap: 0;
+  }
+}
+@container (max-width:997px) {
+  .woven:not(.ch-standalone) .top-wrap {
+    display: block;
+    padding-top: 13px;
+  }
+  .woven:not(.ch-standalone) .mast {
+    max-width: 100%;
+    padding-bottom: 4px;
+  }
+  .woven:not(.ch-standalone) .ways {
+    height: 45px;
+  }
+  .woven:not(.ch-standalone) .ways button {
+    padding: 12px 1px;
+  }
+  .woven:not(.ch-standalone) .lookup {
+    max-width: 560px;
+  }
+}
+@container (max-width:670px) {
+  .woven:not(.ch-standalone) .mast {
+    flex-wrap: nowrap;
+  }
+  .woven:not(.ch-standalone) .lookup {
+    order: 0;
+    flex: 1;
+  }
+  .woven:not(.ch-standalone) .top-wrap {
+    padding-inline: 12px;
+  }
+  .woven .ways,
+  .woven:not(.ch-standalone) .ways {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .woven .normal-name {
+    display: none;
+  }
+  .woven .short-name {
+    display: inline;
+  }
+  .woven .ways button,
+  .woven:not(.ch-standalone) .ways button {
+    padding-inline: 0;
+    font-size: clamp(11px, 3.3cqw, 13px);
+  }
+  .woven .lookup kbd {
+    display: none;
+  }
+  .woven .ch-headline {
+    min-width: 0;
+  }
+  .woven .ch-titleline .ch-case-title {
+    font-size: 17px;
+  }
+  .woven .ch-identity .ch-prompt {
+    flex: 1 1 130px;
+  }
+  .woven .section-head {
+    flex-wrap: wrap;
+  }
+}

@@ -1,3 +1,6 @@
+import { available, collection, find, parseFramework, pick } from "./discovery";
+import { english } from "./deskLanguage";
+
 import { expect, it } from "vite-plus/test";
 import catalog from "./catalog.json";
 import {
@@ -168,4 +171,38 @@ it("refuses a relabelled source, a missing condition and a template from a names
   }
   const template = templateFor(first);
   expect(packageFor(other, template, template.initial)).toBeNull();
+});
+
+it("keeps every supplied entry reachable by exact name, independently of discovery suggestions", () => {
+  const guides = available(english.guides);
+  const shown = [...guides.grouped.flatMap((group) => group.skills), ...guides.other];
+  expect(shown.map((s) => s.id).sort()).toEqual(collection.map((s) => s.id).sort());
+  expect(guides.paths[guides.sheetIndex]?.title).toBe("Make it in a spreadsheet");
+  for (const skill of collection) {
+    const id = skill.method.name;
+    for (const query of [id, id.replaceAll("-", " ")]) {
+      expect(find(query, collection, guides)[0]).toBe(skill);
+    }
+  }
+  const file = fromMarkdown("file.md", "---\nname: project-setup\n---\nMy own copy", 1);
+  const selected = find("project-setup", [file, ...collection], guides);
+  expect(selected).toContain(file);
+  expect(selected).toContain(pick("project-setup"));
+  expect(pick("project-setup")?.kind).toBe("library");
+  expect(find("Excel", [file], guides)).toEqual([]);
+});
+
+it("takes all twelve questions from the given matrix without assigning a skill to a cell", () => {
+  const rows = [
+    "| | A | B | C |",
+    "|---|---|---|---|",
+    ...[1, 2, 3, 4].map((i) => "| **Row " + i + "** | First? | Second? | Third? |"),
+  ];
+  expect(parseFramework()).toBeUndefined();
+  expect(parseFramework(rows.slice(0, -1).join("\n"))).toBeUndefined();
+  const grid = parseFramework(rows.join("\n") + "\n\n## Examples\nExample");
+  expect(grid?.planes).toEqual(["A", "B", "C"]);
+  expect(grid?.matrix).toHaveLength(4);
+  expect(grid?.matrix[3]).toEqual(["Row 4", "First?", "Second?", "Third?"]);
+  expect(grid?.examples).toBe("Example");
 });

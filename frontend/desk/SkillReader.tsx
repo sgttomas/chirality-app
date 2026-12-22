@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Columns2, FilePenLine, FileText, RotateCcw, Trash2 } from "lucide-react";
 import { useDeskText } from "./DeskText";
-import { MethodText } from "./MethodText";
+import { headingSlug, MethodText } from "./MethodText";
 import { ConfirmChange, CopyText, SaveText } from "./Actions";
 import { filename } from "./encounter";
 import { TakePackage } from "./Handover";
@@ -62,14 +62,7 @@ function LinkedText({ text, fragment }: { text: string; fragment: string | null 
   const target = useRef<HTMLElement>(null);
   const heading =
     fragment &&
-    Array.from(text.matchAll(/^#{1,6} (.+)$/gm)).find(
-      (line) =>
-        line[1]
-          ?.trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9 -]/g, "")
-          .replaceAll(" ", "-") === fragment,
-    );
+    Array.from(text.matchAll(/^#{1,6} (.+)$/gm)).find((line) => headingSlug(line[1]!) === fragment);
   useEffect(() => {
     target.current?.scrollIntoView({ block: "center" });
   }, [fragment]);
@@ -83,7 +76,9 @@ function LinkedText({ text, fragment }: { text: string; fragment: string | null 
   );
 }
 
-export function SkillReader(props: Props) {
+export function SkillReader(
+  props: Props & { follow: (target: string, fragment?: string) => void },
+) {
   const t = useDeskText();
   const { skill, work, change } = props;
   const method = skill.method;
@@ -127,7 +122,7 @@ export function SkillReader(props: Props) {
               type="button"
               onClick={() => change({ ...work, source: !work.source })}
             >
-              {work.source ? t.read : t.showSource}
+              {work.source ? t.formatted : t.showSource}
             </button>
           )}
           {work.file !== entry && (
@@ -163,7 +158,13 @@ export function SkillReader(props: Props) {
         </details>
       )}
       {reading ? (
-        <MethodText raw={article} files={method.files} open={open} />
+        <MethodText
+          raw={article}
+          files={method.files}
+          open={open}
+          follow={props.follow}
+          fragment={work.fragment}
+        />
       ) : (
         <pre key={work.file} className="ch-raw" tabIndex={0}>
           <LinkedText text={body} fragment={work.fragment} />

@@ -28,6 +28,8 @@ test("the offline tools can exercise an early control without the application or
     copyFileSync(join(root, path), join(dir, path));
   }
   symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "dir");
+  mkdirSync(join(dir, "frontend/artwork"), { recursive: true });
+  writeFileSync(join(dir, "frontend/artwork/chirality.svg"), "<svg/>");
   const desk = join(dir, "frontend/desk");
   mkdirSync(desk, { recursive: true });
   writeFileSync(join(desk, "fixture.css"), ".fixture { color: teal }");
