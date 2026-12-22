@@ -275,6 +275,7 @@ try {
   await page.getByRole("alert").waitFor();
   assert.equal(await field("The same request").inputValue(), "A new request.");
   await button("Start blank").click();
+  assert.equal(await page.locator(".ch-note[role='alert']").count(), 0);
   await button("Replace case").click();
   assert.equal(await field("The same request").inputValue(), "");
   await button("Previous case").click();
@@ -282,6 +283,32 @@ try {
   await open("Open saved comparison", "case.json", saved);
   await button("Replace case").click();
   assert.equal(await field("The same request").inputValue(), request);
+  await reload();
+  await door(2);
+  // A slow file load cancelled by leaving Compare must not overwrite newer typing.
+  await page.evaluate(() => {
+    const orig = File.prototype.arrayBuffer;
+    window.__origArrayBuffer = orig;
+    window.__releaseRead = null;
+    File.prototype.arrayBuffer = function () {
+      const read = orig.call(this);
+      return new Promise((resolve, reject) => {
+        window.__releaseRead = () => read.then(resolve, reject);
+      });
+    };
+  });
+  await open("Open saved comparison", "case.json", saved);
+  await page.waitForFunction(() => typeof window.__releaseRead === "function");
+  await button("Brief").click();
+  await button("Compare").click();
+  await field("The same request").fill("Typed while reading.");
+  await page.evaluate(async () => {
+    File.prototype.arrayBuffer = window.__origArrayBuffer;
+    window.__releaseRead();
+    await new Promise((r) => setTimeout(r, 50));
+  });
+  assert.equal(await field("The same request").inputValue(), "Typed while reading.");
+  assert.equal(await button("Replace case").count(), 0);
   await reload();
   await door(2);
   await open("Open saved comparison", "case.json", saved);

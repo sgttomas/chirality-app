@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -160,6 +160,12 @@ export function Comparison({
   const [pending, setPending] = useState<Case | null>(null);
   const [error, fail] = useState(false);
   const revision = useRef(0);
+  useEffect(
+    () => () => {
+      revision.current++;
+    },
+    [],
+  );
   const locked = recorded(trial);
   const canCompare = locked || (ready(trial, "a") && ready(trial, "b"));
   function cancel() {
@@ -229,7 +235,7 @@ export function Comparison({
         />
         <div className="ch-tools">
           {!isBlank(trial) && (
-            <button type="button" className="ch-btn" onClick={() => setPending(blank)}>
+            <button type="button" className="ch-btn" onClick={() => select(blank)}>
               {t.startBlank}
             </button>
           )}

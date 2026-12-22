@@ -9,10 +9,6 @@
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
-.ch-kicker {
-  color: var(--ch-accent);
-  margin-bottom: 7px;
-}
 .ch-heading h1 {
   font:
     500 clamp(28px, 2.8cqw, 40px)/1.12 Georgia,
@@ -393,10 +389,6 @@
   }
   .ch-heading h1 {
     font-size: 29px;
-  }
-  .ch-desk .ch-headline {
-    align-items: flex-start;
-    gap: 14px;
   }
   .ch-desk .ch-prompt textarea {
     font-size: 16px;

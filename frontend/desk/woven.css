@@ -374,9 +374,6 @@
   .woven .lookup kbd {
     display: none;
   }
-  .woven .ch-headline {
-    min-width: 0;
-  }
   .woven .ch-titleline .ch-case-title {
     font-size: 17px;
   }
