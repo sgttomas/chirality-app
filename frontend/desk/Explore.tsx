@@ -1,10 +1,6 @@
 import { type ReactNode, type RefObject } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
-import { CopyText, SaveText } from "./Actions";
-import { useDeskText } from "./DeskText";
-import { DraftAction } from "./DraftAction";
-import { textLimit } from "./encounter";
-import { useDeskState } from "./memory";
+import { CopyText } from "./Actions";
 import type { Skill, SkillWork } from "./skills";
 import {
   collection,
@@ -16,48 +12,6 @@ import {
 } from "./discovery";
 import type { DeskLanguage } from "./deskLanguage";
 import { Plate } from "./Plates";
-
-export function Starter({
-  storageKey,
-  prompt,
-  hint,
-  heading,
-  children,
-}: {
-  storageKey: string;
-  prompt: string;
-  hint: string;
-  heading: string;
-  children: ReactNode;
-}) {
-  const t = useDeskText();
-  const [request, setRequest] = useDeskState(storageKey, "");
-  return (
-    <>
-      <label className="ch-prompt">
-        <span>{prompt}</span>
-        <textarea
-          rows={3}
-          value={request}
-          maxLength={textLimit}
-          aria-label={prompt}
-          placeholder={hint}
-          data-desk-field="request"
-          onChange={(e) => setRequest(e.currentTarget.value)}
-        />
-      </label>
-      <div className="ch-tools method-tools">
-        <CopyText body={request} label={t.copyRequest} />
-        {request.trim() && <SaveText name="request.txt" label={t.saveRequest} body={request} />}
-        <DraftAction text={request} />
-      </div>
-      <section className="related">
-        <h2>{heading}</h2>
-        {children}
-      </section>
-    </>
-  );
-}
 
 type Row = (s: Skill, hint?: string, no?: number) => ReactNode;
 export function sectionTitle(title: string, extra?: ReactNode) {
@@ -234,22 +188,21 @@ export function questions(
 
 export function discover(
   t: DeskLanguage,
-  { paths }: Discovery,
-  start: (id: string) => void,
+  { paths, starts }: Discovery,
+  start: (skill: Skill) => void,
   route: (view: "paths") => void,
   trace: (index: number) => void,
   recent: Skill[],
   row: Row,
 ) {
-  const { starts } = t.guides;
   return (
     <>
       {sectionTitle(t.explore)}
       <div className="doorways">
-        {starts.map(([id, title, text], i) => (
-          <button key={id} className={"door door" + i} onClick={() => start(id)}>
+        {starts.map(({ skill, title, text, plate }) => (
+          <button key={skill.id} className={"door door" + plate} onClick={() => start(skill)}>
             <span className="print">
-              <Plate i={i} />
+              <Plate i={plate} />
             </span>
             <span className="door-title">{title}</span>
             <span className="door-text">{text}</span>

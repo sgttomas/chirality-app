@@ -21,7 +21,7 @@ import { PrepareBrief, FilePicker } from "./Handover";
 import { SkillReader, SkillEditor } from "./SkillReader";
 import { Comparison, type ComparisonWork } from "./Comparison";
 import { blank, textLimit } from "./encounter";
-import { Starter, sectionTitle, discover, catalogue, project, questions } from "./Explore";
+import { sectionTitle, discover, catalogue, project, questions } from "./Explore";
 import {
   library,
   libraryLabel,
@@ -50,9 +50,8 @@ const patterns: Record<string, string[]> = {
 export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   const t = useDeskText();
   const [dark, toggle] = useDeskTheme(standalone);
-  const { starts } = t.guides;
   const guides = available(t.guides);
-  const { captions } = guides;
+  const { subjects } = guides;
   const [view, jump] = useDeskState<View>("view", "discover");
   const [stack, move] = useDeskState<Trail[]>("stack", []);
   const [query, search] = useDeskState("query", "");
@@ -93,12 +92,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     (skill && !activeSearch
       ? page + (page === "read" ? "/" + (work[skill.id]?.file ?? "SKILL.md") : "")
       : "");
-  const caption = {
-    ...t,
-    pins: t.pinned,
-    thinking: starts[0][1],
-    method: starts[1][1],
-  }[view];
+  const caption = view === "pins" ? t.pinned : t[view];
   const currentWork = (s: Skill) => work[s.id] ?? startWork(s);
   const update = (s: Skill, w: SkillWork) => edit((prev) => ({ ...prev, [s.id]: w }));
   const select = (s: Skill, mode: Page = "read", fragment: string | null = null) => {
@@ -196,7 +190,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     const source =
       s.kind === "file"
         ? t.localFile + " · " + s.method.description
-        : (hint ?? captions.get(s.method.name) ?? s.method.description);
+        : (hint ?? subjects.get(s)?.caption ?? s.method.description);
     return (
       <div className="method-row" key={s.id}>
         <button type="button" className="result" onClick={() => select(s)}>
@@ -244,64 +238,11 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     route(id);
     requestAnimationFrame(() => main.current?.scrollTo(0, 0));
   };
-  function start(id: string) {
-    const target = pick(id);
-    if (target) select(target, id === "engineer-the-environment" ? "compare" : "read");
-    else route(id === "develop-my-thinking" ? "thinking" : "method");
-  }
-  function sheet() {
-    trace(guides.sheetIndex);
-    route("paths");
+  function start(target: Skill) {
+    select(target, target.method.name === "engineer-the-environment" ? "compare" : "read");
   }
   function show() {
     if (activeSearch) return searchResults();
-    if (view === "thinking")
-      return (
-        <>
-          {sectionTitle(caption)}
-          <Starter
-            storageKey="thinking-request"
-            prompt={t.thinkingPrompt}
-            hint={t.thinkingHint}
-            heading={t.related}
-          >
-            {["reflect-on-work", "define-work", "domain-knowledge-intake", "reconciliation"].map(
-              (id) => {
-                const entry = pick(id);
-                return entry && row(entry);
-              },
-            )}
-          </Starter>
-        </>
-      );
-    if (view === "method")
-      return (
-        <>
-          {sectionTitle(caption)}
-          <Starter
-            storageKey="method-request"
-            prompt={t.methodPrompt}
-            hint={t.methodHint}
-            heading={t.chooseWay}
-          >
-            {guides.sheetIndex >= 0 && (
-              <button className="link project-example" onClick={sheet}>
-                {t.guides.sheet} <ArrowRight />
-              </button>
-            )}
-            {[
-              "develop-an-instrument",
-              "create-skill",
-              "create-workflow",
-              "software-prd",
-              "data-app-spec",
-            ].map((id) => {
-              const entry = pick(id);
-              return entry && row(entry);
-            })}
-          </Starter>
-        </>
-      );
     if (view === "pins")
       return (
         <>
@@ -421,7 +362,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
             <h1>{label(s)}</h1>
             {bookmark(s)}
           </div>
-          {prose && <p className="ch-lede">{captions.get(name) ?? s.method.description}</p>}
+          {prose && <p className="ch-lede">{subjects.get(s)?.caption ?? s.method.description}</p>}
           <div className="ch-pages">
             {buttons.map(([k, t, Icon]) => (
               <button key={k} aria-pressed={page === k} onClick={() => go(k)}>

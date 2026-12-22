@@ -61,6 +61,12 @@ it(
     expect(logo?.getAttribute("src")).toBe("/chirality.svg");
     await logo!.decode();
     expect(logo!.naturalWidth).toBe(128);
+    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel handover");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    await expect
+      .element(page.getByRole("heading", { name: "Develop an instrument", exact: true }))
+      .toBeVisible();
+    await userEvent.click(button("Discover").first());
     await userEvent.click(page.getByRole("button", { name: /^Develop a method/ }).first());
     await expect
       .element(page.getByRole("heading", { name: "Develop a method", exact: true }))

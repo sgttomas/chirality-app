@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vite-plus/test";
-import { Starter } from "./Explore";
+import { SkillDesk } from "./SkillDesk";
 import { Comparison } from "./Comparison";
 import { DeskText } from "./DeskText";
 import { DraftContext } from "./DraftAction";
@@ -93,36 +93,18 @@ it("switches the steering label and leaves the selected variation byte-for-byte 
   expect(after.offers).toEqual(renderWithText(view).offers);
 });
 
-it("keeps a plain request starter separate from translations and implied instructions", () => {
-  const before = renderWithText(
-    <Starter
-      storageKey="desk-text-method"
-      prompt={english.methodPrompt}
-      hint={english.methodHint}
-      heading={english.chooseWay}
-    >
-      {null}
-    </Starter>,
-  );
-  const localized = {
+it("localizes Discover without offering a draft on entry", () => {
+  const [thinking, method, environment] = english.guides.starts;
+  const before = renderWithText(<SkillDesk />);
+  const after = renderWithText(<SkillDesk />, {
     ...translated,
-    methodPrompt: "Que souhaitez-vous faire ?",
-    copyRequest: "Copier la demande",
-  };
-  const after = renderWithText(
-    <Starter
-      storageKey="desk-text-method"
-      prompt={localized.methodPrompt}
-      hint={localized.methodHint}
-      heading={localized.chooseWay}
-    >
-      {null}
-    </Starter>,
-    localized,
-  );
-  expect(before.html).toContain("What would you like to be able to do?");
-  expect(after.html).toContain("Que souhaitez-vous faire ?");
-  expect(after.html).toContain("Copier la demande");
+    guides: {
+      ...translated.guides,
+      starts: [thinking, [method[0], "Développer une méthode", method[2]], environment],
+    },
+  });
+  expect(before.html).toContain("Develop a method");
+  expect(after.html).toContain("Développer une méthode");
   expect(before.offers).toEqual([]);
   expect(after.offers).toEqual([]);
 });

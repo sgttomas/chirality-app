@@ -20,7 +20,7 @@ const views = [
   ["matrix", Grid3X3],
   ["index", LibraryBig],
 ] as const;
-export type View = (typeof views)[number][0] | "pins" | "about" | "thinking" | "method";
+export type View = (typeof views)[number][0] | "pins" | "about";
 
 type Props = {
   standalone: boolean;
