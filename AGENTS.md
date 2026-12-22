@@ -136,10 +136,11 @@ output; the delegating agent cleans up for its children and reviewers.
 
 ## Git, PRs and merging
 
-The owner reserves acceptance, releases, risk acceptance, holds and
-changes to commitments, acceptance criteria, repository settings, branch
-protection, rulesets and required checks unless an explicit delegation
-recorded here covers them. None is recorded. Never weaken a check, build
+The owner reserves acceptance, releases, risk acceptance, project holds
+(other than main-health holds applied and cleared under Merge order and
+`main` health below) and changes to commitments, acceptance criteria,
+repository settings, branch protection, rulesets and required checks
+unless an explicit delegation recorded here covers them. None is recorded. Never weaken a check, build
 around a criterion or present an unmet criterion as passed; take a
 wrong or unmet criterion, or a false assumption and its consequence, to
 the owner or integrator while continuing unaffected work.

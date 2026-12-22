@@ -52,4 +52,4 @@ its source. Keep attribution and restrictions with each variation.
 | --- | --- | --- | --- | --- | --- |
 | OUT-001 | OBJ-013 | REQ-001 | AC-001 | VER-001 | Release identity, tree comparison and rejection of each altered input |
 | OUT-001 | OBJ-013 | REQ-001 | AC-002 | VER-002 | Source-to-output pairs, resource differences and authority comparison |
-| OUT-001 | OBJ-013 | REQ-001 | AC-003 | VER-003 | Two trial outlines and the separate App entry |
+| OUT-001 | OBJ-013 | REQ-001 | AC-003 | VER-003 | Two trial outlines and the supplied Library entry with its companion guide |
