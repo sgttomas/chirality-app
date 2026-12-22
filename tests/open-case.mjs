@@ -10,6 +10,8 @@ export async function exerciseCaseOpening(page, saved) {
   const discover = () => page.locator(".ways button").first().click();
   const compare = () => page.locator(".door").last().click();
   const pane = page.locator(".ch-content");
+  const question = page.getByRole("alert").locator("p");
+  const unnamed = "Replace this case with an unnamed case?";
   const open = (buffer) =>
     input.setInputFiles({ name: "review.json", mimeType: "application/json", buffer });
   const check = async (expected) => {
@@ -53,7 +55,7 @@ export async function exerciseCaseOpening(page, saved) {
   const replacement = Buffer.from(JSON.stringify(other, null, 2) + "\n");
   await open(replacement);
   await button("Replace case").waitFor();
-  assert.equal(await page.locator(".ch-confirm p").innerText(), "Replace this case with Second case?");
+  assert.equal(await question.innerText(), "Replace this case with Second case?");
   assert(await button("Cancel").evaluate((el) => document.activeElement === el));
   await page.keyboard.press("Escape");
   await compare();
@@ -69,15 +71,17 @@ export async function exerciseCaseOpening(page, saved) {
   assert.notEqual(await request.evaluate((el) => el.selectionStart), 3);
   await check(replacement);
   await discover();
-  await open(saved);
-  assert.equal(
-    await page.locator(".ch-confirm p").innerText(),
-    "Replace this case with an unnamed case?",
-  );
-  await button("Cancel").click();
+  const spaces = JSON.parse(saved);
+  spaces.trial.name = "   ";
+  for (const contents of [saved, Buffer.from(JSON.stringify(spaces))]) {
+    await open(contents);
+    assert.equal(await question.innerText(), unnamed);
+    await button("Cancel").click();
+  }
   await compare();
   await check(replacement);
   await button("Previous case").click();
+  assert.equal(await question.innerText(), unnamed);
   await button("Replace case").click();
   await check(saved);
   await page.setViewportSize({ width: 1440, height: 920 });

@@ -12,6 +12,8 @@ import { assemble, startWork, templateFor, workshop } from "./skills";
 
 const translated: DeskLanguage = {
   ...english,
+  openCase: "Ouvrir un cas",
+  openSaved: "Ouvrir une comparaison enregistrée",
   request: "La même demande",
   opening: "Message initial",
   copySide: (side) => side + " · Copier",
@@ -105,6 +107,8 @@ it("localizes Discover without offering a draft on entry", () => {
   });
   expect(before.html).toContain("Develop a method");
   expect(after.html).toContain("Développer une méthode");
+  expect(after.html).toContain("Ouvrir un cas");
+  expect(after.html).toContain('aria-label="Ouvrir une comparaison enregistrée"');
   expect(before.offers).toEqual([]);
   expect(after.offers).toEqual([]);
 });
