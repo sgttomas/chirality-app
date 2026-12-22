@@ -1,5 +1,6 @@
 import type { Translate } from "./deskLanguage";
-type Problem = [string, string, [string, string][]];
+type ProjectPath = [string, string, [string, string][]];
+type Subject = [group: string, name: string, caption: string, keywords?: string];
 
 // The titles and suggestions are App copy. Identifiers refer only to the verified collection.
 export function discoveryText(gt: Translate) {
@@ -21,31 +22,48 @@ export function discoveryText(gt: Translate) {
     ],
   ] as const;
 
-  const subjects: [string, string, string][] = [
+  const subjects: Subject[] = [
     [
       gt`Explore and make`,
       "develop-my-thinking",
       gt`Try a premise in a sketch, calculation or model.`,
     ],
     ["", "develop-a-method", gt`Invent or improve a way to do something. Put it to the test.`],
-    ["", "develop-an-instrument", gt`Build or change a tool, calculation, spreadsheet or view.`],
+    [
+      "",
+      "develop-an-instrument",
+      gt`Build or change a tool, calculation, spreadsheet or view.`,
+      gt`worksheet, formulas, reuse, handover`,
+    ],
     [
       "",
       "engineer-the-environment",
       gt`Decide what people, tools and agents should be able to do.`,
+      gt`repeated corrections, instructions, prompts`,
     ],
     ["", "create-skill", gt`Capture a reusable method for an agent.`],
-    ["", "create-workflow", gt`Design a sequence of steps, handoffs and waits in T3 Code.`],
+    [
+      "",
+      "create-workflow",
+      gt`Design a sequence of steps, handoffs and waits in T3 Code.`,
+      gt`automation, approval, handover, pause, resume, replay`,
+    ],
     [
       gt`Examine a result`,
       "discover-what-you-decided-for-me",
       gt`Find a consequential choice hidden in a result or default.`,
     ],
-    ["", "question-the-comparison", gt`Check whether two figures answer the same question.`],
+    [
+      "",
+      "question-the-comparison",
+      gt`Check whether two estimates or figures answer the same question.`,
+      gt`prices, staffing, double counting`,
+    ],
     [
       "",
       "exercise-the-system",
       gt`Try a real path through the system, including where it can fail.`,
+      gt`stale reports, inputs, validation, discrepancy, restart, refreshed data`,
     ],
     [
       "",
@@ -87,7 +105,12 @@ export function discoveryText(gt: Translate) {
       "domain-knowledge-intake",
       gt`Collect applicable methods, criteria and parameters.`,
     ],
-    ["", "analysis-binding", gt`Tie a calculation to its method, inputs and implementation.`],
+    [
+      "",
+      "analysis-binding",
+      gt`Tie a calculation to its method, inputs and implementation.`,
+      gt`Excel workbook, formulas, estimates, assumptions`,
+    ],
     ["", "data-app-spec", gt`Specify an interactive application from the intended use.`],
     [
       "",
@@ -95,8 +118,7 @@ export function discoveryText(gt: Translate) {
       gt`Build and check a data application against an accepted specification.`,
     ],
   ];
-  const sheet = gt`Make it in a spreadsheet`;
-  const paths: Problem[] = [
+  const paths: ProjectPath[] = [
     [
       gt`Start a software project`,
       gt`From an idea to a development environment you can exercise.`,
@@ -129,7 +151,7 @@ export function discoveryText(gt: Translate) {
       ],
     ],
     [
-      sheet,
+      gt`Make it in a spreadsheet`,
       gt`Start with a blank sheet or change a workbook you already use.`,
       [
         [
@@ -167,5 +189,5 @@ export function discoveryText(gt: Translate) {
     ],
   ];
 
-  return { starts, subjects, paths, sheet };
+  return { starts, subjects, paths };
 }

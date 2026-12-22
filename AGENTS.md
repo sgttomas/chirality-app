@@ -76,7 +76,7 @@ No access to other sessions or issue-writing grant follows.
 
 The scope governs. Read it and the declared needs before the code. See the
 [query guide](tools/README.md#finding-the-project-records) for `neighborhood` by purpose or
-`touches main...HEAD` by change. If a query fails, report it and read the sources.
+`touches origin/main...HEAD` by change. If a query fails, report it and read the sources.
 Before merge the author applies `bounded-reconciliation` in the same PR
 and the integrator checks agreement. Use `create-skill` before writing
 or revising skills. Regenerate affected indexes from source. Refer questions of

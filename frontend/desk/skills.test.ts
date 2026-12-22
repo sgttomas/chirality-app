@@ -177,7 +177,12 @@ it("keeps every supplied entry reachable by exact name, independently of discove
   const shown = [...guides.grouped.flatMap((group) => group.skills), ...guides.other];
   expect(guides.other).toEqual([]);
   expect(shown.map((s) => s.id).sort()).toEqual(collection.map((s) => s.id).sort());
-  expect(guides.paths[guides.sheetIndex]?.title).toBe("Make it in a spreadsheet");
+  expect(guides.paths.map(({ title }) => title)).toContain("Make it in a spreadsheet");
+  expect(guides.starts.map(({ skill }) => skill.method.name)).toEqual([
+    "develop-my-thinking",
+    "develop-a-method",
+    "engineer-the-environment",
+  ]);
   for (const skill of collection) {
     const id = skill.method.name;
     for (const query of [id, id.replaceAll("-", " ")]) {
@@ -193,6 +198,26 @@ it("keeps every supplied entry reachable by exact name, independently of discove
   expect(selected).toContain(pick("project-setup"));
   expect(pick("project-setup")?.kind).toBe("library");
   expect(find("Excel", [file], guides)).toEqual([]);
+});
+
+it("matches purpose words on supplied skills without assigning them to opened namesakes", () => {
+  const guides = available(english.guides);
+  for (const [query, name] of [
+    ["EXCEL", "develop-an-instrument"],
+    ["Excel formulas", "analysis-binding"],
+    ["estimate", "question-the-comparison"],
+    ["worksheet handover", "develop-an-instrument"],
+    ["automation", "create-workflow"],
+    ["stale-report", "exercise-the-system"],
+  ] as const) {
+    const skill = pick(name)!;
+    const copy = fromMarkdown("notes.md", "---\nname: " + name + "\n---\nLocal", 1);
+    const matches = find(query, [copy, ...collection], guides);
+    expect(matches).toContain(skill);
+    expect(matches).not.toContain(copy);
+  }
+  expect(find("excel", collection, guides)[0]).toBe(pick("develop-an-instrument"));
+  expect(find("estimate", collection, guides)[0]).toBe(pick("question-the-comparison"));
 });
 
 it("takes all twelve questions from the given matrix without assigning a skill to a cell", () => {

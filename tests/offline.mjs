@@ -120,6 +120,26 @@ try {
   await page.emulateMedia({ colorScheme: "light" });
   await page.locator('.ch-desk[data-tone="light"]').waitFor();
   const search = field("Find a skill");
+  for (const [query, expected] of [
+    ["excel", "Develop an instrument"],
+    ["estimate", "Question the comparison"],
+    ["handover", "Develop an instrument"],
+    ["automation", "Create workflow"],
+    ["stale", "Exercise the system"],
+    ["Excel handover", "Develop an instrument"],
+  ]) {
+    await search.fill(query);
+    const matches = await results.locator("strong").allInnerTexts();
+    assert(matches.includes(expected), `Missing ${expected} for ${query}: ${matches}`);
+  }
+  await search.press("Enter");
+  assert.equal(await page.locator(".name-line h1").innerText(), "Develop an instrument");
+  await button("Show source").click();
+  assert.equal(
+    await page.locator(".ch-reader>pre").textContent(),
+    source.methods.find((m) => m.name === "develop-an-instrument").files["SKILL.md"],
+  );
+  await way(0);
   for (const action of ["click", "keyboard", "escape"]) {
     await search.fill("scope");
     await results.first().waitFor();
@@ -154,48 +174,29 @@ try {
   }
   await door(0);
   assert.equal(await page.getByText("Worked example").count(), 0);
-  if (thinking) {
-    assert.equal(await page.locator(".name-line h1").innerText(), "Develop my thinking");
-    assert.equal(await button("Compare").count(), 0);
-  } else {
-    const questionText = "Test whether the second constraint still applies.";
-    await field("What question would you like to explore?").fill(questionText);
-    await button("Copy request").click();
-    assert.equal(await clipboard(), questionText);
-  }
+  assert.equal(await page.locator(".name-line h1").innerText(), "Develop my thinking");
+  assert.equal(await button("Compare").count(), 0);
+  await button("Show source").click();
+  assert.equal(await page.locator(".ch-reader>pre").textContent(), thinking.files["SKILL.md"]);
   await way(0);
   await door(1);
   assert.equal(await page.getByText("Worked example").count(), 0);
   const intent = "Try a new interview method.  Keep / private.";
-  if (author) {
-    assert.equal(await page.locator(".name-line h1").innerText(), "Develop a method");
-    assert.equal(await button("Compare").count(), 0);
-    await button("Brief").click();
-    await field("Your steering").fill(intent);
-    assert.equal(
-      await page.locator(".ch-preview pre").textContent(),
-      intent +
-        "\n\nUse the following instructions for this request.\n\n" +
-        author.files["SKILL.md"],
-    );
-    await way(1);
-    await button("Make it in a spreadsheet").click();
-  } else {
-    await field("What would you like to be able to do?").fill(intent);
-    await button("Copy request").click();
-    assert.equal(await clipboard(), intent);
-    assert.equal((await download("Save request")).toString(), intent);
-    await button("Make it in a spreadsheet").click();
-  }
+  assert.equal(await page.locator(".name-line h1").innerText(), "Develop a method");
+  assert.equal(await button("Compare").count(), 0);
+  await button("Brief").click();
+  await field("Your steering").fill(intent);
+  assert.equal(
+    await page.locator(".ch-preview pre").textContent(),
+    intent + "\n\nUse the following instructions for this request.\n\n" + author.files["SKILL.md"],
+  );
+  await way(1);
+  await button("Make it in a spreadsheet").click();
   assert.equal(await page.getByText("Worked example").count(), 0);
   await way(0);
   await door(1);
-  if (author) {
-    await button("Brief").click();
-    assert.equal(await field("Your steering").inputValue(), intent);
-  } else {
-    assert.equal(await field("What would you like to be able to do?").inputValue(), intent);
-  }
+  await button("Brief").click();
+  assert.equal(await field("Your steering").inputValue(), intent);
   await way(1);
   for (let i = 0; i < 4; i++) {
     await page.locator(".path-list button").nth(i).click();

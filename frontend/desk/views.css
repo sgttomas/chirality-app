@@ -248,14 +248,8 @@
   color: var(--faint);
   font-family: "Chirality Plex Sans", sans-serif;
 }
-.woven .method-tools {
-  margin: 12px 0 24px;
-}
 .woven .result,
 .woven .back-line,
 .woven .offered {
   overflow-wrap: anywhere;
-}
-.woven .project-example {
-  margin-top: 16px;
 }
