@@ -10,6 +10,7 @@ import "~/index.css";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
 import { readComposerDraftPrompt } from "../composerDraftStore";
+import { blank, serialize } from "./encounter";
 import {
   ENVIRONMENT_ID,
   installFakeEnvironment,
@@ -86,6 +87,30 @@ it(
       .element(page.getByRole("heading", { name: "Engineer the environment" }))
       .toBeVisible();
     await expect.element(page.getByLabelText("The same request")).toHaveValue("");
+    const saved = serialize({
+      ...blank,
+      name: "Second comparison",
+      request: "Check the selected rows.",
+      cue: "Use the first selection.",
+      evidenceA: "Private finding",
+    });
+    const openCase = () =>
+      userEvent.upload(
+        page.getByLabelText("Open saved comparison"),
+        new File([saved], "review.json", { type: "application/json" }),
+      );
+    await userEvent.click(button("Discover").first());
+    await openCase();
+    await userEvent.click(button("To draft").first());
+    const offer = page.getByRole("region", { name: "Draft from Skills" });
+    await expect.element(offer).toBeVisible();
+    expect(offer.element().querySelector("pre")?.textContent).toBe("Check the selected rows.");
+    expect(offer.element().textContent).not.toContain("Private finding");
+    await userEvent.click(button("Cancel").last());
+    expect(readComposerDraftPrompt(destination)).toBe("");
+    await userEvent.click(link("Skills"));
+    await userEvent.click(button("Start blank"));
+    await userEvent.click(button("Replace case"));
     await page.getByLabelText("The same request").fill("Private comparison only");
     await userEvent.click(button("Brief"));
     const question = "I had to ask the agent to check the project practice first.";
@@ -118,6 +143,18 @@ it(
     await userEvent.click(link("Skills"));
     await vi.waitFor(() => expect(document.querySelector(".ch-content")?.scrollTop).toBe(160));
     await userEvent.click(button("Compare"));
+    await expect
+      .element(page.getByLabelText("The same request"))
+      .toHaveValue("Private comparison only");
+    await userEvent.click(button("Discover").first());
+    await openCase();
+    await userEvent.click(button("Replace case"));
+    await expect
+      .element(page.getByLabelText("The same request"))
+      .toHaveValue("Check the selected rows.");
+    expect(button("To draft").query()).toBeNull();
+    await userEvent.click(button("Previous case"));
+    await userEvent.click(button("Replace case"));
     await expect
       .element(page.getByLabelText("The same request"))
       .toHaveValue("Private comparison only");

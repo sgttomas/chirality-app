@@ -147,6 +147,7 @@ export function deskLanguage(gt: Translate) {
     saveCase: gt`Save case`,
     replaceWith: (name: string) => gt`Replace this case with ${{ name }}?`,
     replaceBlank: gt`Replace this case with a blank case?`,
+    replaceUnnamed: gt`Replace this case with an unnamed case?`,
     caseError: gt`Choose a saved comparison file (.json). The current case is unchanged.`,
     comparisonView: gt`Comparison view`,
     prepare: gt({ context: "verb, prepare the two messages" })`Prepare`,

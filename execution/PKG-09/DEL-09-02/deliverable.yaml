@@ -46,7 +46,9 @@ code_paths:
   - frontend/styles.d.ts
   - frontend/desk/skills.test.ts
   - tests/offline.mjs
+  - tests/open-case.mjs
 checks:
   - frontend/desk/DeskText.test.tsx
   - frontend/desk/skills.test.ts
   - tests/offline.mjs
+  - tests/open-case.mjs

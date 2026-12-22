@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { Toolbar, type View } from "./Toolbar";
-import { SkillPane } from "./Pane";
+import { resetPane, SkillPane } from "./Pane";
 import { PrepareBrief, FilePicker } from "./Handover";
 import { SkillReader, SkillEditor } from "./SkillReader";
 import { Comparison, type ComparisonWork } from "./Comparison";
@@ -78,20 +78,11 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   const last = stack.at(-1);
   const skill = last?.skill;
   const activeSearch = searching && !!query.trim();
-  const current = activeSearch
-    ? "search"
-    : skill
-      ? skill.id
-      : view === "paths"
-        ? view + path
-        : view;
   const page = last?.page ?? "read";
-  const where =
-    current +
-    "/" +
-    (skill && !activeSearch
-      ? page + (page === "read" ? "/" + (work[skill.id]?.file ?? "SKILL.md") : "")
-      : "");
+  const readerKey = (s: Skill, mode: Page) =>
+    s.id + "/" + mode + "/" + (mode === "read" ? work[s.id]?.file ?? "SKILL.md" : "");
+  const viewKey = view === "paths" ? view + path : view;
+  const where = activeSearch ? "search/" : skill ? readerKey(skill, page) : viewKey + "/";
   const caption = view === "pins" ? t.pinned : t[view];
   const currentWork = (s: Skill) => work[s.id] ?? startWork(s);
   const update = (s: Skill, w: SkillWork) => edit((prev) => ({ ...prev, [s.id]: w }));
@@ -280,7 +271,15 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           </button>
         </>
       );
-    return discover(t, guides, start, showTitle, trace, recent, row);
+    const workshop = pick("engineer-the-environment");
+    return discover(t, guides, start, showTitle, trace, recent, row, workshop && {
+      work: comparison,
+      set: (next) => {
+        resetPane(readerKey(workshop, "compare"));
+        setComparison(next);
+        start(workshop);
+      },
+    });
   }
   function questionOffer() {
     if (!offer || !question || (!skill && view === "matrix" && !activeSearch)) return null;

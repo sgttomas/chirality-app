@@ -8,6 +8,14 @@ type Cursor = {
 };
 const cursors = new Map<string, Cursor>();
 
+// A replacement opened from another pane has no reading position of its own yet.
+export function resetPane(where: string) {
+  positions.delete(where);
+  for (const key of cursors.keys()) {
+    if (key.startsWith(where + "/")) cursors.delete(key);
+  }
+}
+
 function rememberFields(pane: HTMLElement, where: string) {
   const fields = () =>
     Array.from(pane.querySelectorAll<HTMLTextAreaElement>("textarea[data-desk-field]"));

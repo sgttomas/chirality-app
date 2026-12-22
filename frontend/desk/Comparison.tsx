@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -148,34 +148,27 @@ function Variant({
   );
 }
 
-export function Comparison({
-  work,
-  set,
-}: {
+export type ComparisonProps = {
   work: ComparisonWork;
   set: (work: ComparisonWork) => void;
-}) {
+};
+
+export function useCasePicker({ work, set }: ComparisonProps) {
   const t = useDeskText();
-  const { trial, observing, previous } = work;
+  const { trial } = work;
   const [pending, setPending] = useState<Case | null>(null);
   const [error, fail] = useState(false);
   const revision = useRef(0);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       revision.current++;
     },
     [],
   );
-  const locked = recorded(trial);
-  const canCompare = locked || (ready(trial, "a") && ready(trial, "b"));
   function cancel() {
     revision.current++;
     fail(false);
     setPending(null);
-  }
-  function update(patch: Partial<Case>) {
-    cancel();
-    set({ ...work, trial: { ...trial, ...patch } });
   }
   function replace(next: Case) {
     cancel();
@@ -192,13 +185,53 @@ export function Comparison({
     try {
       const source = await copyBytes(file, maxCaseBytes);
       const next = parseCase(source.replace(/^\uFEFF/, ""));
-      if (request === revision.current) {
-        if (isBlank(trial)) replace(next);
-        else setPending(next);
-      }
+      if (request === revision.current) select(next);
     } catch {
       if (request === revision.current) fail(true);
     }
+  }
+  const picker = (
+    <OpenFile
+      name={t.openSaved}
+      label={t.openCase}
+      accept=".json,application/json"
+      open={(file) => void load(file)}
+    />
+  );
+  const feedback = (
+    <>
+      {pending && (
+        <ConfirmChange
+          question={
+            pending.name.trim()
+              ? t.replaceWith(pending.name)
+              : isBlank(pending)
+                ? t.replaceBlank
+                : t.replaceUnnamed
+          }
+          cancel={cancel}
+          accept={() => replace(pending)}
+        />
+      )}
+      {error && (
+        <p role="alert" className="ch-note">
+          {t.caseError}
+        </p>
+      )}
+    </>
+  );
+  return { picker, feedback, cancel, select, replace };
+}
+
+export function Comparison({ work, set }: ComparisonProps) {
+  const t = useDeskText();
+  const { trial, observing, previous } = work;
+  const { picker, feedback, cancel, select, replace } = useCasePicker({ work, set });
+  const locked = recorded(trial);
+  const canCompare = locked || (ready(trial, "a") && ready(trial, "b"));
+  function update(patch: Partial<Case>) {
+    cancel();
+    set({ ...work, trial: { ...trial, ...patch } });
   }
   function notes() {
     return (
@@ -239,12 +272,7 @@ export function Comparison({
               {t.startBlank}
             </button>
           )}
-          <OpenFile
-            name={t.openSaved}
-            label={t.openCase}
-            accept=".json,application/json"
-            open={(file) => void load(file)}
-          />
+          {picker}
           <SaveText
             name={filename(trial.name) + ".json"}
             body={serialize(trial)}
@@ -252,18 +280,7 @@ export function Comparison({
           />
         </div>
       </div>
-      {pending && (
-        <ConfirmChange
-          question={pending.name ? t.replaceWith(pending.name) : t.replaceBlank}
-          cancel={cancel}
-          accept={() => replace(pending)}
-        />
-      )}
-      {error && (
-        <p role="alert" className="ch-note">
-          {t.caseError}
-        </p>
-      )}
+      {feedback}
       <div className="ch-actions">
         <div className="ch-tabs" role="group" aria-label={t.comparisonView}>
           <button
