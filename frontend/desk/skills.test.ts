@@ -209,6 +209,12 @@ it("matches purpose words on supplied skills without assigning them to opened na
     ["worksheet handover", "develop-an-instrument"],
     ["automation", "create-workflow"],
     ["stale-report", "exercise-the-system"],
+    ["workbook handoff", "develop-an-instrument"],
+    ["recalculate formulas", "develop-an-instrument"],
+    ["compare totals", "question-the-comparison"],
+    ["resume after interruption", "create-workflow"],
+    ["outdated inputs", "exercise-the-system"],
+    ["trace spreadsheet assumptions", "analysis-binding"],
   ] as const) {
     const skill = pick(name)!;
     const copy = fromMarkdown("notes.md", "---\nname: " + name + "\n---\nLocal", 1);
@@ -218,6 +224,42 @@ it("matches purpose words on supplied skills without assigning them to opened na
   }
   expect(find("excel", collection, guides)[0]).toBe(pick("develop-an-instrument"));
   expect(find("estimate", collection, guides)[0]).toBe(pick("question-the-comparison"));
+});
+
+it("finds the supplied method from its own starting point or project step", () => {
+  const guides = available(english.guides);
+  const steps = guides.paths.flatMap((path) => path.options);
+  for (const { skill, text } of [...guides.starts, ...steps]) {
+    const name = skill.method.name;
+    const copy = fromMarkdown("notes.md", "---\nname: " + name + "\n---\n# Local", 1);
+    const matches = find(text, [copy, ...collection], guides);
+    expect(matches[0], text).toBe(skill);
+    expect(matches).not.toContain(copy);
+  }
+  expect(find("promised result", collection, guides)).toEqual([pick("exercise-the-system")]);
+  expect(find("change desktop theme", collection, guides)).toEqual([]);
+});
+
+it("uses the current guide language without carrying a previous translation into search", () => {
+  const [first, ...others] = english.guides.starts;
+  const guides = available({
+    ...english.guides,
+    starts: [[first[0], "Approfondir ma réflexion", "Modifier une hypothèse."], ...others],
+    paths: [
+      [
+        "Calcul",
+        "Deux questions",
+        [
+          ["develop-an-instrument", "Construire le classeur."],
+          ["analysis-binding", "Vérifier les hypothèses."],
+        ],
+      ],
+    ],
+  });
+  expect(find("approfondir ma réflexion", collection, guides)).toEqual([pick(first[0])]);
+  expect(find("Modifier une hypothèse", collection, guides)).toEqual([pick(first[0])]);
+  expect(find("VÉRIFIER LES HYPOTHÈSES", collection, guides)).toEqual([pick("analysis-binding")]);
+  expect(find("Vérifier les hypothèses", collection, available(english.guides))).toEqual([]);
 });
 
 it("takes all twelve questions from the given matrix without assigning a skill to a cell", () => {

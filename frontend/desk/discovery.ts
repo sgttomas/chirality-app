@@ -81,9 +81,22 @@ export const normalize = (s: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-export function find(query: string, items: readonly Skill[], { paths, subjects }: Discovery) {
+export function find(query: string, items: readonly Skill[], { starts, paths, subjects }: Discovery) {
   const q = normalize(query);
   if (!q) return [];
+  // Bind guide phrases to the supplied step by identity. Keep single-word
+  // suggestions focused on names, captions and purpose keywords.
+  const prompted = new Set<Skill>();
+  const matches = (text: string) => {
+    const prompt = normalize(text);
+    return prompt === q || (q.includes(" ") && ` ${prompt} `.includes(` ${q} `));
+  };
+  for (const { skill, title, text } of starts) {
+    if (matches(title) || matches(text)) prompted.add(skill);
+  }
+  for (const { options } of paths) {
+    for (const { skill, text } of options) if (matches(text)) prompted.add(skill);
+  }
   const words = q
     .split(" ")
     .filter((w) => !["a", "the", "and", "my", "i", "in", "to", "an", "is", "for"].includes(w));
@@ -106,7 +119,7 @@ export function find(query: string, items: readonly Skill[], { paths, subjects }
           ? 1
           : title.includes(q) || id.includes(q)
             ? 2
-            : summary.includes(q)
+            : summary.includes(q) || prompted.has(s)
               ? 3
               : words.length && words.every((w) => summary.includes(w))
                 ? 4

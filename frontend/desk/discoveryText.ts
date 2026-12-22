@@ -33,7 +33,7 @@ export function discoveryText(gt: Translate) {
       "",
       "develop-an-instrument",
       gt`Build or change a tool, calculation, spreadsheet or view.`,
-      gt`worksheet, formulas, reuse, handover`,
+      gt`worksheet, formulas, reuse, handover, handoff, recalculate`,
     ],
     [
       "",
@@ -46,7 +46,7 @@ export function discoveryText(gt: Translate) {
       "",
       "create-workflow",
       gt`Design a sequence of steps, handoffs and waits in T3 Code.`,
-      gt`automation, approval, handover, pause, resume, replay`,
+      gt`automation, approval, handover, pause, resume, replay, restart after interruption`,
     ],
     [
       gt`Examine a result`,
@@ -57,13 +57,13 @@ export function discoveryText(gt: Translate) {
       "",
       "question-the-comparison",
       gt`Check whether two estimates or figures answer the same question.`,
-      gt`prices, staffing, double counting`,
+      gt`prices, staffing, double counting, compare totals, match figures, costs`,
     ],
     [
       "",
       "exercise-the-system",
       gt`Try a real path through the system, including where it can fail.`,
-      gt`stale reports, inputs, validation, discrepancy, restart, refreshed data`,
+      gt`stale reports, inputs, validation, discrepancy, restart, refreshed data, outdated, old numbers`,
     ],
     [
       "",
@@ -109,7 +109,7 @@ export function discoveryText(gt: Translate) {
       "",
       "analysis-binding",
       gt`Tie a calculation to its method, inputs and implementation.`,
-      gt`Excel workbook, formulas, estimates, assumptions`,
+      gt`Excel workbook, formulas, estimates, assumptions, check, trace`,
     ],
     ["", "data-app-spec", gt`Specify an interactive application from the intended use.`],
     [

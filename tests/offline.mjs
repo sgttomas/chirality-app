@@ -120,6 +120,16 @@ try {
   await page.emulateMedia({ colorScheme: "light" });
   await page.locator('.ch-desk[data-tone="light"]').waitFor();
   const search = field("Find a skill");
+  await way(1);
+  await button("Make it in a spreadsheet").click();
+  const step = results.filter({ hasText: "Which inputs and assumptions" });
+  const prompt = await step.locator("small").innerText();
+  assert.equal(await step.locator("strong").innerText(), "Analysis binding");
+  await search.fill(prompt);
+  assert.deepEqual(await results.locator("strong").allInnerTexts(), ["Analysis binding"]);
+  await search.press("Enter");
+  assert.equal(await page.locator(".name-line h1").innerText(), "Analysis binding");
+  await way(0);
   for (const [query, expected] of [
     ["excel", "Develop an instrument"],
     ["estimate", "Question the comparison"],
