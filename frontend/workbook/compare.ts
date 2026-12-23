@@ -1,7 +1,7 @@
 import { eachDifference, isWords, type SheetPair } from "./differences";
-import { readWorkbook } from "./reading";
+import { ENOUGH, readWorkbook } from "./reading";
 import { carry, columnLetters, refixed, spell, type Reading } from "./references";
-import { pairNames, pairSheets } from "./sheets";
+import { pairNames, pairSheets, type Pairing } from "./sheets";
 
 /** A cell as the workbook engine reads it. */
 export interface BookCell {
@@ -125,18 +125,24 @@ const showName = (name: BookName) =>
 
 /** What differs between two versions of a workbook, cell by cell. */
 export function compareWorkbooks(before: Book, after: Book): WorkbookChanges {
-  const accounts = pairSheets(before.sheets, after.sheets).map(({ pairs, cost: left }) => {
+  const account = (pairs: readonly SheetPair[], enough?: number) => {
     const sheetsRemoved = before.sheets
       .filter((sheet) => !pairs.some(([old]) => old === sheet))
       .map((sheet) => sheet.name);
     const names = pairNames(before.names, after.names, pairs);
     const removed = new Set(sheetsRemoved.map((name) => name.toLowerCase()));
-    const { reading, cost } = readWorkbook({ pairs, names: names.pairs, removed });
-    return { pairs, sheetsRemoved, names, reading, cost: cost + left };
+    return {
+      sheetsRemoved,
+      names,
+      ...readWorkbook({ pairs, names: names.pairs, removed }, enough),
+    };
+  };
+  // Every way asked about is read in full, so they share what one may take.
+  const pairs = pairSheets(before, after, ([one, other], disputes) => {
+    const cost = (way: Pairing) => way.cost + account(way.pairs, ENOUGH / (2 * disputes + 1)).cost;
+    return cost(other) < cost(one) ? other : one;
   });
-  const { pairs, sheetsRemoved, names, reading } = accounts.reduce((best, next) =>
-    next.cost < best.cost ? next : best,
-  );
+  const { sheetsRemoved, names, reading } = account(pairs);
   const order = new Map(after.sheets.map((sheet, at) => [sheet, at]));
   return {
     changes: [...pairs]

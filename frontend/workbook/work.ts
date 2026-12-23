@@ -9,6 +9,8 @@ import type { NamePair } from "./sheets";
 export interface Work {
   /** Lines deleted or inserted, and cells typed. A column is emptied in one go. */
   readonly cost: number;
+  /** The cells that changed, and the values in new lines. */
+  readonly touched: number;
   /** What the list of changes would show. */
   readonly entries: number;
   /** The lines among it. */
@@ -18,7 +20,7 @@ export interface Work {
 }
 
 /** One change filled across many cells takes no more than three made one by one. */
-const FILLED = 3;
+export const FILLED = 3;
 
 const BESIDE = [
   [-1, 0],
@@ -36,6 +38,7 @@ export function measure(
 ): Work {
   let cost = 0;
   let entries = 0;
+  let touched = 0;
   let moves = 0;
   let open = 0;
   const emptied = new Set<string>();
@@ -71,7 +74,10 @@ export function measure(
       // The same reference redirected is one change, in however many sheets it is made.
       else fill(shift ?? `${after.name}!${written(before, old)}>${form}`);
     });
-    cost += newLines(pair, move, (cell) => fill(typed(after, cell, 1)));
+    cost += newLines(pair, move, (cell) => {
+      touched += 1;
+      fill(typed(after, cell, 1));
+    });
   }
   for (const [old, now] of names) {
     const home = { before: old.sheet ?? "", after: now.sheet ?? "" };
@@ -85,7 +91,13 @@ export function measure(
     }
   }
   for (const count of filled.values()) cost += Math.min(count, FILLED);
-  return { cost: cost + emptied.size + moves, entries: entries + moves, moves, open };
+  return {
+    cost: cost + emptied.size + moves,
+    touched: touched + entries,
+    entries: entries + moves,
+    moves,
+    open,
+  };
 }
 
 /** A value as it is filled across cells of a sheet, by what each of them counts. */

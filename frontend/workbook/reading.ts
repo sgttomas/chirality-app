@@ -197,42 +197,37 @@ function byDependence(pairs: readonly SheetPair[]): readonly SheetPair[] {
 }
 
 /**
- * The same account with a line that holds edits changed for one beside it that came or went. Lines
+ * The same account with a line that holds edits changed for a new one beside it. Lines
  * pair for what they save by themselves, and what a new line then takes to type can tip the balance.
  */
 function* slid({ pairs }: Task, kept: Kept, { reading, claims }: Judged): Generator<Reading> {
   for (const pair of pairs) {
     const name = pair[0].name.toLowerCase();
     const move = reading.sheets.get(name)!;
-    if (AXES.every((key) => move[key].added.length + move[key].removed.length === 0)) continue;
+    if (AXES.every((key) => move[key].added.length === 0)) continue;
     const edited = { row: new Set<number>(), col: new Set<number>() };
     eachDifference(pair, reading, (kind, row, col) => {
       if (kind === "entered") for (const key of AXES) edited[key].add(key === "row" ? row : col);
     });
     const held = holding(pair, reading, kept);
     for (const key of AXES) {
-      const { added, removed, pairs: went } = move[key];
+      const { added, pairs: went } = move[key];
       const [before, after] = held(key, move[key === "row" ? "col" : "row"]);
       const filled = new Set(after.map((line) => line.index));
       const given = [...went].filter(([, now]) => filled.has(now)).sort((a, b) => a[0] - b[0]);
-      const other = (at: number, to: [number, number]) => {
-        const full = { claims: claims.get(name)?.[key] ?? new Map(), cited: false };
-        const matched = matchLines(before, after, LAST[key], false, full, given.with(at, to));
-        return {
-          ...reading,
-          sheets: new Map(reading.sheets).set(name, { ...move, [key]: matched }),
-        };
-      };
-      for (const [side, which] of [added, removed].entries())
-        for (const line of which) {
-          const next = given.findIndex((pair) => pair[side === 0 ? 1 : 0] > line);
-          const below = next < 0 ? given.length : next;
-          for (const at of [below - 1, below]) {
-            const beside = given[at];
-            if (beside && edited[key].has(beside[1]))
-              yield other(at, side === 0 ? [beside[0], line] : [line, beside[1]]);
-          }
+      for (const line of added) {
+        const next = given.findIndex(([, now]) => now > line);
+        const below = next < 0 ? given.length : next;
+        for (const at of [below - 1, below]) {
+          const beside = given[at];
+          if (!beside || !edited[key].has(beside[1])) continue;
+          const full = { claims: claims.get(name)?.[key] ?? new Map(), cited: false };
+          const other = given.with(at, [beside[0], line]);
+          const matched = matchLines(before, after, LAST[key], false, full, other);
+          const sheets = new Map(reading.sheets).set(name, { ...move, [key]: matched });
+          yield { ...reading, sheets };
         }
+      }
     }
   }
 }
@@ -250,17 +245,21 @@ const samePairs = (a: Reading, b: Reading) =>
 
 const PASSES = 6;
 /** Cells read before the best account so far has to do. T3 gives up on a comparison after 30 s. */
-const ENOUGH = 1_500_000;
+export const ENOUGH = 1_500_000;
 
 /**
  * Finds one account of where every line went that serves the whole workbook. Equal lines, and
  * lines that only hold formulas, can be matched in several ways, and an edit can look like a line
- * that moved. The account that would have taken somebody the least work wins.
+ * that moved. The account that would have taken somebody the least work wins, and of two that would
+ * have taken as much, the one where fewer cells were typed.
  */
-export function readWorkbook(all: Task): { readonly reading: Reading; readonly cost: number } {
+export function readWorkbook(
+  all: Task,
+  enough = ENOUGH,
+): { readonly reading: Reading; readonly cost: number } {
   const task = { ...all, pairs: byDependence(all.pairs) };
   const simpler = ({ work: a }: Judged, { work: b }: Judged) =>
-    (a.cost - b.cost || a.entries - b.entries || a.moves - b.moves) < 0;
+    (a.cost - b.cost || a.touched - b.touched || a.entries - b.entries || a.moves - b.moves) < 0;
   const kept: Kept = new Map();
   const size = task.pairs.reduce((sum, [a, b]) => sum + a.cells.length + b.cells.length, 0);
   let read = 0;
@@ -274,7 +273,7 @@ export function readWorkbook(all: Task): { readonly reading: Reading; readonly c
   for (const cited of [false, true])
     for (const late of [false, true]) {
       let last = best;
-      for (let pass = 0; pass < PASSES && last.work.open > 0 && read < ENOUGH; pass += 1) {
+      for (let pass = 0; pass < PASSES && last.work.open > 0 && read < enough; pass += 1) {
         const next = weighed(improve(task, kept, last, { late, cited }));
         if (simpler(next, best)) best = next;
         const settled = pass > 0 && samePairs(next.reading, last.reading);
@@ -286,7 +285,7 @@ export function readWorkbook(all: Task): { readonly reading: Reading; readonly c
   for (let found = true; found && best.work.entries > best.work.moves;) {
     found = false;
     for (const reading of slid(task, kept, best)) {
-      if (read >= ENOUGH) break;
+      if (read >= enough) break;
       const next = weighed(reading);
       if (!simpler(next, best)) continue;
       best = next;

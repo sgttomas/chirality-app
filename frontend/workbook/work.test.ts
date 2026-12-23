@@ -209,26 +209,84 @@ it("lists a formula typed over on a renamed sheet that an untouched copy stands 
   );
 });
 
+/** Twelve items with a rating, and four results filled down beside it. */
+const schedule = (tag: string, from: number, by: readonly number[]): Cells =>
+  Object.fromEntries(
+    Array.from({ length: 12 }, (_, at) => at + 2).flatMap((row) => [
+      ...[
+        [`A${row}`, `${tag}-${from + row}`],
+        [`B${row}`, from + 3 * row],
+      ],
+      ...by.map((factor, at) => [`${"CDEF"[at]!}${row}`, f(`${"BCDE"[at]!}${row}*${factor}`)]),
+    ]),
+  );
+
 it("keeps a renamed sheet apart from a new one that its callers now name", async () => {
-  const list = (words: readonly string[], from: number) =>
-    Object.fromEntries(
-      words.flatMap((word, at) => [
-        [`A${at + 1}`, word],
-        [`C${at + 1}`, from + at],
-      ]),
-    );
-  const pumps = list(["Item", "Pump", "Fan", "Mixer", "Crane"], 10);
-  const { sheetsRenamed, sheetsAdded } = await books(
-    { Summary: links("Plan"), Plan: pumps },
+  const pumps = schedule("P", 100, [0.8, 2.1, 1.25, 0.05]);
+  const { sheetsRenamed, sheetsAdded, changes } = await books(
+    { Summary: links("Pumps"), Pumps: pumps },
     {
-      Summary: links("Areas"),
-      Areas: list(["Room", "Hall", "Store", "Office", "Yard"], 60),
-      Archive: pumps,
+      Summary: links("Fans"),
+      Fans: schedule("EF", 300, [1.7, 2.4, 1.5, 0.12]),
+      Superseded: { ...pumps, C4: 9.9 },
     },
   );
   expect({ sheetsRenamed, sheetsAdded }).toEqual({
-    sheetsRenamed: [{ before: "Plan", after: "Archive" }],
-    sheetsAdded: ["Areas"],
+    sheetsRenamed: [{ before: "Pumps", after: "Superseded" }],
+    sheetsAdded: ["Fans"],
+  });
+  expect(changes.filter(({ kind }) => kind === "entered")).toMatchObject([
+    ...[2, 3, 4, 5].map((row) => ({ sheet: "Summary", row: row - 1, col: 1 })),
+    { sheet: "Superseded", row: 3, col: 2 },
+  ]);
+});
+
+describe("a sheet typed over beside its untouched copy", () => {
+  const plan = schedule("P", 100, [0.5]);
+  const [current, typed] = [
+    { ...plan, C2: 11 },
+    { sheet: "Current", row: 1, col: 2 },
+  ];
+  const entered = ({ changes }: Awaited<ReturnType<typeof books>>) =>
+    changes.filter(({ kind }) => kind === "entered");
+
+  it("is told by a name that leads to it", async () => {
+    const Summary = { A1: "Total", B1: f("TotalLoss") };
+    const result = await books(
+      { Summary, Plan: plan },
+      { Summary, Current: current, Archive: plan },
+      [{ TotalLoss: "Plan!$C$2" }, { TotalLoss: "Current!$C$2" }],
+    );
+    expect(entered(result)).toMatchObject([typed]);
+  });
+  it("is told by links on a sheet that was renamed too", async () => {
+    const result = await books(
+      { Notes: { A1: "Notes" }, Summary: links("Plan"), Plan: plan },
+      { Notes: { A1: "Notes" }, Report: links("Current"), Current: current, Archive: plan },
+    );
+    expect(entered(result)).toMatchObject([typed]);
+  });
+  it("is told apart from another sheet that was set aside and replaced", async () => {
+    const rates = schedule("R", 500, [7, 3, 2, 1.1]);
+    const both = (one: string, other: string): Cells => ({
+      ...links(one),
+      ...Object.fromEntries([2, 3, 4, 5].map((row) => [`C${row}`, f(`${other}!C${row}`)])),
+    });
+    const result = await books(
+      { Summary: both("Plan", "Rates"), Plan: plan, Rates: rates },
+      {
+        ...{ Summary: both("Current", "Areas"), Current: current, PlanOld: plan },
+        ...{ Areas: schedule("Hall", 40, [9, 4, 6, 1.3]), RatesOld: rates },
+      },
+    );
+    expect(result.sheetsRenamed).toHaveLength(2);
+    expect(result.sheetsRenamed).toEqual(
+      expect.arrayContaining([
+        { before: "Plan", after: "Current" },
+        { before: "Rates", after: "RatesOld" },
+      ]),
+    );
+    expect(entered(result).filter(({ sheet }) => sheet !== "Summary")).toMatchObject([typed]);
   });
 });
 
@@ -252,48 +310,45 @@ it("follows a rename by two links that a new heading moved down", async () => {
   expect(changes).toContainEqual(expect.objectContaining({ sheet: "Flow", kind: "entered" }));
 });
 
-it.each([1, 2])("lists results pasted over last year's formulas, %i years added", async (more) => {
+describe("results pasted over a year's formulas", () => {
   const letters = "BCDEFGH";
-  const year = (at: number): Cells => {
+  const year = (at: number, number: number, flow = 10): Cells => {
     const col = letters[at]!;
     const formulas = [2, 3, 4, 5].map((by) => [`${col}${by + 1}`, f(`${col}2*${by}`)]);
-    return { [`${col}1`]: 2022 + at, [`${col}2`]: 10, ...Object.fromEntries(formulas) };
+    return { [`${col}1`]: number, [`${col}2`]: flow, ...Object.fromEntries(formulas) };
   };
-  const years = (count: number): Cells =>
+  const years = (from: number, count: number, flow?: (at: number) => number): Cells =>
     Object.assign(
       { A1: "Year", A2: "Flow", A3: "Loss", A4: "Base", A5: "Cost", A6: "Price" },
-      ...Array.from({ length: count }, (_, at) => year(at)),
+      ...Array.from({ length: count }, (_, at) => year(at, from + at, flow?.(at))),
     );
-  const { changes } = await books(
-    { Estimate: years(5) },
-    { Estimate: { ...years(5 + more), F3: 20, F4: 30 } },
-  );
-  expect(changes.filter(({ kind }) => kind === "entered")).toMatchObject([
-    { row: 2, col: 5, before: { formula: "=F2*2" }, after: { text: "20" } },
-    { row: 3, col: 5, before: { formula: "=F2*3" }, after: { text: "30" } },
-  ]);
-  expect(changes.filter(({ kind }) => kind === "column-added")).toHaveLength(more);
-});
+  const entered = async (before: Cells, after: Cells) =>
+    list(await books({ Estimate: before }, { Estimate: after })).filter((change) =>
+      change.startsWith("entered "),
+    );
 
-it("lists results pasted into the first year when one goes in before it", async () => {
-  const year = (col: string, number: number): Cells => ({
-    ...{ [`${col}1`]: number, [`${col}2`]: 10 },
-    ...Object.fromEntries([2, 3, 4, 5].map((by) => [`${col}${by + 1}`, f(`${col}2*${by}`)])),
+  it.each([1, 2])("are listed in the last year, %i more added after it", async (more) => {
+    expect(await entered(years(2022, 5), { ...years(2022, 5 + more), F3: 21, F4: 33 })).toEqual([
+      "entered Estimate!F3 =F2*2 20 > 21",
+      "entered Estimate!F4 =F2*3 30 > 33",
+    ]);
   });
-  const names = { A1: "Year", A2: "Flow", A3: "Loss", A4: "Base", A5: "Cost", A6: "Price" };
-  const { changes } = await books(
-    { Estimate: { ...names, ...year("B", 2022), ...year("C", 2023) } },
-    {
-      Estimate: {
-        ...{ ...names, ...year("B", 2021), ...year("C", 2022), ...year("D", 2023) },
-        ...{ C3: 20, C4: 30 },
-      },
-    },
-  );
-  expect(changes.filter(({ kind }) => kind === "entered")).toMatchObject([
-    { row: 2, col: 2, after: { text: "20" } },
-    { row: 3, col: 2, after: { text: "30" } },
-  ]);
+  it("are listed in the first year, one more put in before it", async () => {
+    expect(await entered(years(2022, 2), { ...years(2021, 3), C3: 21, C4: 33 })).toEqual([
+      "entered Estimate!C3 =B2*2 20 > 21",
+      "entered Estimate!C4 =B2*3 30 > 33",
+    ]);
+  });
+  it("are listed when they fill the year and the next one repeats its flow", async () => {
+    const flow = (at: number) => 7 + Math.min(at, 3);
+    const actuals = { E3: 21, E4: 33, E5: 41, E6: 52 };
+    expect(await entered(years(2022, 4, flow), { ...years(2022, 5, flow), ...actuals })).toEqual([
+      "entered Estimate!E3 =E2*2 20 > 21",
+      "entered Estimate!E4 =E2*3 30 > 33",
+      "entered Estimate!E5 =E2*4 40 > 41",
+      "entered Estimate!E6 =E2*5 50 > 52",
+    ]);
+  });
 });
 
 it("prices one value filled down a new column as it does in one that was there", async () => {

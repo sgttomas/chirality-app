@@ -1,6 +1,6 @@
 import { initWasm } from "@betteroffice/xlsx";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
-import { compareWorkbooks } from "./compare";
+import { compareWorkbooks, type Book, type BookCell } from "./compare";
 import { pumpStation, writeBook, type Cells } from "./testBooks";
 import { books, column, f, list, open } from "./testChanges";
 
@@ -515,25 +515,33 @@ it("shows a range cut short, though a lost reference named the blank row above i
   expect(await entered("B2")).toEqual([expect.stringMatching(/^entered T!A2 /)]);
 });
 
-it(
-  "shows thousands of rows deleted at once, each with a link lost",
-  { timeout: 15_000 },
-  async () => {
-    const count = 45_000;
-    const rows = (cell: (row: number) => [string, Cells[string]]) =>
-      Object.fromEntries(Array.from({ length: count }, (_, at) => cell(at + 2)));
-    const { changes } = await books(
-      {
-        S: { A1: "Load", ...rows((row) => [`A${row}`, 1]) },
-        T: rows((row) => [`A${row}`, f(`S!A${row}`)]),
-      },
-      { S: { A1: "Load" }, T: rows((row) => [`A${row}`, f("S!#REF!")]) },
-    );
-    expect(new Set(changes.map(({ kind, sheet }) => `${kind} ${sheet}`))).toEqual(
-      new Set(["row-removed S", "calculated T"]),
-    );
-  },
-);
+it("shows thousands of rows deleted at once, each with a link lost", { timeout: 15_000 }, () => {
+  const cell = (row: number, value: string | number, formula: string | null = null): BookCell => ({
+    ...{ row, col: 0, text: String(value), value, formula },
+    ...(value === "#REF!" && { error: true }),
+  });
+  const rows = Array.from({ length: 45_000 }, (_, at) => at + 1);
+  const book = (loads: readonly BookCell[], links: readonly BookCell[]): Book => ({
+    names: [],
+    sheets: [
+      { id: "1", name: "S", cells: [cell(0, "Load"), ...loads] },
+      { id: "2", name: "T", cells: links },
+    ],
+  });
+  const { changes } = compareWorkbooks(
+    book(
+      rows.map((row) => cell(row, 1)),
+      rows.map((row) => cell(row, 1, `S!A${row + 1}`)),
+    ),
+    book(
+      [],
+      rows.map((row) => cell(row, "#REF!", "S!#REF!")),
+    ),
+  );
+  expect(new Set(changes.map(({ kind, sheet }) => `${kind} ${sheet}`))).toEqual(
+    new Set(["row-removed S", "calculated T"]),
+  );
+});
 
 it("follows a renamed sheet whose only cell was typed over", async () => {
   const book = (name: string, cell: Cells[string]) => ({

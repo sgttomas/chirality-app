@@ -37,9 +37,10 @@ entered change.
 
 The kind depends on an account of where every row and column went, worked out from the
 two files. The account taken, of the sheets too, is the one found that would have cost
-somebody the least work. A line deleted or inserted counts one, as does a cell filled or changed. One
-change or one value filled across cells counts three at most, and a reference redirected
-alike in several sheets is one change. Formulas copied into a new line count one, and so
+somebody the least work, and among equals the one with the fewest cells typed. A line
+deleted or inserted counts one, as does a cell filled or changed. One change or one value
+filled across cells counts three at most, in new lines and sheets too, and a reference
+redirected alike in several sheets is one change. Formulas copied into a new line count one, and so
 does a column whose cells were emptied. Changed words count three, since words name a
 line, and so does a reference lost for no reason the account gives, since nobody types
 one. It is not proof of what was done. A file can fit several: among equal lines, where
