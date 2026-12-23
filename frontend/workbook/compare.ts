@@ -9,6 +9,8 @@ export interface BookCell {
   readonly col: number;
   readonly text: string;
   readonly value: string | number | boolean | null;
+  /** The value is an error, not words that read like one. */
+  readonly error?: boolean;
   /** Without the leading `=`. */
   readonly formula: string | null;
   /** Holds an array formula, or a result that one fills in. */
@@ -83,13 +85,15 @@ export const formulaText = (cell: Pick<BookCell, "formula" | "array">) =>
 
 function states(before: BookCell | undefined, after: BookCell | undefined) {
   // Two contents that show the same text need their digits, or quotes round words, to tell apart.
-  const alike = before?.text === after?.text && before?.value !== after?.value;
+  const alike =
+    before?.text === after?.text &&
+    (before?.value !== after?.value || before?.error !== after?.error);
   const state = (cell: BookCell | undefined): CellState | null => {
     if (!cell) return null;
     const text =
       alike && typeof cell.value === "number"
         ? String(cell.value)
-        : alike && typeof cell.value === "string"
+        : alike && typeof cell.value === "string" && !cell.error
           ? `"${cell.value}"`
           : cell.text;
     return { text, formula: formulaText(cell) };

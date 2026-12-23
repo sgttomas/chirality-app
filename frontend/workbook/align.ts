@@ -70,10 +70,14 @@ function fill(
   if (height <= 0 || width <= 0) return [];
   const kept = Math.min(height, width);
   const top = { first: olds.first, last: olds.first + kept - 1, shift: news.first - olds.first };
-  if (height === width) return [top];
+  const large = height * width > MAX_GAP;
+  const holds = ({ first }: Stretch, filled: ReadonlySet<number>) =>
+    Array.from({ length: height }, (_, at) => first + at).some((line) => filled.has(line));
+  if (height === width && (large || !holds(olds, filledOld) || !holds(news, filledNew)))
+    return [top];
   const worth = (a: number, b: number) =>
     (filledOld.has(a) || filledNew.has(b) ? 1 : 2) + votes(a, b) / all;
-  if (height * width > MAX_GAP) {
+  if (large) {
     // Too many blank lines to weigh each: the ones that came or went stood together.
     const bottom = news.last - olds.last;
     const edges = new Set([0, kept]);
@@ -87,39 +91,28 @@ function fill(
       { first: olds.last - (kept - middle) + 1, last: olds.last, shift: bottom },
     ].filter((stretch) => stretch.last >= stretch.first);
   }
-  // Every line of the shorter side is matched, so only how far the other runs ahead is open.
-  const spare = Math.max(height, width) - kept;
-  const cell = (step: number, ahead: number) =>
-    height > width
-      ? worth(olds.first + step + ahead, news.first + step)
-      : worth(olds.first + step, news.first + step + ahead);
-  const best = new Float64Array((kept + 1) * (spare + 1));
-  const skip = (step: number, ahead: number) =>
-    ahead === spare
-      ? -1
-      : best[step * (spare + 1) + ahead + 1]! +
-        (height > width ? losses(olds.first + step + ahead, news.first + step) / all : 0);
-  for (let step = kept; step >= 0; step -= 1)
-    for (let ahead = spare; ahead >= 0; ahead -= 1)
-      best[step * (spare + 1) + ahead] =
-        step === kept
-          ? Math.max(0, skip(step, ahead))
-          : Math.max(
-              cell(step, ahead) + best[(step + 1) * (spare + 1) + ahead]!,
-              skip(step, ahead),
-            );
+  // What the lines from an old one and from a new one on are worth together, last to first.
+  const wide = width + 1;
+  const best = new Float64Array((height + 1) * wide);
+  const pair = (a: number, b: number) =>
+    worth(olds.first + a, news.first + b) + best[(a + 1) * wide + b + 1]!;
+  const drop = (a: number, b: number) =>
+    losses(olds.first + a, news.first + b) / all + best[(a + 1) * wide + b]!;
+  for (let a = height - 1; a >= 0; a -= 1) {
+    best[a * wide + width] = drop(a, width);
+    for (let b = width - 1; b >= 0; b -= 1)
+      best[a * wide + b] = Math.max(pair(a, b), drop(a, b), best[a * wide + b + 1]!);
+  }
   const stretches: Stretch[] = [];
-  let ahead = 0;
-  for (let step = 0; step < kept; step += 1) {
-    while (
-      ahead < spare &&
-      best[step * (spare + 1) + ahead] !==
-        cell(step, ahead) + best[(step + 1) * (spare + 1) + ahead]!
-    )
-      ahead += 1;
-    const line = olds.first + step + (height > width ? ahead : 0);
-    const shift = news.first + step + (height > width ? 0 : ahead) - line;
-    stretches.push({ first: line, last: line, shift });
+  for (let [a, b] = [0, 0]; a < height && b < width;) {
+    const most = best[a * wide + b]!;
+    if (most === pair(a, b)) {
+      const line = olds.first + a;
+      stretches.push({ first: line, last: line, shift: news.first + b - line });
+      [a, b] = [a + 1, b + 1];
+    } else if (most === drop(a, b) && (height - a > width - b || most !== best[a * wide + b + 1]))
+      a += 1;
+    else b += 1;
   }
   return stretches;
 }
@@ -324,8 +317,8 @@ export function matchLines(
   const blank = { added: [] as Run[], removed: [] as Run[] };
   let [old, now] = [0, 0];
   for (const { first, last: end, shift } of stretches) {
-    blank.removed.push(...unfilled(old, first - 1, before));
-    blank.added.push(...unfilled(now, first + shift - 1, after));
+    for (const run of unfilled(old, first - 1, before)) blank.removed.push(run);
+    for (const run of unfilled(now, first + shift - 1, after)) blank.added.push(run);
     [old, now] = [end + 1, end + shift + 1];
   }
   return { pairs, added: came, removed: went, blank, moves, place };

@@ -29,7 +29,7 @@ export const quotedAddress = (sheet: string, range: CellRange) =>
 const line = (text: string) => text.replace(/\r\n?|\n/g, "↵");
 const table = (rows: readonly (readonly string[])[]) => {
   const widths = rows[0]!.map((_, at) =>
-    Math.min(44, Math.max(...rows.map((row) => row[at]!.length))),
+    rows.reduce((width, row) => Math.min(44, Math.max(width, row[at]!.length)), 0),
   );
   return rows
     .map((row) =>

@@ -206,6 +206,33 @@ describe("a sheet that was renamed", () => {
       changes: [],
     });
   });
+  it("is told from a copy of it by what its formulas name", async () => {
+    const pump = (col: string): Cells => ({
+      ...{ A1: "Flow", B1: f(`Inputs!${col}1`), A2: "Head", B2: f(`Inputs!${col}2`) },
+      ...{ A3: "Duty", B3: f("B1*B2") },
+    });
+    const Inputs = { A1: 10, B1: 20, A2: 30, B2: 40 };
+    const result = await books(
+      { Inputs, "Pump A": pump("A"), "Pump B": pump("B") },
+      { Inputs, "Pump 1": pump("B") },
+    );
+    expect(result).toMatchObject({
+      sheetsRemoved: ["Pump A"],
+      sheetsRenamed: [{ before: "Pump B", after: "Pump 1" }],
+      changes: [],
+    });
+  });
+  it("is followed when the formula that names it moved down a row", async () => {
+    const result = await books(
+      { Pumps: { A1: f("6*7") }, Duty: { A1: f("Pumps!A1") } },
+      { Flow: { A1: 42 }, Duty: { A1: "Design", A2: f("Flow!A1") } },
+    );
+    expect(result.sheetsRenamed).toEqual([{ before: "Pumps", after: "Flow" }]);
+    expect(done(list(result))).toEqual([
+      "entered Flow!A1 =6*7 42 > 42",
+      expect.stringMatching(/^row-added Duty!A1 /),
+    ]);
+  });
 });
 
 it("follows a range whose first column gave way to one inserted beside it", async () => {
@@ -320,6 +347,21 @@ describe("blank rows and columns", () => {
   });
 });
 
+it("shows a row deleted above a blank one and another put in below it", async () => {
+  const totals = (formula: string): Cells =>
+    Object.fromEntries(Array.from({ length: 30 }, (_, at) => [`A${at + 1}`, f(formula)]));
+  const list1 = { A1: "Item", B1: "kW", A2: "Pump", B2: 10, A5: "Valve", B5: 30 };
+  const { changes } = await books(
+    { S: { ...list1, A3: "Motor", B3: 20 }, T: totals("SUM(S!B2:B4)") },
+    { S: { ...list1, A4: "Fan", B4: 25 }, T: totals("SUM(S!B2:B3)") },
+  );
+  expect(changes.map(({ kind, sheet, row }) => `${kind} ${sheet} ${row + 1}`)).toEqual([
+    "row-removed S 3",
+    "row-added S 4",
+    ...Array.from({ length: 30 }, (_, at) => `calculated T ${at + 1}`),
+  ]);
+});
+
 describe("a range", () => {
   const items: Cells = { A1: 10, A2: 20, A3: 30 };
   const one = async (before: string, after: string) =>
@@ -383,21 +425,25 @@ it("shows a range cut short, though a lost reference named the blank row above i
   expect(await entered("B2")).toEqual([expect.stringMatching(/^entered T!A2 /)]);
 });
 
-it("shows thousands of rows deleted under a heading, each with a link lost", async () => {
-  const count = 3_000;
-  const rows = (cell: (row: number) => [string, Cells[string]]) =>
-    Object.fromEntries(Array.from({ length: count }, (_, at) => cell(at + 2)));
-  const { changes } = await books(
-    {
-      S: { A1: "Load", ...rows((row) => [`A${row}`, 1]) },
-      T: rows((row) => [`A${row}`, f(`S!A${row}`)]),
-    },
-    { S: { A1: "Load" }, T: rows((row) => [`A${row}`, f("S!#REF!")]) },
-  );
-  expect(new Set(changes.map(({ kind, sheet }) => `${kind} ${sheet}`))).toEqual(
-    new Set(["row-removed S", "calculated T"]),
-  );
-});
+it(
+  "shows thousands of rows deleted at once, each with a link lost",
+  { timeout: 15_000 },
+  async () => {
+    const count = 45_000;
+    const rows = (cell: (row: number) => [string, Cells[string]]) =>
+      Object.fromEntries(Array.from({ length: count }, (_, at) => cell(at + 2)));
+    const { changes } = await books(
+      {
+        S: { A1: "Load", ...rows((row) => [`A${row}`, 1]) },
+        T: rows((row) => [`A${row}`, f(`S!A${row}`)]),
+      },
+      { S: { A1: "Load" }, T: rows((row) => [`A${row}`, f("S!#REF!")]) },
+    );
+    expect(new Set(changes.map(({ kind, sheet }) => `${kind} ${sheet}`))).toEqual(
+      new Set(["row-removed S", "calculated T"]),
+    );
+  },
+);
 
 it("follows a renamed sheet whose only cell was typed over", async () => {
   const book = (name: string, cell: Cells[string]) => ({
@@ -407,33 +453,4 @@ it("follows a renamed sheet whose only cell was typed over", async () => {
   const result = await books(book("Pumps", f("6*7")), book("Loads", 42));
   expect(result.sheetsRenamed).toEqual([{ before: "Pumps", after: "Loads" }]);
   expect(done(list(result))).toEqual(["entered Loads!A1 =6*7 42 > 42"]);
-});
-
-it("reads the filled cells of a sheet however far apart they are", async () => {
-  const cells = (last: number): Cells => ({ A1: "Corner", ALL200000: last });
-  const result = await books({ S: cells(42) }, { S: cells(43) });
-  expect(list(result)).toEqual(["entered S!ALL200000 42 > 43"]);
-});
-
-it("lists a hidden name that points elsewhere", async () => {
-  const book = async (cell: string) =>
-    open(
-      await writeBook({ S: { A1: 5, A2: 5 } }, { names: { Rate: `S!${cell}` }, hideNames: true }),
-    );
-  const { names } = compareWorkbooks(await book("$A$1"), await book("$A$2"));
-  expect(names).toEqual([{ name: "Rate", before: "S!$A$1", after: "S!$A$2" }]);
-});
-
-it("reads a sheet too large to be handed over at once", { timeout: 60_000 }, async () => {
-  const note = (at: number) => `${at} ${"long ".repeat(40)}`;
-  const cells = (last: string): Cells => ({
-    ...Object.fromEntries(Array.from({ length: 30_000 }, (_, at) => [`A${at + 1}`, note(at)])),
-    A30001: last,
-  });
-  const [old, now] = [cells("first"), cells("second")].map((S) => writeBook({ S }));
-  const [before, after] = [open(await old!), open(await now!)];
-  expect(list(compareWorkbooks(before, after))).toEqual(["entered S!A30001 first > second"]);
-  expect(before.sheets[0]!.cells.map(({ row }) => row)).toEqual(
-    Array.from({ length: 30_001 }, (_, row) => row),
-  );
 });

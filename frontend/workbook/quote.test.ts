@@ -45,6 +45,8 @@ it("refuses what would not fit instead of cutting it", () => {
   const cells = many.map(({ row }) => ({ row, col: 0, text: "some words", formula: "=A1+B1" }));
   expect(quoteCells(cells)).toBeNull();
   expect(quoteCells(cells.slice(0, 2))).toContain("A2    some words  =A1+B1");
+  const all = Array.from({ length: 150_000 }, (_, at) => cells[at % 2_000]!);
+  expect(quoteCells(all)).toBeNull();
 });
 
 it("shows a line break inside a formula, where it can change what the formula means", () => {

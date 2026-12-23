@@ -22,6 +22,8 @@ export interface Edit {
 export type Cell =
   | string
   | number
+  /** An error typed in or pasted, such as `#N/A`. */
+  | { readonly error: string }
   | {
       readonly formula: string;
       readonly style?: number;
@@ -41,6 +43,7 @@ function cellXml(address: string, cell: Cell): string {
   if (typeof cell === "number") return `<c r="${address}"><v>${cell}</v></c>`;
   if (typeof cell === "string")
     return `<c r="${address}" t="inlineStr"><is><t xml:space="preserve">${escape(cell)}</t></is></c>`;
+  if ("error" in cell) return `<c r="${address}" t="e"><v>${cell.error}</v></c>`;
   const array = cell.array ? ` t="array" ref="${cell.array}"` : "";
   const saved = cell.saved === undefined ? "" : `<v>${cell.saved}</v>`;
   return `<c r="${address}" s="${cell.style ?? 0}"><f${array}>${escape(cell.formula)}</f>${saved}</c>`;

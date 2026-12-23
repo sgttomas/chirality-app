@@ -4,7 +4,10 @@ import { carry, spell, type Reading } from "./references";
 export type SheetPair = readonly [before: BookSheet, after: BookSheet];
 
 export const isWords = (cell: BookCell) =>
-  cell.formula === null && typeof cell.value === "string" && /\p{L}/u.test(cell.value);
+  cell.formula === null &&
+  !cell.error &&
+  typeof cell.value === "string" &&
+  /\p{L}/u.test(cell.value);
 
 const key = (row: number, col: number) => row * 16384 + col;
 
@@ -23,14 +26,16 @@ export function keyed(sheet: BookSheet) {
  */
 function sameValue(before: BookCell, after: BookCell): boolean {
   const [a, b] = [before.value, after.value];
+  if ((before.error ?? false) !== (after.error ?? false)) return false;
   if (a === b || typeof a !== "number" || typeof b !== "number") return a === b;
   if (before.formula === null && !before.array) return a.toPrecision(15) === b.toPrecision(15);
   if (Number.isInteger(a) && Number.isInteger(b)) return false;
   return Math.abs(a - b) <= 1e-14 * Math.max(Math.abs(a), Math.abs(b));
 }
 
-/** A formula as it names cells outside its own row and column. */
-const elsewhere = ({ formula, row, col }: BookCell) => spell(formula!, "", { row, col });
+/** A formula as it names cells outside its own row and column, and how many of those it fixes. */
+const elsewhere = ({ formula, row, col }: BookCell) =>
+  `${spell(formula!, "", { row, col })} ${formula!.split("$").length}`;
 
 /** Every cell of a sheet that differs, but for those of whole lines that came or went. */
 export function eachDifference(

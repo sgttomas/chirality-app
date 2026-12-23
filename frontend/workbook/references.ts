@@ -48,6 +48,9 @@ export function columnLetters(index: number): string {
   return letters;
 }
 
+const LOST = "#REF!";
+/** Stands for a sheet that was deleted, as no sheet can be called this. */
+const GONE = "\u0000";
 const plain = (name: string) => name.replace(/^'|'$/g, "").replaceAll("''", "'").toLowerCase();
 
 function reference(match: RegExpExecArray): Reference {
@@ -69,7 +72,7 @@ function reference(match: RegExpExecArray): Reference {
     ([start, stop]) => start.index > 0 || stop?.index !== LAST[start.axis] || sides.length < 2,
   );
   return {
-    sheet: sheet ? plain(sheet.slice(0, -1)) : null,
+    sheet: sheet ? (sheet === LOST ? GONE : plain(sheet.slice(0, -1))) : null,
     ends: lost ? [] : [...part.map(([start]) => start), ...part.flatMap(([, stop]) => stop ?? [])],
     range,
   };
@@ -136,7 +139,6 @@ function parse(formula: string): (string | Reference)[] {
   return parts;
 }
 
-const LOST = "#REF!";
 /** The row, the column or both a formula stands on: a reference to it is the same wherever it goes. */
 export interface Own {
   readonly row?: number;
@@ -155,7 +157,7 @@ const rewrite = (formula: string, home: string, put: (part: Reference, sheet: st
     .map((part) => {
       if (typeof part === "string") return part;
       const sheet = part.sheet ?? home.toLowerCase();
-      return part.ends.length === 0 || sheet === "#ref" ? LOST : put(part, sheet);
+      return part.ends.length === 0 || sheet === GONE ? LOST : put(part, sheet);
     })
     .join("\u0000");
 

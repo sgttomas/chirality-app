@@ -1,6 +1,7 @@
 import type { WorkbookHandle } from "@betteroffice/xlsx";
 import { parseRange } from "~/components/files/office/sheet-cells";
 import { formulaText, type Book, type BookCell, type BookName } from "./compare";
+import { columnLetters, LAST } from "./references";
 
 /** Every filled cell of a workbook, sheet by sheet, hidden sheets included, and its names. */
 export function readBook(workbook: WorkbookHandle): Book {
@@ -15,12 +16,13 @@ export function readBook(workbook: WorkbookHandle): Book {
   };
 }
 
-/** The filled cells of a sheet, row by row. The engine hands over as many as fit in a page. */
+/** The cells of a sheet, row by row. The engine hands over as many as fit in a page. */
 function readCells(workbook: WorkbookHandle, sheet: number): BookCell[] {
   const cells: BookCell[] = [];
-  for (let top = 0; ;) {
+  /** Reads a range as far as a page goes; the last cell it took, when there may be more. */
+  const take = (range: string): { row: number; col: number } | null => {
     const page = workbook.exportStructured({
-      scope: [{ sheet, range: `A${top + 1}:XFD1048576` }],
+      scope: [{ sheet, range }],
       includeHiddenSheets: true,
       includeHiddenRows: true,
       includeHiddenColumns: true,
@@ -29,22 +31,29 @@ function readCells(workbook: WorkbookHandle, sheet: number): BookCell[] {
       maxBytes: 16_777_216,
     });
     if (!page.ok) throw new Error(`Could not read sheet ${sheet + 1}`);
-    let last = top;
+    let last = null;
     for (const { anchor, displayText: text, formula, value: held } of page.content.sheets[0]
       ?.cells ?? []) {
       if (anchor.kind !== "cell") continue;
       const { top: row, left: col } = parseRange(anchor.a1)!;
-      last = row;
+      last = { row, col };
       if (held.kind === "unavailable") throw new Error(`Could not read ${anchor.a1}`);
       const value = held.kind === "empty" ? null : held.value;
-      if (formula !== null || (value !== null && value !== ""))
-        cells.push({ row, col, text, value, formula });
+      const error = held.kind === "error" ? { error: true } : {};
+      cells.push({ row, col, text, value, formula, ...error });
     }
-    if (!page.content.truncated) return cells;
-    if (last === top && top > 0) throw new Error(`Could not read row ${top + 1}`);
-    // The page may have ended within its last row, so the next one starts there.
-    while (cells.at(-1)?.row === last) cells.pop();
-    top = last;
+    if (!page.content.truncated) return null;
+    if (!last) throw new Error(`Could not read ${range}`);
+    return last;
+  };
+  for (let top = 1; ;) {
+    let last = take(`A${top}:XFD${LAST.row + 1}`);
+    if (!last) return cells;
+    top = last.row + 2;
+    // The page may have ended within a row.
+    while (last && last.col < LAST.col)
+      last = take(`${columnLetters(last.col + 1)}${last.row + 1}:XFD${last.row + 1}`);
+    if (top > LAST.row + 1) return cells;
   }
 }
 
@@ -62,9 +71,17 @@ export function shownFormula(
 function markArrays(workbook: WorkbookHandle, sheet: number, cells: BookCell[]): BookCell[] {
   const array = (cell: BookCell) =>
     workbook.cell(sheet, cell.row, cell.col).isArrayFormula === true;
-  if (!cells.some((cell) => cell.formula !== null && array(cell))) return cells;
-  return cells.map((cell) => (array(cell) ? { ...cell, array: true } : cell));
+  const holds = (cell: BookCell) =>
+    cell.formula !== null || (cell.value !== null && cell.value !== "");
+  if (!cells.some((cell) => cell.formula !== null && array(cell))) return cells.filter(holds);
+  // Its results can be empty, which is not the same as nothing there.
+  return cells.flatMap((cell) =>
+    array(cell) ? { ...cell, array: true } : holds(cell) ? cell : [],
+  );
 }
+
+/** How the names begin that Excel keeps for itself, such as a sheet's print area. */
+const RESERVED = /^_xl(nm|fn|ws|pm|udf|eta|op)\./i;
 
 /** The names of cells and constants, hidden ones too, but for those Excel keeps for itself. */
 function readNames(workbook: WorkbookHandle, sheets: readonly string[]): BookName[] {
@@ -73,7 +90,7 @@ function readNames(workbook: WorkbookHandle, sheets: readonly string[]): BookNam
   while (offset !== null) {
     const page = workbook.listDefinedNames({ offset });
     for (const item of page.items)
-      if (!/^_xl/i.test(item.name))
+      if (!RESERVED.test(item.name))
         names.push({
           name: item.name,
           sheet: item.scope === null ? null : (sheets[item.scope] ?? null),

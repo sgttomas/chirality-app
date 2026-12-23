@@ -373,6 +373,14 @@ it("takes formulas along with a row that was cut and put elsewhere", async () =>
   expect(moved.changes.map(({ kind }) => kind)).toEqual(["moved", "row-removed", "row-added"]);
 });
 
+it("lists a whole column named with its rows fixed apart from edits", async () => {
+  const book = (range: string) => ({
+    Data: { A1: 10, A2: 20 },
+    Basis: { A1: f(`SUM(Data!${range})`) },
+  });
+  const changed = await books(book("A1:A1048576"), book("A$1:A$1048576"));
+  expect(list(changed)).toEqual([expect.stringMatching(/^moved Basis!A1 /)]);
+});
 it("does not blame a formula for a sheet that was deleted", async () => {
   const kept = (formula: string) => ({ A1: 1, B1: f(formula) });
   const result = await books({ S: kept("Old!A1*2"), Old: { A1: 5 } }, { S: kept("#REF!A1*2") });
