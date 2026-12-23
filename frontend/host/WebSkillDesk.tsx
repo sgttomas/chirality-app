@@ -4,12 +4,12 @@ import { deskLanguage } from "./deskLanguage";
 import { SkillDesk } from "./SkillDesk";
 
 // T3 already provides GT. The standalone entry renders SkillDesk directly.
-export function WebSkillDesk() {
+export function WebSkillDesk({ panel = false }: { panel?: boolean }) {
   const gt = useGT();
   const text = deskLanguage(gt);
   return (
     <DeskText.Provider value={text}>
-      <SkillDesk />
+      <SkillDesk panel={panel} />
     </DeskText.Provider>
   );
 }

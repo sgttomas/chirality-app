@@ -3,6 +3,8 @@ import { Columns2, FilePenLine, FileText, RotateCcw, Trash2 } from "lucide-react
 import { useDeskText } from "./DeskText";
 import { headingSlug, MethodText } from "./MethodText";
 import { ConfirmChange, CopyText, SaveText } from "./Actions";
+import { DraftAction, type DraftSkillInfo } from "./DraftAction";
+import { label } from "./discovery";
 import { filename } from "./encounter";
 import { TakePackage } from "./Handover";
 import {
@@ -35,22 +37,36 @@ function Transfer({ skill, template, work, editing }: Props & { editing: boolean
   const contents = edit ? assemble(template, edit) : (skill.method.files[file] ?? "");
   const kit = packageFor(skill, template, edit);
   const name = edit?.name || filename(skill.method.name) + (editing ? "-copy" : "");
+  const offerSkill: DraftSkillInfo = {
+    name: edit?.name || skill.method.name,
+    label: label(skill),
+    source: editing ? t.edited : skill.kind === "library" ? skill.method.source : t.localFile,
+    path:
+      skill.kind === "library"
+        ? "skills/" + skill.method.name + "/" + file
+        : skill.method.description,
+    edited: editing,
+    ...(!editing && file === entry && skill.kind === "library"
+      ? { files: skill.method.files }
+      : {}),
+  };
   return (
     <div className="ch-tools">
+      {available && <DraftAction text={contents} skill={offerSkill} />}
+      {available && (
+        <CopyText
+          body={contents}
+          primary
+          label={file !== entry ? t.copyFile : editing ? t.copyDraft : t.copySkill}
+        />
+      )}
       {kit && <TakePackage method={kit} />}
       {available && (
-        <>
-          <SaveText
-            name={file === entry ? name + ".md" : file.split("/").at(-1) || "resource.txt"}
-            body={contents}
-            label={t.saveFile}
-          />
-          <CopyText
-            body={contents}
-            primary
-            label={file !== entry ? t.copyFile : editing ? t.copyDraft : t.copySkill}
-          />
-        </>
+        <SaveText
+          name={file === entry ? name + ".md" : file.split("/").at(-1) || "resource.txt"}
+          body={contents}
+          label={t.saveFile}
+        />
       )}
     </div>
   );

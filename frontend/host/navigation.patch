@@ -1,26 +1,8 @@
-diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
---- a/apps/web/src/components/Sidebar.tsx
-+++ b/apps/web/src/components/Sidebar.tsx
-@@ -267,6 +267,7 @@
-   SidebarThreadGroup,
-   useSidebarOutlines,
- } from "./sidebar/SidebarThreadGroup";
-+import { SkillNavigation } from "../chirality/Navigation";
- import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
- import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
- import { onNavigationBlocked } from "../lib/navigationBlockers";
-@@ -3732,6 +3733,7 @@
-   return (
-     <SidebarFolderDrop>
-       <SidebarChromeHeader isElectron={isElectron} />
-+      <SkillNavigation />
-       <SidebarContent
-         ref={sidebarContentRef}
-         className={cn(
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
+index b44df17..677d713 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -5,6 +5,7 @@
+@@ -5,6 +5,7 @@ import {
  import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
  import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
  import { msg, useGT, useMessages, plural, part as gtPart } from "gt-react";
@@ -28,7 +10,54 @@ diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/Chat
  import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
  import {
    draftRuntimeModeLimitsInstance,
-@@ -4438,6 +4439,32 @@
+@@ -2932,6 +2933,7 @@ export default function ChatView(props: ChatViewProps) {
+     addDeviceSurfaceStable,
+     addDiffSurfaceStable,
+     addFilesSurfaceStable,
++    addSkillsSurfaceStable,
+     addPullRequestSurfaceStable,
+     addPullRequestsSurfaceStable,
+     addSubagentsSurfaceStable,
+@@ -4024,6 +4026,24 @@ export default function ChatView(props: ChatViewProps) {
+     return embedded ? null : <NoActiveThreadState />;
+   }
+ 
++  const chiralityComposerReady =
++    canOperateThread &&
++    canRunThreadCommand &&
++    !composerSendHeld &&
++    !automaticEnvironment &&
++    multipleModelSelections === null &&
++    (draftId === null || clientSettingsHydrated) &&
++    !isEnvironmentChanging &&
++    !isSendBusy &&
++    !isResuming &&
++    !isRevertingCheckpoint &&
++    !threadDetailLoading &&
++    !activeEnvironmentUnavailable &&
++    !isPreparingWorktree &&
++    !missingWorkspace &&
++    !feedbackUploading &&
++    activeThreadKey === routeThreadKey &&
++    setupQueueSendThreadKey === null;
+   const rightPanelContent = activeThreadRef ? (
+     <RightPanelSurfaceContent
+       surface={renderedRightPanelSurface}
+@@ -4080,6 +4100,13 @@ export default function ChatView(props: ChatViewProps) {
+         onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
+         onPendingChange: handleFilePendingChangeStable,
+       }}
++      skills={{
++        draftId,
++        composer: composerRef,
++        ready: chiralityComposerReady,
++        providerStatus: activeProviderStatus,
++        gitCwd,
++      }}
+     />
+   ) : null;
+   const panelToggleControlProps = {
+@@ -4438,6 +4465,14 @@ export default function ChatView(props: ChatViewProps) {
                      }
                    >
                      <ChildThreadApprovals threadRef={activeThreadRef} />
@@ -37,34 +66,33 @@ diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/Chat
 +                        thread={routeThreadRef}
 +                        draftId={draftId}
 +                        composer={composerRef}
-+                        ready={
-+                          canOperateThread &&
-+                          canRunThreadCommand &&
-+                          !composerSendHeld &&
-+                          !automaticEnvironment &&
-+                          multipleModelSelections === null &&
-+                          (draftId === null || clientSettingsHydrated) &&
-+                          !isEnvironmentChanging &&
-+                          !isSendBusy &&
-+                          !isResuming &&
-+                          !isRevertingCheckpoint &&
-+                          !threadDetailLoading &&
-+                          !activeEnvironmentUnavailable &&
-+                          !isPreparingWorktree &&
-+                          !missingWorkspace &&
-+                          !feedbackUploading &&
-+                          activeThreadKey === routeThreadKey &&
-+                          setupQueueSendThreadKey === null
-+                        }
++                        ready={chiralityComposerReady}
 +                      />
 +                    )}
                      <div className="relative">
                        <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                          <ComposerSurface.Host
+@@ -4922,6 +4957,7 @@ export default function ChatView(props: ChatViewProps) {
+           onAddTerminal={addTerminalSurfaceStable}
+           onAddDiff={addDiffSurfaceStable}
+           onAddFiles={addFilesSurfaceStable}
++          onAddSkills={addSkillsSurfaceStable}
+           onAddPullRequest={addPullRequestSurfaceStable}
+           onAddPullRequests={addPullRequestsSurfaceStable}
+           onAddDevice={addDeviceSurfaceStable}
+@@ -4931,6 +4967,7 @@ export default function ChatView(props: ChatViewProps) {
+           terminalAvailable={activeProject !== null && canOperateTerminal}
+           diffAvailable={diffAvailable}
+           filesAvailable={activeProject !== null}
++          skillsAvailable={activeThreadRef !== null}
+           pullRequestAvailable={pullRequestSurfaceAvailable}
+           pullRequestsAvailable={linkedItemsSurfaceAvailable}
+           deviceAvailable={activeThreadRef !== null}
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
+index f673e1e..13752c1 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
-@@ -64,6 +64,7 @@
+@@ -64,6 +64,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
  import {
    AppWindowIcon,
    ArrowLeftIcon,
@@ -72,7 +100,7 @@ diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/component
    BotIcon,
    BugIcon,
    ChartNoAxesColumnIcon,
-@@ -140,6 +141,7 @@
+@@ -140,6 +141,7 @@ import { useAtomCommand } from "../state/use-atom-command";
  import { useOrchestrationCommand } from "../state/use-orchestration-command";
  import { useAtomQueryRunner } from "../state/use-atom-query-runner";
  import { useScratchProject } from "../hooks/useScratchProject";
@@ -80,7 +108,7 @@ diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/component
  import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
  import { useStartTriage } from "../hooks/useStartTriage";
  import { pickTriageEnvironment } from "../lib/triageTarget";
-@@ -609,6 +611,7 @@
+@@ -609,6 +611,7 @@ function OpenCommandPaletteDialog(props: {
            project.id === activeCopyThreadOrDraft.projectId,
        )
      : undefined;
@@ -88,12 +116,12 @@ diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/component
    const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
    const activeThreadServerConfig = useServerConfigs().get(
      activeThread?.environmentId ?? ("" as EnvironmentId),
-@@ -2104,7 +2107,19 @@
+@@ -2104,7 +2107,23 @@ function OpenCommandPaletteDialog(props: {
      },
    });
  
 -  if (workflowsReachable) {
-+  if (tools.active !== "Skills")
++  if (tools.conversationRef !== null ? !tools.skillsPanelOpen : tools.active !== "Skills")
 +    actionItems.push({
 +      kind: "action",
 +      value: "action:chirality-skills",
@@ -101,7 +129,11 @@ diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/component
 +      title: gt`Open skills`,
 +      icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
 +      run: async () => {
-+        await navigate({ to: "/workflows", search: { env: tools.env, skills: true } });
++        if (tools.conversationRef !== null) {
++          useRightPanelStore.getState().open(tools.conversationRef, "skills");
++        } else {
++          await navigate({ to: "/workflows", search: { env: tools.env, skills: true } });
++        }
 +      },
 +    });
 +
@@ -109,7 +141,7 @@ diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/component
      actionItems.push({
        kind: "action",
        value: "action:workflows",
-@@ -2112,7 +2127,7 @@
+@@ -2112,7 +2131,7 @@ function OpenCommandPaletteDialog(props: {
        title: gt`Open workflows`,
        icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
        run: async () => {
@@ -118,10 +150,250 @@ diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/component
        },
      });
    }
+diff --git a/apps/web/src/components/RightPanelTabs.tsx b/apps/web/src/components/RightPanelTabs.tsx
+index a30422e..785bd6d 100644
+--- a/apps/web/src/components/RightPanelTabs.tsx
++++ b/apps/web/src/components/RightPanelTabs.tsx
+@@ -44,6 +44,7 @@ import {
+ } from "@dnd-kit/sortable";
+ import { CSS } from "@dnd-kit/utilities";
+ import {
++  BookOpen,
+   Bot,
+   CircleDotIcon,
+   Smartphone,
+@@ -180,6 +181,7 @@ export interface RightPanelTabsProps {
+   onAddTerminal: () => void;
+   onAddDiff: () => void;
+   onAddFiles: () => void;
++  onAddSkills?: (() => void) | undefined;
+   onAddPullRequest: () => void;
+   onAddPullRequests: () => void;
+   onAddDevice: () => void;
+@@ -191,6 +193,7 @@ export interface RightPanelTabsProps {
+   terminalAvailable: boolean;
+   diffAvailable: boolean;
+   filesAvailable: boolean;
++  skillsAvailable?: boolean;
+   pullRequestAvailable: boolean;
+   pullRequestsAvailable: boolean;
+   deviceAvailable: boolean;
+@@ -221,6 +224,7 @@ const SURFACE_DISABLED_REASONS = {
+   browser: msg("Browser previews are only available in the T3 Code desktop app."),
+   terminal: msg("Terminal surfaces are only available from a project thread."),
+   files: msg("Files are only available when a project is open."),
++  skills: msg("Skills are available in any conversation."),
+   diff: msg("Diff is only available for server threads in Git repositories."),
+   pullRequest: msg("This thread's branch has no pull request yet."),
+   pullRequests: msg("This thread has no linked items."),
+@@ -248,6 +252,7 @@ const SURFACE_UNAVAILABLE_HINTS = {
+   browser: msg("Only available in the desktop app."),
+   terminal: msg("Available when a project is open."),
+   files: msg("Available when a project is open."),
++  skills: msg("Available in any conversation."),
+   diff: msg("Available for Git repositories."),
+   pullRequest: msg("No pull request on this branch yet."),
+   pullRequests: msg("No linked items available."),
+@@ -374,6 +379,7 @@ function RightPanelEmptyState(props: {
+   onAddTerminal: () => void;
+   onAddDiff: () => void;
+   onAddFiles: () => void;
++  onAddSkills?: (() => void) | undefined;
+   onAddPullRequest: () => void;
+   onAddPullRequests: () => void;
+   onAddDevice: () => void;
+@@ -385,6 +391,7 @@ function RightPanelEmptyState(props: {
+   terminalAvailable: boolean;
+   diffAvailable: boolean;
+   filesAvailable: boolean;
++  skillsAvailable: boolean;
+   pullRequestAvailable: boolean;
+   pullRequestsAvailable: boolean;
+   deviceAvailable: boolean;
+@@ -429,6 +436,18 @@ function RightPanelEmptyState(props: {
+       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.diff),
+       onClick: props.onAddDiff,
+     },
++    ...(props.onAddSkills
++      ? [
++          {
++            label: msg("Skills"),
++            icon: BookOpen,
++            shortcut: "K",
++            available: props.skillsAvailable,
++            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.skills),
++            onClick: props.onAddSkills,
++          },
++        ]
++      : []),
+     {
+       label: msg("Pull request"),
+       icon: PullRequestGlyph.pullRequest,
+@@ -668,6 +687,8 @@ function surfaceTitle(
+       return resolve(msg("Diff"));
+     case "files":
+       return resolve(msg("Files"));
++    case "skills":
++      return resolve(msg("Skills"));
+     case "file":
+       return surface.relativePath.slice(
+         Math.max(surface.relativePath.lastIndexOf("/"), surface.relativePath.lastIndexOf("\\")) + 1,
+@@ -764,6 +785,8 @@ function SurfaceIcon({
+       return <FileDiff className="size-3 shrink-0" />;
+     case "files":
+       return <Files className="size-3 shrink-0" />;
++    case "skills":
++      return <BookOpen className="size-3 shrink-0" />;
+     case "file":
+       return (
+         <PierreEntryIcon
+@@ -1395,6 +1418,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+       disabledReason: messages(SURFACE_DISABLED_REASONS.diff),
+       onClick: props.onAddDiff,
+     },
++    ...(props.onAddSkills
++      ? [
++          {
++            label: msg("Skills"),
++            icon: BookOpen,
++            shortcut: "K",
++            available: props.skillsAvailable !== false,
++            disabledReason: messages(SURFACE_DISABLED_REASONS.skills),
++            onClick: props.onAddSkills,
++          },
++        ]
++      : []),
+     {
+       label: msg("Pull request"),
+       icon: PullRequestGlyph.pullRequest,
+@@ -1987,6 +2022,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+             onAddTerminal={props.onAddTerminal}
+             onAddDiff={props.onAddDiff}
+             onAddFiles={props.onAddFiles}
++            onAddSkills={props.onAddSkills}
+             onAddPullRequest={props.onAddPullRequest}
+             onAddPullRequests={props.onAddPullRequests}
+             onAddDevice={props.onAddDevice}
+@@ -1996,6 +2032,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+             terminalAvailable={props.terminalAvailable}
+             diffAvailable={props.diffAvailable}
+             filesAvailable={props.filesAvailable}
++            skillsAvailable={props.skillsAvailable !== false}
+             pullRequestAvailable={props.pullRequestAvailable}
+             pullRequestsAvailable={props.pullRequestsAvailable}
+             deviceAvailable={props.deviceAvailable}
+diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
+index 00df0ac..4c1a827 100644
+--- a/apps/web/src/components/Sidebar.tsx
++++ b/apps/web/src/components/Sidebar.tsx
+@@ -267,6 +267,7 @@ import {
+   SidebarThreadGroup,
+   useSidebarOutlines,
+ } from "./sidebar/SidebarThreadGroup";
++import { SkillNavigation } from "../chirality/Navigation";
+ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
+ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+ import { onNavigationBlocked } from "../lib/navigationBlockers";
+@@ -3732,6 +3733,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+   return (
+     <SidebarFolderDrop>
+       <SidebarChromeHeader isElectron={isElectron} />
++      <SkillNavigation />
+       <SidebarContent
+         ref={sidebarContentRef}
+         className={cn(
+diff --git a/apps/web/src/components/chat/RightPanelSurfaceContent.tsx b/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
+index c22532a..5552d44 100644
+--- a/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
++++ b/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
+@@ -8,11 +8,13 @@ import type {
+   ProjectScript,
+   ResolvedKeybindingsConfig,
+   ScopedThreadRef,
++  ServerProvider,
+   ThreadLinkedPullRequest,
+   ThreadPullRequestLink,
+ } from "@t3tools/contracts";
+ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+-import { lazy, Suspense } from "react";
++import { lazy, Suspense, type RefObject } from "react";
++import type { ChatComposerHandle } from "./ChatComposer";
+ import { LinkedThreadPane } from "./LinkedThreadPane";
+ import SideThreadPane from "./SideThreadPane";
+ import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
+@@ -47,6 +49,7 @@ const DevicePanel = lazy(() =>
+   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
+ );
+ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
++const SkillPanel = lazy(() => import("../../chirality/SkillPanel"));
+ const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
+ const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
+ const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
+@@ -101,6 +104,13 @@ export function RightPanelSurfaceContent(props: {
+   readonly pullRequest: RightPanelPullRequestProps;
+   readonly issuesSupported: boolean;
+   readonly files: RightPanelFileProps;
++  readonly skills?: {
++    readonly draftId: DraftId | null;
++    readonly composer: RefObject<ChatComposerHandle | null>;
++    readonly ready: boolean;
++    readonly providerStatus: ServerProvider | null;
++    readonly gitCwd: string | null;
++  } | undefined;
+   readonly sideChatParentPanel: SideChatParentPanel;
+   readonly onBackToSubagents?: (() => void) | undefined;
+   readonly onOpenInMainView?:
+@@ -311,6 +321,21 @@ export function RightPanelSurfaceContent(props: {
+           />
+         </Suspense>
+       );
++    case "skills":
++      if (!props.skills) return null;
++      return (
++        <Suspense fallback={null}>
++          <SkillPanel
++            key={scopedThreadKey(threadRef)}
++            threadRef={threadRef}
++            draftId={props.skills.draftId}
++            composer={props.skills.composer}
++            ready={props.skills.ready}
++            providerStatus={props.skills.providerStatus}
++            gitCwd={props.skills.gitCwd}
++          />
++        </Suspense>
++      );
+     case "files":
+     case "file": {
+       const files = props.files;
+diff --git a/apps/web/src/components/chat/useRightPanelActions.ts b/apps/web/src/components/chat/useRightPanelActions.ts
+index 135b4bf..b090beb 100644
+--- a/apps/web/src/components/chat/useRightPanelActions.ts
++++ b/apps/web/src/components/chat/useRightPanelActions.ts
+@@ -183,6 +183,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
+     useRightPanelStore.getState().open(activeThreadRef, "files");
+   };
+   const addFilesSurfaceStable = useStableCallback(addFilesSurface);
++  const addSkillsSurface = () => {
++    if (!activeThreadRef) return;
++    useRightPanelStore.getState().open(activeThreadRef, "skills");
++  };
++  const addSkillsSurfaceStable = useStableCallback(addSkillsSurface);
+   const addPullRequestsSurface = () => {
+     if (!activeThreadRef || !pullRequestsSurfaceAvailable) return;
+     useRightPanelStore.getState().open(activeThreadRef, "pull-requests");
+@@ -382,6 +387,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
+     addDeviceSurfaceStable,
+     addDiffSurfaceStable,
+     addFilesSurfaceStable,
++    addSkillsSurfaceStable,
+     addPullRequestSurfaceStable,
+     addPullRequestsSurfaceStable,
+     addSubagentsSurfaceStable,
 diff --git a/apps/web/src/components/workflows/WorkflowsPage.tsx b/apps/web/src/components/workflows/WorkflowsPage.tsx
+index bd8c201..cdab9ee 100644
 --- a/apps/web/src/components/workflows/WorkflowsPage.tsx
 +++ b/apps/web/src/components/workflows/WorkflowsPage.tsx
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,7 @@ import { T, useGT, useMessages } from "gt-react";
  import { FileCode2Icon } from "lucide-react";
  import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
  
@@ -129,7 +401,7 @@ diff --git a/apps/web/src/components/workflows/WorkflowsPage.tsx b/apps/web/src/
  import { isElectron } from "~/env";
  import { type FileContextMenuAction, useFileContextMenu } from "../../fileContextMenu";
  import { workspaceAreaProps } from "../../lib/workspaceFocus";
-@@ -44,7 +45,10 @@
+@@ -44,7 +45,10 @@ const COPY_PATH = "copy-path";
  // The editor brings the code view's highlighter with it, which the run list has no use for.
  const WorkflowDefinitionEditor = lazy(() => import("./WorkflowDefinitionEditor"));
  
@@ -140,7 +412,7 @@ diff --git a/apps/web/src/components/workflows/WorkflowsPage.tsx b/apps/web/src/
    readonly env?: string | undefined;
    readonly run?: string | undefined;
    /** Show the definition files instead of the runs: all of them, or `file` in the editor. */
-@@ -57,6 +61,18 @@
+@@ -57,6 +61,18 @@ export interface WorkflowsSearch extends WorkflowPaneState {
  }
  
  export function WorkflowsPage() {
@@ -159,7 +431,7 @@ diff --git a/apps/web/src/components/workflows/WorkflowsPage.tsx b/apps/web/src/
    const search = useSearch({ from: "/_chat/workflows" });
    const navigate = useNavigate();
    const gt = useGT();
-@@ -277,6 +293,15 @@
+@@ -277,6 +293,15 @@ export function WorkflowsPage() {
                  </>
                )}
              </WorkspaceBreadcrumb>
@@ -175,30 +447,14 @@ diff --git a/apps/web/src/components/workflows/WorkflowsPage.tsx b/apps/web/src/
              {(connected.length > 1 && environmentId !== null) ||
              ((away !== null || turnedOff) && connected.length > 0) ? (
                <Select
-diff --git a/apps/web/src/routes/_chat.workflows.tsx b/apps/web/src/routes/_chat.workflows.tsx
---- a/apps/web/src/routes/_chat.workflows.tsx
-+++ b/apps/web/src/routes/_chat.workflows.tsx
-@@ -29,7 +29,9 @@
- export const Route = createFileRoute("/_chat/workflows")({
-   validateSearch: (raw: Record<string, unknown>): WorkflowsSearch => ({
-     // Always set so a number or blank in the URL cannot fall through from the unvalidated search.
--    env: sliceParam(raw.env),
-+    ...(raw.skills === true || raw.skills === "true" ? { skills: true } : {}),
-+    // Machine IDs are opaque. A truncated ID can select a different server.
-+    env: typeof raw.env === "string" && raw.env.trim() ? raw.env : undefined,
-     run: sliceParam(raw.run),
-     ...readWorkflowPane(raw.pane, raw.tab),
-     ...(raw.view === "queue" ? { view: "queue" as const } : {}),
 diff --git a/apps/web/src/composerDraftStore.ts b/apps/web/src/composerDraftStore.ts
+index 58223a0..f5c8fb8 100644
 --- a/apps/web/src/composerDraftStore.ts
 +++ b/apps/web/src/composerDraftStore.ts
-@@ -171,6 +171,22 @@
-     return parsed.version === COMPOSER_DRAFT_STORAGE_VERSION ? parsed.state : null;
-   } catch {
-     return null;
-+  }
-+}
-+
+@@ -174,6 +174,22 @@ function readStoredComposerDraftState(): PersistedComposerDraftStoreState | null
+   }
+ }
+ 
 +/** Refuse an external insertion if this tab has missed another writer's draft. */
 +export function composerDraftStorageMatches(key: string): boolean {
 +  try {
@@ -212,6 +468,56 @@ diff --git a/apps/web/src/composerDraftStore.ts b/apps/web/src/composerDraftStor
 +    );
 +  } catch {
 +    return false;
-   }
- }
++  }
++}
++
+ function mergeDraftRecord<V>(
+   stored: Readonly<Record<string, V>> | undefined,
+   local: Readonly<Record<string, V>>,
+diff --git a/apps/web/src/rightPanelStore.ts b/apps/web/src/rightPanelStore.ts
+index a9885f8..4f9c837 100644
+--- a/apps/web/src/rightPanelStore.ts
++++ b/apps/web/src/rightPanelStore.ts
+@@ -33,6 +33,7 @@ const RIGHT_PANEL_KINDS = [
+   "thread",
+   "linked-thread",
+   "workflow-run",
++  "skills",
+ ] as const;
+ export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
  
+@@ -122,7 +123,9 @@ export type RightPanelSurface =
+       environmentId: string;
+       runId: string;
+       title: string;
+-    };
++    }
++  /** Chirality Skills opened beside the conversation. */
++  | { id: "skills"; kind: "skills" };
+ 
+ export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
+ 
+@@ -363,6 +366,8 @@ const singletonSurface = (
+       return { id: "subagents", kind };
+     case "device":
+       return { id: "device", kind };
++    case "skills":
++      return { id: "skills", kind };
+   }
+ };
+ 
+diff --git a/apps/web/src/routes/_chat.workflows.tsx b/apps/web/src/routes/_chat.workflows.tsx
+index a7b0d9e..1a66732 100644
+--- a/apps/web/src/routes/_chat.workflows.tsx
++++ b/apps/web/src/routes/_chat.workflows.tsx
+@@ -29,7 +29,9 @@ const sliceParam = (value: unknown) => {
+ export const Route = createFileRoute("/_chat/workflows")({
+   validateSearch: (raw: Record<string, unknown>): WorkflowsSearch => ({
+     // Always set so a number or blank in the URL cannot fall through from the unvalidated search.
+-    env: sliceParam(raw.env),
++    ...(raw.skills === true || raw.skills === "true" ? { skills: true } : {}),
++    // Machine IDs are opaque. A truncated ID can select a different server.
++    env: typeof raw.env === "string" && raw.env.trim() ? raw.env : undefined,
+     run: sliceParam(raw.run),
+     ...readWorkflowPane(raw.pane, raw.tab),
+     ...(raw.view === "queue" ? { view: "queue" as const } : {}),

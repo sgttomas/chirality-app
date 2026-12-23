@@ -6,20 +6,20 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { SidebarInset, useSidebar } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { useNavigateToMainApp } from "../components/sidebar/mainAppLocation";
-import { DraftContext } from "./DraftAction";
+import { DraftContext, type DraftOffer } from "./DraftAction";
 import { WebSkillDesk } from "./WebSkillDesk";
 import { useVisit, ordinaryMessage, reviewInChat } from "./transfer";
 
-function ReviewDraft({ text }: { text: string }) {
+function ReviewDraft({ text, skill }: DraftOffer) {
   const router = useRouter();
   const visit = useVisit(router.history);
-  if (!visit || visit.text !== undefined || !ordinaryMessage(text)) return null;
+  if (!visit || visit.text !== undefined || (!skill && !ordinaryMessage(text))) return null;
   return (
     <button
       type="button"
       className="ch-btn"
       title={visit.destination.label}
-      onClick={() => void reviewInChat(router, visit, text)}
+      onClick={() => void reviewInChat(router, visit, text, skill)}
     >
       <T>To draft</T>
     </button>

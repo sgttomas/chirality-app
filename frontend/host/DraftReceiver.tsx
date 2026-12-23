@@ -5,43 +5,19 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import {
   composerDraftHasNonPromptContent,
-  composerDraftStorageMatches,
-  composerTargetKey,
-  resolveComposerDraftKey,
   useComposerDraftStore,
   type DraftId,
 } from "../composerDraftStore";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
-import { hasPendingKeys } from "../components/chat/pendingKeys";
-import { currentVisit, useVisit, discardVisit, rememberVisit, readDestination } from "./transfer";
-
-function empty(target: ScopedThreadRef | DraftId, composer: ChatComposerHandle | null) {
-  const store = useComposerDraftStore.getState();
-  const key = composerTargetKey(target);
-  const draft = store.getComposerDraft(target);
-  const context = composer?.getSendContext();
-  return (
-    composer !== null &&
-    context !== undefined &&
-    !context.answeringPendingUserInput &&
-    context.shownPendingApprovalIds.length === 0 &&
-    context.prompt === "" &&
-    !hasPendingKeys(key) &&
-    composer.getAttachmentTargetKey() === key &&
-    !composer.hasPendingAttachments() &&
-    !composer.isVoiceInputActive() &&
-    composer.readSnapshot().value === "" &&
-    resolveComposerDraftKey(store, target) === key &&
-    !store.sendingDraftsByThreadKey[key] &&
-    !store.backgroundSubmissionThreadKeys[key] &&
-    !store.rewindingThreadKeys.has(key) &&
-    !draft?.movedFromDraftKey &&
-    !draft?.prompt &&
-    !draft?.nonPersistedImageIds.length &&
-    !composerDraftHasNonPromptContent(draft) &&
-    composerDraftStorageMatches(key)
-  );
-}
+import {
+  addQuoteToComposer,
+  canJoinDraft,
+  currentVisit,
+  useVisit,
+  discardVisit,
+  rememberVisit,
+  readDestination,
+} from "./transfer";
 
 export function DraftReceiver({
   thread,
@@ -58,7 +34,7 @@ export function DraftReceiver({
   const router = useRouter();
   const { history } = router;
   const key = useLocation({ select: (location) => location.state.__TSR_key });
-  const [failure, fail] = useState<string>();
+  const [failure, fail] = useState<{ key: string; message: string }>();
   const target = draftId ?? thread;
   const route = useThreadRouteTarget();
   const belongs =
@@ -79,7 +55,7 @@ export function DraftReceiver({
       const params = router.options.parseSearch(location.search);
       if (params.skills !== true || params.env !== thread.environmentId) return;
       const origin = readDestination(thread, draftId);
-      if (origin && empty(target, composer.current))
+      if (origin && canJoinDraft(target, composer.current, ready))
         rememberVisit(history, { destination: origin });
     });
     return stop;
@@ -87,7 +63,7 @@ export function DraftReceiver({
 
   const visit = useVisit(history);
   if (!key || !belongs || !visit?.text) return null;
-  const { destination: origin, text } = visit;
+  const { destination: origin, text, skill } = visit;
   const now = readDestination(thread, draftId);
   if (now?.identity !== origin.identity) return null;
   const cancel = () => {
@@ -102,10 +78,36 @@ export function DraftReceiver({
       router.state.isLoading ||
       currentVisit(history) !== visit ||
       readDestination(thread, draftId)?.identity !== origin.identity ||
-      !empty(target, editor) ||
-      !editor.insertTextAtEnd(text)
+      !canJoinDraft(target, editor, ready)
     ) {
-      fail(key);
+      fail({ key, message: gt`Draft unavailable or changed. Copy the message from Skills.` });
+      return;
+    }
+    const draft = useComposerDraftStore.getState().getComposerDraft(target);
+    const isEmpty =
+      editor.readSnapshot().value === "" &&
+      !draft?.prompt &&
+      !draft?.nonPersistedImageIds.length &&
+      !composerDraftHasNonPromptContent(draft);
+    if (isEmpty && !skill) {
+      if (!editor.insertTextAtEnd(text)) {
+        fail({ key, message: gt`Draft unavailable or changed. Copy the message from Skills.` });
+        return;
+      }
+      cancel();
+      return;
+    }
+    const result = addQuoteToComposer(target, skill ? { text, skill } : { text });
+    if (!result.ok) {
+      fail({
+        key,
+        message:
+          result.reason === "quote-too-long"
+            ? gt`Too long to add to the message (${{ length: String(result.length ?? 0) }} characters; limit ${{ limit: String(result.limit ?? 0) }}). Copy it instead.`
+            : result.reason === "message-too-long"
+              ? gt`Adding this would exceed T3’s message limit. Copy it instead.`
+              : gt`Draft unavailable or changed. Copy the message from Skills.`,
+      });
       return;
     }
     cancel();
@@ -131,17 +133,13 @@ export function DraftReceiver({
         <button
           type="button"
           className="cursor-pointer rounded-md bg-primary px-3 py-1 text-primary-foreground disabled:opacity-50"
-          disabled={!ready || failure === key}
+          disabled={!ready || failure?.key === key}
           onClick={insert}
         >
           <T>Insert in draft</T>
         </button>
       </div>
-      {failure === key && (
-        <p role="alert">
-          <T>Draft unavailable or changed. Copy the message from Skills.</T>
-        </p>
-      )}
+      {failure?.key === key && <p role="alert">{failure.message}</p>}
     </section>
   );
 }

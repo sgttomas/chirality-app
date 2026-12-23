@@ -47,15 +47,24 @@ const patterns: Record<string, string[]> = {
   "conduct-independent-review": ["bounded-reconciliation", "audit-scope-closure", "exercise-the-system"],
 };
 
-export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
+export function SkillDesk({
+  standalone = false,
+  panel = false,
+}: {
+  standalone?: boolean;
+  panel?: boolean;
+}) {
   const t = useDeskText();
   const [dark, toggle] = useDeskTheme(standalone);
   const guides = available(t.guides);
   const { subjects } = guides;
-  const [view, jump] = useDeskState<View>("view", "discover");
-  const [stack, move] = useDeskState<Trail[]>("stack", []);
-  const [query, search] = useDeskState("query", "");
-  const [searching, setSearching] = useDeskState("searching", false);
+  const [view, jump] = useDeskState<View>(
+    panel ? "panelView" : "view",
+    panel ? "index" : "discover",
+  );
+  const [stack, move] = useDeskState<Trail[]>(panel ? "panelStack" : "stack", []);
+  const [query, search] = useDeskState(panel ? "panelQuery" : "query", "");
+  const [searching, setSearching] = useDeskState(panel ? "panelSearching" : "searching", false);
   const [pinned, pin] = useDeskState<string[]>("pinned", []);
   const [recent, track] = useDeskState<Skill[]>("recent", []);
   const [files, load] = useDeskState<Skill[]>("files", []);
@@ -106,7 +115,7 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     if (skill) move((prev) => [...prev.slice(0, -1), { skill, page: p }]);
   };
   const home = () => {
-    route("discover");
+    route(panel ? "index" : "discover");
     main.current?.scrollTo(0, 0);
   };
   const back = () => {
@@ -132,6 +141,10 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
     search("");
     setSearching(false);
   };
+  useEffect(() => {
+    if (panel && !skill) finder.current?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel]);
   useEffect(() => {
     if (!activeSearch && document.activeElement !== finder.current)
       main.current?.focus({ preventScroll: true });
@@ -164,6 +177,22 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   const bookmark = (s: Skill) => {
     const saved = pinned.includes(s.id);
     const title = saved ? t.unpin(label(s)) : t.pin(label(s));
+    if (panel) {
+      return (
+        <button
+          type="button"
+          className="ch-btn"
+          aria-pressed={saved}
+          aria-label={title}
+          onClick={() =>
+            pin((prev) => (saved ? prev.filter((id) => id !== s.id) : [...prev, s.id]))
+          }
+        >
+          <Bookmark aria-hidden fill={saved ? "currentColor" : "none"} />
+          {saved ? t.pinnedAction : t.pinAction}
+        </button>
+      );
+    }
     return (
       <button
         type="button"
@@ -189,19 +218,23 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
           <span>
             <strong>
               {label(s)}
-              {currentWork(s).edit && <FilePenLine />}
+              {currentWork(s).edit && <FilePenLine aria-hidden />}
             </strong>
             <small>{source}</small>
           </span>
         </button>
-        {bookmark(s)}
-        <button
-          className="chip"
-          aria-label={t.prepareFor(label(s))}
-          onClick={() => select(s, "use")}
-        >
-          {t.brief} <ArrowUpRight />
-        </button>
+        {!panel && (
+          <>
+            {bookmark(s)}
+            <button
+              className="chip"
+              aria-label={t.prepareFor(label(s))}
+              onClick={() => select(s, "use")}
+            >
+              {t.brief} <ArrowUpRight />
+            </button>
+          </>
+        )}
       </div>
     );
   };
@@ -401,13 +434,16 @@ export function SkillDesk({ standalone = false }: { standalone?: boolean }) {
   }
   return (
     <div
-      className={"ch-desk woven" + (standalone ? " ch-standalone" : "")}
+      className={
+        "ch-desk woven" + (standalone ? " ch-standalone" : "") + (panel ? " ch-panel" : "")
+      }
       data-tone={dark ? "dark" : "light"}
     >
       <Toolbar
         dark={dark}
         toggle={toggle}
         standalone={standalone}
+        panel={panel}
         view={view}
         finder={finder}
         query={query}

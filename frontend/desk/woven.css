@@ -384,3 +384,127 @@
     flex-wrap: wrap;
   }
 }
+
+/* Right-panel presentation: keep every label readable at T3's first panel width (540px) down to 360px. */
+.woven.ch-panel .top-wrap {
+  display: block;
+  padding: 10px 14px 8px;
+}
+.woven.ch-panel .mast {
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0 8px;
+  gap: 8px;
+}
+.woven.ch-panel .lookup {
+  max-width: none;
+  flex: 1 1 100%;
+  height: 34px;
+}
+.woven.ch-panel .lookup input {
+  font-size: 13px;
+}
+.woven.ch-panel .ch-panel-clear {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--rust);
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.woven.ch-panel .ch-panel-clear:hover {
+  background: var(--soft);
+}
+.woven.ch-panel .ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  gap: 2px 12px;
+  overflow: visible;
+}
+.woven.ch-panel .ways button {
+  height: auto;
+  min-height: 28px;
+  padding: 4px 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.woven.ch-panel .ways .normal-name {
+  display: inline;
+}
+.woven.ch-panel .ch-panel-file {
+  margin-left: auto;
+}
+.woven.ch-panel .ch-panel-file .ch-load {
+  font-size: 12.5px;
+  width: auto;
+  min-height: 28px;
+  gap: 5px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.woven.ch-panel .surface,
+.woven.ch-panel .surface.reading {
+  max-width: none;
+  padding: 14px 16px;
+}
+.woven.ch-panel .heading {
+  margin-bottom: 10px;
+}
+.woven.ch-panel .heading h1 {
+  font-size: 21px;
+}
+.woven.ch-panel .ch-heading h1 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+.woven.ch-panel .ch-pages {
+  margin: 12px 0 14px;
+  column-gap: 14px;
+}
+.woven.ch-panel .ch-pages button {
+  padding: 7px 0;
+  font-size: 12.5px;
+}
+.woven.ch-panel .ch-actions {
+  gap: 8px;
+}
+.woven.ch-panel .ch-actions .ch-tools {
+  gap: 6px;
+}
+.woven.ch-panel .ch-select {
+  max-width: 100%;
+}
+.woven.ch-panel .doorways,
+.woven.ch-panel .path-grid,
+.woven.ch-panel .path-links {
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+.woven.ch-panel .name-line {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.woven.ch-panel .name-line .ch-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.woven.ch-panel .ch-tools .ch-btn {
+  white-space: nowrap;
+}
+.woven.ch-panel .ch-panel-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.woven.ch-panel .ch-panel-offer [role="alert"] {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ch-alert);
+  max-width: 100%;
+}
