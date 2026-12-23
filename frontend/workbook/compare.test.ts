@@ -373,13 +373,34 @@ it("takes formulas along with a row that was cut and put elsewhere", async () =>
   expect(moved.changes.map(({ kind }) => kind)).toEqual(["moved", "row-removed", "row-added"]);
 });
 
-it("lists a whole column named with its rows fixed apart from edits", async () => {
+it("lists a column whose rows were fixed, and apart from it one written another way", async () => {
   const book = (range: string) => ({
     Data: { A1: 10, A2: 20 },
     Basis: { A1: f(`SUM(Data!${range})`) },
   });
-  const changed = await books(book("A1:A1048576"), book("A$1:A$1048576"));
-  expect(list(changed)).toEqual([expect.stringMatching(/^moved Basis!A1 /)]);
+  const kind = async (before: string, after: string) =>
+    list(await books(book(before), book(after))).map((change) => change.split(" ")[0]);
+  expect(await kind("A1:A1048576", "A$1:A$1048576")).toEqual(["entered"]);
+  expect(await kind("A$1:A1048576", "A1:A$1048576")).toEqual(["entered"]);
+  expect(await kind("$A$1:$A$1048576", "$A:$A")).toEqual(["moved"]);
+  expect(await kind("A1:A1048576", "A:A")).toEqual([]);
+  const names = [{ All: "Data!A1:A1048576" }, { All: "Data!A$1:A$1048576" }] as const;
+  const named = await books(book("A1"), book("A1"), names);
+  expect(named.names).toEqual([
+    { name: "All", before: "Data!A1:A1048576", after: "Data!A$1:A$1048576" },
+  ]);
+});
+it("lists a formula and a name pointed at another whole sheet", async () => {
+  const book = (sheet: string) => ({
+    ...{ Budget: { A1: 11 }, Actual: { A1: 11 } },
+    Basis: { A1: f(`INDEX(${sheet}!$A$1:$XFD$1048576,1,1)`) },
+  });
+  const result = await books(book("Budget"), book("Actual"), [
+    { Model: "Budget!$A$1:$XFD$1048576" },
+    { Model: "Actual!$A$1:$XFD$1048576" },
+  ]);
+  expect(list(result)).toEqual([expect.stringMatching(/^entered Basis!A1 /)]);
+  expect(result.names).toMatchObject([{ name: "Model" }]);
 });
 it("does not blame a formula for a sheet that was deleted", async () => {
   const kept = (formula: string) => ({ A1: 1, B1: f(formula) });

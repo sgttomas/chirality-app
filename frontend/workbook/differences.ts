@@ -1,5 +1,5 @@
 import type { BookCell, BookSheet } from "./compare";
-import { carry, spell, type Reading } from "./references";
+import { carry, refixed, spell, type Reading } from "./references";
 
 export type SheetPair = readonly [before: BookSheet, after: BookSheet];
 
@@ -33,9 +33,9 @@ function sameValue(before: BookCell, after: BookCell): boolean {
   return Math.abs(a - b) <= 1e-14 * Math.max(Math.abs(a), Math.abs(b));
 }
 
-/** A formula as it names cells outside its own row and column, and how many of those it fixes. */
+/** A formula as it names cells outside its own row and column, and which of those it fixes. */
 const elsewhere = ({ formula, row, col }: BookCell) =>
-  `${spell(formula!, "", { row, col })} ${formula!.split("$").length}`;
+  `${spell(formula!, "", { row, col })} ${formula!.replace(/[^$:]/g, "")}`;
 
 /** Every cell of a sheet that differs, but for those of whole lines that came or went. */
 export function eachDifference(
@@ -65,7 +65,8 @@ export function eachDifference(
       (cell.array ?? false) === (next.array ?? false) &&
       (cell.formula === null || next.formula === null
         ? cell.formula === next.formula
-        : carry(cell.formula, before.name, reading) === spell(next.formula, after.name));
+        : carry(cell.formula, before.name, reading) === spell(next.formula, after.name) &&
+          !refixed(cell.formula, next.formula));
     if (!same) {
       note("entered", row, col, cell, next, false);
       continue;

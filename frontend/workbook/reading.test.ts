@@ -91,7 +91,10 @@ describe("a table whose formulas each build on the one before", () => {
   });
 });
 
-it("shows a formula typed over beside a year added where all years are alike", async () => {
+it.each([
+  ["in the middle", 4],
+  ["in the last year before it", 6],
+])("shows a formula typed over %s when a year was added to equal ones", async (_, row) => {
   const years = (count: number, typed: Cells = {}): Cells => ({
     ...{ A1: "Year", B1: "Flow", C1: "Loss" },
     ...Object.fromEntries(
@@ -103,9 +106,9 @@ it("shows a formula typed over beside a year added where all years are alike", a
     ),
     ...typed,
   });
-  const result = await books({ Demand: years(5) }, { Demand: years(6, { C4: 3 }) });
+  const result = await books({ Demand: years(5) }, { Demand: years(6, { [`C${row}`]: 3 }) });
   expect(list(result)).toEqual([
-    "entered Demand!C4 =B4*0.3 3 > 3",
+    `entered Demand!C${row} =B${row}*0.3 3 > 3`,
     expect.stringMatching(/^row-added Demand!A7 /),
   ]);
 });
@@ -230,15 +233,33 @@ describe("a sheet that was renamed", () => {
       ...{ A1: "Flow", B1: f(`Inputs!${col}1`), A2: "Head", B2: f(`Inputs!${col}2`) },
       ...{ A3: "Duty", B3: f("B1*B2") },
     });
-    const Inputs = { A1: 10, B1: 20, A2: 30, B2: 40 };
+    const Inputs = { A1: 10, B1: 20, C1: 7, A2: 30, B2: 40, C2: 8 };
+    // The rows of the summary moved up, so its formulas now name another pump in the same cell.
+    const summary = (names: readonly string[]): Cells =>
+      Object.fromEntries(names.map((name, at) => [`A${at + 1}`, f(`'${name}'!B3`)]));
+    const rest = { Inputs, "Pump C": pump("C") };
     const result = await books(
-      { Inputs, "Pump A": pump("A"), "Pump B": pump("B") },
-      { Inputs, "Pump 1": pump("B") },
+      {
+        ...{ ...rest, "Pump A": pump("A"), "Pump B": pump("B") },
+        Summary: summary(["Pump A", "Pump B", "Pump C"]),
+      },
+      { ...rest, "Pump 1": pump("B"), Summary: summary(["Pump 1", "Pump C"]) },
     );
     expect(result).toMatchObject({
       sheetsRemoved: ["Pump A"],
       sheetsRenamed: [{ before: "Pump B", after: "Pump 1" }],
-      changes: [],
+    });
+    expect(done(list(result))).toEqual([expect.stringMatching(/^row-removed Summary!A1 /)]);
+  });
+  it("is told from its twin by the formulas that name it", async () => {
+    const pump = { A1: "Flow", B1: 51, A2: "Head", B2: 21, A3: "Duty", B3: f("B1*B2") };
+    const result = await books(
+      { "Pump A": pump, "Pump B": pump, Summary: { A1: f("'Pump A'!B1"), A2: f("'Pump B'!B3") } },
+      { "Pump 1": pump, Summary: { A1: f("#REF!B1"), A2: f("'Pump 1'!B3") } },
+    );
+    expect(result).toMatchObject({
+      sheetsRemoved: ["Pump A"],
+      sheetsRenamed: [{ before: "Pump B", after: "Pump 1" }],
     });
   });
   it("is told by what it holds when the only formula naming it names a new one", async () => {
@@ -260,10 +281,15 @@ describe("a sheet that was renamed", () => {
       "entered Loads rev B!B9 14 > 99",
     ]);
   });
-  it("is followed when the formula that names it moved down a row", async () => {
+  it("is followed when the formulas that name it moved down a row", async () => {
+    const links = (name: string, row: number) => ({
+      [`A${row}`]: f(`${name}!A1`),
+      [`B${row}`]: f(`${name}!A1*2`),
+      [`C${row}`]: f(`${name}!A1`),
+    });
     const result = await books(
-      { Pumps: { A1: f("6*7") }, Duty: { A1: f("Pumps!A1") } },
-      { Flow: { A1: 42 }, Duty: { A1: "Design", A2: f("Flow!A1") } },
+      { Pumps: { A1: f("6*7") }, Duty: links("Pumps", 1) },
+      { Flow: { A1: 42 }, Duty: { A1: "Design", ...links("Flow", 2) } },
     );
     expect(result.sheetsRenamed).toEqual([{ before: "Pumps", after: "Flow" }]);
     expect(done(list(result))).toEqual([
@@ -385,19 +411,45 @@ describe("blank rows and columns", () => {
   });
 });
 
-it("shows a row deleted above a blank one and another put in below it", async () => {
+describe("a row deleted above a blank one", () => {
   const totals = (formula: string): Cells =>
     Object.fromEntries(Array.from({ length: 30 }, (_, at) => [`A${at + 1}`, f(formula)]));
-  const list1 = { A1: "Item", B1: "kW", A2: "Pump", B2: 10, A5: "Valve", B5: 30 };
-  const { changes } = await books(
-    { S: { ...list1, A3: "Motor", B3: 20 }, T: totals("SUM(S!B2:B4)") },
-    { S: { ...list1, A4: "Fan", B4: 25 }, T: totals("SUM(S!B2:B3)") },
-  );
-  expect(changes.map(({ kind, sheet, row }) => `${kind} ${sheet} ${row + 1}`)).toEqual([
-    "row-removed S 3",
-    "row-added S 4",
-    ...Array.from({ length: 30 }, (_, at) => `calculated T ${at + 1}`),
-  ]);
+  it.each([
+    ["", {}, {}],
+    [", though both hold the same unit", { C3: "kW" }, { C4: "kW" }],
+  ])("is told from another put in below it%s", async (_, old, now) => {
+    const rows = { A1: "Item", B1: "kW", A2: "Pump", B2: 10, C2: "kW", A5: "Valve", B5: 30 };
+    const { changes } = await books(
+      { S: { ...rows, A3: "Motor", B3: 20, ...old }, T: totals("SUM(S!B2:B4)") },
+      { S: { ...rows, A4: "Fan", B4: 25, ...now }, T: totals("SUM(S!B2:B3)") },
+    );
+    expect(changes.map(({ kind, sheet, row }) => `${kind} ${sheet} ${row + 1}`)).toEqual([
+      "row-removed S 3",
+      "row-added S 4",
+      ...Array.from({ length: 30 }, (_, at) => `calculated T ${at + 1}`),
+    ]);
+  });
+  it("leaves the next row where it can be followed, renamed or not", async () => {
+    const rows = { A1: "Item", B1: "Cost", C1: "Factor", A2: "Pump", B2: 40, C2: 1 };
+    const last = { A6: "Valve", B6: 30, C6: 2 };
+    const result = await books(
+      {
+        S: { ...rows, A3: "Motor", B3: 25, A5: "Allowance", B5: 10, ...last },
+        T: { A1: "Total", B1: f("S!B5") },
+      },
+      {
+        S: { ...rows, A4: "Contingency", B4: 5, ...last },
+        T: { A1: "Total", B1: f("S!B4") },
+      },
+    );
+    expect(list(result)).toEqual([
+      expect.stringMatching(/^row-removed S!A3 Motor/),
+      "entered S!A4 Allowance > Contingency",
+      "entered S!B4 10 > 5",
+      expect.stringMatching(/^row-added S!A5 /),
+      "calculated T!B1 =S!B5 10 > =S!B4 5",
+    ]);
+  });
 });
 
 describe("a range", () => {

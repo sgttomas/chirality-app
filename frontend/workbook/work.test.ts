@@ -153,3 +153,22 @@ it("shows a column emptied while a row went in, and not what refers to either", 
     expect.stringMatching(/^row-added Cables!A5 /),
   ]);
 });
+
+it("shows results pasted as values where another column took over", async () => {
+  const rates = (first: Cells[string], second: number, col: string): Cells => ({
+    ...{ A1: "Item", B1: "Base", C1: "Existing", D1: "New", F1: "Load", H1: "Factor", H2: 0.9 },
+    ...Object.fromEntries(
+      [2, 3, 4, 5, 6, 7].flatMap((row) => [
+        [`A${row}`, `P-${row}`],
+        [`B${row}`, 8 + row],
+        [`C${row}`, first],
+        [`D${row}`, second],
+        [`F${row}`, f(`B${row}*${col}${row}`)],
+      ]),
+    ),
+  });
+  const result = await books({ Rates: rates(f("$H$2"), 0.9, "C") }, { Rates: rates(0.9, 1, "D") });
+  expect(result.changes.map(({ kind }) => kind)).toEqual(
+    Array.from({ length: 18 }, () => "entered"),
+  );
+});

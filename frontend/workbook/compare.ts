@@ -1,6 +1,6 @@
 import { eachDifference, isWords, type SheetPair } from "./differences";
 import { readWorkbook } from "./reading";
-import { carry, columnLetters, spell, type Reading } from "./references";
+import { carry, columnLetters, refixed, spell, type Reading } from "./references";
 import { pairNames, pairSheets } from "./sheets";
 
 /** A cell as the workbook engine reads it. */
@@ -147,7 +147,9 @@ export function compareWorkbooks(before: Book, after: Book): WorkbookChanges {
     names: [
       ...names.pairs.flatMap(([old, now]) => {
         const next = spell(now.refersTo, now.sheet ?? "");
-        const moved = carry(old.refersTo, old.sheet ?? "", reading) === next;
+        const moved =
+          carry(old.refersTo, old.sheet ?? "", reading) === next &&
+          !refixed(old.refersTo, now.refersTo);
         if (moved && spell(old.refersTo, old.sheet ?? "") === next) return [];
         const change = { name: showName(now), before: old.refersTo, after: now.refersTo };
         return moved ? { ...change, moved } : change;

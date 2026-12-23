@@ -170,7 +170,7 @@ export function matchLines(
   };
   const worth = (old: Line, now: Line) =>
     full ? savingOf(old, now, last === LAST.col) : likenessOf(old, now);
-  const matched = pairLines(
+  const paired = pairLines(
     before,
     after,
     late,
@@ -185,10 +185,31 @@ export function matchLines(
     },
     full !== undefined,
   );
+  // Two lines are not worth pairing when that saves less than the blank lines that then have to
+  // come on one side of them and go on the other.
+  const known = [before, after].map(
+    (lines) => new Map(lines.map((line, at) => [line.index, { line, blanks: line.index - at }])),
+  );
+  const matched = paired.filter(([a, b], at) => {
+    const next = paired[at + 1];
+    if (!full || !next) return true;
+    const more = ([old, now]: readonly [number, number]) =>
+      known[1]!.get(now)!.blanks - known[0]!.get(old)!.blanks;
+    const here = more([a, b]);
+    const up = here - (at > 0 ? more(paired[at - 1]!) : 0);
+    const down = more(next) - here;
+    if (up * down >= 0) return true;
+    const spared = Math.abs(up) + Math.abs(down) - Math.abs(up + down);
+    return worth(known[0]!.get(a)!.line, known[1]!.get(b)!.line) >= spared;
+  });
   const oldLines = new Set(before.map((line) => line.index));
   const newLines = new Set(after.map((line) => line.index));
   const stretches: Stretch[] = [];
   let moves = 0;
+  const keep = (first: number, end: number, shift: number) => {
+    stretches.push({ first, last: end, shift });
+    moves -= 2 * (end - first + 1);
+  };
   /** Takes out filled lines that would pair with filled ones: those were weighed already. */
   const add = ({ first, last: end, shift }: Stretch) => {
     let from = first;
@@ -196,11 +217,10 @@ export function matchLines(
       const line = before[at]?.index ?? Infinity;
       if (line > end) break;
       if (!newLines.has(line + shift)) continue;
-      if (line > from) stretches.push({ first: from, last: line - 1, shift });
+      if (line > from) keep(from, line - 1, shift);
       from = line + 1;
-      moves += 2;
     }
-    if (from <= end) stretches.push({ first: from, last: end, shift });
+    if (from <= end) keep(from, end, shift);
   };
   let [a, b] = [-1, -1];
   for (const [toA, toB] of matched) {
@@ -208,7 +228,8 @@ export function matchLines(
     const news = { first: b + 1, last: toB - 1, shift: 0 };
     for (const stretch of fill(olds, news, oldLines, newLines, votes, losses, all)) add(stretch);
     stretches.push({ first: toA, last: toA, shift: toB - toA });
-    moves += Math.abs(toA - a - (toB - b));
+    // Every line in between came or went, but for those kept.
+    moves += toA - a - 1 + toB - b - 1;
     [a, b] = [toA, toB];
   }
 

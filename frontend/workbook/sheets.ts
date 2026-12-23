@@ -1,6 +1,6 @@
 import type { BookName, BookSheet } from "./compare";
-import { keyed, type SheetPair } from "./differences";
-import { formulaShape, sheetsNamed } from "./references";
+import type { SheetPair } from "./differences";
+import { formulaShape, naming, sheetsNamed } from "./references";
 
 export type NamePair = readonly [before: BookName, after: BookName];
 
@@ -33,50 +33,35 @@ function tally(sheet: BookSheet, write: (formula: string) => string) {
   }
   return counts;
 }
+type Tally = ReadonlyMap<string, number>;
+const sharedOf = (old: Tally, now: Tally) =>
+  [...old].reduce((sum, [content, count]) => sum + Math.min(count, now.get(content) ?? 0), 0);
 /** How much of the larger of two sheets the other holds too. */
-function shareOf(old: ReadonlyMap<string, number>, now: ReadonlyMap<string, number>) {
-  let [shared, before, after] = [0, 0, 0];
-  for (const count of now.values()) after += count;
-  for (const [content, count] of old) {
-    before += count;
-    shared += Math.min(count, now.get(content) ?? 0);
-  }
-  return shared / Math.max(1, before, after);
-}
+const shareOf = (old: Tally, now: Tally) => {
+  const [a, b] = [old, now].map((all) => [...all.values()].reduce((sum, count) => sum + count, 0));
+  return sharedOf(old, now) / Math.max(1, a!, b!);
+};
 
-/**
- * How often a formula that names one sheet names another in the same cell of the new version, or
- * in the only one like it, as every one does when a sheet is renamed.
- */
+/** How many formulas read the same but for the name of one sheet, and now name another. */
 function renamings(pairs: readonly SheetPair[]) {
-  const counts = new Map<string, number>();
-  for (const [old, now] of pairs) {
-    const at = keyed(now);
-    const only = new Map<string, string | null>();
-    for (const { formula } of now.cells) {
-      const shape = formula === null ? null : formulaShape(formula);
-      if (shape !== null) only.set(shape, only.has(shape) ? null : formula);
-    }
-    for (const { row, col, formula } of old.cells) {
-      if (formula === null) continue;
-      const shape = formulaShape(formula);
-      const same = at(row, col)?.formula ?? null;
-      const next = same !== null && formulaShape(same) === shape ? same : only.get(shape);
-      if (!next) continue;
-      const [before, after] = [sheetsNamed(formula), sheetsNamed(next)];
-      for (const [place, name] of before.entries()) {
-        const key = `${name}\u0000${after[place]}`;
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-      }
-    }
-  }
-  return (before: string, after: string) =>
-    counts.get(`${before}\u0000${after}`.toLowerCase()) ?? 0;
+  const callers = (side: 0 | 1) => {
+    const sheets = new Map<string, Map<string, number>>();
+    for (const pair of pairs)
+      for (const { formula } of pair[side].cells)
+        for (const sheet of new Set(formula === null ? [] : sheetsNamed(formula))) {
+          const counts = sheets.get(sheet) ?? new Map<string, number>();
+          const text = naming(formula!, sheet);
+          sheets.set(sheet, counts.set(text, (counts.get(text) ?? 0) + 1));
+        }
+    return (sheet: string): Tally => sheets.get(sheet.toLowerCase()) ?? new Map();
+  };
+  const [old, now] = [callers(0), callers(1)];
+  return (before: string, after: string) => sharedOf(old(before), now(after));
 }
 
 /**
  * Pairs sheets by name. The rest pair by what they hold and by the formulas that name them: a
- * renamed sheet keeps most of its cells, or is still named where it was.
+ * renamed sheet keeps most of its cells, or is still named by the same formulas.
  */
 export function pairSheets(before: readonly BookSheet[], after: readonly BookSheet[]): SheetPair[] {
   const pairs: SheetPair[] = [];
@@ -90,6 +75,7 @@ export function pairSheets(before: readonly BookSheet[], after: readonly BookShe
     const now = after.find((sheet) => sheet.name.toLowerCase() === old.name.toLowerCase());
     if (now) take(old, now);
   }
+  if (left.before.size === 0 || left.after.size === 0) return pairs;
   const counts = new Map(
     [...left.before, ...left.after].map((sheet) => [
       sheet,
@@ -107,11 +93,9 @@ export function pairSheets(before: readonly BookSheet[], after: readonly BookShe
       }),
     )
     .filter(({ share, named }) => share > 0.5 || named > 0)
-    // What a sheet holds says more than where one formula points now.
-    .sort(
-      (a, b) =>
-        Number(b.share > 0.5) - Number(a.share > 0.5) || b.named - a.named || b.close - a.close,
-    );
+    // What a sheet holds says more than where formulas point now, unless most of it changed.
+    .map((pair) => ({ ...pair, most: pair.share > 0.5 ? pair.close : 0 }))
+    .sort((a, b) => b.most - a.most || b.named - a.named || b.close - a.close);
   for (const { old, now } of alike) if (left.before.has(old) && left.after.has(now)) take(old, now);
   return pairs;
 }

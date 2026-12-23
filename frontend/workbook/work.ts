@@ -1,7 +1,7 @@
-import type { BookCell } from "./compare";
+import type { BookCell, BookSheet } from "./compare";
 import { eachDifference, isWords, keyed, type SheetPair } from "./differences";
 import { RENAMING } from "./pair";
-import { offsets, redirected, type Reading } from "./references";
+import { offsets, redirected, type Reading, type SheetMove } from "./references";
 import type { NamePair } from "./sheets";
 
 // Measures what somebody would have had to do for an account of two versions to be true.
@@ -20,6 +20,13 @@ export interface Work {
 /** One change filled across many cells takes no more than three made one by one. */
 const FILLED = 3;
 
+const BESIDE = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+] as const;
+
 const lostIn = (cell: BookCell) => (cell.formula?.split("#REF!").length ?? 1) - 1;
 
 export function measure(
@@ -33,7 +40,7 @@ export function measure(
   let open = 0;
   const emptied = new Set<string>();
   const filled = new Map<string, number>();
-  const fill = (change: string) => filled.set(change, (filled.get(change) ?? 0) + 1);
+  const fill = (change: string, each = 1) => filled.set(change, (filled.get(change) ?? 0) + each);
   for (const pair of pairs) {
     const [before, after] = pair;
     const home = { before: before.name, after: after.name };
@@ -48,12 +55,13 @@ export function measure(
       }
       if (now.formula === null) {
         // Words name a line, so changing them says more than changing a number.
-        cost += old && isWords(old) && isWords(now) ? RENAMING : 1;
+        const each = old && isWords(old) && isWords(now) ? RENAMING : 1;
+        fill(`${after.name}!${each} ${typeof now.value} ${now.value}`, each);
         return;
       }
-      const written = offsets(now.formula, after.name, now);
+      const form = written(after, now);
       if (!old || old.formula === null) {
-        fill(`${after.name}!${written}`);
+        fill(`${after.name}!${form}`);
         return;
       }
       const shift = redirected(old.formula, now.formula, home, reading);
@@ -61,9 +69,9 @@ export function measure(
       // Nobody types a lost reference, so an account that leaves one unexplained is a poor one.
       if (lostIn(now) > lostIn(old)) cost += RENAMING;
       // The same reference redirected is one change, in however many sheets it is made.
-      else fill(shift ?? `${after.name}!${offsets(old.formula, before.name, old)}>${written}`);
+      else fill(shift ?? `${after.name}!${written(before, old)}>${form}`);
     });
-    cost += newLines(after, move.row.added, move.col.added);
+    cost += newLines(pair, move);
   }
   for (const [old, now] of names) {
     const home = { before: old.sheet ?? "", after: now.sheet ?? "" };
@@ -80,27 +88,31 @@ export function measure(
   return { cost: cost + emptied.size + moves, entries: entries + moves, moves, open };
 }
 
-/** What was typed in new lines. Formulas copied from the line beside, or along one, count once. */
-function newLines(sheet: SheetPair[1], rows: readonly number[], cols: readonly number[]): number {
-  if (rows.length === 0 && cols.length === 0) return 0;
-  const at = keyed(sheet);
-  const [newRows, newCols] = [new Set(rows), new Set(cols)];
-  const written = (cell: BookCell | undefined) =>
-    typeof cell?.formula === "string" ? offsets(cell.formula, sheet.name, cell) : null;
+/** A formula as copying it keeps it. */
+const written = (sheet: BookSheet, cell: BookCell | undefined) =>
+  typeof cell?.formula === "string" ? offsets(cell.formula, sheet.name, cell) : null;
+
+/**
+ * What was typed in new lines. Formulas copied from the line beside, or along one, count once,
+ * whether or not the one they were copied from is still there.
+ */
+function newLines([before, after]: SheetPair, move: SheetMove): number {
+  const [rows, cols] = [new Set(move.row.added), new Set(move.col.added)];
+  if (rows.size === 0 && cols.size === 0) return 0;
+  const [then, now] = [keyed(before), keyed(after)];
+  const was = [move.row, move.col].map(({ pairs }) => new Map([...pairs].map(([a, b]) => [b, a])));
   let typed = 0;
   const copied = new Set<string>();
-  for (const cell of sheet.cells) {
-    const row = newRows.has(cell.row);
-    if (!row && !newCols.has(cell.col)) continue;
-    const form = written(cell);
-    const beside = [
-      at(cell.row - 1, cell.col),
-      at(cell.row + 1, cell.col),
-      at(cell.row, cell.col - 1),
-      at(cell.row, cell.col + 1),
-    ];
-    if (form !== null && beside.some((other) => written(other) === form))
-      copied.add(row ? `row${cell.row}` : `col${cell.col}`);
+  for (const cell of after.cells) {
+    const row = rows.has(cell.row);
+    if (!row && !cols.has(cell.col)) continue;
+    const form = written(after, cell);
+    const beside = ([down, right]: readonly [number, number]) => {
+      const [r, c] = [cell.row + down, cell.col + right];
+      const old = then(was[0]!.get(r) ?? -1, was[1]!.get(c) ?? -1);
+      return written(after, now(r, c)) === form || written(before, old) === form;
+    };
+    if (form !== null && BESIDE.some(beside)) copied.add(row ? `row${cell.row}` : `col${cell.col}`);
     else typed += 1;
   }
   return typed + copied.size;

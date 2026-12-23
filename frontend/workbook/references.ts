@@ -30,7 +30,9 @@ interface End {
 export const LAST = { row: 1_048_575, col: 16_383 };
 interface Reference {
   readonly sheet: string | null;
-  /** None when the cells it named are gone. */
+  /** The cells it named are gone. */
+  readonly lost: boolean;
+  /** None when it covers a whole sheet. */
   readonly ends: readonly End[];
   readonly range: boolean;
 }
@@ -49,8 +51,6 @@ export function columnLetters(index: number): string {
 }
 
 const LOST = "#REF!";
-/** Stands for a sheet that was deleted, as no sheet can be called this. */
-const GONE = "\u0000";
 const plain = (name: string) => name.replace(/^'|'$/g, "").replaceAll("''", "'").toLowerCase();
 
 function reference(match: RegExpExecArray): Reference {
@@ -72,7 +72,8 @@ function reference(match: RegExpExecArray): Reference {
     ([start, stop]) => start.index > 0 || stop?.index !== LAST[start.axis] || sides.length < 2,
   );
   return {
-    sheet: sheet ? (sheet === LOST ? GONE : plain(sheet.slice(0, -1))) : null,
+    sheet: sheet && sheet !== LOST ? plain(sheet.slice(0, -1)) : null,
+    lost: lost !== undefined || sheet === LOST,
     ends: lost ? [] : [...part.map(([start]) => start), ...part.flatMap(([, stop]) => stop ?? [])],
     range,
   };
@@ -157,7 +158,7 @@ const rewrite = (formula: string, home: string, put: (part: Reference, sheet: st
     .map((part) => {
       if (typeof part === "string") return part;
       const sheet = part.sheet ?? home.toLowerCase();
-      return part.ends.length === 0 || sheet === GONE ? LOST : put(part, sheet);
+      return part.lost ? LOST : put(part, sheet);
     })
     .join("\u0000");
 
@@ -228,7 +229,8 @@ export function redirected(
     const from = part.sheet ?? home.before.toLowerCase();
     const to = next.sheet ?? home.after.toLowerCase();
     const move = reading.sheets.get(from);
-    const alike = part.range === next.range && part.ends.length === next.ends.length;
+    const alike =
+      part.range === next.range && part.lost === next.lost && part.ends.length === next.ends.length;
     if (!move || !alike || move.name.toLowerCase() !== to) {
       if (from !== to || !alike) shifts.add(`${from}>${to}`);
       continue;
@@ -259,8 +261,7 @@ export function compareTargets(
       const next = now[at]!;
       return typeof part === "string" || typeof next === "string"
         ? part === next
-        : next.ends.length === 0 ||
-            (part.ends.length === next.ends.length && part.range === next.range);
+        : next.lost || (part.ends.length === next.ends.length && part.range === next.range);
     });
   if (!alike) return;
   old.forEach((part, at) => {
@@ -270,7 +271,7 @@ export function compareTargets(
     const target = next.sheet ?? home.after.toLowerCase();
     const move = reading.sheets.get(sheet);
     if (!move) return;
-    if (next.ends.length > 0) {
+    if (!next.lost) {
       if (move.name.toLowerCase() !== target) return;
       for (const [place, end] of part.ends.entries())
         note(sheet, end.axis, end.index, roleOf(part, place), next.ends[place]!.index);
@@ -289,6 +290,16 @@ export function compareTargets(
     }
   });
 }
+
+/** Whether two formulas read the same but for what they fix with `$`. */
+export const refixed = (before: string, after: string) =>
+  before !== after && before.replaceAll("$", "") === after.replaceAll("$", "");
+
+/** A formula that names a sheet, as it reads whatever that sheet is called and wherever it stands. */
+export const naming = (formula: string, name: string): string =>
+  rewrite(formula, "", (part, sheet) =>
+    sheet === "" ? "@" : write(sheet === name ? "?" : sheet, part),
+  );
 
 /** The other sheets a formula names, in lower case. */
 export const sheetsNamed = (formula: string): readonly string[] =>
