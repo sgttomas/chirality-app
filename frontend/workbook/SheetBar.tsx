@@ -1,4 +1,4 @@
-import { ChevronDownIcon, GitCompareArrowsIcon, MessageSquarePlusIcon } from "lucide-react";
+import { ChevronDownIcon, GitCompareArrowsIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { FileSurfaceAction } from "~/components/files/fileSurfaceChrome";
@@ -14,6 +14,7 @@ import {
 } from "~/components/ui/menu";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
+import { AddToMessage } from "./AddToMessage";
 import type { OtherWorkbook, WorkbookFile } from "./WorkbookFile";
 import type { Baseline, SeenVersion } from "./versions";
 
@@ -24,7 +25,7 @@ export function SheetBar(props: {
   readonly before: string | null;
   readonly file: WorkbookFile | null;
   readonly earlier: readonly SeenVersion[];
-  readonly onQuote: () => void;
+  readonly onQuote: () => Promise<boolean>;
   readonly onCompare: (baseline: Baseline) => void;
   readonly onUnreadable: () => void;
 }) {
@@ -43,7 +44,7 @@ export function SheetBar(props: {
   }, [props.contents, expanded]);
   return (
     <div data-sheet-bar="" className="@container shrink-0 border-b border-border/60 bg-background">
-      <div className="flex min-h-10 items-start gap-2 px-3 py-1">
+      <div className="flex min-h-10 flex-wrap items-start gap-x-2 px-3 py-1 @lg:flex-nowrap">
         <output
           aria-label={gt`Selected cells`}
           className="flex h-8 min-w-14 shrink-0 items-center font-mono text-xs font-medium text-foreground"
@@ -76,24 +77,15 @@ export function SheetBar(props: {
           </FileSurfaceAction>
         ) : null}
         {props.file ? (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="shrink-0"
-              onClick={props.onQuote}
-            >
-              <MessageSquarePlusIcon aria-hidden="true" />
-              <span className="sr-only @lg:not-sr-only">{gt`Add to message`}</span>
-            </Button>
+          <div className="-mx-2 flex w-[calc(100%+1rem)] flex-wrap @lg:mx-0 @lg:w-auto @lg:flex-nowrap @lg:gap-2">
+            <AddToMessage key={props.address} label={gt`Add to message`} onAdd={props.onQuote} />
             <CompareMenu
               file={props.file}
               earlier={props.earlier}
               onCompare={props.onCompare}
               onUnreadable={props.onUnreadable}
             />
-          </>
+          </div>
         ) : null}
       </div>
     </div>
@@ -125,9 +117,7 @@ function CompareMenu(props: {
           render={<Button type="button" size="sm" variant="ghost" className="shrink-0" />}
         >
           <GitCompareArrowsIcon aria-hidden="true" />
-          <span className="sr-only @lg:not-sr-only">
-            {gt({ context: "verb, compares a workbook with another version" })`Compare`}
-          </span>
+          {gt({ context: "verb, compares a workbook with another version" })`Compare`}
         </MenuTrigger>
         <MenuPopup align="end" className="min-w-56">
           {props.earlier.length > 0 ? (

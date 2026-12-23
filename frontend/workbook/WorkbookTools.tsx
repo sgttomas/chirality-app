@@ -89,21 +89,25 @@ export function WorkbookTools(props: {
           : gt`Select fewer cells to add them to the message.`,
     );
     if (text) file?.quote(label, text);
+    return Boolean(text && file);
   };
-  const quoteSelection = () => {
-    if (!here) return;
+  const quoteSelection = async () => {
+    if (!here) return false;
     const range = {
       top: here.range.top,
       left: here.range.left,
       bottom: Math.min(here.range.bottom, Math.max(here.range.top, used?.bottom ?? 0)),
       right: Math.min(here.range.right, Math.max(here.range.left, used?.right ?? 0)),
     };
-    void engine
+    return engine
       .call("filled", { sheet: here.sheet, range })
       .then((cells) =>
         quote(quotedAddress(sheet, here.range), cells && (cells.length ? quoteCells(cells) : "")),
       )
-      .catch(() => setNotice(gt`These cells could not be read.`));
+      .catch(() => {
+        setNotice(gt`These cells could not be read.`);
+        return false;
+      });
   };
   const change = here ? onSheet.get(rangeAddress(single(here.active))) : undefined;
   const before = change ? (change.before?.formula ?? change.before?.text ?? "") : null;
@@ -136,7 +140,7 @@ export function WorkbookTools(props: {
             const shown = props.onOpen(item.sheet, { row: item.row, col: item.col });
             setNotice(shown ? null : gt`${{ sheet: item.sheet }} is a hidden sheet.`);
           }}
-          onQuote={() =>
+          onQuote={async () =>
             comparison.state === "ready" &&
             quote(`changes since ${comparison.name}`, quoteChanges(comparison.result))
           }
