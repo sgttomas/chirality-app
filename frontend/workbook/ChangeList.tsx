@@ -108,8 +108,8 @@ function Part(props: {
   readonly onOpen: (change: CellChange) => void;
 }) {
   const gt = useGT();
-  if (props.changes.length === 0) return null;
   const [shown, setShown] = useState(SHOWN);
+  if (props.changes.length === 0) return null;
   const rest = props.changes.length - shown;
   const mark = props.line && MARK_LINES[props.line];
   return (

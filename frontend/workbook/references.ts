@@ -168,6 +168,18 @@ export const spell = (formula: string, home: string, own?: Own): string =>
     write(sheet, part, (end) => (isOwn(end, sheet, home, own) ? "@" : end.index)),
   );
 
+/** The same by how far each reference is from the formula's cell, as copied formulas keep it. */
+export const offsets = (
+  formula: string,
+  home: string,
+  from: { readonly row: number; readonly col: number },
+): string =>
+  rewrite(formula, home, (part, sheet) =>
+    write(sheet === home.toLowerCase() ? "" : sheet, part, (end) =>
+      end.fixed ? end.index : `~${end.index - from[end.axis]}`,
+    ),
+  );
+
 const AXES = ["row", "col"] as const;
 const roleOf = (part: Reference, at: number): Role =>
   part.range ? (at < part.ends.length / 2 ? "start" : "end") : "cell";
@@ -194,6 +206,40 @@ export const carry = (formula: string, home: string, reading: Reading, own?: Own
         return LOST;
     return write(move.name.toLowerCase(), part, (_, at) => (stays[at] ? "@" : settled[at]!));
   });
+
+/**
+ * How far the references of a new formula are from where the reading says the old ones went. A
+ * change filled across cells moves them all alike. Null when more than the references differ.
+ */
+export function redirected(
+  before: string,
+  after: string,
+  home: { readonly before: string; readonly after: string },
+  reading: Reading,
+): string | null {
+  if (formulaShape(before) !== formulaShape(after)) return null;
+  const now = read(after);
+  const shifts = new Set<string>();
+  for (const [at, part] of read(before).entries()) {
+    const next = now[at]!;
+    if (typeof part === "string" || typeof next === "string") continue;
+    const from = part.sheet ?? home.before.toLowerCase();
+    const to = next.sheet ?? home.after.toLowerCase();
+    const move = reading.sheets.get(from);
+    const alike = part.range === next.range && part.ends.length === next.ends.length;
+    if (!move || !alike || move.name.toLowerCase() !== to) {
+      if (from !== to || !alike) shifts.add(`${from}>${to}`);
+      continue;
+    }
+    for (const [place, end] of part.ends.entries()) {
+      const { index, fixed } = next.ends[place]!;
+      const went = move[end.axis].place(end.index, roleOf(part, place));
+      if (went !== index) shifts.add(`${to} ${end.axis} ${went === null ? "lost" : index - went}`);
+      if (fixed !== end.fixed) shifts.add(`${to} ${end.axis} $`);
+    }
+  }
+  return [...shifts].sort().join();
+}
 
 /** Notes where each reference of an old formula points in the new one, if only those differ. */
 export function compareTargets(

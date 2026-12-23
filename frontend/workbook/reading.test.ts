@@ -430,6 +430,10 @@ it("reads a sheet too large to be handed over at once", { timeout: 60_000 }, asy
     ...Object.fromEntries(Array.from({ length: 30_000 }, (_, at) => [`A${at + 1}`, note(at)])),
     A30001: last,
   });
-  const result = await books({ S: cells("first") }, { S: cells("second") });
-  expect(list(result)).toEqual(["entered S!A30001 first > second"]);
+  const [old, now] = [cells("first"), cells("second")].map((S) => writeBook({ S }));
+  const [before, after] = [open(await old!), open(await now!)];
+  expect(list(compareWorkbooks(before, after))).toEqual(["entered S!A30001 first > second"]);
+  expect(before.sheets[0]!.cells.map(({ row }) => row)).toEqual(
+    Array.from({ length: 30_001 }, (_, row) => row),
+  );
 });

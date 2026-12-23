@@ -1,6 +1,6 @@
 import { claimKey, matchLines, type Claims, type Matched } from "./align";
 import type { BookCell, BookSheet } from "./compare";
-import { eachDifference, isWords, keyed, type SheetPair } from "./differences";
+import { isWords, keyed, type SheetPair } from "./differences";
 import {
   carry,
   compareTargets,
@@ -12,8 +12,9 @@ import {
   type Reading,
   type SheetMove,
 } from "./references";
-import { RENAMING, type Line } from "./pair";
+import type { Line } from "./pair";
 import type { NamePair } from "./sheets";
+import { measure, type Work } from "./work";
 
 // Finds where every row and column of a workbook went between two versions.
 
@@ -74,15 +75,10 @@ function lines(
     });
 }
 
-/** One reading of the workbook, and what it would take to be true. */
+/** One account of the workbook, and what it would take to be true. */
 interface Judged {
   readonly reading: Reading;
-  /** What somebody did: lines deleted or inserted, and cells filled or changed. */
-  readonly work: number;
-  /** The lines among it. */
-  readonly moves: number;
-  /** Edited formulas that differ only in what they refer to, which another account may explain. */
-  readonly open: number;
+  readonly work: Work;
   /** Where the formulas say that lines went. */
   readonly claims: ReadonlyMap<string, Readonly<Record<Axis, Claims>>>;
 }
@@ -145,10 +141,6 @@ function improve(
   return reading;
 }
 
-/** Nobody types a lost reference, so an account that leaves one unexplained is a poor one. */
-const losesMore = (old: BookCell, now: BookCell) =>
-  (now.formula?.split("#REF!").length ?? 0) > (old.formula?.split("#REF!").length ?? 1);
-
 function judge({ pairs, names }: Task, reading: Reading): Judged {
   const claims = new Map<string, Record<Axis, Claims>>();
   const claim = (
@@ -163,43 +155,21 @@ function judge({ pairs, names }: Task, reading: Reading): Judged {
       const places = held[axis].get(key) ?? new Map<number | null, number>();
       held[axis].set(key, places.set(now, (places.get(now) ?? 0) + 1));
     });
-  let moves = 0;
-  let cells = 0;
-  let open = 0;
-  for (const pair of pairs) {
-    const move = reading.sheets.get(pair[0].name.toLowerCase())!;
-    moves += move.row.moves + move.col.moves;
-    const home = { before: pair[0].name, after: pair[1].name };
-    eachDifference(pair, reading, (kind, _row, _col, old, now) => {
-      if (kind !== "entered") return;
-      cells += old && now && ((isWords(old) && isWords(now)) || losesMore(old, now)) ? RENAMING : 1;
-      if (
-        typeof old?.formula === "string" &&
-        typeof now?.formula === "string" &&
-        formulaShape(old.formula) === formulaShape(now.formula)
-      )
-        open += 1;
-    });
-    const added = { row: new Set(move.row.added), col: new Set(move.col.added) };
-    for (const cell of pair[1].cells)
-      if (added.row.has(cell.row) || added.col.has(cell.col)) cells += 1;
-    const at = keyed(pair[1]);
-    for (const cell of pair[0].cells) {
+  for (const [before, after] of pairs) {
+    const move = reading.sheets.get(before.name.toLowerCase())!;
+    const at = keyed(after);
+    for (const cell of before.cells) {
       if (cell.formula === null) continue;
       const row = move.row.pairs.get(cell.row);
       const col = move.col.pairs.get(cell.col);
       const next = row === undefined || col === undefined ? undefined : at(row, col);
-      if (typeof next?.formula === "string") claim(cell.formula, next.formula, home);
+      if (typeof next?.formula === "string")
+        claim(cell.formula, next.formula, { before: before.name, after: after.name });
     }
   }
-  for (const [old, now] of names) {
-    const home = { before: old.sheet ?? "", after: now.sheet ?? "" };
-    claim(old.refersTo, now.refersTo, home);
-    if (carry(old.refersTo, home.before, reading) === spell(now.refersTo, home.after)) continue;
-    cells += 1;
-    if (formulaShape(old.refersTo) === formulaShape(now.refersTo)) open += 1;
-  }
-  return { reading, work: moves + cells, moves, open, claims };
+  for (const [old, now] of names)
+    claim(old.refersTo, now.refersTo, { before: old.sheet ?? "", after: now.sheet ?? "" });
+  return { reading, work: measure(pairs, names, reading), claims };
 }
 
 /** The sheets in an order that puts those a sheet's formulas name before it, where one exists. */
@@ -242,8 +212,8 @@ const ENOUGH = 1_500_000;
  */
 export function readWorkbook(all: Task): Reading {
   const task = { ...all, pairs: byDependence(all.pairs) };
-  const simpler = (a: Judged, b: Judged) =>
-    a.work < b.work || (a.work === b.work && a.moves < b.moves);
+  const simpler = ({ work: a }: Judged, { work: b }: Judged) =>
+    (a.cost - b.cost || a.entries - b.entries || a.moves - b.moves) < 0;
   const kept: Kept = new Map();
   const size = task.pairs.reduce((sum, [a, b]) => sum + a.cells.length + b.cells.length, 0);
   let read = 0;
@@ -257,7 +227,7 @@ export function readWorkbook(all: Task): Reading {
   for (const cited of [false, true])
     for (const late of [false, true]) {
       let last = best;
-      for (let pass = 0; pass < PASSES && last.open > 0 && read < ENOUGH; pass += 1) {
+      for (let pass = 0; pass < PASSES && last.work.open > 0 && read < ENOUGH; pass += 1) {
         const next = weighed(improve(task, kept, last, { late, cited }));
         if (simpler(next, best)) best = next;
         const settled = pass > 0 && samePairs(next.reading, last.reading);
