@@ -6,6 +6,9 @@ export interface DraftSkillInfo {
   readonly source: string;
   readonly path: string;
   readonly edited: boolean;
+  readonly edition?: string;
+  readonly commit?: string;
+  readonly libraryName?: string;
   /** Present only for unedited supplied Library skills viewing SKILL.md (for byte-for-byte provider match). */
   readonly files?: Readonly<Record<string, string>>;
 }

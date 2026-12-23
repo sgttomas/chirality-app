@@ -125,11 +125,13 @@ export function PrepareBrief({
   template,
   work,
   change,
+  panel = false,
 }: {
   skill: Skill;
   template: Template;
   work: SkillWork;
   change: (next: SkillWork) => void;
+  panel?: boolean;
 }) {
   const t = useDeskText();
   const message = brief(skill, template, work);
@@ -182,7 +184,7 @@ export function PrepareBrief({
               label={t.saveBrief}
             />
           )}
-          <CopyText body={message} label={t.copyBrief} primary />
+          <CopyText body={message} label={t.copyBrief} primary={!panel} />
           <DraftAction text={message} />
         </div>
       </div>

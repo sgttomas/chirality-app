@@ -38,8 +38,9 @@ import type { AppRouter } from "../router";
 import { buildThreadRouteParams } from "../threadRoutes";
 import type { DraftOffer, DraftSkillInfo } from "./DraftAction";
 
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { useRightPanelStore } from "../rightPanelStore";
 import { readProject, readThreadShell } from "../state/entities";
 import { projectEnvironment } from "../state/projects";
 import { readEnvironment } from "../state/environments";
@@ -137,10 +138,14 @@ export async function providerHasExactSkill(input: {
   if (!providerStatus || !cwd) return false;
   const expectedEntry = expectedFiles["SKILL.md"];
   if (expectedEntry === undefined) return false;
-  const match = resolveProviderSkillsForCwd(providerStatus, cwd).find(
-    (skill) => skill.name === skillName && isProviderSkillUserInvocable(skill),
+  const matches = resolveProviderSkillsForCwd(providerStatus, cwd).filter(
+    (skill) => skill.name === skillName,
   );
-  if (!match || !match.path || match.path.startsWith("acp://")) return false;
+  if (matches.length !== 1) return false;
+  const match = matches[0]!;
+  if (!isProviderSkillUserInvocable(match) || !match.path || match.path.startsWith("acp://")) {
+    return false;
+  }
   const readExact = async (relativePath: string, expected: string): Promise<boolean> => {
     try {
       const result = await executeAtomQuery(
@@ -172,12 +177,15 @@ export async function providerHasExactSkill(input: {
   return checks.every(Boolean);
 }
 
+const LIBRARY_REPO = "https://github.com/sgttomas/chirality-library";
+
 export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext {
   const { skill, text } = offer;
   let filePath = "skill-message.md";
   let sectionId = "file:skill-message.md";
   let rangeLabel = "prepared message";
   let fenceLanguage = "markdown";
+  let note = "";
   if (skill) {
     sectionId = `file:${skill.path}`;
     rangeLabel = skill.edited ? skill.source || "edited copy" : skill.source;
@@ -196,6 +204,19 @@ export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext
       filePath = skill.path;
       fenceLanguage = filePath.endsWith(".md") ? "markdown" : "text";
     }
+    if (skill.libraryName && skill.commit) {
+      const edition = skill.edition?.startsWith("Library ")
+        ? `Chirality ${skill.edition}`
+        : (skill.edition ?? "Chirality Library");
+      const folderUrl = `${LIBRARY_REPO}/tree/${skill.commit}/skills/${skill.libraryName}`;
+      note = skill.edited
+        ? `Skill chosen by the user (edited copy based on ${edition}).\nCompanion files: ${folderUrl}`
+        : skill.path.endsWith("/SKILL.md")
+          ? `Skill chosen by the user from ${edition} (unedited).\nCompanion files: ${folderUrl}`
+          : `Skill companion chosen by the user from ${edition} (unedited).\nSkill folder: ${folderUrl}`;
+    } else {
+      note = `Skill chosen by the user from a local file (${skill.edited ? "edited copy" : "unedited"}; no companion files included).`;
+    }
   }
   return {
     id: crypto.randomUUID(),
@@ -203,13 +224,13 @@ export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext
     sectionTitle: resolveReviewCommentSectionTitle({
       sectionId,
       sectionTitle: FILE_COMMENT_SECTION_TITLE,
-      text: "",
+      text: note,
     }),
     filePath,
     startIndex: 0,
     endIndex: 0,
     rangeLabel,
-    text: "",
+    text: note,
     diff: text,
     fenceLanguage,
   };
@@ -261,7 +282,7 @@ export function addQuoteToComposer(
   }
   const comment = buildSkillReviewComment(offer);
   const record = reviewCommentContextRecord(comment);
-  if (record.diff !== offer.text) {
+  if (record.diff !== offer.text || record.text !== comment.text) {
     return {
       ok: false,
       reason: "quote-too-long",
@@ -339,6 +360,28 @@ export async function addOfferToComposer(input: {
     return inserted ? { ok: true, mode: "tag" } : { ok: false, reason: "unavailable" };
   }
   return addQuoteToComposer(target, offer);
+}
+
+const skillsSearchCounts = new Map<string, number>();
+const skillsSearchListeners = new Set<() => void>();
+
+export function openSkillsPanelAtSearch(ref: ScopedThreadRef) {
+  const key = scopedThreadKey(ref);
+  skillsSearchCounts.set(key, (skillsSearchCounts.get(key) ?? 0) + 1);
+  useRightPanelStore.getState().open(ref, "skills");
+  for (const notify of skillsSearchListeners) notify();
+}
+
+export function useSkillsSearchSignal(threadKey: string): number {
+  return useSyncExternalStore(
+    (notify) => {
+      skillsSearchListeners.add(notify);
+      return () => {
+        skillsSearchListeners.delete(notify);
+      };
+    },
+    () => skillsSearchCounts.get(threadKey) ?? 0,
+  );
 }
 
 interface Visit {

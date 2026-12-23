@@ -11,6 +11,7 @@ export function AddToMessage(props: {
   readonly variant?: "ghost" | "default" | "outline";
   readonly className?: string;
   readonly disabled?: boolean;
+  readonly title?: string;
 }) {
   const gt = useGT();
   const [added, setAdded] = useState(0);
@@ -26,6 +27,7 @@ export function AddToMessage(props: {
       size="sm"
       variant={props.variant ?? "ghost"}
       disabled={props.disabled || busy}
+      title={props.title}
       className={props.className ? `shrink-0 ${props.className}` : "shrink-0"}
       onClick={() => {
         if (busy) return;

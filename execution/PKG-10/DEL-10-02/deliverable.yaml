@@ -17,12 +17,16 @@ needs:
       for a deliberate edit. Where these cannot be checked, use the copy route alone.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-25
 code_paths:
+  - frontend/host/AddToMessage.tsx
   - frontend/host/DraftReceiver.tsx
   - frontend/host/transfer.ts
   - frontend/host/SkillPage.tsx
+  - frontend/host/SkillPanel.tsx
   - frontend/host/navigation.patch
   - frontend/host/SkillPage.browser.test.tsx
+  - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx
 checks:
   - frontend/host/SkillPage.browser.test.tsx
+  - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx

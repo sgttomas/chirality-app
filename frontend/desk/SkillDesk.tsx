@@ -50,9 +50,11 @@ const patterns: Record<string, string[]> = {
 export function SkillDesk({
   standalone = false,
   panel = false,
+  searchSignal = 0,
 }: {
   standalone?: boolean;
   panel?: boolean;
+  searchSignal?: number;
 }) {
   const t = useDeskText();
   const [dark, toggle] = useDeskTheme(standalone);
@@ -141,6 +143,16 @@ export function SkillDesk({
     search("");
     setSearching(false);
   };
+  const lastSearchSignal = useRef(0);
+  useEffect(() => {
+    if (!panel || searchSignal <= 0 || searchSignal === lastSearchSignal.current) return;
+    lastSearchSignal.current = searchSignal;
+    jump("index");
+    move([]);
+    setSearching(false);
+    search("");
+    requestAnimationFrame(() => finder.current?.focus({ preventScroll: true }));
+  }, [panel, searchSignal, jump, move, setSearching, search]);
   useEffect(() => {
     if (panel && !skill) finder.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -356,6 +368,7 @@ export function SkillDesk({
       work: w,
       change: (next: SkillWork) => update(s, next),
       template: templateFor(s),
+      panel,
     };
     const related = prose
       ? (patterns[name] ??

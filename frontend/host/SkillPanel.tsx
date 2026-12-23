@@ -1,11 +1,13 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef, ServerProvider } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import type { DraftId } from "../composerDraftStore";
+import { useRightPanelStore } from "../rightPanelStore";
 import { AddToMessage } from "./AddToMessage";
 import { DraftContext, type DraftOffer } from "./DraftAction";
-import { addOfferToComposer } from "./transfer";
+import { addOfferToComposer, readDestination, useSkillsSearchSignal } from "./transfer";
 import { WebSkillDesk } from "./WebSkillDesk";
 
 interface SkillPanelTarget {
@@ -18,7 +20,12 @@ interface SkillPanelTarget {
 }
 
 export default function SkillPanel(props: SkillPanelTarget) {
+  const gt = useGT();
   const { threadRef, draftId, composer, ready, providerStatus, gitCwd } = props;
+  const threadKey = scopedThreadKey(threadRef);
+  const maximized = useRightPanelStore((state) => state.byThreadKey[threadKey]?.maximized === true);
+  const searchSignal = useSkillsSearchSignal(threadKey);
+  const destination = readDestination(threadRef, draftId)?.label ?? null;
   const targetRef = useRef(props);
   const mountedRef = useRef(true);
   const attemptRef = useRef(0);
@@ -77,6 +84,7 @@ export default function SkillPanel(props: SkillPanelTarget) {
           <AddToMessage
             label={gt`Add to message`}
             variant="default"
+            title={readDestination(threadRef, draftId)?.label ?? undefined}
             className="ch-btn ch-primary"
             onAdd={onAdd}
           />
@@ -88,8 +96,16 @@ export default function SkillPanel(props: SkillPanelTarget) {
   }, [targetKey]);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {maximized && destination && (
+        <div
+          data-testid="skills-panel-destination"
+          className="border-b border-border/70 bg-muted/40 px-3.5 py-1.5 text-xs text-muted-foreground"
+        >
+          <span className="font-medium text-foreground">{gt`Message: ${{ destination }}`}</span>
+        </div>
+      )}
       <DraftContext.Provider value={Action}>
-        <WebSkillDesk panel />
+        <WebSkillDesk panel searchSignal={searchSignal} />
       </DraftContext.Provider>
     </div>
   );

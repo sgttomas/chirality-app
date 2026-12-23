@@ -27,9 +27,16 @@ type Props = {
   template: Template;
   work: SkillWork;
   change: (work: SkillWork) => void;
+  panel?: boolean;
 };
 
-function Transfer({ skill, template, work, editing }: Props & { editing: boolean }) {
+function Transfer({
+  skill,
+  template,
+  work,
+  editing,
+  panel = false,
+}: Props & { editing: boolean }) {
   const t = useDeskText();
   const file = editing ? entry : work.file;
   const edit = editing ? (work.edit ?? template.initial) : null;
@@ -46,6 +53,13 @@ function Transfer({ skill, template, work, editing }: Props & { editing: boolean
         ? "skills/" + skill.method.name + "/" + file
         : skill.method.description,
     edited: editing,
+    ...(skill.kind === "library"
+      ? {
+          edition: skill.method.source,
+          ...(skill.method.origin?.commit ? { commit: skill.method.origin.commit } : {}),
+          libraryName: skill.method.name,
+        }
+      : {}),
     ...(!editing && file === entry && skill.kind === "library"
       ? { files: skill.method.files }
       : {}),
@@ -56,7 +70,7 @@ function Transfer({ skill, template, work, editing }: Props & { editing: boolean
       {available && (
         <CopyText
           body={contents}
-          primary
+          primary={!panel}
           label={file !== entry ? t.copyFile : editing ? t.copyDraft : t.copySkill}
         />
       )}

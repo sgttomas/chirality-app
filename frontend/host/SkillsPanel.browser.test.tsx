@@ -143,6 +143,20 @@ it(
     await see(page.getByLabelText("Read a resource")).toBeVisible();
     const addButton = page.getByRole("button", { name: "Add to message", exact: true });
     await see(addButton).toBeVisible();
+    // Only Add to message is filled in the right panel; the other three actions are outlined.
+    expect(addButton.element().classList.contains("ch-primary")).toBe(true);
+    for (const outlined of ["Copy skill", "Save package", "Save file"]) {
+      expect(
+        page.getByRole("button", { name: outlined, exact: true }).element().classList.contains("ch-primary"),
+      ).toBe(false);
+    }
+    // Maximising the panel shows the destination conversation before adding.
+    useRightPanelStore.getState().setMaximized(app.ref, true);
+    const dest = page.getByTestId("skills-panel-destination");
+    await see(dest).toBeVisible();
+    expect(dest.element().textContent).toContain("Thread panel-quote");
+    useRightPanelStore.getState().setMaximized(app.ref, false);
+    await expect.element(dest).not.toBeInTheDocument();
 
     await userEvent.click(addButton);
     await see(page.getByRole("button", { name: "Added to message", exact: true })).toBeVisible();
@@ -150,6 +164,9 @@ it(
     const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref);
     await vi.waitFor(() => expect(draft()?.reviewComments).toHaveLength(1), WAIT);
     expect(draft()!.reviewComments[0]!.diff).toBe(instrumentSkill.files["SKILL.md"]);
+    expect(draft()!.reviewComments[0]!.text).toBe(
+      "Skill chosen by the user from Chirality Library 5.4.0 (unedited).\nCompanion files: https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc/skills/develop-an-instrument",
+    );
     expect(draft()!.reviewComments[0]!.filePath).toBe("develop-an-instrument.md");
     expect(draft()!.files.map((item) => item.name)).toEqual(["notes.txt"]);
     expect(draft()!.runtimeMode).toBe("approval-required");
@@ -177,7 +194,7 @@ it(
   "inserts a removable $skill tag when the provider has the exact byte-for-byte skill",
   { timeout: 60_000 },
   async () => {
-    const skillDir = "/opt/skills/develop-an-instrument";
+    const skillDir = "/isolated-home/.claude/skills/develop-an-instrument";
     const provider = {
       ...CODEX_PROVIDER,
       skills: [
@@ -193,7 +210,9 @@ it(
     const app = await openThread("panel-tag", { providers: [provider] });
     using _environment = app.environment;
     using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+    const readPaths: string[] = [];
     using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
+      readPaths.push(input.relativePath);
       const rel = input.relativePath.replace(`${skillDir}/`, "");
       const contents = (instrumentSkill.files as Record<string, string>)[rel];
       return contents === undefined
@@ -226,6 +245,11 @@ it(
 
     const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref);
     expect(draft()?.reviewComments ?? []).toHaveLength(0);
+    expect(readPaths.sort()).toEqual(
+      Object.keys(instrumentSkill.files)
+        .map((rel) => `${skillDir}/${rel}`)
+        .sort(),
+    );
     expect(readComposerDraftPrompt(app.ref)).toContain("Review this calc.");
     expect(readComposerDraftPrompt(app.ref)).toContain("$develop-an-instrument");
     expect(draft()!.files.map((item) => item.name)).toEqual(["calc.txt"]);
@@ -308,7 +332,99 @@ it(
     await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
     await vi.waitFor(() => expect(draft()!.reviewComments).toHaveLength(2), WAIT);
     expect(draft()!.reviewComments[1]!.diff).toContain("My custom local variation.");
+    expect(draft()!.reviewComments[1]!.text).toBe(
+      "Skill chosen by the user (edited copy based on Chirality Library 5.4.0).\nCompanion files: https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc/skills/develop-an-instrument",
+    );
     expect(readComposerDraftPrompt(app.ref)).not.toContain("$develop-an-instrument");
+  },
+);
+
+it(
+  "falls back to a quote when the provider lists two copies of the same name in either order",
+  { timeout: 90_000 },
+  async () => {
+    const projectDir = "/work/project/.claude/skills/develop-an-instrument";
+    const userDir = "/isolated-home/.claude/skills/develop-an-instrument";
+    const entry = (dir: string, scope: "project" | "user") => ({
+      name: "develop-an-instrument",
+      path: `${dir}/SKILL.md`,
+      enabled: true,
+      scope,
+      description: instrumentSkill.description,
+    });
+    const cases: ReadonlyArray<{
+      readonly id: string;
+      readonly skills: ReadonlyArray<ReturnType<typeof entry>>;
+      readonly matchingDir: string;
+    }> = [
+      { id: "dup-project-first", skills: [entry(projectDir, "project"), entry(userDir, "user")], matchingDir: projectDir },
+      { id: "dup-user-first", skills: [entry(userDir, "user"), entry(projectDir, "project")], matchingDir: projectDir },
+      { id: "dup-user-match", skills: [entry(userDir, "user"), entry(projectDir, "project")], matchingDir: userDir },
+    ];
+    for (const scenario of cases) {
+      const app = await openThread(scenario.id, {
+        providers: [{ ...CODEX_PROVIDER, skills: scenario.skills }],
+      });
+      using _env = app.environment;
+      using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+      using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
+        const prefix = input.relativePath.startsWith(`${projectDir}/`) ? projectDir : userDir;
+        const rel = input.relativePath.slice(prefix.length + 1);
+        const contents = (instrumentSkill.files as Record<string, string>)[rel];
+        if (contents === undefined) {
+          return Effect.succeed({ relativePath: input.relativePath, contents: "", truncated: false, exists: false });
+        }
+        return Effect.succeed({
+          relativePath: input.relativePath,
+          contents: rel === "SKILL.md" && prefix !== scenario.matchingDir ? contents + "\n# local\n" : contents,
+          truncated: false,
+          exists: true,
+        });
+      });
+      await using _app = await render(<AppRoot router={app.router} />, { router: false });
+      await see(composer).toBeVisible();
+      await userEvent.click(sidebarSkillsButton());
+      await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+      await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+      await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
+      await see(page.getByRole("button", { name: "Added to message", exact: true })).toBeVisible();
+      const draft = useComposerDraftStore.getState().getComposerDraft(app.ref);
+      expect(draft?.reviewComments).toHaveLength(1);
+      expect(readComposerDraftPrompt(app.ref)).not.toContain("$develop-an-instrument");
+    }
+  },
+);
+
+it(
+  "opens Skills at search from /skills without disturbing a started message",
+  { timeout: 60_000 },
+  async () => {
+    const app = await openThread("panel-slash-skills");
+    using _environment = app.environment;
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+    await using _app = await render(<AppRoot router={app.router} />, { router: false });
+    await see(composer).toBeVisible();
+    await userEvent.click(sidebarSkillsButton());
+    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    await see(page.getByRole("heading", { name: "Develop an instrument", exact: true })).toBeVisible();
+
+    await userEvent.click(composer);
+    await userEvent.keyboard("Review pump sizing ");
+    const before = [...dispatchedCommands()];
+    await userEvent.keyboard("/skills");
+    const option = page.getByRole("option", { name: /\/skills/ });
+    await see(option).toBeVisible();
+    await userEvent.click(option);
+
+    await see(page.getByLabelText("Find a skill", { exact: true })).toBeVisible();
+    expect(page.getByRole("heading", { name: "Develop an instrument", exact: true }).query()).toBeNull();
+    expect(readComposerDraftPrompt(app.ref)).toBe("Review pump sizing ");
+    expect(
+      dispatchedCommands()
+        .slice(before.length)
+        .filter((cmd) => cmd.type !== "thread.visit"),
+    ).toEqual([]);
   },
 );
 

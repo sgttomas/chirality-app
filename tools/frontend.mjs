@@ -112,6 +112,8 @@ try {
     "apps/web/src/components/CommandPalette.tsx",
     "apps/web/src/components/workflows/WorkflowsPage.tsx",
     "apps/web/src/components/ChatView.tsx",
+    "apps/web/src/components/chat/ChatComposer.tsx",
+    "apps/web/src/components/chat/useComposerMenuItems.ts",
     "apps/web/src/components/sidebar/SidebarChrome.tsx",
     "apps/web/src/components/ui/standalone-page.tsx",
     "apps/web/src/components/onboarding/DesktopSignInStep.tsx",

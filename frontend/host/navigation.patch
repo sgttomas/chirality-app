@@ -302,6 +302,36 @@ index 00df0ac..4c1a827 100644
        <SidebarContent
          ref={sidebarContentRef}
          className={cn(
+diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
+index 48e8561..c3bf6ed 100644
+--- a/apps/web/src/components/chat/ChatComposer.tsx
++++ b/apps/web/src/components/chat/ChatComposer.tsx
+@@ -21,6 +21,7 @@ import {
+ import { isLocalEnvironmentDisabled } from "../../localEnvironment";
+ import { usePrimaryEnvironmentId } from "../../state/environments";
+ import { useRightPanelStore } from "~/rightPanelStore";
++import { openSkillsPanelAtSearch } from "~/chirality/transfer";
+ import {
+   importPastedComposerText,
+   type PastedComposerClipboard,
+@@ -2617,14 +2618,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+       return;
+     }
+     if (item.type === "slash-command") {
+-      if (item.command === "model") {
++      if (item.command === "model" || item.command === "skills") {
+         const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
+           expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+           focusEditorAfterReplace: false,
+         });
+         if (applied) {
+           setComposerHighlightedItemId(null);
+-          setIsComposerModelPickerOpen(true);
++          if (item.command === "model") setIsComposerModelPickerOpen(true);
++          else openSkillsPanelAtSearch(routeThreadRef);
+         }
+         return;
+       }
 diff --git a/apps/web/src/components/chat/RightPanelSurfaceContent.tsx b/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
 index c22532a..5552d44 100644
 --- a/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
@@ -365,6 +395,45 @@ index c22532a..5552d44 100644
      case "files":
      case "file": {
        const files = props.files;
+diff --git a/apps/web/src/components/chat/composerSlashCommandSearch.ts b/apps/web/src/components/chat/composerSlashCommandSearch.ts
+index c8b60c9..8b416c9 100644
+--- a/apps/web/src/components/chat/composerSlashCommandSearch.ts
++++ b/apps/web/src/components/chat/composerSlashCommandSearch.ts
+@@ -21,7 +21,7 @@ export function slashCommandItemsForPromptPosition(
+     return [...items];
+   }
+   return items.filter(
+-    (item) => item.type === "skill" || (item.type === "slash-command" && item.command === "model"),
++    (item) => item.type === "skill" || (item.type === "slash-command" && (item.command === "model" || item.command === "skills")),
+   );
+ }
+ 
+diff --git a/apps/web/src/components/chat/useComposerMenuItems.ts b/apps/web/src/components/chat/useComposerMenuItems.ts
+index 2eff15d..35ba6d2 100644
+--- a/apps/web/src/components/chat/useComposerMenuItems.ts
++++ b/apps/web/src/components/chat/useComposerMenuItems.ts
+@@ -64,6 +64,7 @@ const COMPOSER_PULL_REQUEST_LIST_LIMIT = 99;
+ const COMPOSER_PULL_REQUEST_RESULT_LIMIT = 12;
+ // React Compiler will not cache `items` around inline gt`` calls, which re-rendered every row per keypress.
+ const MODEL_COMMAND_DESCRIPTION = msg("Switch response model for this thread");
++const SKILLS_COMMAND_DESCRIPTION = msg("Open the Skills panel beside this chat");
+ const SIDE_COMMAND_DESCRIPTION = msg("Ask a side question in a new side chat");
+ const BTW_COMMAND_DESCRIPTION = msg("Same as /side");
+ const FORK_COMMAND_DESCRIPTION = msg("Fork from the last response");
+@@ -287,6 +288,13 @@ export function useComposerMenuItems({
+           label: "/model",
+           description: messages(MODEL_COMMAND_DESCRIPTION),
+         },
++        {
++          id: "slash:skills",
++          type: "slash-command",
++          command: "skills",
++          label: "/skills",
++          description: messages(SKILLS_COMMAND_DESCRIPTION),
++        },
+         ...(sideChatAvailable
+           ? ([
+               {
 diff --git a/apps/web/src/components/chat/useRightPanelActions.ts b/apps/web/src/components/chat/useRightPanelActions.ts
 index 135b4bf..b090beb 100644
 --- a/apps/web/src/components/chat/useRightPanelActions.ts
@@ -447,6 +516,19 @@ index bd8c201..cdab9ee 100644
              {(connected.length > 1 && environmentId !== null) ||
              ((away !== null || turnedOff) && connected.length > 0) ? (
                <Select
+diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
+index 74021e8..1361fac 100644
+--- a/apps/web/src/composer-logic.ts
++++ b/apps/web/src/composer-logic.ts
+@@ -28,7 +28,7 @@ export {
+   type ComposerTrigger,
+   type ComposerTriggerKind,
+ } from "@t3tools/shared/composerTrigger";
+-export type ComposerSlashCommand = "model" | "side" | "btw" | "clear" | "fork";
++export type ComposerSlashCommand = "model" | "skills" | "side" | "btw" | "clear" | "fork";
+ export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
+ 
+ export function isPathSuggestionCurrent(
 diff --git a/apps/web/src/composerDraftStore.ts b/apps/web/src/composerDraftStore.ts
 index 58223a0..f5c8fb8 100644
 --- a/apps/web/src/composerDraftStore.ts
