@@ -61,7 +61,8 @@ For project work and supplied Skills use `sgttomas/chirality-library`
 at `library-v5.4.0` (`f07ba047d05c061531b3fb4cf20a43d592a39fdc`).
 The product pin is in `methods/library.json`.
 Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
-and check for local differences before relying on it.
+and check for local differences before relying on it. A release folder has
+no Git history. Check it with `LIBRARY_SOURCE="$LIBRARY_ROOT" npm run catalog`.
 Read `agents/AGENT_<ROLE>.md` once before work and discover Skills through
 `skills/index.json` by `Skill: <name>` or qualified identity.
 Read each package’s `SKILL.md`, needed resources and `execution.json`.

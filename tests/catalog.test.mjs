@@ -32,8 +32,9 @@ test("App entry and supplied Skills use the same Library and Agent 0 can reach t
   }
   assert(standing.includes(`at \`${pin.tag}\` (\`${pin.commit}\`)`));
   for (const heading of ["How agents are organised", "Before you finish"]) {
-    const passage = (doc) => doc.split(`## ${heading}\n`)[1].split(/\n(?:## |```)/)[0].trim();
-    assert.equal(passage(standing), passage(read(template)));
+    // The template holds the passages inside a code block, so its fence ends the last one.
+    const passage = (doc, end) => doc.split(`## ${heading}\n`)[1].split(end)[0].trim();
+    assert.equal(passage(standing, "\n## "), passage(read(template), /\n(?:## |```)/));
   }
 
   const role = "agents/AGENT_HELP_HUMAN.md";
