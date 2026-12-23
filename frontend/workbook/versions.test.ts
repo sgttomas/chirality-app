@@ -28,13 +28,18 @@ it("keeps the first version and the latest few", async () => {
   expect(kept.map((version) => version.at)).toEqual([10, 9, 8, 7, 0]);
 });
 
-it("keeps the version before the last save of a workbook as large as T3 opens", () => {
-  const large = (mark: number) => {
+it("keeps the version before the last save of a workbook as large as T3 opens", async () => {
+  // A small workbook in a large file: its parts first, and the end of its directory last.
+  const large = async (mark: number) => {
+    const zip = new Uint8Array(await pack(String(mark), "2026-01-01T10:00:00Z"));
     const bytes = new Uint8Array(50 * 1024 * 1024);
-    bytes[0] = mark;
+    bytes.set(zip.subarray(0, -22));
+    bytes.set(zip.subarray(-22), bytes.length - 22);
     return bytes.buffer;
   };
-  rememberVersion("large", large(1), 1);
-  for (const at of [2, 3, 4])
-    expect(rememberVersion("large", large(at), at).map((version) => version.at)).toEqual([at - 1]);
+  rememberVersion("large", await large(1), 1);
+  for (const at of [2, 3, 4]) {
+    const kept = rememberVersion("large", await large(at), at);
+    expect(kept.map((version) => version.at)).toEqual([at - 1]);
+  }
 });
