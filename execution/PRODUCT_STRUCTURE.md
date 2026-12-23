@@ -11,7 +11,7 @@ Only the host path needs T3.
 
 Full form, in dependency order. A steward answers for the contract App
 relies on, including adoption of a supplier revision. External suppliers
-retain their own implementations. The four local modules are proposed
+retain their own implementations. The five local modules are proposed
 for this undertaking. No dependency-order departures.
 
 | ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
@@ -21,7 +21,8 @@ for this undertaking. No dependency-order departures.
 | MOD-10 | Method preparation | Derive the readable collection from the verified Library edition. | Verification, original locations, conversion and conditions of use. | PKG-09 | MOD-08 | Node at build time | proposed | yes | `methods/` | Generated data stays outside discovery. |
 | MOD-11 | Direct instrument | Keep editable alternatives, material to share and private observations distinct. | Selection, comparison, editing and file operations. | PKG-09 | MOD-10 | Browser | proposed | yes | `frontend/desk/` | Offline and hosted entries compile the same interaction. |
 | MOD-12 | Host interaction | Bind the direct instrument to navigation, native run controls and a chosen composer. | Route, workspace and draft identity, availability and transfer. | PKG-10 | MOD-09, MOD-11 | T3 web client | proposed | yes | `frontend/host/` | No service or provider changes. |
-| MOD-13 | Assembly | Produce the two outputs and check the desktop pairing. | Source composition, packaging and verification of the copy being offered. | PKG-11 | MOD-09, MOD-10, MOD-11, MOD-12 | Node and local build tools | proposed | yes | `tools/`, `frontend/artwork/` | The offline path omits MOD-09 and MOD-12. |
+| MOD-14 | Workbook view | Show what a cell holds, quote chosen cells and list what changed between two versions. | Alignment of moved rows and columns, retained versions, drawing and the text of a quote. | PKG-10 | MOD-09 | T3 web client | proposed | yes | `frontend/workbook/` | Reads through T3’s viewer. Never writes a workbook. |
+| MOD-13 | Assembly | Produce the two outputs and check the desktop pairing. | Source composition, packaging and verification of the copy being offered. | PKG-11 | MOD-09, MOD-10, MOD-11, MOD-12, MOD-14 | Node and local build tools | proposed | yes | `tools/`, `frontend/artwork/` | The offline path omits MOD-09, MOD-12 and MOD-14. |
 
 The catalogue, direct workspace and host interaction are kept apart
 because a missing companion, an accidental disclosure and a wrong draft
@@ -44,7 +45,8 @@ A code path in a locality identifies a relevant input, output or check.
 Allocation identifies authorship. A reader of a pin or test is not
 another maintainer of its provider. MOD-09 denotes the original host.
 The local changes applied to that host belong to MOD-12 for navigation
-and composer behaviour and MOD-13 for presentation and build settings.
+and composer behaviour, MOD-13 for presentation and build settings
+and MOD-14 for the workbook viewer.
 
 ## Interface Register
 
@@ -64,6 +66,7 @@ and composer behaviour and MOD-13 for presentation and build settings.
 | IF-31 | MOD-12 | in-process | Deliberate transfer to composer | Recheck IF-30 identity, session and empty local draft before insertion. ChatView checks the live editor and the draft store compares its persisted baseline. Preserve observed edits. No silent retargeting, turn start or automatic retry. | `frontend/host/DraftReceiver.tsx` | in step with IF-25 | proposed |
 | IF-32 | MOD-13 | command line | Independent HTML build | Build from the same direct sources. Open without a server, a profile, a conversation or an agent. | `tools/offline.mjs` | in step with IF-26 | proposed |
 | IF-33 | MOD-13 | command line | Assemble and verify a frontend | Match tag and lock at assembly. Retain notices and a digest outside the build. Verify all files and actual desktop version before trust. Never replace in place. | `tools/README.md` | in step with IF-24 | proposed |
+| IF-34 | MOD-14 | in-process | Cells and changes from T3’s workbook viewer | Quote only cells the person selected or changes they asked for, as shown when added, with file, sheet and range. No send, no write to a workbook and no claim of a revision or a current calculation. Keep entered and recalculated differences apart. Use the viewer’s engine and file limits, and refuse a workbook it reads only in part. | `frontend/workbook/viewer.patch` | in step with IF-25 | proposed |
 
 ## Allocation
 
@@ -74,6 +77,7 @@ and composer behaviour and MOD-13 for presentation and build settings.
 | DEL-09-03 | changes MOD-11, defines IF-28 and IF-29 | Integrate the comparison and reviewed brief after basic editing. |
 | DEL-10-01 | adds MOD-12, defines IF-30 | Exercise navigation with the draft action absent. |
 | DEL-10-02 | changes MOD-12, defines IF-31 | Supply the action through IF-29. Recheck the return route. |
+| DEL-10-03 | adds MOD-14, defines IF-34 | Exercise in T3’s own file panel and composer. Repeat T3’s viewer checks on the changed viewer. |
 | DEL-11-03 | adds MOD-13, defines IF-32 | Prove the offline builder on a small fixture and the pinned client tools independently of either finished interface. |
 | DEL-11-01 | changes MOD-13, defines IF-33, removes predecessor MOD-01 through MOD-07 bindings | Join the actual views and check both outputs at the selected revisions. |
 | DEL-11-02 | none | Exercise the controls outside the shipped product. |
