@@ -22,6 +22,9 @@ export async function exerciseCaseOpening(page, saved) {
     assert.deepEqual(await readFile(await download.path()), expected);
   };
 
+  // Playwright catches file windows only while something listens. Listening from here on keeps the
+  // key press below from reaching the browser first, which then cancels a window nobody sees.
+  page.on("filechooser", () => {});
   // A local namesake has no comparison page and cannot be a file target.
   await page.getByLabel("Open a skill file").setInputFiles({
     name: "mine.md",
