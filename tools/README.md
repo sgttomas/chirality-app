@@ -5,8 +5,8 @@
 The App uses the web client of [T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d)
 at `7d83e0cad934e53da313b1e4e410695d9706669d`. The desktop is a
 separate prerequisite for the hosted view. The original methods come
-from [Library 5.3.0](https://github.com/sgttomas/chirality-library/tree/fc683dce2c55a99fb90a042a4bb845a6f0152818)
-at `fc683dce2c55a99fb90a042a4bb845a6f0152818`. Compare
+from [Library 5.4.0](https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc)
+at `f07ba047d05c061531b3fb4cf20a43d592a39fdc`. Compare
 [upstream.json](../frontend/upstream.json) and the
 [Library pin](../methods/library.json) with the actual sources before
 changing either. Project authoring uses the same Library revision.
@@ -35,7 +35,7 @@ reloading clears unsaved work. Reopening a comparison restores its two
 arrangements and notes. The case does not include conversations or a
 copy of every method in the window.
 
-The 32 supplied Skills retain the Library 5.3.0 release files byte for
+The 32 supplied Skills retain the Library 5.4.0 release files byte for
 byte, including **Engineer the environment** and its companion comparison
 guide. Read **Source and conditions** for the qualified identity, revision,
 original package digest and links to shared prerequisites. **Show source**
@@ -117,9 +117,12 @@ App repository root (with Git/HEAD, Python 3.12+, PyYAML and the
 selected Library checkout at the absolute path `LIBRARY_ROOT`), run:
 
 ```sh
-PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project . neighborhood DEL-nn-nn
-PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project . touches origin/main...HEAD
+PYTHONPATH="$LIBRARY_ROOT" python3 -B -P -m tools.deliverables --project . neighborhood DEL-nn-nn
+PYTHONPATH="$LIBRARY_ROOT" python3 -B -P -m tools.deliverables --project . touches origin/main...HEAD
 ```
+
+Keep `-B` when running the Library's tools. Without it Python writes files
+beside them, and the build then refuses that Library as altered.
 
 Use a clean App tree without other projects inside it; the query walks
 ignored directories too. If a staged copy is present, leave it intact:
@@ -154,8 +157,8 @@ With the project Library selected per [AGENTS.md](../AGENTS.md), check the
 actual default entry from the App root.
 
 ```sh
-python3 "$LIBRARY_ROOT/tools/validation/validate_decomposition_registers.py" execution --families XRG,STR
-python3 "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execution --strict
+python3 -B "$LIBRARY_ROOT/tools/validation/validate_decomposition_registers.py" execution --families XRG,STR
+python3 -B "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execution --strict
 ```
 
 ## Hosted verification

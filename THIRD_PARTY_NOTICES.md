@@ -41,8 +41,8 @@ SOFTWARE.
 
 ## Chirality Library and the standalone instrument
 
-Skills from [Chirality Library 5.3.0](https://github.com/sgttomas/chirality-library/tree/fc683dce2c55a99fb90a042a4bb845a6f0152818)
-retain the source and [MIT licence](https://github.com/sgttomas/chirality-library/blob/fc683dce2c55a99fb90a042a4bb845a6f0152818/LICENSE.md)
+Skills from [Chirality Library 5.4.0](https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc)
+retain the source and [MIT licence](https://github.com/sgttomas/chirality-library/blob/f07ba047d05c061531b3fb4cf20a43d592a39fdc/LICENSE.md)
 of the supplied edition. Each Library ZIP includes the licence and a
 source record alongside the Skill folder.
 The standalone file embeds the App licence and the notices for the

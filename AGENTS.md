@@ -6,7 +6,7 @@ metadata:
   surface: standing
   upstream:
     source: skills/project-setup/resources/project-entry.md
-    edition: library-v5.3.0
+    edition: library-v5.4.0
 ---
 # Working in chirality-app
 
@@ -58,10 +58,11 @@ changes scope or fit.
 ## Library source and methods
 
 For project work and supplied Skills use `sgttomas/chirality-library`
-at `library-v5.3.0` (`fc683dce2c55a99fb90a042a4bb845a6f0152818`).
+at `library-v5.4.0` (`f07ba047d05c061531b3fb4cf20a43d592a39fdc`).
 The product pin is in `methods/library.json`.
 Verify the selected checkout with `git -C "$LIBRARY_ROOT" rev-parse HEAD`
-and check for local differences before relying on it.
+and check for local differences before relying on it. A release folder has
+no Git history. Check it with `LIBRARY_SOURCE="$LIBRARY_ROOT" npm run catalog`.
 Read `agents/AGENT_<ROLE>.md` once before work and discover Skills through
 `skills/index.json` by `Skill: <name>` or qualified identity.
 Read each package’s `SKILL.md`, needed resources and `execution.json`.
@@ -81,6 +82,23 @@ owner review. Any work here by Root or another project needs App
 authority, App PR and review rules and clearance for public material.
 No access to other sessions or issue-writing grant follows.
 
+## Before you finish
+
+Whoever does the work closes it, before reporting it done and before its
+thread is settled.
+
+1. **Reconcile.** Apply `bounded-reconciliation` before merge, and again if the
+   work has changed since. State in the PR what you compared and corrected, or
+   that nothing needed correcting. The integrator does not merge without this.
+2. **Clean up.** Remove what you created or downloaded: scratch, clones,
+   downloads, build output, worktrees and branches. This includes reviews and
+   abandoned work. First check for uncommitted or unpushed work and anything
+   still in use. Delete by full path, in a command of its own. If a deletion
+   is refused, do not work around it. Report what is left, its size and who
+   will remove it.
+
+Before downloading, look for an existing copy.
+
 ## How the work is organised
 
 The scope governs. Read it and the declared needs before the code. See the
@@ -99,9 +117,14 @@ in the PR and derive views as needed. No parallel registers, handoff
 chains or hand-maintained progress or lifecycle state. Keep credentials
 and private material out of public work. Before moving or retiring a
 holding, inspect affected uses and establish its replacement or
-historical standing, recoverability and authority to remove it. Once
-work is integrated, remove unused scratch, worktrees, branches and build
-output; the delegating agent cleans up for its children and reviewers.
+historical standing, recoverability and authority to remove it.
+
+[Cleanup](#before-you-finish) includes the temporary folders your tools
+make. Keep and report uncommitted or unpushed work, and what a review that
+is open or due, a named consumer or recovery needs. Remove worktrees and
+branches with Git and without forcing, so that Git can refuse over unsaved
+work. The delegating agent checks this for children and reviewers and
+removes what they could not.
 
 ## How to work
 

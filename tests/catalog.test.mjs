@@ -18,7 +18,7 @@ import pin from "../methods/library.json" with { type: "json" };
 
 const source = process.env.LIBRARY_SOURCE;
 const read = (p) => readFileSync(join(source, p), "utf8");
-const commit = "fc683dce2c55a99fb90a042a4bb845a6f0152818";
+const commit = "f07ba047d05c061531b3fb4cf20a43d592a39fdc";
 const original = `https://github.com/sgttomas/chirality-library/blob/${commit}/`;
 
 test("App entry and supplied Skills use the same Library and Agent 0 can reach the Framework", () => {
@@ -31,8 +31,11 @@ test("App entry and supplied Skills use the same Library and Agent 0 can reach t
     assert.deepEqual(upstream, { source: template, edition: pin.tag });
   }
   assert(standing.includes(`at \`${pin.tag}\` (\`${pin.commit}\`)`));
-  const organisation = (doc) => doc.split("## How agents are organised\n")[1].split("\n## ")[0];
-  assert.equal(organisation(standing), organisation(read(template)));
+  for (const heading of ["How agents are organised", "Before you finish"]) {
+    // The template holds the passages inside a code block, so its fence ends the last one.
+    const passage = (doc, end) => doc.split(`## ${heading}\n`)[1].split(end)[0].trim();
+    assert.equal(passage(standing, "\n## "), passage(read(template), /\n(?:## |```)/));
+  }
 
   const role = "agents/AGENT_HELP_HUMAN.md";
   const framework = "docs/thesis/CHIRALITY_FRAMEWORK.md";
@@ -42,7 +45,7 @@ test("App entry and supplied Skills use the same Library and Agent 0 can reach t
   assert(files.has(framework));
 });
 
-test("Library 5.3.0's verified Skills enter the desk unchanged with explicit execution limits", () => {
+test("Library 5.4.0's verified Skills enter the desk unchanged with explicit execution limits", () => {
   const { methods, notice } = catalogue(source);
   const release = JSON.parse(read("skills/index.json")).methods;
   const trusted = JSON.parse(read("skills/integrity.json")).packages;
@@ -74,7 +77,7 @@ test("Library 5.3.0's verified Skills enter the desk unchanged with explicit exe
     const pkg = methods.find((m) => m.name === row.name);
     assert(pkg);
     assert.deepEqual(Object.keys(pkg.files).sort(), row.resources);
-    assert.equal(pkg.origin.release, "library-v5.3.0");
+    assert.equal(pkg.origin.release, "library-v5.4.0");
     assert.equal(pkg.origin.commit, commit);
     assert.equal(pkg.origin.path, "skills/" + row.name + "/SKILL.md");
     assert.equal(pkg.origin.identity, "chirality-library:bundled:skill:" + row.name);
@@ -139,5 +142,5 @@ test("a missing condition, extra entry, changed bytes, symlink or changed execut
   writeFileSync(extra, "different method");
   assert.throws(() => catalogue(folder), /extra/);
   rmSync(extra);
-  assert.equal(inventory(folder).size, 469);
+  assert.equal(inventory(folder).size, pin.files);
 });
