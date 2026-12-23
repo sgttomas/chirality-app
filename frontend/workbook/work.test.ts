@@ -241,6 +241,23 @@ it("keeps a renamed sheet apart from a new one that its callers now name", async
   ]);
 });
 
+it("reads a row as rewritten when its words and its link both changed", async () => {
+  const loads = schedule("P", 100, [0.8]);
+  const summary = (word: string, link: string) => ({ A1: "Area", A2: word, B2: f(link) });
+  const { changes } = await books(
+    { Summary: summary("Load", "Loads!C5"), Loads: loads },
+    {
+      Summary: summary("Cable", "Cables!B4"),
+      Loads: loads,
+      Cables: schedule("C", 300, [1.7, 2.4]),
+    },
+  );
+  expect(changes).toMatchObject([
+    { kind: "entered", sheet: "Summary", row: 1, col: 0 },
+    { kind: "entered", sheet: "Summary", row: 1, col: 1 },
+  ]);
+});
+
 describe("a sheet typed over beside its untouched copy", () => {
   const plan = schedule("P", 100, [0.5]);
   const [current, typed] = [

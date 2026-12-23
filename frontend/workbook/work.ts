@@ -9,7 +9,7 @@ import type { NamePair } from "./sheets";
 export interface Work {
   /** Lines deleted or inserted, and cells typed. A column is emptied in one go. */
   readonly cost: number;
-  /** The cells that changed, and the values in new lines. */
+  /** The cells typed one by one, in lines that were there and in new ones. */
   readonly touched: number;
   /** What the list of changes would show. */
   readonly entries: number;
@@ -74,10 +74,12 @@ export function measure(
       // The same reference redirected is one change, in however many sheets it is made.
       else fill(shift ?? `${after.name}!${written(before, old)}>${form}`);
     });
-    cost += newLines(pair, move, (cell) => {
+    const alone = newLines(pair, move, (cell) => {
       touched += 1;
       fill(typed(after, cell, 1));
     });
+    cost += alone.cost;
+    touched += alone.typed;
   }
   for (const [old, now] of names) {
     const home = { before: old.sheet ?? "", after: now.sheet ?? "" };
@@ -116,9 +118,9 @@ function newLines(
   [before, after]: SheetPair,
   move: SheetMove,
   value: (cell: BookCell) => void,
-): number {
+): { readonly cost: number; readonly typed: number } {
   const [rows, cols] = [new Set(move.row.added), new Set(move.col.added)];
-  if (rows.size === 0 && cols.size === 0) return 0;
+  if (rows.size === 0 && cols.size === 0) return { cost: 0, typed: 0 };
   const [then, now] = [keyed(before), keyed(after)];
   const was = [move.row, move.col].map(({ pairs }) => new Map([...pairs].map(([a, b]) => [b, a])));
   let alone = 0;
@@ -136,5 +138,5 @@ function newLines(
     else if (BESIDE.some(beside)) copied.add(row ? `row${cell.row}` : `col${cell.col}`);
     else alone += 1;
   }
-  return alone + copied.size;
+  return { cost: alone + copied.size, typed: alone };
 }
