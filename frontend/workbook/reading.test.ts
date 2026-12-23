@@ -2,7 +2,7 @@ import { initWasm } from "@betteroffice/xlsx";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { compareWorkbooks } from "./compare";
 import { pumpStation, writeBook, type Cells } from "./testBooks";
-import { books, f, list, open } from "./testChanges";
+import { books, column, f, list, open } from "./testChanges";
 
 // Whether the comparison finds the account of a workbook that took the least work.
 
@@ -89,6 +89,25 @@ describe("a table whose formulas each build on the one before", () => {
       expect.stringMatching(/^entered Demand!D2 =C2\*Inputs!\$B\$3 .* > =C2\*Inputs!\$B\$4\*1.1 /),
     ]);
   });
+});
+
+it("shows a formula typed over beside a year added where all years are alike", async () => {
+  const years = (count: number, typed: Cells = {}): Cells => ({
+    ...{ A1: "Year", B1: "Flow", C1: "Loss" },
+    ...Object.fromEntries(
+      Array.from({ length: count }, (_, at) => at + 2).flatMap((row) => [
+        [`A${row}`, row === 2 ? 2020 : f(`A${row - 1}+1`)],
+        [`B${row}`, 10],
+        [`C${row}`, f(`B${row}*0.3`)],
+      ]),
+    ),
+    ...typed,
+  });
+  const result = await books({ Demand: years(5) }, { Demand: years(6, { C4: 3 }) });
+  expect(list(result)).toEqual([
+    "entered Demand!C4 =B4*0.3 3 > 3",
+    expect.stringMatching(/^row-added Demand!A7 /),
+  ]);
 });
 
 describe("a list of links to another list", () => {
@@ -221,6 +240,25 @@ describe("a sheet that was renamed", () => {
       sheetsRenamed: [{ before: "Pump B", after: "Pump 1" }],
       changes: [],
     });
+  });
+  it("is told by what it holds when the only formula naming it names a new one", async () => {
+    const loads = (rating: number) => ({
+      ...column([1, 2, 3, 4, 5, 6]),
+      ...{ A9: "Largest", B9: rating, A10: "Total", B10: f("SUM(B3:B9)") },
+    });
+    const result = await books(
+      { Summary: { A1: "Load", B1: f("Loads!B10") }, Loads: loads(14) },
+      {
+        Summary: { A1: "Load", B1: f("Cables!B2") },
+        "Loads rev B": loads(99),
+        Cables: { A1: "Cable", B1: 40, A2: "Total", B2: f("B1*2") },
+      },
+    );
+    expect(result.sheetsRenamed).toEqual([{ before: "Loads", after: "Loads rev B" }]);
+    expect(done(list(result))).toEqual([
+      expect.stringMatching(/^entered Summary!B1 =Loads!B10 .* > =Cables!B2 80$/),
+      "entered Loads rev B!B9 14 > 99",
+    ]);
   });
   it("is followed when the formula that names it moved down a row", async () => {
     const result = await books(

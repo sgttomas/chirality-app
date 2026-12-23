@@ -68,6 +68,24 @@ describe("a formula changed and filled down", () => {
     expect(kinds(changes)).toEqual(["entered"]);
     expect(changes).toHaveLength(ROWS.length);
   });
+  it("is entered in every sheet it was made in, and so is a name that changed too", async () => {
+    const book = (at: string) => ({
+      Factors: factors(false, false),
+      ...Object.fromEntries(
+        ["North", "South", "East", "West"].map((name) => [
+          name,
+          loads((row) => `C${row}*Factors!${at}`),
+        ]),
+      ),
+    });
+    const result = await books(book("$B$3"), book("$B$4"), [
+      { Rate: "Factors!$B$3" },
+      { Rate: "Factors!$B$4" },
+    ]);
+    expect(kinds(list(result))).toEqual(["entered"]);
+    expect(result.changes).toHaveLength(4 * ROWS.length);
+    expect(result.names).toEqual([{ name: "Rate", before: "Factors!$B$3", after: "Factors!$B$4" }]);
+  });
   it("is still told from a row that went in above the factor", async () => {
     const changes = list(
       await books(
@@ -97,4 +115,41 @@ it("shows a column emptied while a filled formula changed too", async () => {
   );
   expect(changes.filter((change) => !change.startsWith("entered"))).toEqual([]);
   expect(changes).toHaveLength(ROWS.length * 2);
+});
+
+it("shows a column emptied while a row went in, and not what refers to either", async () => {
+  const plant = (tags: readonly number[], cost: boolean) => {
+    const at = tags.map((tag, index) => [tag, index + 2] as const);
+    const end = tags.length + 2;
+    return {
+      Loads: {
+        ...{ A1: "Tag", B1: "kW", C1: "Cost", [`A${end}`]: "Total" },
+        ...{ [`B${end}`]: f(`SUM(B2:B${end - 1})`), [`C${end}`]: f(`SUM(C2:C${end - 1})`) },
+        ...Object.fromEntries(
+          at.flatMap(([tag, row]) => [
+            [`A${row}`, `P-${tag}`],
+            [`B${row}`, 5 + tag],
+            ...(cost ? [[`C${row}`, f(`B${row}*120`)] as const] : []),
+          ]),
+        ),
+      },
+      Cables: Object.fromEntries(
+        at.flatMap(([, row]) => [
+          [`A${row}`, f(`Loads!A${row}`)],
+          [`B${row}`, f(`Loads!B${row}*1.6`)],
+        ]),
+      ),
+      Summary: { A1: "Cost", B1: f(`Loads!C${end}`) },
+    };
+  };
+  const tags = Array.from({ length: 12 }, (_, at) => at + 1);
+  const result = await books(plant(tags, true), plant([1, 2, 3, 99, ...tags.slice(3)], false));
+  expect(list(result).filter((change) => !/^(calculated|moved) /.test(change))).toEqual([
+    ...[2, 3, 4].map((row) => expect.stringMatching(`^entered Loads!C${row} .* > nothing$`)),
+    expect.stringMatching(/^row-added Loads!A5 /),
+    ...tags
+      .slice(3)
+      .map((tag) => expect.stringMatching(`^entered Loads!C${tag + 2} .* > nothing$`)),
+    expect.stringMatching(/^row-added Cables!A5 /),
+  ]);
 });

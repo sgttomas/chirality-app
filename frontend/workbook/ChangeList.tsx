@@ -27,6 +27,19 @@ export function ChangeList(props: {
   const entered =
     result?.changes.filter((change) => change.kind !== "calculated" && change.kind !== "moved") ??
     [];
+  const [names, movedNames] = [false, true].map((follows) =>
+    (result?.names ?? [])
+      .filter((name) => (name.moved ?? false) === follows)
+      .map(({ name, before, after }) =>
+        before === null
+          ? gt`Name added: ${{ name }} is ${{ after }}`
+          : after === null
+            ? gt`Name removed: ${{ name }} was ${{ before }}`
+            : follows
+              ? gt`Name moved: ${{ name }} was ${{ before }}, is ${{ after }}`
+              : gt`Name changed: ${{ name }} was ${{ before }}, is ${{ after }}`,
+      ),
+  );
   const rest = result
     ? [
         ...result.sheetsAdded.map((sheet) => gt`Sheet added: ${{ sheet }}`),
@@ -34,16 +47,11 @@ export function ChangeList(props: {
         ...result.sheetsRenamed.map(
           (sheet) => gt`Sheet renamed: ${{ before: sheet.before }} to ${{ after: sheet.after }}`,
         ),
-        ...result.names.map(({ name, before, after }) =>
-          before === null
-            ? gt`Name added: ${{ name }} is ${{ after }}`
-            : after === null
-              ? gt`Name removed: ${{ name }} was ${{ before }}`
-              : gt`Name changed: ${{ name }} was ${{ before }}, is ${{ after }}`,
-        ),
+        ...names!,
       ]
     : [];
-  const empty = result !== null && result.changes.length === 0 && rest.length === 0;
+  const empty =
+    result !== null && result.changes.length === 0 && rest.length === 0 && movedNames!.length === 0;
   return (
     <section
       aria-label={gt`Changes`}
@@ -85,31 +93,37 @@ export function ChangeList(props: {
         <p className="px-3 pb-3 text-xs text-muted-foreground">{gt`No cells differ.`}</p>
       ) : (
         <div className="min-h-0 overflow-y-auto pb-2">
-          {rest.map((text) => (
-            <p key={text} className="px-3 py-1 text-xs">
-              {text}
-            </p>
-          ))}
+          <Lines texts={rest} />
           <Part title={gt`Entered`} line="entered" changes={entered} {...props} />
           <Part title={gt`Recalculated`} line="calculated" changes={calculated} {...props} />
-          <Part title={gt`References moved`} changes={moved} {...props} />
+          <Part title={gt`References moved`} changes={moved} names={movedNames!} {...props} />
         </div>
       )}
     </section>
   );
 }
 
+const Lines = (props: { readonly texts: readonly string[] }) =>
+  props.texts.map((text) => (
+    <p key={text} className="px-3 py-1 text-xs">
+      {text}
+    </p>
+  ));
+
 function Part(props: {
   readonly title: string;
   /** How the sheet marks these cells. Without marks the part starts closed. */
   readonly line?: keyof typeof MARK_LINES;
   readonly changes: readonly CellChange[];
+  readonly names?: readonly string[];
   readonly selected: { readonly sheet: string; readonly row: number; readonly col: number } | null;
   readonly onOpen: (change: CellChange) => void;
 }) {
   const gt = useGT();
   const [shown, setShown] = useState(SHOWN);
-  if (props.changes.length === 0) return null;
+  const names = props.names ?? [];
+  const count = props.changes.length + names.length;
+  if (count === 0) return null;
   const rest = props.changes.length - shown;
   const mark = props.line && MARK_LINES[props.line];
   return (
@@ -126,10 +140,11 @@ function Part(props: {
           />
         ) : null}
         <h3>
-          {props.title} <span className="tabular-nums">{props.changes.length}</span>
+          {props.title} <span className="tabular-nums">{count}</span>
         </h3>
         <ChevronRightIcon aria-hidden="true" className="size-3 group-open/part:rotate-90" />
       </summary>
+      <Lines texts={names} />
       <ul>
         {props.changes.slice(0, shown).map((change) => (
           <li key={`${change.kind}:${change.sheet}:${change.row}:${change.col}`}>

@@ -17,7 +17,7 @@ export interface Work {
   readonly open: number;
 }
 
-/** A change filled across many cells of a sheet takes no more than three made one by one. */
+/** One change filled across many cells takes no more than three made one by one. */
 const FILLED = 3;
 
 const lostIn = (cell: BookCell) => (cell.formula?.split("#REF!").length ?? 1) - 1;
@@ -33,10 +33,7 @@ export function measure(
   let open = 0;
   const emptied = new Set<string>();
   const filled = new Map<string, number>();
-  const fill = (sheet: string, change: string) => {
-    const key = `${sheet}!${change}`;
-    filled.set(key, (filled.get(key) ?? 0) + 1);
-  };
+  const fill = (change: string) => filled.set(change, (filled.get(change) ?? 0) + 1);
   for (const pair of pairs) {
     const [before, after] = pair;
     const home = { before: before.name, after: after.name };
@@ -56,14 +53,15 @@ export function measure(
       }
       const written = offsets(now.formula, after.name, now);
       if (!old || old.formula === null) {
-        fill(after.name, `+${written}`);
+        fill(`${after.name}!${written}`);
         return;
       }
       const shift = redirected(old.formula, now.formula, home, reading);
       if (shift !== null) open += 1;
       // Nobody types a lost reference, so an account that leaves one unexplained is a poor one.
       if (lostIn(now) > lostIn(old)) cost += RENAMING;
-      else fill(after.name, shift ?? `${offsets(old.formula, before.name, old)}>${written}`);
+      // The same reference redirected is one change, in however many sheets it is made.
+      else fill(shift ?? `${after.name}!${offsets(old.formula, before.name, old)}>${written}`);
     });
     cost += newLines(after, move.row.added, move.col.added);
   }
@@ -75,7 +73,7 @@ export function measure(
     if (shift === null) cost += 1;
     else {
       open += 1;
-      fill("", shift);
+      fill(shift);
     }
   }
   for (const count of filled.values()) cost += Math.min(count, FILLED);

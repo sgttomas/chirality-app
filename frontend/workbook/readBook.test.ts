@@ -28,6 +28,12 @@ describe("an error", () => {
   });
 });
 
+it("does not name a cell by an error beside it", async () => {
+  const basis = (rate: number) => ({ S: { A1: "Rate", B1: { error: "#N/A" }, C1: rate } });
+  const { changes } = await books(basis(1), basis(2));
+  expect(changes).toMatchObject([{ label: "Rate", row: 0, col: 2 }]);
+});
+
 it("keeps the empty results of an array formula", async () => {
   const book = (middle: number) => ({
     S: { A1: 1, A2: middle, A3: 1, B1: f('IF(A1:A3=0,"",A1:A3*2)', "B1:B3") },

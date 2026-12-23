@@ -59,9 +59,15 @@ it("counts formulas that only follow moved cells when they would not fit", () =>
     const state = (at: number) => ({ text: "5", formula: `=Loads!B${at}` });
     return { ...entry(row, "", ""), kind: "moved", before: state(row + 1), after: state(row + 2) };
   });
-  const quote = quoteChanges({ ...nothing, changes: [...moved, entry(1, "90", "155")] });
+  const names = [
+    { name: "Rate", before: "Basis!$B$4", after: "Basis!$B$5" },
+    { name: "Flow", before: "Basis!$B$8", after: "Basis!$B$9", moved: true },
+  ];
+  const quote = quoteChanges({ ...nothing, changes: [...moved, entry(1, "90", "155")], names });
   expect(quote).toContain("Entered  'Load list'!B2  Rate   90      155");
-  expect(quote).toContain("References moved, same result: 2000 formulas");
+  expect(quote).toContain("References moved, same result: 2001");
+  expect(quote).toContain("Name changed: Rate was Basis!$B$4, is Basis!$B$5");
+  expect(quoteChanges({ ...nothing, names })).toContain("Name moved: Flow was Basis!$B$8");
 });
 
 it("shows the results of a formula that stayed the same while its cells moved away", () => {

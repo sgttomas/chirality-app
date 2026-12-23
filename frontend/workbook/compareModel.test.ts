@@ -232,7 +232,8 @@ function workOf(changes: readonly CellChange[], after: Book) {
 it("lists every edit, whatever rows and columns came or went", { timeout: 60_000 }, () => {
   let edits = 0;
   let open = 0;
-  for (let trial = 1; trial <= 2_500; trial += 1) {
+  // The last is one that once settled for an account dearer than what was done.
+  for (const trial of [...Array.from({ length: 2_500 }, (_, at) => at + 1), 15_244]) {
     const { before, after, wanted, exact, work, log } = history(trial);
     const { changes } = compareWorkbooks(before, after);
     const entered = changes

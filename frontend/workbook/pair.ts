@@ -53,12 +53,14 @@ export const RENAMING = 3;
 
 /**
  * Pairs lines by the work it saves. A line that went and one that came cost one each and every
- * cell filled; a pair costs the cells that differ.
+ * cell filled; a pair costs the cells that differ. A column is `emptied` in one go.
  */
-export function savingOf(before: Line, after: Line) {
+export function savingOf(before: Line, after: Line, emptied: boolean) {
   const [old, now] = [before.holds.length, after.holds.length];
   if (before.key === after.key) return 2 + now;
-  const differ = Math.max(old, now) - common(before.holds, after.holds);
+  const cleared = Math.max(0, old - now);
+  const differ =
+    now - common(before.holds, after.holds) + (emptied ? Math.min(1, cleared) : cleared);
   const renamed =
     Math.min(before.words.length, after.words.length) - common(before.words, after.words);
   return 2 + now - differ - renamed * (RENAMING - 1);

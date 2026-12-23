@@ -42,6 +42,8 @@ export interface NameChange {
   readonly name: string;
   readonly before: string | null;
   readonly after: string | null;
+  /** It reads differently because the cells it names moved. */
+  readonly moved?: boolean;
 }
 /**
  * `entered`: somebody changed what is in the cell. `calculated`: the same formula gives another
@@ -143,16 +145,13 @@ export function compareWorkbooks(before: Book, after: Book): WorkbookChanges {
       .filter(([old, now]) => old.name !== now.name)
       .map(([old, now]) => ({ before: old.name, after: now.name })),
     names: [
-      ...names.pairs
-        .filter(
-          ([old, now]) =>
-            carry(old.refersTo, old.sheet ?? "", reading) !== spell(now.refersTo, now.sheet ?? ""),
-        )
-        .map(([old, now]) => ({
-          name: showName(now),
-          before: old.refersTo,
-          after: now.refersTo,
-        })),
+      ...names.pairs.flatMap(([old, now]) => {
+        const next = spell(now.refersTo, now.sheet ?? "");
+        const moved = carry(old.refersTo, old.sheet ?? "", reading) === next;
+        if (moved && spell(old.refersTo, old.sheet ?? "") === next) return [];
+        const change = { name: showName(now), before: old.refersTo, after: now.refersTo };
+        return moved ? { ...change, moved } : change;
+      }),
       ...names.removed.map((name) => ({
         name: showName(name),
         before: name.refersTo,

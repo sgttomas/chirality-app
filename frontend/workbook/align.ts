@@ -1,4 +1,5 @@
 import { likenessOf, pairLines, savingOf, type Line } from "./pair";
+import { LAST } from "./references";
 
 // Matches the rows, or the columns, of two versions of a sheet, and says where a reference to one of
 // them may point afterwards. Blank lines hold nothing to match, so their place follows from the
@@ -167,7 +168,8 @@ export function matchLines(
     const said = named.get(line);
     return said ? (said.to.get(null) ?? 0) + (said.before.get(next) ?? 0) : 0;
   };
-  const worth = full ? savingOf : likenessOf;
+  const worth = (old: Line, now: Line) =>
+    full ? savingOf(old, now, last === LAST.col) : likenessOf(old, now);
   const matched = pairLines(
     before,
     after,

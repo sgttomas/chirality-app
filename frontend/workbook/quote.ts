@@ -104,34 +104,31 @@ const ORDER = (change: CellChange) => ["calculated", "moved"].indexOf(change.kin
 
 /** The changes as one table; null when it would not fit whole. */
 export function quoteChanges(result: WorkbookChanges): string | null {
-  return (
-    changesTable(result, result.changes) ??
-    changesTable(
-      result,
-      result.changes.filter((change) => change.kind !== "moved"),
-    )
-  );
+  return changesTable(result, true) ?? changesTable(result, false);
 }
 
-function changesTable(result: WorkbookChanges, listed: readonly CellChange[]): string | null {
+/** With what only follows moved cells listed, or counted. */
+function changesTable(result: WorkbookChanges, moved: boolean): string | null {
+  const listed = result.changes.filter((change) => moved || change.kind !== "moved");
+  const names = result.names.filter((name) => moved || !name.moved);
   const row = (change: CellChange) => {
     const { before, after } = changeText(change);
     const place = `${sheetPrefix(change.sheet)}${changePlace(change)}`;
     return [KINDS[change.kind], place, line(change.label), line(before), line(after)];
   };
   const changes = listed.toSorted((a, b) => ORDER(a) - ORDER(b));
-  const left = result.changes.length - listed.length;
+  const left = result.changes.length - listed.length + result.names.length - names.length;
   const rest = [
-    ...(left ? [`References moved, same result: ${left} formulas`] : []),
+    ...(left ? [`References moved, same result: ${left}`] : []),
     ...result.sheetsAdded.map((sheet) => `Sheet added: ${sheet}`),
     ...result.sheetsRemoved.map((sheet) => `Sheet removed: ${sheet}`),
     ...result.sheetsRenamed.map((sheet) => `Sheet renamed: ${sheet.before} to ${sheet.after}`),
-    ...result.names.map(({ name, before, after }) =>
+    ...names.map(({ name, before, after, moved: follows }) =>
       before === null
         ? `Name added: ${name} is ${after}`
         : after === null
           ? `Name removed: ${name} was ${before}`
-          : `Name changed: ${name} was ${before}, is ${after}`,
+          : `Name ${follows ? "moved" : "changed"}: ${name} was ${before}, is ${after}`,
     ),
   ];
   const text = [

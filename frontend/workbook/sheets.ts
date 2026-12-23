@@ -107,7 +107,11 @@ export function pairSheets(before: readonly BookSheet[], after: readonly BookShe
       }),
     )
     .filter(({ share, named }) => share > 0.5 || named > 0)
-    .sort((a, b) => b.named - a.named || b.close - a.close);
+    // What a sheet holds says more than where one formula points now.
+    .sort(
+      (a, b) =>
+        Number(b.share > 0.5) - Number(a.share > 0.5) || b.named - a.named || b.close - a.close,
+    );
   for (const { old, now } of alike) if (left.before.has(old) && left.after.has(now)) take(old, now);
   return pairs;
 }

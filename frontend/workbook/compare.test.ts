@@ -469,6 +469,25 @@ it("lists names that point elsewhere, came or went", async () => {
   ]);
 });
 
+it("lists a name that follows its cell apart from those that point elsewhere", async () => {
+  const sheet = (rows: readonly number[]) => ({
+    S: Object.fromEntries(
+      rows.flatMap((value, at) => [
+        [`A${at + 1}`, `Rate ${value}`],
+        [`B${at + 1}`, value],
+      ]),
+    ),
+  });
+  const { names } = await books(sheet([1, 2, 3]), sheet([1, 9, 2, 3]), [
+    { First: "S!$B$1", Second: "S!$B$2", Third: "S!$B$3" },
+    { First: "S!$B$1", Second: "S!$B$3", Third: "S!$B$2" },
+  ]);
+  expect(names).toEqual([
+    { name: "Second", before: "S!$B$2", after: "S!$B$3", moved: true },
+    { name: "Third", before: "S!$B$3", after: "S!$B$2" },
+  ]);
+});
+
 it("blanks cell references and nothing that only looks like one", () => {
   expect(formulaShape('IF(A1="Stations!H9",LOG10(A2),Table1[H9])+[1]S!H9+Q1!$B$2')).toBe(
     'IF(@="Stations!H9",LOG10(@),Table1[H9])+[1]S!H9+@',
