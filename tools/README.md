@@ -117,9 +117,12 @@ App repository root (with Git/HEAD, Python 3.12+, PyYAML and the
 selected Library checkout at the absolute path `LIBRARY_ROOT`), run:
 
 ```sh
-PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project . neighborhood DEL-nn-nn
-PYTHONPATH="$LIBRARY_ROOT" python3 -P -m tools.deliverables --project . touches origin/main...HEAD
+PYTHONPATH="$LIBRARY_ROOT" python3 -B -P -m tools.deliverables --project . neighborhood DEL-nn-nn
+PYTHONPATH="$LIBRARY_ROOT" python3 -B -P -m tools.deliverables --project . touches origin/main...HEAD
 ```
+
+Keep `-B` when running the Library's tools. Without it Python writes files
+beside them, and the build then refuses that Library as altered.
 
 Use a clean App tree without other projects inside it; the query walks
 ignored directories too. If a staged copy is present, leave it intact:
@@ -154,8 +157,8 @@ With the project Library selected per [AGENTS.md](../AGENTS.md), check the
 actual default entry from the App root.
 
 ```sh
-python3 "$LIBRARY_ROOT/tools/validation/validate_decomposition_registers.py" execution --families XRG,STR
-python3 "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execution --strict
+python3 -B "$LIBRARY_ROOT/tools/validation/validate_decomposition_registers.py" execution --families XRG,STR
+python3 -B "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execution --strict
 ```
 
 ## Hosted verification
