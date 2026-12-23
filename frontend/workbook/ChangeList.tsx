@@ -1,5 +1,6 @@
 import { ChevronRightIcon, MessageSquarePlusIcon, XIcon } from "lucide-react";
 import { useGT } from "gt-react";
+import { useState } from "react";
 import { FileSurfaceAction } from "~/components/files/fileSurfaceChrome";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
@@ -108,7 +109,8 @@ function Part(props: {
 }) {
   const gt = useGT();
   if (props.changes.length === 0) return null;
-  const rest = props.changes.length - SHOWN;
+  const [shown, setShown] = useState(SHOWN);
+  const rest = props.changes.length - shown;
   const mark = props.line && MARK_LINES[props.line];
   return (
     <details open={mark !== undefined} className="group/part">
@@ -129,14 +131,22 @@ function Part(props: {
         <ChevronRightIcon aria-hidden="true" className="size-3 group-open/part:rotate-90" />
       </summary>
       <ul>
-        {props.changes.slice(0, SHOWN).map((change) => (
+        {props.changes.slice(0, shown).map((change) => (
           <li key={`${change.kind}:${change.sheet}:${change.row}:${change.col}`}>
             <Row change={change} selected={props.selected} onOpen={props.onOpen} />
           </li>
         ))}
       </ul>
       {rest > 0 ? (
-        <p className="px-3 py-1 text-2xs text-muted-foreground">{gt`${{ rest }} more`}</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="mx-1 text-2xs text-muted-foreground"
+          onClick={() => setShown(shown + SHOWN)}
+        >
+          {gt`${{ rest }} more`}
+        </Button>
       ) : null}
     </details>
   );

@@ -26,6 +26,8 @@ interface End {
   readonly index: number;
   readonly fixed: boolean;
 }
+/** The final row and column a sheet can have. */
+export const LAST = { row: 1_048_575, col: 16_383 };
 interface Reference {
   readonly sheet: string | null;
   /** None when the cells it named are gone. */
@@ -56,17 +58,20 @@ function reference(match: RegExpExecArray): Reference {
     const index = axis === "col" ? columnIndex(bare) : Number(bare) - 1;
     return [{ axis, index, fixed: text !== bare }];
   };
+  const range = c2 !== undefined || wc1 !== undefined || wr1 !== undefined;
+  const starts = [...end("col", c1 ?? wc1), ...end("row", r1 ?? wr1)];
+  const others = [...end("col", c2 ?? wc2), ...end("row", r2 ?? wr2)];
+  // `B9:A1` names the same cells as `A1:B9`, and `A1:A1048576` the same as `A:A`.
+  const sides = starts.map((start, at): readonly [End, End | undefined] =>
+    (others[at]?.index ?? start.index) < start.index ? [others[at]!, start] : [start, others[at]],
+  );
+  const part = sides.filter(
+    ([start, stop]) => start.index > 0 || stop?.index !== LAST[start.axis] || sides.length < 2,
+  );
   return {
     sheet: sheet ? plain(sheet.slice(0, -1)) : null,
-    ends: lost
-      ? []
-      : [
-          ...end("col", c1 ?? wc1),
-          ...end("row", r1 ?? wr1),
-          ...end("col", c2 ?? wc2),
-          ...end("row", r2 ?? wr2),
-        ],
-    range: c2 !== undefined || wc1 !== undefined || wr1 !== undefined,
+    ends: lost ? [] : [...part.map(([start]) => start), ...part.flatMap(([, stop]) => stop ?? [])],
+    range,
   };
 }
 
@@ -132,15 +137,10 @@ function parse(formula: string): (string | Reference)[] {
 }
 
 const LOST = "#REF!";
-/**
- * How to write references along the row, the column or both that a formula stands on, when they
- * stay on its own sheet: `own` marks those to that very line, which are the same wherever it goes;
- * `written` leaves all as they are, and `offset` counts from the line, as copied formulas do.
- */
-export interface View {
+/** The row, the column or both a formula stands on: a reference to it is the same wherever it goes. */
+export interface Own {
   readonly row?: number;
   readonly col?: number;
-  readonly as: "own" | "written" | "offset";
 }
 const write = (
   sheet: string,
@@ -159,20 +159,16 @@ const rewrite = (formula: string, home: string, put: (part: Reference, sheet: st
     })
     .join("\u0000");
 
-/** The end as the view writes it; null when the view leaves it to the reading. */
-function viewed(end: End, sheet: string, home: string, view: View | undefined): string | null {
-  const line = view?.[end.axis];
-  if (!view || line === undefined || sheet !== home.toLowerCase()) return null;
-  if (view.as === "own") return end.index === line ? "@" : null;
-  return view.as === "written" || end.fixed ? `${end.index}` : `~${end.index - line}`;
-}
+const isOwn = (end: End, sheet: string, home: string, own: Own | undefined) =>
+  own?.[end.axis] === end.index && sheet === home.toLowerCase();
 
 /** A formula with every reference spelled out, so that equal ones read alike. */
-export const spell = (formula: string, home: string, view?: View): string =>
+export const spell = (formula: string, home: string, own?: Own): string =>
   rewrite(formula, home, (part, sheet) =>
-    write(sheet, part, (end) => viewed(end, sheet, home, view) ?? end.index),
+    write(sheet, part, (end) => (isOwn(end, sheet, home, own) ? "@" : end.index)),
   );
 
+const AXES = ["row", "col"] as const;
 const roleOf = (part: Reference, at: number): Role =>
   part.range ? (at < part.ends.length / 2 ? "start" : "end") : "cell";
 
@@ -183,20 +179,20 @@ function lostOn(axis: End["axis"], part: Reference, settled: readonly (number | 
 }
 
 /** The same, for an old formula, after its references went where the reading says. */
-export const carry = (formula: string, home: string, reading: Reading, view?: View): string =>
+export const carry = (formula: string, home: string, reading: Reading, own?: Own): string =>
   rewrite(formula, home, (part, from) => {
     if (reading.removed.has(from)) return LOST;
     const move = reading.sheets.get(from);
     if (!move) return write(from, part);
-    const fixed = part.ends.map((end) => viewed(end, from, home, view));
+    const stays = part.ends.map((end) => isOwn(end, from, home, own));
     const settled = part.ends.map((end, at) => move[end.axis].place(end.index, roleOf(part, at)));
-    for (const axis of ["row", "col"] as const)
+    for (const axis of AXES)
       if (
-        !part.ends.some((end, at) => fixed[at] !== null && end.axis === axis) &&
+        !part.ends.some((end, at) => stays[at] && end.axis === axis) &&
         lostOn(axis, part, settled)
       )
         return LOST;
-    return write(move.name.toLowerCase(), part, (_, at) => fixed[at] ?? settled[at]!);
+    return write(move.name.toLowerCase(), part, (_, at) => (stays[at] ? "@" : settled[at]!));
   });
 
 /** Notes where each reference of an old formula points in the new one, if only those differ. */
@@ -232,9 +228,12 @@ export function compareTargets(
         note(sheet, end.axis, end.index, roleOf(part, place), next.ends[place]!.index);
       return;
     }
-    // Its rows went or its columns did.
+    // Its rows went or its columns did. Until the reading knows which, it may be either.
+    const settled = part.ends.map((end, at) => move[end.axis].place(end.index, roleOf(part, at)));
+    const known = AXES.filter((axis) => lostOn(axis, part, settled));
     const half = part.ends.length / 2;
     for (const [place, end] of part.ends.entries()) {
+      if (known.length > 0 && !known.includes(end.axis)) continue;
       note(sheet, end.axis, end.index, roleOf(part, place), null);
       // A range says which line went only when it covered no other.
       if (part.range && place < half && part.ends[half + place]!.index === end.index)
@@ -242,6 +241,10 @@ export function compareTargets(
     }
   });
 }
+
+/** The other sheets a formula names, in lower case. */
+export const sheetsNamed = (formula: string): readonly string[] =>
+  read(formula).flatMap((part) => (typeof part === "string" || !part.sheet ? [] : [part.sheet]));
 
 /** The formula with every reference blanked, to recognise a row whose formulas were renumbered. */
 export const formulaShape = remember((formula) =>

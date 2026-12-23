@@ -1,25 +1,27 @@
-import { claimKey, matchLines, type Claims, type Line } from "./align";
+import { claimKey, matchLines, type Claims, type Matched } from "./align";
 import type { BookCell, BookSheet } from "./compare";
 import { eachDifference, isWords, keyed, type SheetPair } from "./differences";
 import {
   carry,
   compareTargets,
   formulaShape,
+  LAST,
+  sheetsNamed,
   spell,
+  type Own,
   type Reading,
   type SheetMove,
-  type View,
 } from "./references";
+import { RENAMING, type Line } from "./pair";
 import type { NamePair } from "./sheets";
 
 // Finds where every row and column of a workbook went between two versions.
 
 type Axis = "row" | "col";
 const AXES = ["row", "col"] as const;
-const LAST = { row: 1_048_575, col: 16_383 };
 
-/** Stands numbers for what a cell holds, the same ones for equal contents. */
-type Contents = (cell: BookCell, axis: Axis) => readonly number[];
+/** Stands a number for what a cell holds, the same one for equal contents. */
+type Contents = (cell: BookCell, axis: Axis) => number;
 
 function numbering() {
   const ids = new Map<string, number>();
@@ -29,37 +31,41 @@ function numbering() {
     return id;
   };
 }
-const kindOf = (cell: BookCell) => (cell.array ? "a" : "f");
 
-/** A formula counts for its shape, and for each way the caller has of writing it out. */
 const contents =
   (
     number: (content: string) => number,
-    ...ways: readonly ((formula: string, cell: BookCell, axis: Axis) => string)[]
+    write: (formula: string, cell: BookCell, axis: Axis) => string,
   ): Contents =>
-  (cell, axis) => {
-    if (cell.formula === null) {
-      const id = number(cell.array ? "a" : `${typeof cell.value}:${String(cell.value)}`);
-      return [id, ...ways.map(() => id)];
-    }
-    const kind = kindOf(cell);
-    return [
-      number(`${kind}:${formulaShape(cell.formula)}`),
-      ...ways.map((way, at) => number(`${kind}${at}=${way(cell.formula!, cell, axis)}`)),
-    ];
-  };
+  (cell, axis) =>
+    number(
+      cell.formula === null
+        ? cell.array
+          ? "a"
+          : `${typeof cell.value}:${String(cell.value)}`
+        : `${cell.array ? "a" : "f"}=${write(cell.formula, cell, axis)}`,
+    );
 
-/** The rows or columns that hold something, in order. */
-function lines(sheet: BookSheet, axis: Axis, content: Contents): Line[] {
-  const held = new Map<number, { holds: number[]; words: number[] }>();
+/**
+ * The rows or columns that hold something, in order. Cells in lines of the other axis that came
+ * or went say nothing about this one.
+ */
+function lines(
+  sheet: BookSheet,
+  axis: Axis,
+  content: Contents,
+  without?: ReadonlySet<number>,
+): Line[] {
+  const all = new Map<number, { holds: number[]; words: number[] }>();
   for (const cell of sheet.cells) {
-    const line = held.get(cell[axis]) ?? { holds: [], words: [] };
-    const ids = content(cell, axis);
-    line.holds.push(...ids);
-    if (isWords(cell)) line.words.push(ids[0]!);
-    held.set(cell[axis], line);
+    const line = all.get(cell[axis]) ?? { holds: [], words: [] };
+    all.set(cell[axis], line);
+    if (without?.has(cell[axis === "row" ? "col" : "row"])) continue;
+    const held = content(cell, axis);
+    line.holds.push(held);
+    if (isWords(cell)) line.words.push(held);
   }
-  return [...held]
+  return [...all]
     .sort((a, b) => a[0] - b[0])
     .map(([index, { holds, words }]) => {
       holds.sort((a, b) => a - b);
@@ -92,55 +98,49 @@ type Kept = Map<
   { readonly number: (content: string) => number; readonly now: Map<string, Line[]> }
 >;
 /** The simplest account to start from: formulas count only for their shape. */
-function start({ pairs, removed }: Task, late: boolean): Reading {
+function start({ pairs, removed }: Task): Reading {
   const sheets = new Map(
     pairs.map(([before, after]): [string, SheetMove] => {
-      const content = contents(numbering());
+      const content = contents(numbering(), formulaShape);
       const axis = (key: Axis) =>
-        matchLines(lines(before, key, content), lines(after, key, content), LAST[key], late);
+        matchLines(lines(before, key, content), lines(after, key, content), LAST[key], false);
       return [before.name.toLowerCase(), { name: after.name, row: axis("row"), col: axis("col") }];
     }),
   );
   return { sheets, removed };
 }
 
-/**
- * A better account, given one: formulas count for where it says their references went. A sheet
- * whose formulas build on one another can bear out a wrong account of itself. `afresh` therefore
- * takes references within the sheet as they are written, and as they would be if copied.
- */
+/** A better account, given one: formulas count for where it says their references went. */
 function improve(
   { pairs, removed }: Task,
   kept: Kept,
   last: Judged,
-  { late, afresh }: { readonly late: boolean; readonly afresh: boolean },
+  { late, cited }: { readonly late: boolean; readonly cited: boolean },
 ): Reading {
   const sheets = new Map(last.reading.sheets);
   const reading = { sheets, removed };
-  // Each sheet goes by those already done, so that lists of links settle one after another.
+  // Each sheet goes by those already done, so that a list of links follows the list it names.
   for (const [before, after] of pairs) {
     const name = before.name.toLowerCase();
     const { number, now } = kept.get(name) ?? { number: numbering(), now: new Map() };
     kept.set(name, { number, now });
-    const views = afresh ? (["written", "offset"] as const) : (["own"] as const);
-    const content = (write: (formula: string, view: View) => string) =>
-      contents(
-        number,
-        ...views.map(
-          (as) => (formula: string, cell: BookCell, axis: Axis) =>
-            write(formula, { [axis]: cell[axis], as }),
-        ),
-      );
-    const old = content((formula, view) => carry(formula, before.name, reading, view));
-    const spelled = content((formula, view) => spell(formula, after.name, view));
-    const axis = (key: Axis) => {
-      const held = now.get(`${key}${afresh}`) ?? lines(after, key, spelled);
-      now.set(`${key}${afresh}`, held);
-      return matchLines(lines(before, key, old), held, LAST[key], late, {
+    const own = (cell: BookCell, axis: Axis): Own => ({ [axis]: cell[axis] });
+    const old = contents(number, (f, cell, axis) =>
+      carry(f, before.name, reading, own(cell, axis)),
+    );
+    const spelled = contents(number, (f, cell, axis) => spell(f, after.name, own(cell, axis)));
+    const axis = (key: Axis, other: Matched) => {
+      const all = other.added.length === 0;
+      const held =
+        (all ? now.get(key) : undefined) ?? lines(after, key, spelled, new Set(other.added));
+      if (all) now.set(key, held);
+      return matchLines(lines(before, key, old, new Set(other.removed)), held, LAST[key], late, {
         claims: last.claims.get(name)?.[key] ?? new Map(),
+        cited,
       });
     };
-    sheets.set(name, { name: after.name, row: axis("row"), col: axis("col") });
+    const row = axis("row", sheets.get(name)!.col);
+    sheets.set(name, { name: after.name, row, col: axis("col", row) });
   }
   return reading;
 }
@@ -168,7 +168,7 @@ function judge({ pairs, names }: Task, reading: Reading): Judged {
     const home = { before: pair[0].name, after: pair[1].name };
     eachDifference(pair, reading, (kind, _row, _col, old, now) => {
       if (kind !== "entered") return;
-      cells += 1;
+      cells += old && now && isWords(old) && isWords(now) ? RENAMING : 1;
       if (
         typeof old?.formula === "string" &&
         typeof now?.formula === "string" &&
@@ -198,6 +198,24 @@ function judge({ pairs, names }: Task, reading: Reading): Judged {
   return { reading, work: moves + cells, moves, open, claims };
 }
 
+/** The sheets in an order that puts those a sheet's formulas name before it, where one exists. */
+function byDependence(pairs: readonly SheetPair[]): readonly SheetPair[] {
+  const left = new Map(pairs.map((pair) => [pair[0].name.toLowerCase(), pair]));
+  const order: SheetPair[] = [];
+  const take = (name: string) => {
+    const pair = left.get(name);
+    if (!pair) return;
+    left.delete(name);
+    const named = new Set(
+      pair[0].cells.flatMap(({ formula }) => (formula ? sheetsNamed(formula) : [])),
+    );
+    for (const other of named) take(other);
+    order.push(pair);
+  };
+  for (const name of [...left.keys()]) take(name);
+  return order;
+}
+
 const samePairs = (a: Reading, b: Reading) =>
   [...a.sheets].every(([name, move]) =>
     AXES.every((axis) => {
@@ -218,7 +236,8 @@ const ENOUGH = 1_500_000;
  * lines that only hold formulas, can be matched in several ways, and an edit can look like a line
  * that moved. The account that would have taken somebody the least work wins.
  */
-export function readWorkbook(task: Task): Reading {
+export function readWorkbook(all: Task): Reading {
+  const task = { ...all, pairs: byDependence(all.pairs) };
   const simpler = (a: Judged, b: Judged) =>
     a.work < b.work || (a.work === b.work && a.moves < b.moves);
   const kept: Kept = new Map();
@@ -228,25 +247,18 @@ export function readWorkbook(task: Task): Reading {
     read += size;
     return judge(task, reading);
   };
-  let best: Judged | undefined;
-  let early: Reading | undefined;
+  let best = weighed(start(task));
+  // References from elsewhere count at first. Then each sheet goes by what it holds, as sheets that
+  // name each other, or themselves, can bear out a wrong account. Ties fall one way, then the other.
   for (const late of [false, true]) {
-    const first = start(task, late);
-    // Without equal lines there is only one way to pair them.
-    if (early && samePairs(early, first)) break;
-    early = first;
-    let last = weighed(first);
-    if (!best || simpler(last, best)) best = last;
-    for (const afresh of [false, true])
-      for (let pass = 0; pass < PASSES && last.open > 0 && read < ENOUGH; pass += 1) {
-        const how = { late, afresh: afresh && pass === 0 };
-        const next = weighed(improve(task, kept, last, how));
-        if (simpler(next, best)) best = next;
-        const settled = pass > 0 && samePairs(next.reading, last.reading);
-        last = next;
-        if (settled) break;
-      }
-    if (best.open === 0 || read >= ENOUGH) break;
+    let last = best;
+    for (let pass = 0; pass < PASSES && last.open > 0 && read < ENOUGH; pass += 1) {
+      const next = weighed(improve(task, kept, last, { late, cited: pass === 0 }));
+      if (simpler(next, best)) best = next;
+      const settled = pass > 0 && samePairs(next.reading, last.reading);
+      last = next;
+      if (settled) break;
+    }
   }
-  return best!.reading;
+  return best.reading;
 }

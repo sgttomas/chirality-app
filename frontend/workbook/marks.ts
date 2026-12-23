@@ -25,8 +25,18 @@ export function changeMarks(changes: readonly CellChange[], sheet: string): Mark
         range: {
           top: change.row,
           left: change.col,
-          bottom: change.kind === "column-added" ? 1048575 : change.row,
-          right: change.kind === "row-added" ? 16383 : change.col,
+          bottom:
+            change.kind === "column-added"
+              ? 1048575
+              : change.kind === "row-added"
+                ? (change.through ?? change.row)
+                : change.row,
+          right:
+            change.kind === "row-added"
+              ? 16383
+              : change.kind === "column-added"
+                ? (change.through ?? change.col)
+                : change.col,
         },
         entered: change.kind !== "calculated",
       },

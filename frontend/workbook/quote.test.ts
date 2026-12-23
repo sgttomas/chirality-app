@@ -31,7 +31,7 @@ it("puts entries first and keeps the spaces that were changed", () => {
   ).toMatchInlineSnapshot(`
     "Change        Cell            Label  Before     After
     Entered       'Load list'!B2  Rate   a  b       a b
-    Entered       'Load list'!B3  Rate   two lines  one
+    Entered       'Load list'!B3  Rate   two↵lines  one
     Recalculated  'Load list'!B1  Rate   2          4
 
     Sheet added: Notes
@@ -43,6 +43,21 @@ it("refuses what would not fit instead of cutting it", () => {
   const many = Array.from({ length: 2_000 }, (_, row) => entry(row, "before", "after"));
   expect(quoteChanges({ ...nothing, changes: many })).toBeNull();
   const cells = many.map(({ row }) => ({ row, col: 0, text: "some words", formula: "=A1+B1" }));
-  expect(quoteCells(cells, new Map())).toBeNull();
-  expect(quoteCells(cells.slice(0, 2), new Map())).toContain("A2    some words  =A1+B1");
+  expect(quoteCells(cells)).toBeNull();
+  expect(quoteCells(cells.slice(0, 2))).toContain("A2    some words  =A1+B1");
+});
+
+it("shows a line break inside a formula, where it can change what the formula means", () => {
+  const cell = { row: 0, col: 1, text: "0", formula: '=IF(A1="A\nB",1,0)' };
+  expect(quoteCells([cell])).toContain('=IF(A1="A↵B",1,0)');
+});
+
+it("counts formulas that only follow moved cells when they would not fit", () => {
+  const moved = Array.from({ length: 2_000 }, (_, row): CellChange => {
+    const state = (at: number) => ({ text: "5", formula: `=Loads!B${at}` });
+    return { ...entry(row, "", ""), kind: "moved", before: state(row + 1), after: state(row + 2) };
+  });
+  const quote = quoteChanges({ ...nothing, changes: [...moved, entry(1, "90", "155")] });
+  expect(quote).toContain("Entered  'Load list'!B2  Rate   90      155");
+  expect(quote).toContain("References moved, same result: 2000 formulas");
 });

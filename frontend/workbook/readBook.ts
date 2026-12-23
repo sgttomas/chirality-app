@@ -2,70 +2,50 @@ import type { WorkbookHandle } from "@betteroffice/xlsx";
 import { parseRange } from "~/components/files/office/sheet-cells";
 import { formulaText, type Book, type BookCell, type BookName } from "./compare";
 
-const READ_CELLS = 50_000;
-const MAX_CELLS = 5_000_000;
-
 /** Every filled cell of a workbook, sheet by sheet, hidden sheets included, and its names. */
 export function readBook(workbook: WorkbookHandle): Book {
-  const info = workbook.sheetInfo();
-  let total = 0;
-  const sheets = info.sheetNames.map((name, sheet) => {
-    const id = info.sheetIds[sheet]!;
-    // The sheet as stored from a row on, down to its first cell, which jumps over blank stretches.
-    const from = (top: number) => {
-      const exported = workbook.exportStructured({
-        scope: [{ sheet, range: `A${top + 1}:XFD1048576` }],
-        includeHiddenSheets: true,
-        includeHiddenRows: true,
-        includeHiddenColumns: true,
-        includeDefinedNames: false,
-        maxCells: 1,
-      });
-      if (!exported.ok) throw new Error(`Could not read ${name}`);
-      return exported.content.sheets[0];
-    };
-    const usedRange = from(0)?.usedRange;
-    const used = usedRange ? parseRange(usedRange) : undefined;
-    const cells: BookCell[] = [];
-    if (!used) return { id, name, cells };
-    const width = used.right - used.left + 1;
-    const step = Math.max(1, Math.floor(READ_CELLS / width));
-    for (let top = used.top; top <= used.bottom; top += step) {
-      const next = from(top)?.cells[0]?.anchor;
-      if (next?.kind !== "cell") break;
-      top = parseRange(next.a1)!.top;
-      total += width * Math.min(step, used.bottom - top + 1);
-      if (total > MAX_CELLS) throw new Error("too-large");
-      const read = workbook.readCells({
-        ranges: [
-          {
-            sheetId: id,
-            range: {
-              kind: "rowCol",
-              start: { row: top, col: used.left },
-              end: { row: Math.min(used.bottom, top + step - 1), col: used.right },
-            },
-          },
-        ],
-      });
-      if (!read.ok) throw new Error(`Could not read ${name}`);
-      read.ranges[0]?.cells.forEach((row, r) =>
-        row.forEach((cell, c) => {
-          const blank = cell.value.kind === "empty" || cell.value.value === "";
-          if (blank && cell.formula === null) return;
-          cells.push({
-            row: top + r,
-            col: used.left + c,
-            text: cell.displayText,
-            value: cell.value.kind === "empty" ? null : cell.value.value,
-            formula: cell.formula,
-          });
-        }),
-      );
+  const { sheetNames, sheetIds } = workbook.sheetInfo();
+  return {
+    sheets: sheetNames.map((name, sheet) => ({
+      id: sheetIds[sheet]!,
+      name,
+      cells: markArrays(workbook, sheet, readCells(workbook, sheet)),
+    })),
+    names: readNames(workbook, sheetNames),
+  };
+}
+
+/** The filled cells of a sheet, row by row. The engine hands over as many as fit in a page. */
+function readCells(workbook: WorkbookHandle, sheet: number): BookCell[] {
+  const cells: BookCell[] = [];
+  for (let top = 0; ;) {
+    const page = workbook.exportStructured({
+      scope: [{ sheet, range: `A${top + 1}:XFD1048576` }],
+      includeHiddenSheets: true,
+      includeHiddenRows: true,
+      includeHiddenColumns: true,
+      includeDefinedNames: false,
+      maxCells: 1_000_000,
+      maxBytes: 16_777_216,
+    });
+    if (!page.ok) throw new Error(`Could not read sheet ${sheet + 1}`);
+    let last = top;
+    for (const { anchor, displayText: text, formula, value: held } of page.content.sheets[0]
+      ?.cells ?? []) {
+      if (anchor.kind !== "cell") continue;
+      const { top: row, left: col } = parseRange(anchor.a1)!;
+      last = row;
+      if (held.kind === "unavailable") throw new Error(`Could not read ${anchor.a1}`);
+      const value = held.kind === "empty" ? null : held.value;
+      if (formula !== null || (value !== null && value !== ""))
+        cells.push({ row, col, text, value, formula });
     }
-    return { id, name, cells: markArrays(workbook, sheet, cells) };
-  });
-  return { sheets, names: readNames(workbook, info.sheetNames) };
+    if (!page.content.truncated) return cells;
+    if (last === top && top > 0) throw new Error(`Could not read row ${top + 1}`);
+    // The page may have ended within its last row, so the next one starts there.
+    while (cells.at(-1)?.row === last) cells.pop();
+    top = last;
+  }
 }
 
 /** A cell's formula as the cell shows it, or where its result comes from when an array fills it in. */
@@ -86,14 +66,14 @@ function markArrays(workbook: WorkbookHandle, sheet: number, cells: BookCell[]):
   return cells.map((cell) => (array(cell) ? { ...cell, array: true } : cell));
 }
 
-/** The names people give cells and constants, not the ones Excel keeps for printing and filters. */
+/** The names of cells and constants, hidden ones too, but for those Excel keeps for itself. */
 function readNames(workbook: WorkbookHandle, sheets: readonly string[]): BookName[] {
   const names: BookName[] = [];
   let offset: number | null = 0;
   while (offset !== null) {
     const page = workbook.listDefinedNames({ offset });
     for (const item of page.items)
-      if (!item.hidden && !item.name.toLowerCase().startsWith("_xlnm."))
+      if (!/^_xl/i.test(item.name))
         names.push({
           name: item.name,
           sheet: item.scope === null ? null : (sheets[item.scope] ?? null),

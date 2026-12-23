@@ -24,7 +24,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
-import { pumpStation, writeBook } from "./testBooks";
+import { pumpStation, writeBook, type Cells } from "./testBooks";
 
 // Generous, as the whole suite can share a busy machine.
 const WAIT = { timeout: 15_000 };
@@ -322,4 +322,36 @@ it("follows a save in a thread nobody has sent yet", { timeout: 90_000 }, async 
   files.save("Pumps.xlsx", await pumpStation({ flow: 300 }));
   window.dispatchEvent(new Event("focus"));
   await see(changes.getByText("Basis!B4Peak flow90→changed to300")).toBeVisible();
+});
+
+it("reaches every change, and quotes only what was selected", { timeout: 90_000 }, async () => {
+  const app = await openApp("many", "Now.xlsx");
+  using _environment = app.environment;
+  const inputs = (from: number): Cells =>
+    Object.fromEntries(Array.from({ length: 501 }, (_, at) => [`B${at + 2}`, at + from]));
+  using _files = workbooks({
+    "Now.xlsx": await writeBook({ S: { A1: "OK", ...inputs(1_000) } }),
+    "Old.xlsx": await writeBook({
+      S: { A1: { formula: "Inputs!A1" }, ...inputs(1) },
+      Inputs: { A1: "seen only in the other file" },
+    }),
+  });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  app.open();
+  await see(grid("S")).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Old.xlsx" }));
+  await see(changes.getByRole("heading", { name: "Entered 502" })).toBeVisible();
+  const last = changes.getByText("S!B502", { exact: true });
+  await see(last).not.toBeInTheDocument();
+  await userEvent.click(changes.getByRole("button", { name: "2 more" }));
+  await see(last).toBeInTheDocument();
+
+  await see(contents).toHaveTextContent("OKwas =Inputs!A1");
+  await userEvent.click(page.getByRole("button", { name: "Add to message" }));
+  const comments = () =>
+    useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? [];
+  await vi.waitFor(() => expect(comments()).toHaveLength(1), WAIT);
+  expect(comments()[0]!.diff).toBe("Cell  Value\nA1    OK");
 });

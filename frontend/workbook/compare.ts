@@ -60,6 +60,8 @@ export interface CellChange {
   /** Where to look now; for a removed line, where it was. */
   readonly row: number;
   readonly col: number;
+  /** For a run of blank lines, the last of them. */
+  readonly through?: number;
   /** The words beside the cell that say what it holds, when the row has any. */
   readonly label: string;
   readonly before: CellState | null;
@@ -180,6 +182,20 @@ function compareSheet(pair: SheetPair, reading: Reading): CellChange[] {
       ([line, text]) => [line, { text: text.join(", "), formula: null }] as const,
     );
   };
+  const nothing: CellState = { text: "", formula: null };
+  for (const [kind, axis, runs] of [
+    ["row-added", "row", move.row.blank.added],
+    ["row-removed", "row", move.row.blank.removed],
+    ["column-added", "col", move.col.blank.added],
+    ["column-removed", "col", move.col.blank.removed],
+  ] as const)
+    for (const [first, through] of runs) {
+      const states = kind.endsWith("-added")
+        ? { before: null, after: nothing }
+        : { before: nothing, after: null };
+      const at = { row: 0, col: 0, [axis]: first };
+      changes.push({ kind, sheet: after.name, ...at, through, label: "", ...states });
+    }
   for (const [row, state] of whole(after, "row", move.row.added))
     change("row-added", row, 0, "", { before: null, after: state });
   for (const [row, state] of whole(before, "row", move.row.removed))

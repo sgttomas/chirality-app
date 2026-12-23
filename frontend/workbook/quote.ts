@@ -25,8 +25,8 @@ export function rangeAddress(range: CellRange): string {
 export const quotedAddress = (sheet: string, range: CellRange) =>
   `${sheetPrefix(sheet)}${rangeAddress(range)}`;
 
-/** One line of a table. Spaces stay, as they can be what changed. */
-const line = (text: string) => text.replace(/[\r\n\t]+/g, " ");
+/** One line of a table. Spaces stay, as they can be what changed, and so do marks for line breaks. */
+const line = (text: string) => text.replace(/\r\n?|\n/g, "↵");
 const table = (rows: readonly (readonly string[])[]) => {
   const widths = rows[0]!.map((_, at) =>
     Math.min(44, Math.max(...rows.map((row) => row[at]!.length))),
@@ -44,18 +44,12 @@ const contents = (state: CellState | null) =>
   state === null ? "(empty)" : (state.formula ?? state.text);
 
 /** The cells as a table the message carries; null when it would not fit whole. */
-export function quoteCells(
-  cells: readonly QuotedCell[],
-  before: ReadonlyMap<string, CellChange>,
-): string | null {
-  const address = (cell: QuotedCell) => `${columnLetters(cell.col)}${cell.row + 1}`;
-  const changed = cells.some((cell) => before.has(address(cell)));
+export function quoteCells(cells: readonly QuotedCell[]): string | null {
   const formulas = cells.some((cell) => cell.formula !== null);
   const text = table([
-    ["Cell", ...(changed ? ["Before"] : []), "Value", ...(formulas ? ["Formula"] : [])],
+    ["Cell", "Value", ...(formulas ? ["Formula"] : [])],
     ...cells.map((cell) => [
-      address(cell),
-      ...(changed ? [line(before.get(address(cell))?.before?.text ?? "")] : []),
+      `${columnLetters(cell.col)}${cell.row + 1}`,
       line(cell.text),
       ...(formulas ? [line(cell.formula ?? "")] : []),
     ]),
@@ -72,15 +66,18 @@ export function changeText(change: CellChange): {
     return { before: contents(change.before), after: contents(change.after) };
   // Results, and whole lines that came or went, read as what they show.
   const shown = (state: CellState | null) =>
-    change.moved ? `${state?.text} (${state?.formula})` : (state?.text ?? "");
+    change.moved
+      ? `${state?.text} (${state?.formula})`
+      : (state?.text ?? "") || (state && change.through !== undefined ? "(blank)" : "");
   return { before: shown(change.before), after: shown(change.after) };
 }
 
-/** `B6`, or `9:9` and `G:G` for a whole row or column, as Excel writes them. */
+/** `B6`, or `9:9` and `G:H` for whole rows and columns, as Excel writes them. */
 export function changePlace(change: CellChange): string {
-  if (change.kind.startsWith("row")) return `${change.row + 1}:${change.row + 1}`;
+  if (change.kind.startsWith("row"))
+    return `${change.row + 1}:${(change.through ?? change.row) + 1}`;
   if (change.kind.startsWith("column"))
-    return `${columnLetters(change.col)}:${columnLetters(change.col)}`;
+    return `${columnLetters(change.col)}:${columnLetters(change.through ?? change.col)}`;
   return changeAddress(change);
 }
 

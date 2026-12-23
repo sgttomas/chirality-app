@@ -30,7 +30,7 @@ function sameValue(before: BookCell, after: BookCell): boolean {
 }
 
 /** A formula as it names cells outside its own row and column. */
-const elsewhere = ({ formula, row, col }: BookCell) => spell(formula!, "", { row, col, as: "own" });
+const elsewhere = ({ formula, row, col }: BookCell) => spell(formula!, "", { row, col });
 
 /** Every cell of a sheet that differs, but for those of whole lines that came or went. */
 export function eachDifference(

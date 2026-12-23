@@ -1,6 +1,6 @@
 import type { BookCell, BookName, BookSheet } from "./compare";
-import type { SheetPair } from "./differences";
-import { formulaShape } from "./references";
+import { keyed, type SheetPair } from "./differences";
+import { formulaShape, sheetsNamed } from "./references";
 
 export type NamePair = readonly [before: BookName, after: BookName];
 
@@ -35,7 +35,33 @@ function tally(sheet: BookSheet) {
   return counts;
 }
 
-/** Pairs sheets by name, and the rest by what they hold: a renamed sheet keeps most of its cells. */
+/**
+ * How often a formula that names one sheet names another in the same cell of the new version, as
+ * every one does when a sheet is renamed.
+ */
+function renamings(pairs: readonly SheetPair[]) {
+  const counts = new Map<string, number>();
+  for (const [old, now] of pairs) {
+    const at = keyed(now);
+    for (const { row, col, formula } of old.cells) {
+      const next = formula === null ? null : (at(row, col)?.formula ?? null);
+      if (formula === null || next === null || formulaShape(formula) !== formulaShape(next))
+        continue;
+      const [before, after] = [sheetsNamed(formula), sheetsNamed(next)];
+      for (const [place, name] of before.entries()) {
+        const key = `${name}\u0000${after[place]}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  return (before: string, after: string) =>
+    counts.get(`${before}\u0000${after}`.toLowerCase()) ?? 0;
+}
+
+/**
+ * Pairs sheets by name. The rest pair by what they hold and by the formulas that name them: a
+ * renamed sheet keeps most of its cells, or is still named where it was.
+ */
 export function pairSheets(before: readonly BookSheet[], after: readonly BookSheet[]): SheetPair[] {
   const pairs: SheetPair[] = [];
   const left = { before: new Set(before), after: new Set(after) };
@@ -49,6 +75,7 @@ export function pairSheets(before: readonly BookSheet[], after: readonly BookShe
     if (now) take(old, now);
   }
   const counts = new Map([...left.before, ...left.after].map((sheet) => [sheet, tally(sheet)]));
+  const renamed = renamings(pairs);
   const alike = [...left.before]
     .flatMap((old) =>
       [...left.after].map((now) => {
@@ -56,11 +83,11 @@ export function pairSheets(before: readonly BookSheet[], after: readonly BookShe
         for (const [content, count] of counts.get(old)!)
           shared += Math.min(count, counts.get(now)!.get(content) ?? 0);
         const share = shared / Math.max(1, old.cells.length, now.cells.length);
-        return { old, now, share };
+        return { old, now, share, named: renamed(old.name, now.name) };
       }),
     )
-    .filter(({ share }) => share > 0.5)
-    .sort((a, b) => b.share - a.share);
+    .filter(({ share, named }) => share > 0.5 || named > 0)
+    .sort((a, b) => b.named - a.named || b.share - a.share);
   for (const { old, now } of alike) if (left.before.has(old) && left.after.has(now)) take(old, now);
   return pairs;
 }

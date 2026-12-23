@@ -76,6 +76,7 @@ export async function writeBook(
   sheets: Readonly<Record<string, Cells>>,
   extra: {
     readonly names?: Readonly<Record<string, string>>;
+    readonly hideNames?: boolean;
     readonly merges?: Readonly<Record<string, readonly string[]>>;
   } = {},
 ): Promise<ArrayBuffer> {
@@ -107,7 +108,7 @@ export async function writeBook(
       .map(([name], at) => `<sheet name="${escape(name)}" sheetId="${at + 1}" r:id="s${at + 1}"/>`)
       .join("")}</sheets>${
       names.length
-        ? `<definedNames>${names.map(([name, to]) => `<definedName name="${name}">${escape(to)}</definedName>`).join("")}</definedNames>`
+        ? `<definedNames>${names.map(([name, to]) => `<definedName name="${name}"${extra.hideNames ? ' hidden="1"' : ""}>${escape(to)}</definedName>`).join("")}</definedNames>`
         : ""
     }</workbook>`,
   );

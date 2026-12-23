@@ -1,7 +1,7 @@
 import { initWasm } from "@betteroffice/xlsx";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { compareWorkbooks } from "./compare";
-import { pumpStation, type Cells } from "./testBooks";
+import { pumpStation, writeBook, type Cells } from "./testBooks";
 import { books, f, list, open } from "./testChanges";
 
 // Whether the comparison finds the account of a workbook that took the least work.
@@ -205,4 +205,175 @@ it("follows a range whose first column gave way to one inserted beside it", asyn
     expect.stringMatching(/^column-added S!B1 /),
     expect.stringMatching(/^column-removed S!B1 /),
   ]);
+});
+
+describe("a sheet of links", () => {
+  const source: Cells = { A1: 10, A2: 20, A3: 30, A4: 40, A5: 50 };
+  const book = (links: (string | number)[], row: number) => ({
+    S: source,
+    L: Object.fromEntries(
+      links.map((link, at) => [`A${at + 1}`, typeof link === "number" ? link : f(`S!${link}`)]),
+    ),
+    T: { A1: "Duty", B1: f(`L!A${row}`), A2: "Total", B2: f(`L!A${row}*3`) },
+  });
+  const before = book(["A1", "A2", "A3", "A4"], 2);
+  it.each([
+    ["typed over", 20, "A5", "entered L!A3 =S!A2 20 > 20"],
+    ["pointed elsewhere", "A5", "A2", "entered L!A3 =S!A2 20 > =S!A5 50"],
+  ])("shows a link %s when a row went in above it", async (_, now, added, entered) => {
+    const result = await books(before, book(["A1", added, now, "A3", "A4"], 3));
+    expect(done(list(result))).toEqual([expect.stringMatching(/^row-added L!A2 /), entered]);
+  });
+  it("shows one row deleted from thousands that repeat", async () => {
+    const links = (from: number) => ({
+      S: source,
+      L: Object.fromEntries(
+        Array.from({ length: 2_200 - from }, (_, at) => [
+          `A${at + 1}`,
+          f(`S!A${1 + ((at + from) % 2)}`),
+        ]),
+      ),
+    });
+    const result = await books(links(0), links(1));
+    expect(list(result)).toEqual(["row-removed L!A1 10 > nothing"]);
+  });
+  it("shows most rows deleted, and not the columns they ran through", async () => {
+    const list = (rows: number): Cells =>
+      Object.fromEntries(
+        Array.from({ length: rows }, (_, at) => [
+          [`A${at + 1}`, `Item ${at + 1}`],
+          [`B${at + 1}`, at + 0.5],
+        ]).flat(),
+      );
+    const { changes } = await books(
+      { S: list(12), T: { A1: f("S!B5*2") } },
+      { S: list(2), T: { A1: f("S!#REF!*2") } },
+    );
+    expect(changes.map(({ kind }) => kind)).toEqual([
+      ...Array.from({ length: 10 }, () => "row-removed"),
+      "calculated",
+    ]);
+  });
+  it("shows a row added to two lists that link to each other", async () => {
+    const lists = (values: number[]): Record<string, Cells> => {
+      const rows = (cells: (row: number) => [string, string][]) =>
+        Object.fromEntries(
+          values.flatMap((_, at) => cells(at + 1).map(([key, link]) => [key, f(link)])),
+        );
+      return {
+        Data: Object.fromEntries(values.map((value, at) => [`A${at + 1}`, value])),
+        One: rows((row) => [
+          [`A${row}`, `Data!A${row}`],
+          [`B${row}`, `Two!B${row}`],
+        ]),
+        Two: rows((row) => [
+          [`A${row}`, `One!A${row}`],
+          [`B${row}`, `One!A${row}*2`],
+        ]),
+      };
+    };
+    const result = await books(lists([10, 20, 30, 40]), lists([10, 20, 25, 30, 40]));
+    expect(done(list(result))).toEqual([
+      "row-added Data!A3 nothing > 25",
+      "row-added One!A3 nothing > 25, 50",
+      "row-added Two!A3 nothing > 25, 50",
+    ]);
+  });
+});
+
+describe("blank rows and columns", () => {
+  const cells = { A1: "Pump", B1: 10, A2: "Valve", B2: 20 };
+  it("show where they were put between filled ones", async () => {
+    const rows = await books({ S: cells }, { S: { A1: "Pump", B1: 10, A4: "Valve", B4: 20 } });
+    expect(rows.changes).toMatchObject([{ kind: "row-added", row: 1, through: 2 }]);
+    const cols = await books({ S: cells }, { S: { A1: "Pump", C1: 10, A2: "Valve", C2: 20 } });
+    expect(cols.changes).toMatchObject([{ kind: "column-added", col: 1, through: 1 }]);
+    const gone = await books(
+      { S: { A1: "Pump", A5: "Valve" } },
+      { S: { A1: "Pump", A2: "Valve" } },
+    );
+    expect(gone.changes).toMatchObject([{ kind: "row-removed", row: 1, through: 3 }]);
+  });
+});
+
+describe("a range", () => {
+  const items: Cells = { A1: 10, A2: 20, A3: 30 };
+  const one = async (before: string, after: string) =>
+    done(list(await books({ S: items, T: { A1: f(before) } }, { S: items, T: { A1: f(after) } })));
+  it("is the same written from either end, or for a whole column", async () => {
+    expect(await one("SUM(S!A3:A1)", "SUM(S!A3:A1)")).toEqual([]);
+    expect(await one("SUM(S!A1:A1048576)", "SUM(S!A:A)")).toEqual([]);
+  });
+  it("written backwards shows when it is lost", async () => {
+    const lost = await one("IFERROR(SUM(S!A3:A1),60)", "IFERROR(SUM(S!#REF!),60)");
+    expect(lost).toEqual([expect.stringMatching(/^entered T!A1 .* 60 > .* 60$/)]);
+  });
+  it("covering all rows stays put when one goes in at the top", async () => {
+    const result = await books(
+      { S: items, T: { A1: f("SUM(S!A1:A1048576)") } },
+      { S: { A1: 5, A2: 10, A3: 20, A4: 30 }, T: { A1: f("SUM(S!A1:A1048576)") } },
+    );
+    expect(done(list(result))).toEqual(["row-added S!A1 nothing > 5"]);
+  });
+  it("is told apart from others lost with a column when its last row went", async () => {
+    const table = (rows: number, letters: string): Cells =>
+      Object.fromEntries(
+        Array.from({ length: rows }, (_, at) => (at === 7 ? 9 : at + 1)).flatMap((row) =>
+          row === 9 && rows === 7
+            ? []
+            : [...letters].map((name, col) => [
+                `${"ABCDE"[col]!}${row}`,
+                col === 0 ? `Item ${row}` : row * 10 + name.charCodeAt(0) / 100,
+              ]),
+        ),
+      );
+    // Row 8 is blank. Row 9 went, and column C with every cell the last two formulas named.
+    const before = {
+      S: table(8, "ABCDE"),
+      T: { A1: f("SUM(S!B4:E9)"), A2: f("S!C8"), A3: f("S!C8*2") },
+    };
+    const after = {
+      S: table(7, "ABDE"),
+      T: { A1: f("SUM(S!B4:D8)"), A2: f("S!#REF!"), A3: f("S!#REF!*2") },
+    };
+    expect(done(list(await books(before, after)))).toEqual([
+      expect.stringMatching(/^column-removed S!C1 /),
+      expect.stringMatching(/^row-removed S!A9 /),
+    ]);
+  });
+});
+
+it("follows a renamed sheet whose only cell was typed over", async () => {
+  const book = (name: string, cell: Cells[string]) => ({
+    [name]: { A1: cell },
+    Duty: { A1: "Flow", B1: f(`${name}!A1`) },
+  });
+  const result = await books(book("Pumps", f("6*7")), book("Loads", 42));
+  expect(result.sheetsRenamed).toEqual([{ before: "Pumps", after: "Loads" }]);
+  expect(done(list(result))).toEqual(["entered Loads!A1 =6*7 42 > 42"]);
+});
+
+it("reads the filled cells of a sheet however far apart they are", async () => {
+  const cells = (last: number): Cells => ({ A1: "Corner", ALL200000: last });
+  const result = await books({ S: cells(42) }, { S: cells(43) });
+  expect(list(result)).toEqual(["entered S!ALL200000 42 > 43"]);
+});
+
+it("lists a hidden name that points elsewhere", async () => {
+  const book = async (cell: string) =>
+    open(
+      await writeBook({ S: { A1: 5, A2: 5 } }, { names: { Rate: `S!${cell}` }, hideNames: true }),
+    );
+  const { names } = compareWorkbooks(await book("$A$1"), await book("$A$2"));
+  expect(names).toEqual([{ name: "Rate", before: "S!$A$1", after: "S!$A$2" }]);
+});
+
+it("reads a sheet too large to be handed over at once", { timeout: 60_000 }, async () => {
+  const note = (at: number) => `${at} ${"long ".repeat(40)}`;
+  const cells = (last: string): Cells => ({
+    ...Object.fromEntries(Array.from({ length: 30_000 }, (_, at) => [`A${at + 1}`, note(at)])),
+    A30001: last,
+  });
+  const result = await books({ S: cells("first") }, { S: cells("second") });
+  expect(list(result)).toEqual(["entered S!A30001 first > second"]);
 });

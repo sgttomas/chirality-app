@@ -101,10 +101,7 @@ export function WorkbookTools(props: {
     void engine
       .call("filled", { sheet: here.sheet, range })
       .then((cells) =>
-        quote(
-          quotedAddress(sheet, here.range),
-          cells && (cells.length ? quoteCells(cells, onSheet) : ""),
-        ),
+        quote(quotedAddress(sheet, here.range), cells && (cells.length ? quoteCells(cells) : "")),
       )
       .catch(() => setNotice(gt`These cells could not be read.`));
   };

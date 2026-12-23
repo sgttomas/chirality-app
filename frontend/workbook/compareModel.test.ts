@@ -210,7 +210,7 @@ function history(trial: number) {
   return { before, after, wanted, exact: clear && !mixed, work, log };
 }
 
-/** What the comparison says was done, counted the same way. */
+/** What the comparison says was done, counted the same way; a changed label counts for three. */
 function workOf(changes: readonly CellChange[], after: Book) {
   const whole = changes.filter(({ kind }) => kind.endsWith("-added"));
   const isNew = (sheet: string, cell: BookCell) =>
@@ -218,9 +218,14 @@ function workOf(changes: readonly CellChange[], after: Book) {
       const [now, at] = line.kind === "row-added" ? [cell.row, line.row] : [cell.col, line.col];
       return line.sheet === sheet && now === at;
     });
+  const relabelled = changes.filter(
+    ({ kind, before, after }) =>
+      kind === "entered" && /^[HI]/.test(before?.text ?? "") && /^[HI]/.test(after?.text ?? ""),
+  );
   return after.sheets.reduce(
     (sum, { name, cells }) => sum + cells.filter((cell) => isNew(name, cell)).length,
-    changes.filter(({ kind }) => kind !== "calculated" && kind !== "moved").length,
+    changes.filter(({ kind }) => kind !== "calculated" && kind !== "moved").length +
+      relabelled.filter(({ before }) => before!.formula === null).length * 2,
   );
 }
 
