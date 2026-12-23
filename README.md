@@ -50,7 +50,7 @@ separate file or after the first reply.
   with **Open skill file**. A loose file brings no companions with it.
 
 **Skills** are readable methods. The 32 supplied packages come directly
-from [Library 5.3.0](https://github.com/sgttomas/chirality-library/tree/library-v5.3.0/skills).
+from [Library 5.4.0](https://github.com/sgttomas/chirality-library/tree/library-v5.4.0/skills).
 **Workflows** are programs managed by a T3 server.
 They can stay off. Reading, copying or saving a Skill never
 registers one with an agent or enables a Workflow. A workflow definition

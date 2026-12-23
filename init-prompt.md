@@ -6,7 +6,7 @@ metadata:
   surface: bootstrap
   upstream:
     source: skills/project-setup/resources/project-entry.md
-    edition: library-v5.3.0
+    edition: library-v5.4.0
 ---
 <init-prompt>
 Act as HELP_HUMAN and Agent 0 for Chirality App. Resolve REPO_ROOT with
