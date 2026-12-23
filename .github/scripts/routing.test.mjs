@@ -28,6 +28,7 @@ test("only known non-product documents get the short route", () => {
     ["frontend/upstream.json"],
     ["frontend/host/navigation.patch"],
     ["frontend/artwork/shell.patch"],
+    ["frontend/workbook/viewer.patch"],
   ]) {
     const result = route(input);
     assert(result.code && result.full && result.review);

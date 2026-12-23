@@ -50,3 +50,6 @@ SOW-183,TBD,Ongoing classification or sharing findings.,OQ-07,PKG-09,,,,TRUE,Dec
 SOW-184,TBD,Further editable surfaces of the environment.,OQ-08,PKG-09,,,,TRUE,Decision and timing in PRD §7.
 SOW-185,TBD,Long-term distribution and maintenance of additional upstream components.,OQ-10,PKG-11,,,,TRUE,Decision and timing in PRD §7.
 SOW-186,TBD,Distribution or registration of Skill packages and changes to the shared Library.,OQ-11,PKG-09,,,,TRUE,Decision and timing in PRD §7.
+SOW-187,IN,"Use T3’s workbook viewer without writing to a workbook, and leave editing with the program that owns it.","REQ-09, INT-01",PKG-10,DEL-10-03,OBJ-017,,FALSE,
+SOW-188,IN,Show what a selected cell holds and quote chosen cells with their place and formulas in the message being written.,REQ-09,PKG-10,DEL-10-03,OBJ-017,,FALSE,
+SOW-189,IN,"List what changed between two versions of a workbook, keeping entries apart from recalculated results.",REQ-09,PKG-10,DEL-10-03,OBJ-017,,FALSE,

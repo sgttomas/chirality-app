@@ -179,6 +179,8 @@ python3 "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execution
   The web client uses T3's local translation system and English fallbacks.
   Its controls can be localized without translating an instruction or
   changing a saved case. The independent file uses English.
+  Workbook tests write their own files, because the repository holds no
+  binary inputs. Try a changed viewer on workbooks saved by Excel too.
 - Add `--full` for the wider caller suite, the interrupted workflow
   comparison and selection and restoration through the desktop service.
   These use a temporary database, a test receiver, in-memory settings

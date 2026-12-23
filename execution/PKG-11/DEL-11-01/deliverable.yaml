@@ -42,6 +42,11 @@ needs:
       web exercise.
     when: After assembly with the actual desk and receiver.
     evidence: execution/PKG-10/DEL-10-02/ScopeOfWork.md::AC-002
+  - from: DEL-10-03
+    condition: The changed workbook viewer still opens a project workbook in the assembled client, with its
+      comparison worker among the built assets.
+    when: Before relying on the assembled web entry.
+    evidence: execution/PKG-10/DEL-10-03/ScopeOfWork.md::AC-001
   - from: external:Installed T3 desktop
     condition: The independently located Mac application provides its actual version for CLI pairing
       and its own selection, reporting and restore controls for separate qualification.

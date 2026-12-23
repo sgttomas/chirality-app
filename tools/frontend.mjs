@@ -118,6 +118,9 @@ try {
     "apps/web/src/components/chat/V2LifecycleRow.tsx",
     "apps/web/src/components/chat/TimelineToolActivityIcon.tsx",
     "apps/web/src/components/Sidebar.tsx",
+    "apps/web/src/components/files/FilePreviewPanel.tsx",
+    "apps/web/src/components/files/OpenXmlOfficeViewer.tsx",
+    "apps/web/src/components/files/office/Spreadsheet.tsx",
   );
   run(web, bin(web, "gt"), "generate");
   if (full) run(web, bin(web, "gt"), "generate", "--check");
@@ -129,6 +132,7 @@ try {
     "unit",
     "src/chirality",
     "src/components/workflows/",
+    "src/components/files/office/",
     "src/composerDraftStore.test.ts",
   );
   vp(
@@ -146,6 +150,8 @@ try {
           "src/components/AppSidebarLayout.browser.test.tsx",
           "src/components/ChatView.browser.test.tsx",
           "src/components/CommandPalette.browser.test.tsx",
+          "src/components/files/AttachmentFilePreview.office.browser.test.tsx",
+          "src/components/files/office/sheet-resize.browser.test.ts",
         ]
       : []),
   );

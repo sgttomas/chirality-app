@@ -16,7 +16,7 @@ at `fa91ec9706731c17fd7382008a7d39bbf184738f`, merged as
 `833bc3afa862978c32da48ee058dfb772d55de7f`. The owner's subsequent
 direction commissions the frontend and its decomposition together
 and retires the earlier App completely, allowing breaking changes.
-The [current PRD](../../docs/PRD.md) applies that decision. The four
+The [current PRD](../../docs/PRD.md) applies that decision. The
 frontend requirements and the conditions on offered interactions remain
 in force. The broader intentions and experiments guide design and use.
 
@@ -73,13 +73,14 @@ format, integration points and internal boundaries to this design.
 | OBJ-014 | Change what another participant encounters and try the result outside the original chat. | DEL-09-03 changes one condition and tests a near miss. DEL-09-02 provides the independent entry. |
 | OBJ-015 | Return to the intended work and decide what to supply or run. | DEL-10-01 and DEL-10-02 exercise the real client at a chosen destination with competing work present. |
 | OBJ-016 | Obtain and examine the intended build and recover from a bad change. | DEL-11-03 exercises tools on small inputs. DEL-11-01 and DEL-11-02 compare the assembled results and challenge the checks. |
+| OBJ-017 | Ask about particular cells of a workbook and see what changed in it, with editing left to its owning program. | DEL-10-03 compares each known edit with the differences listed and the quoted cells with the message received. |
 
 ## Packages
 
 | PackageID | Name | ScopeDescription |
 | --- | --- | --- |
 | PKG-09 | Methods and direct work | Prepare, inspect and vary a method, conduct a comparison and leave with files. Stops before any host operation. |
-| PKG-10 | Work in the host | Locate the project, conversation, composer and native workflow controls. Leaves services, accounts and execution with T3. |
+| PKG-10 | Work in the host | Locate the project, conversation, composer and native workflow controls. Point to cells and changes in T3’s workbook viewer. Leaves services, accounts and execution with T3. |
 | PKG-11 | Delivery and verification | Combine the sources, check what a person can trust, account for the retirement and keep changes reviewable. Excludes distributing a desktop. |
 
 ## Deliverables
@@ -108,6 +109,7 @@ together. No coupled core is needed.
 | DEL-09-03 | Move a cue. Capture an IF-29 action with a test receiver. Vary a saved case without carrying private notes into either message. | Cheap to replay. Actual practitioner value needs a second use. |
 | DEL-10-01 | Visit Skills, native Workflows and the originating thread with unsent text. Change the available environments. | Repeatable client fixtures. An authorized interrupted server run needs separate evidence. |
 | DEL-10-02 | Offer one reviewed message to the originating composer. Change its contents or destination. Observe refusal and absence of a send. | Repeatable client fixtures |
+| DEL-10-03 | Quote cells, change one input in a copy and compare. Insert a row. Type a number over the formula that gave it. | Cheap with written workbooks. A save by the owning program and a real server need separate evidence. |
 | DEL-11-01 | Compare clean web and offline outputs, their inputs and host version. Change one asset and reject it. Restore the bundled interface on an isolated host. | Build per relevant change. Native restoration and upstream updates at qualification. |
 | DEL-11-02 | Compare a documentation change with a method or build edit. Require a missing input, a failing check and an interrupted main run to remain visible. | Cheap local controls. Hosted runs for actual changes. |
 
@@ -125,7 +127,7 @@ before drawing conclusions about upkeep.
 
 Full form, in dependency order. A steward answers for the contract App
 relies on, including adoption of a supplier revision. External suppliers
-retain their own implementations. The four local modules are proposed
+retain their own implementations. The five local modules are proposed
 for this undertaking. No dependency-order departures.
 
 | ModuleID | Name | Responsibility | Hides | StewardPackageID | DependsOn | Runtime | Standing | HighConsequence | Locations | Notes |
@@ -135,7 +137,8 @@ for this undertaking. No dependency-order departures.
 | MOD-10 | Method preparation | Derive the readable collection from the verified Library edition. | Verification, original locations, conversion and conditions of use. | PKG-09 | MOD-08 | Node at build time | proposed | yes | `methods/` | Generated data stays outside discovery. |
 | MOD-11 | Direct instrument | Keep editable alternatives, material to share and private observations distinct. | Selection, comparison, editing and file operations. | PKG-09 | MOD-10 | Browser | proposed | yes | `frontend/desk/` | Offline and hosted entries compile the same interaction. |
 | MOD-12 | Host interaction | Bind the direct instrument to navigation, native run controls and a chosen composer. | Route, workspace and draft identity, availability and transfer. | PKG-10 | MOD-09, MOD-11 | T3 web client | proposed | yes | `frontend/host/` | No service or provider changes. |
-| MOD-13 | Assembly | Produce the two outputs and check the desktop pairing. | Source composition, packaging and verification of the copy being offered. | PKG-11 | MOD-09, MOD-10, MOD-11, MOD-12 | Node and local build tools | proposed | yes | `tools/`, `frontend/artwork/` | The offline path omits MOD-09 and MOD-12. |
+| MOD-14 | Workbook view | Show what a cell holds, quote chosen cells and list what changed between two versions. | Alignment of moved rows and columns, retained versions, drawing and the text of a quote. | PKG-10 | MOD-09 | T3 web client | proposed | yes | `frontend/workbook/` | Reads through T3’s viewer. Never writes a workbook. |
+| MOD-13 | Assembly | Produce the two outputs and check the desktop pairing. | Source composition, packaging and verification of the copy being offered. | PKG-11 | MOD-09, MOD-10, MOD-11, MOD-12, MOD-14 | Node and local build tools | proposed | yes | `tools/`, `frontend/artwork/` | The offline path omits MOD-09, MOD-12 and MOD-14. |
 
 The catalogue, direct workspace and host interaction are kept apart
 because a missing companion, an accidental disclosure and a wrong draft
@@ -158,7 +161,8 @@ A code path in a locality identifies a relevant input, output or check.
 Allocation identifies authorship. A reader of a pin or test is not
 another maintainer of its provider. MOD-09 denotes the original host.
 The local changes applied to that host belong to MOD-12 for navigation
-and composer behaviour and MOD-13 for presentation and build settings.
+and composer behaviour, MOD-13 for presentation and build settings
+and MOD-14 for the workbook viewer.
 
 ## Interface Register
 
@@ -178,6 +182,7 @@ and composer behaviour and MOD-13 for presentation and build settings.
 | IF-31 | MOD-12 | in-process | Deliberate transfer to composer | Recheck IF-30 identity, session and empty local draft before insertion. ChatView checks the live editor and the draft store compares its persisted baseline. Preserve observed edits. No silent retargeting, turn start or automatic retry. | `frontend/host/DraftReceiver.tsx` | in step with IF-25 | proposed |
 | IF-32 | MOD-13 | command line | Independent HTML build | Build from the same direct sources. Open without a server, a profile, a conversation or an agent. | `tools/offline.mjs` | in step with IF-26 | proposed |
 | IF-33 | MOD-13 | command line | Assemble and verify a frontend | Match tag and lock at assembly. Retain notices and a digest outside the build. Verify all files and actual desktop version before trust. Never replace in place. | `tools/README.md` | in step with IF-24 | proposed |
+| IF-34 | MOD-14 | in-process | Cells and changes from T3’s workbook viewer | Quote only cells the person selected or changes they asked for, as shown when added, with file, sheet and range. No send, no write to a workbook and no claim of a revision or a current calculation. Keep entered and recalculated differences apart. Use the viewer’s engine and file limits, and refuse a workbook it reads only in part. | `frontend/workbook/viewer.patch` | in step with IF-25 | proposed |
 
 ## Allocation
 
@@ -188,6 +193,7 @@ and composer behaviour and MOD-13 for presentation and build settings.
 | DEL-09-03 | changes MOD-11, defines IF-28 and IF-29 | Integrate the comparison and reviewed brief after basic editing. |
 | DEL-10-01 | adds MOD-12, defines IF-30 | Exercise navigation with the draft action absent. |
 | DEL-10-02 | changes MOD-12, defines IF-31 | Supply the action through IF-29. Recheck the return route. |
+| DEL-10-03 | adds MOD-14, defines IF-34 | Exercise in T3’s own file panel and composer. Repeat T3’s viewer checks on the changed viewer. |
 | DEL-11-03 | adds MOD-13, defines IF-32 | Prove the offline builder on a small fixture and the pinned client tools independently of either finished interface. |
 | DEL-11-01 | changes MOD-13, defines IF-33, removes predecessor MOD-01 through MOD-07 bindings | Join the actual views and check both outputs at the selected revisions. |
 | DEL-11-02 | none | Exercise the controls outside the shipped product. |
@@ -231,16 +237,16 @@ Each included item maps to a deliverable. Each objective has a check.
 
 | Measure | Result |
 | --- | --- |
-| ScopeItemCount | 51 (36 IN, 5 OUT, 10 TBD) |
+| ScopeItemCount | 54 (39 IN, 5 OUT, 10 TBD) |
 | PackageCount | 3 |
-| DeliverableCount | 8 |
-| ObjectiveCount | 4 |
+| DeliverableCount | 9 |
+| ObjectiveCount | 5 |
 | UnassignedScopeItems | 0 |
 | ScopeItemsWithoutDeliverableMapping | 0 |
 | UnmappedObjectives | 0 |
-| ContextEnvelopeCounts | S 0, M 8, L 0, XL 0 |
-| ModuleCount | 6 |
-| InterfaceCount | 11 |
+| ContextEnvelopeCounts | S 0, M 9, L 0, XL 0 |
+| ModuleCount | 7 |
+| InterfaceCount | 12 |
 | ModulesWithoutSteward | None |
 | InterfacesWithoutOneDefiner | None |
 | ContendedModulesWithoutTreatment | None |
@@ -255,7 +261,9 @@ Each included item maps to a deliverable. Each objective has a check.
 
 - **Product choices (10).** SOW-177 through SOW-186 correspond to OQ-01
   through OQ-08, OQ-10 and OQ-11. The PRD records the decision holders.
-- **Qualification (3).** DEL-09-03 needs practitioner evidence to
+- **Qualification (4).** DEL-10-03 needs workbooks saved by Excel and a
+  live agent for claims beyond files replaced on a real server and a
+  replayed one. DEL-09-03 needs practitioner evidence to
   establish comparative value. DEL-10-01 needs a live server and receiver for
   claims beyond the controlled restart and local receiver comparison.
   DEL-11-01 needs the actual desktop pairing for restoration and for each
@@ -271,6 +279,11 @@ the views that would themselves be required for final packaging.
 DEL-11-03 separates the early tools under SOW-161, SOW-165 and SOW-168.
 This adds no product scope. The owner decides on this allocation with
 the rest of the structure.
+
+**Workbooks.** Editing stays with the program that owns a workbook.
+REQ-09, SOW-187 to SOW-189 and DEL-10-03 add to T3’s viewer what it
+lacks for asking about cells and following a change. This adds product
+scope, which the owner accepts or declines with its implementation.
 
 Build the smallest extension to the selected client. An offline entry
 lets another person change the case without recreating a conversation.
