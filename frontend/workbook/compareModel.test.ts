@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { compareWorkbooks, type Book, type BookCell } from "./compare";
+import { compareWorkbooks, type Book, type BookCell, type CellChange } from "./compare";
 
 // How references move, modelled by identity: a reference holds the row and column themselves, so
 // what it reads as follows by itself. Nothing here shares code with the comparison.
@@ -112,6 +112,7 @@ function history(trial: number) {
   const cols = Array.from({ length: 4 + int(5) }, () => line());
   const original = new Set([...rows, ...cols]);
   const height = [...rows];
+  const width = cols.length;
   const ends = (lines: readonly Line[], range: boolean): Ends => {
     const [a, b] = [int(lines.length), int(lines.length)].sort((x, y) => x - y);
     return { first: lines[a!]!, last: lines[range ? b! : a!]! };
@@ -134,14 +135,15 @@ function history(trial: number) {
     else moved.last = lines[index - 1]!;
     return { ...at, [axis]: moved };
   };
-  // Lines inserted and removed in one place can also read as lines rewritten, so each history does
-  // one or the other to its rows, and to its columns.
+  // Lines inserted and removed in one place can also read as lines rewritten. Most histories do one
+  // or the other to their rows, and to their columns.
+  const mixed = trial % 4 === 0;
   const inserts = { row: random() < 0.5, col: random() < 0.5 };
   for (let step = int(4); step > 0; step -= 1) {
     const axis = random() < 0.6 ? "row" : "col";
     const lines = axis === "row" ? rows : cols;
     const at = 1 + int(lines.length - 1);
-    if (inserts[axis]) {
+    if (mixed ? random() < 0.5 : inserts[axis]) {
       lines.splice(at, 0, line());
       log.push(`insert ${axis} ${at + 1}`);
     } else if (lines.length > 4) {
@@ -187,22 +189,66 @@ function history(trial: number) {
   // ended in it then reads as edited.
   const left = height.findLastIndex((row) => !row.blank && rows.includes(row));
   const clear = height.every((row, at) => at < left || !row.blank || rows.includes(row));
-  return { before, after: book(rows, cols, edited, pointers, linked), wanted, clear, log };
+  const after = book(rows, cols, edited, pointers, linked);
+  // What was done: lines deleted and inserted, cells filled in the new ones, and edits. The list of
+  // links gained and lost a row with each that is not blank.
+  const count = (lines: readonly Line[], which: (line: Line) => boolean) =>
+    lines.filter(which).length;
+  const newRows = count(rows, (row) => !original.has(row));
+  const newCols = count(cols, (col) => !original.has(col));
+  const goneRows = count(height, (row) => !rows.includes(row));
+  const goneLinks = count(height, (row) => !row.blank && !rows.includes(row));
+  const kept = count(rows, (row) => original.has(row) && !row.blank);
+  const work =
+    newRows * (1 + cols.length) +
+    newRows * 3 +
+    goneRows +
+    goneLinks +
+    newCols * (1 + kept) +
+    (width - (cols.length - newCols)) +
+    wanted.length;
+  return { before, after, wanted, exact: clear && !mixed, work, log };
+}
+
+/** What the comparison says was done, counted the same way. */
+function workOf(changes: readonly CellChange[], after: Book) {
+  const whole = changes.filter(({ kind }) => kind.endsWith("-added"));
+  const isNew = (sheet: string, cell: BookCell) =>
+    whole.some((line) => {
+      const [now, at] = line.kind === "row-added" ? [cell.row, line.row] : [cell.col, line.col];
+      return line.sheet === sheet && now === at;
+    });
+  return after.sheets.reduce(
+    (sum, { name, cells }) => sum + cells.filter((cell) => isNew(name, cell)).length,
+    changes.filter(({ kind }) => kind !== "calculated" && kind !== "moved").length,
+  );
 }
 
 it("finds every edit, and no other, whatever rows and columns came or went", () => {
   let edits = 0;
-  let unclear = 0;
+  let open = 0;
   for (let trial = 1; trial <= 2_500; trial += 1) {
-    const { before, after, wanted, clear, log } = history(trial);
-    const entered = compareWorkbooks(before, after)
-      .changes.filter((change) => change.kind === "entered")
+    const { before, after, wanted, exact, work, log } = history(trial);
+    const { changes } = compareWorkbooks(before, after);
+    const entered = changes
+      .filter((change) => change.kind === "entered")
       .map((change) => place(change.sheet, change.row, change.col));
-    const listed = clear ? entered : entered.filter((cell) => wanted.includes(cell));
-    expect(listed.sort(), `history ${trial}: ${log.join(", ")}`).toEqual(wanted.sort());
+    const what = `history ${trial}: ${log.join(", ")}`;
+    // Where a file fits several histories, the comparison may give another that took no more work.
+    if (exact) expect(entered.sort(), what).toEqual(wanted.sort());
+    else if (entered.sort().join() !== wanted.sort().join()) {
+      expect(workOf(changes, after), what).toBeLessThanOrEqual(work);
+      open += 1;
+    }
+    // Whatever the account, a formula that reads differently is in the list.
+    const [old, now] = [before, after].map((book) => book.sheets[1]!.cells);
+    for (const [at, cell] of old!.entries())
+      if (cell.formula !== now![at]!.formula)
+        expect(changes, what).toContainEqual(
+          expect.objectContaining({ sheet: "T", row: cell.row, col: cell.col }),
+        );
     edits += wanted.length;
-    unclear += clear ? 0 : 1;
   }
   expect(edits).toBeGreaterThan(1_500);
-  expect(unclear).toBeLessThan(100);
+  expect(open).toBeLessThan(150);
 });

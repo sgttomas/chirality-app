@@ -60,6 +60,17 @@ function likeness(a: Line, b: Line): number {
   return share < 0.1 ? 0 : Math.round(share * 1_000_000);
 }
 
+/** How many of the numbers from 0 up to `size` pass a test that all fail once one does. */
+function passing(size: number, test: (at: number) => boolean): number {
+  let [low, high] = [0, size];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (test(middle)) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
 const MAX_TABLE = 4_000_000;
 const MAX_STEPS = 300_000_000;
 
@@ -169,7 +180,8 @@ function inOrder(shared: readonly Pair[]): Pair[] {
 
 /**
  * Pairs lines by how much they share. Lines with nothing in common still pair when both sides have
- * one to spare, so a rewritten row reads as changed, not as replaced.
+ * one to spare, so a rewritten row reads as changed, not as replaced, unless lost references show
+ * that it was.
  */
 function weigh(
   before: readonly Line[],
@@ -201,11 +213,10 @@ function weigh(
   for (let a = before.length - 1; a >= 0; a -= 1)
     for (let b = after.length - 1; b >= 0; b -= 1) {
       // Where formulas point decides only between pairings that are otherwise as good.
-      const paired =
-        likeness(before[a]!, after[b]!) +
-        1_000 +
-        votes(before[a]!.index, after[b]!.index) +
-        best[(a + 1) * width + b + 1]!;
+      const like = likeness(before[a]!, after[b]!);
+      const voted = votes(before[a]!.index, after[b]!.index);
+      const alike = like > 0 || voted >= drop[a]! ? like + 1_000 : 0;
+      const paired = alike + voted + best[(a + 1) * width + b + 1]!;
       worth[a * after.length + b] = paired;
       best[a * width + b] = Math.max(
         paired,
@@ -236,6 +247,7 @@ interface Stretch {
   readonly shift: number;
 }
 const MAX_GAP = 250_000;
+const MAX_BLANK = 20;
 
 /**
  * Matches the lines between two matched ones, blank or not, so that as few as possible came or
@@ -310,14 +322,16 @@ function fill(
 /**
  * Matches two versions of a sheet's rows or columns; `last` is the final one a sheet can have.
  * Equal and blank lines can be matched in more ways than one. `claims`, from formulas, choose.
+ * With `claims` the lines hold all their contents, so that equal ones are the same line.
  */
 export function matchLines(
   before: readonly Line[],
   after: readonly Line[],
   last: number,
   late: boolean,
-  claims: Claims,
+  full?: { readonly claims: Claims },
 ): Matched {
+  const claims: Claims = full?.claims ?? new Map();
   let all = 1;
   const pointed = new Map<number, Map<number | null, number>>();
   for (const [key, places] of claims) {
@@ -341,29 +355,32 @@ export function matchLines(
   const matched = align(before, after, late, votes, lost);
   const oldLines = new Set(before.map((line) => line.index));
   const newLines = new Set(after.map((line) => line.index));
+  const replaced = before.map((line) => line.index).filter((line) => lost(line) > 0);
   const stretches: Stretch[] = [];
   let moves = 0;
+  /** Takes out the lines that gave way to others, as lost references show. */
+  const add = ({ first, last: end, shift }: Stretch) => {
+    let from = first;
+    for (const line of replaced)
+      if (line >= from && line <= end && newLines.has(line + shift))
+        if (votes(line, line + shift) < lost(line)) {
+          if (line > from) stretches.push({ first: from, last: line - 1, shift });
+          from = line + 1;
+          moves += 2;
+        }
+    if (from <= end) stretches.push({ first: from, last: end, shift });
+  };
   let [a, b] = [-1, -1];
   for (const [toA, toB] of matched) {
     const olds = { first: a + 1, last: toA - 1, shift: 0 };
     const news = { first: b + 1, last: toB - 1, shift: 0 };
-    for (const stretch of fill(olds, news, oldLines, newLines, votes, losses))
-      stretches.push(stretch);
+    for (const stretch of fill(olds, news, oldLines, newLines, votes, losses)) add(stretch);
     stretches.push({ first: toA, last: toA, shift: toB - toA });
     moves += Math.abs(toA - a - (toB - b));
     [a, b] = [toA, toB];
   }
 
-  const find = (line: number) => {
-    let low = 0;
-    let high = stretches.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (stretches[middle]!.last < line) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  };
+  const find = (line: number) => passing(stretches.length, (at) => stretches[at]!.last < line);
   /** Where a line above the last matched one is now. */
   const kept = (line: number) => {
     const stretch = stretches[find(line)];
@@ -390,16 +407,18 @@ export function matchLines(
   const tailCame = came.filter((line) => line > b);
   const tailWent = went.filter((line) => line > a);
   moves += tailCame.length + tailWent.length;
+  const gone = new Set(tailWent);
+  const wentAbove = (line: number) => passing(tailWent.length, (at) => tailWent[at]! < line);
   type Place = (line: number, role: Role) => number | null;
   const stays: Place = (line) => line + b - a;
   /** Everything as far as `to` was deleted, blank or not, and so was all that held something. */
   const deleted =
     (to: number): Place =>
     (line, role) => {
-      const above = tailWent.filter((gone) => gone > to && gone < line).length;
-      let now = line + b - a - (Math.min(line, to + 1) - a - 1) - above;
-      for (const fresh of tailCame) if (fresh <= now) now += 1;
-      if (line > to && !tailWent.includes(line)) return now;
+      const went = wentAbove(line) - Math.min(wentAbove(line), wentAbove(to + 1));
+      const left = line + b - a - (Math.min(line, to + 1) - a - 1) - went;
+      const now = left + passing(tailCame.length, (at) => tailCame[at]! - at <= left);
+      if (line > to && !gone.has(line)) return now;
       return role === "cell" ? null : now - (role === "end" ? 1 : 0);
     };
   const pointing = [...claims].flatMap(([key, places]) => {
@@ -414,13 +433,23 @@ export function matchLines(
         if (now === tail(line, now === null ? "cell" : role)) count += times;
     return count;
   };
-  // Where some went, a lost reference proves that its own did too, blank or not.
-  let lowest = a;
-  for (const { line, places } of pointing)
-    if (tailWent.length > 0 && places.has(null) && !tailWent.includes(line))
-      lowest = Math.max(lowest, line);
+  // Where some went, a lost reference proves that its own did too, blank or not. Any other blank
+  // line went only if more references say so than there are such lines, near enough to look.
+  const blank = tailWent.length > 0 ? pointing.filter(({ line }) => !gone.has(line)) : [];
+  const proven = blank.reduce(
+    (to, { line, places }) => (places.has(null) ? Math.max(to, line) : to),
+    a,
+  );
   let below = stays;
-  for (const tail of [deleted(a), deleted(lowest)]) if (fits(tail) > fits(below)) below = tail;
+  let [most, blanks] = [fits(stays), 0];
+  for (const to of new Set([a, proven, ...blank.map(({ line }) => line)])) {
+    const tail = deleted(to);
+    const extra = Math.max(0, to - proven - wentAbove(to + 1) + wentAbove(proven + 1));
+    if (extra > MAX_BLANK) continue;
+    const fit = fits(tail) - extra;
+    if (fit > most) [below, most, blanks] = [tail, fit, extra];
+  }
+  moves += blanks;
 
   // A line cut from one place and put in another takes the references to it along.
   const alone = (list: readonly Line[], which: readonly number[]) => {
@@ -430,8 +459,8 @@ export function matchLines(
       if (left.has(line.index)) at.set(line.key, at.has(line.key) ? null : line.index);
     return at;
   };
-  const put = alone(after, came);
   const cut = new Map<number, number>();
+  const put = full ? alone(after, came) : new Map<string, number | null>();
   for (const [key, line] of alone(before, went)) {
     const now = put.get(key) ?? null;
     if (line !== null && now !== null) cut.set(line, now);
@@ -445,11 +474,15 @@ export function matchLines(
     if (line > a) return below(line, role);
     if (role === "cell") return null;
     // A range that loses its last line ends at the one above, and one that loses its first line
-    // starts at the one below.
+    // starts at the one below, or at a new line in between.
     const next = find(line);
     const under = stretches[next]!.first + stretches[next]!.shift;
     const above = next > 0 ? stretches[next - 1]!.last + stretches[next - 1]!.shift : -1;
-    return role === "start" ? under : above;
+    const [least, most] = role === "start" ? [above + 1, under] : [above, under - 1];
+    const claimed = [...(claims.get(claimKey(line, role)) ?? [])]
+      .sort((x, y) => y[1] - x[1])
+      .find(([now]) => now !== null && now >= least && now <= most);
+    return claimed?.[0] ?? (role === "start" ? under : above);
   };
   return { pairs, added: came, removed: went, moves, place };
 }

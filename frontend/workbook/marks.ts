@@ -18,7 +18,7 @@ export const MARK_LINES = {
 
 export function changeMarks(changes: readonly CellChange[], sheet: string): Mark[] {
   return changes.flatMap((change) => {
-    if (change.sheet !== sheet || change.kind === "row-removed" || change.kind === "column-removed")
+    if (change.sheet !== sheet || change.kind === "moved" || change.kind.endsWith("-removed"))
       return [];
     return [
       {

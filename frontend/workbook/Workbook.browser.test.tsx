@@ -199,8 +199,8 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   expect(texts(changes.getByRole("listitem"))).toMatchInlineSnapshot(`
     [
       "Loads!7:7AddedL06, Trace heating, 2.5, 1, 1, 2.5",
-      "Basis!B10Connected load30.5→changed to33.0",
-      "Loads!F11Total30.5→changed to33.0",
+      "Basis!B10Connected load30.5 (=SUM(Loads!F4:F8))→changed to33.0 (=SUM(Loads!F4:F9))",
+      "Loads!F11Total30.5 (=SUM(F4:F8))→changed to33.0 (=SUM(F4:F9))",
     ]
   `);
   expect(quoted()[0]!.diff).toContain("B9    4 ");
@@ -210,6 +210,19 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   await see(changes.getByText("Basis!B4Peak flow155→changed to90")).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Stop comparing" }));
   await see(changes).not.toBeInTheDocument();
+
+  // Formulas that only follow an inserted column are counted, and shown when asked for.
+  files.save("Pumps.xlsx", await pumpStation({ addedColumn: true }));
+  window.dispatchEvent(new Event("focus"));
+  await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Pumps rev A.xlsx" }));
+  await see(changes.getByRole("heading", { name: "Entered 1" })).toBeVisible();
+  const total = changes.getByText("=SUM(Loads!G4:G8)");
+  await see(total).not.toBeVisible();
+  const group = changes.getByRole("heading", { name: "References moved 6" });
+  await see(group).toBeVisible();
+  await userEvent.click(group);
+  await see(total).toBeVisible();
 });
 
 it("sends the quoted cells with the message", { timeout: 90_000 }, async () => {

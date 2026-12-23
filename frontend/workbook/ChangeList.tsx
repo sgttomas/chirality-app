@@ -1,4 +1,4 @@
-import { MessageSquarePlusIcon, XIcon } from "lucide-react";
+import { ChevronRightIcon, MessageSquarePlusIcon, XIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { FileSurfaceAction } from "~/components/files/fileSurfaceChrome";
 import { Button } from "~/components/ui/button";
@@ -20,8 +20,12 @@ export function ChangeList(props: {
   const gt = useGT();
   const { comparison } = props;
   const result = comparison.state === "ready" ? comparison.result : null;
-  const entered = result?.changes.filter((change) => change.kind !== "calculated") ?? [];
-  const calculated = result?.changes.filter((change) => change.kind === "calculated") ?? [];
+  const only = (kind: CellChange["kind"]) =>
+    result?.changes.filter((change) => change.kind === kind) ?? [];
+  const [calculated, moved] = [only("calculated"), only("moved")];
+  const entered =
+    result?.changes.filter((change) => change.kind !== "calculated" && change.kind !== "moved") ??
+    [];
   const rest = result
     ? [
         ...result.sheetsAdded.map((sheet) => gt`Sheet added: ${{ sheet }}`),
@@ -87,6 +91,7 @@ export function ChangeList(props: {
           ))}
           <Part title={gt`Entered`} line="entered" changes={entered} {...props} />
           <Part title={gt`Recalculated`} line="calculated" changes={calculated} {...props} />
+          <Part title={gt`References moved`} changes={moved} {...props} />
         </div>
       )}
     </section>
@@ -95,7 +100,8 @@ export function ChangeList(props: {
 
 function Part(props: {
   readonly title: string;
-  readonly line: keyof typeof MARK_LINES;
+  /** How the sheet marks these cells. Without marks the part starts closed. */
+  readonly line?: keyof typeof MARK_LINES;
   readonly changes: readonly CellChange[];
   readonly selected: { readonly sheet: string; readonly row: number; readonly col: number } | null;
   readonly onOpen: (change: CellChange) => void;
@@ -103,20 +109,25 @@ function Part(props: {
   const gt = useGT();
   if (props.changes.length === 0) return null;
   const rest = props.changes.length - SHOWN;
+  const mark = props.line && MARK_LINES[props.line];
   return (
-    <div>
-      <h3 className="sticky top-0 z-1 flex items-center gap-2 bg-background px-3 py-1 text-2xs text-muted-foreground">
-        <span
-          aria-hidden="true"
-          className="h-2.5 w-4 border-[1.5px] bg-white"
-          style={{
-            borderColor: MARK_LINES[props.line].colour,
-            borderStyle: MARK_LINES[props.line].dash.length > 0 ? "dashed" : "solid",
-          }}
-        />
-        {props.title}
-        <span className="tabular-nums">{props.changes.length}</span>
-      </h3>
+    <details open={mark !== undefined} className="group/part">
+      <summary className="sticky top-0 z-1 flex cursor-pointer list-none items-center gap-2 bg-background px-3 py-1 text-2xs text-muted-foreground">
+        {mark ? (
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-4 border-[1.5px] bg-white"
+            style={{
+              borderColor: mark.colour,
+              borderStyle: mark.dash.length > 0 ? "dashed" : "solid",
+            }}
+          />
+        ) : null}
+        <h3>
+          {props.title} <span className="tabular-nums">{props.changes.length}</span>
+        </h3>
+        <ChevronRightIcon aria-hidden="true" className="size-3 group-open/part:rotate-90" />
+      </summary>
       <ul>
         {props.changes.slice(0, SHOWN).map((change) => (
           <li key={`${change.kind}:${change.sheet}:${change.row}:${change.col}`}>
@@ -127,7 +138,7 @@ function Part(props: {
       {rest > 0 ? (
         <p className="px-3 py-1 text-2xs text-muted-foreground">{gt`${{ rest }} more`}</p>
       ) : null}
-    </div>
+    </details>
   );
 }
 
@@ -139,7 +150,7 @@ function Row(props: {
   const gt = useGT();
   const { change, selected } = props;
   const text = changeText(change);
-  const whole = change.kind !== "entered" && change.kind !== "calculated";
+  const whole = change.kind.includes("-");
   const removed = change.kind.endsWith("-removed");
   const current =
     !removed &&

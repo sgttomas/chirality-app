@@ -1,38 +1,13 @@
-import { initWasm, openWorkbook } from "@betteroffice/xlsx";
+import { initWasm } from "@betteroffice/xlsx";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
-import { changeAddress, compareWorkbooks, type Book } from "./compare";
-import { readBook } from "./readBook";
+import { compareWorkbooks, type Book } from "./compare";
 import { formulaShape } from "./references";
-import { pumpStation, writeBook, type Cells, type Edit } from "./testBooks";
+import { pumpStation, type Cells, type Edit } from "./testBooks";
+import { books, column, f, list, open } from "./testChanges";
 
-const open = (bytes: ArrayBuffer) => readBook(openWorkbook(new Uint8Array(bytes)));
 const compare = async (before: Edit, after: Edit) =>
   compareWorkbooks(open(await pumpStation(before)), open(await pumpStation(after)));
-const side = (cell: { readonly formula: string | null; readonly text: string } | null) =>
-  cell === null ? "nothing" : `${cell.formula ? `${cell.formula} ` : ""}${cell.text}`;
-const list = (result: ReturnType<typeof compareWorkbooks>) =>
-  result.changes.map(
-    (change) =>
-      `${change.kind} ${change.sheet}!${changeAddress(change)} ${side(change.before)} > ${side(change.after)}`,
-  );
 const rows = async (before: Edit, after: Edit) => list(await compare(before, after));
-
-type Sheets = Readonly<Record<string, Cells>>;
-type Names = Readonly<Record<string, string>>;
-const books = async (before: Sheets, after: Sheets, names: readonly [Names, Names] = [{}, {}]) =>
-  compareWorkbooks(
-    open(await writeBook(before, { names: names[0] })),
-    open(await writeBook(after, { names: names[1] })),
-  );
-const f = (formula: string, array?: string) => (array ? { formula, array } : { formula });
-/** `B3` down, one value a row, each beside its name. */
-const column = (values: readonly number[], from = 3): Cells =>
-  Object.fromEntries(
-    values.flatMap((value, at) => [
-      [`A${from + at}`, `Item ${value}`],
-      [`B${from + at}`, value],
-    ]),
-  );
 
 beforeAll(() => initWasm());
 
@@ -88,13 +63,21 @@ describe("two versions of a workbook", () => {
   it("reads an inserted column as one change", async () => {
     expect(await rows({}, { addedColumn: true })).toMatchInlineSnapshot(`
       [
+        "moved Basis!B10 =SUM(Loads!F4:F8) 30.5 > =SUM(Loads!G4:G8) 30.5",
         "column-added Loads!E1 nothing > Phases, 3, 3, 3, 3, 3",
+        "moved Loads!G4 =C4*D4*E4 24.0 > =C4*D4*F4 24.0",
+        "moved Loads!G5 =C5*D5*E5 0.0 > =C5*D5*F5 0.0",
+        "moved Loads!G6 =C6*D6*E6 4.4 > =C6*D6*F6 4.4",
+        "moved Loads!G7 =C7*D7*E7 0.9 > =C7*D7*F7 0.9",
+        "moved Loads!G8 =C8*D8*E8 1.2 > =C8*D8*F8 1.2",
       ]
     `);
   });
   it("follows a renamed sheet", async () => {
     const result = await compare({}, { loadsName: "Load list" });
-    expect(result.changes).toEqual([]);
+    expect(list(result)).toEqual([
+      "moved Basis!B10 =SUM(Loads!F4:F8) 30.5 > =SUM('Load list'!F4:F8) 30.5",
+    ]);
     expect(result.sheetsRenamed).toEqual([{ before: "Loads", after: "Load list" }]);
   });
   it("goes by the viewer's own calculation, so a stale saved result does not show", async () => {
@@ -254,6 +237,8 @@ describe("lines that hold only formulas", () => {
     );
     expect(added.changes.filter(({ sheet }) => sheet === "Summary")).toMatchObject([
       { kind: "row-added", row: 3 },
+      // The two rows below it, which now name the next row along.
+      ...Array.from({ length: 4 }, () => ({ kind: "moved" })),
     ]);
     const gone = await books(
       { Loads: loads(names), Summary: links([2, 3, 4, 5]) },
@@ -351,7 +336,8 @@ describe("formulas that point to a list", () => {
       book(names),
       book(["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Golf"]),
     );
-    expect(changes.map(({ kind, sheet, row }) => `${kind} ${sheet} ${row + 1}`)).toEqual([
+    const whole = changes.filter(({ kind }) => kind !== "moved");
+    expect(whole.map(({ kind, sheet, row }) => `${kind} ${sheet} ${row + 1}`)).toEqual([
       "row-added S 3",
       "row-added One 3",
       "row-added Two 3",
@@ -384,7 +370,7 @@ it("takes formulas along with a row that was cut and put elsewhere", async () =>
     S: { ...column(values, 1), D1: f(`B${row}*2`) },
   });
   const moved = await books(at([10, 20, 30, 40, 50], 2), at([10, 30, 40, 50, 20], 5));
-  expect(moved.changes.map(({ kind }) => kind)).toEqual(["row-removed", "row-added"]);
+  expect(moved.changes.map(({ kind }) => kind)).toEqual(["moved", "row-removed", "row-added"]);
 });
 
 it("does not blame a formula for a sheet that was deleted", async () => {
@@ -410,7 +396,7 @@ it("ignores the noise of adding the same numbers in another order", async () => 
 });
 
 describe("array formulas", () => {
-  const book = (last: number, formula: ReturnType<typeof f>): Sheets => ({
+  const book = (last: number, formula: ReturnType<typeof f>): Record<string, Cells> => ({
     S: { A1: 1, A2: 2, A3: last, C1: formula },
   });
   it("recalculate every cell they fill", async () => {

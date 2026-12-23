@@ -63,15 +63,17 @@ export function quoteCells(
   return text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS ? null : text;
 }
 
-/** How a change reads: values when the contents are plain, formulas when either side had one. */
+/** How a change reads: values when the contents are plain, formulas when they are what changed. */
 export function changeText(change: CellChange): {
   readonly before: string;
   readonly after: string;
 } {
+  if (change.kind === "entered" || change.kind === "moved")
+    return { before: contents(change.before), after: contents(change.after) };
   // Results, and whole lines that came or went, read as what they show.
-  if (change.kind !== "entered")
-    return { before: change.before?.text ?? "", after: change.after?.text ?? "" };
-  return { before: contents(change.before), after: contents(change.after) };
+  const shown = (state: CellState | null) =>
+    change.moved ? `${state?.text} (${state?.formula})` : (state?.text ?? "");
+  return { before: shown(change.before), after: shown(change.after) };
 }
 
 /** `B6`, or `9:9` and `G:G` for a whole row or column, as Excel writes them. */
@@ -85,25 +87,37 @@ export function changePlace(change: CellChange): string {
 const KINDS: Record<CellChange["kind"], string> = {
   entered: "Entered",
   calculated: "Recalculated",
+  moved: "Reference moved",
   "row-added": "Row added",
   "row-removed": "Row removed",
   "column-added": "Column added",
   "column-removed": "Column removed",
 };
 
-/** The changes as one table, what someone entered first; a sent message shows its first lines. */
+/** What someone entered comes first: a sent message shows its first lines. */
+const ORDER = (change: CellChange) => ["calculated", "moved"].indexOf(change.kind);
+
+/** The changes as one table; null when it would not fit whole. */
 export function quoteChanges(result: WorkbookChanges): string | null {
+  return (
+    changesTable(result, result.changes) ??
+    changesTable(
+      result,
+      result.changes.filter((change) => change.kind !== "moved"),
+    )
+  );
+}
+
+function changesTable(result: WorkbookChanges, listed: readonly CellChange[]): string | null {
   const row = (change: CellChange) => {
     const { before, after } = changeText(change);
     const place = `${sheetPrefix(change.sheet)}${changePlace(change)}`;
     return [KINDS[change.kind], place, line(change.label), line(before), line(after)];
   };
-  const followed = (change: CellChange) => change.kind === "calculated";
-  const changes = [
-    ...result.changes.filter((change) => !followed(change)),
-    ...result.changes.filter(followed),
-  ];
+  const changes = listed.toSorted((a, b) => ORDER(a) - ORDER(b));
+  const left = result.changes.length - listed.length;
   const rest = [
+    ...(left ? [`References moved, same result: ${left} formulas`] : []),
     ...result.sheetsAdded.map((sheet) => `Sheet added: ${sheet}`),
     ...result.sheetsRemoved.map((sheet) => `Sheet removed: ${sheet}`),
     ...result.sheetsRenamed.map((sheet) => `Sheet renamed: ${sheet.before} to ${sheet.after}`),

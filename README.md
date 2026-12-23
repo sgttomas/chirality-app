@@ -63,8 +63,9 @@ In T3 Code open an `.xlsx` file from a project’s files. T3 shows it and
 Excel, or the program you use, still edits it. Select cells to see what
 they hold. **Add to message** quotes them in the message you are writing.
 **Compare** lists what changed since another workbook or an earlier save,
-with what someone entered kept apart from what recalculated. Save in
-Excel, return to T3 and the comparison follows.
+with what someone entered kept apart from what recalculated and from
+formulas that only follow moved cells. Save in Excel, return to T3 and
+the comparison follows.
 
 T3 calculates the workbook when it opens it. A quote records what T3
 showed then, without a revision. Earlier saves last until the window

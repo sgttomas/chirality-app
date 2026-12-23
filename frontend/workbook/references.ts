@@ -132,19 +132,46 @@ function parse(formula: string): (string | Reference)[] {
 }
 
 const LOST = "#REF!";
-const write = (sheet: string, ends: readonly End[], range: boolean) =>
-  `${sheet}!${ends.map((end) => `${end.fixed ? "$" : ""}${end.axis}${end.index}`).join(range ? ":" : ".")}`;
+/**
+ * How to write references along the row, the column or both that a formula stands on, when they
+ * stay on its own sheet: `own` marks those to that very line, which are the same wherever it goes;
+ * `written` leaves all as they are, and `offset` counts from the line, as copied formulas do.
+ */
+export interface View {
+  readonly row?: number;
+  readonly col?: number;
+  readonly as: "own" | "written" | "offset";
+}
+const write = (
+  sheet: string,
+  part: Reference,
+  place: (end: End, at: number) => number | string = (end) => end.index,
+) =>
+  `${sheet}!${part.ends.map((end, at) => `${end.fixed ? "$" : ""}${end.axis}${place(end, at)}`).join(part.range ? ":" : ".")}`;
 
-/** A formula with every reference spelled out, so that equal ones read alike. */
-export function spell(formula: string, home: string): string {
-  return read(formula)
+/** A formula with every reference written out by `put`, which is given the sheet it names. */
+const rewrite = (formula: string, home: string, put: (part: Reference, sheet: string) => string) =>
+  read(formula)
     .map((part) => {
       if (typeof part === "string") return part;
-      if (part.ends.length === 0 || part.sheet === "#ref") return LOST;
-      return write(part.sheet ?? home.toLowerCase(), part.ends, part.range);
+      const sheet = part.sheet ?? home.toLowerCase();
+      return part.ends.length === 0 || sheet === "#ref" ? LOST : put(part, sheet);
     })
     .join("\u0000");
+
+/** The end as the view writes it; null when the view leaves it to the reading. */
+function viewed(end: End, sheet: string, home: string, view: View | undefined): string | null {
+  const line = view?.[end.axis];
+  if (!view || line === undefined || sheet !== home.toLowerCase()) return null;
+  if (view.as === "own") return end.index === line ? "@" : null;
+  return view.as === "written" || end.fixed ? `${end.index}` : `~${end.index - line}`;
 }
+
+/** A formula with every reference spelled out, so that equal ones read alike. */
+export const spell = (formula: string, home: string, view?: View): string =>
+  rewrite(formula, home, (part, sheet) =>
+    write(sheet, part, (end) => viewed(end, sheet, home, view) ?? end.index),
+  );
 
 const roleOf = (part: Reference, at: number): Role =>
   part.range ? (at < part.ends.length / 2 ? "start" : "end") : "cell";
@@ -156,21 +183,21 @@ function lostOn(axis: End["axis"], part: Reference, settled: readonly (number | 
 }
 
 /** The same, for an old formula, after its references went where the reading says. */
-export function carry(formula: string, home: string, reading: Reading): string {
-  return read(formula)
-    .map((part) => {
-      if (typeof part === "string") return part;
-      const from = part.sheet ?? home.toLowerCase();
-      if (part.ends.length === 0 || from === "#ref" || reading.removed.has(from)) return LOST;
-      const move = reading.sheets.get(from);
-      if (!move) return write(from, part.ends, part.range);
-      const settled = part.ends.map((end, at) => move[end.axis].place(end.index, roleOf(part, at)));
-      if (lostOn("row", part, settled) || lostOn("col", part, settled)) return LOST;
-      const ends = part.ends.map((end, at) => ({ ...end, index: settled[at]! }));
-      return write(move.name.toLowerCase(), ends, part.range);
-    })
-    .join("\u0000");
-}
+export const carry = (formula: string, home: string, reading: Reading, view?: View): string =>
+  rewrite(formula, home, (part, from) => {
+    if (reading.removed.has(from)) return LOST;
+    const move = reading.sheets.get(from);
+    if (!move) return write(from, part);
+    const fixed = part.ends.map((end) => viewed(end, from, home, view));
+    const settled = part.ends.map((end, at) => move[end.axis].place(end.index, roleOf(part, at)));
+    for (const axis of ["row", "col"] as const)
+      if (
+        !part.ends.some((end, at) => fixed[at] !== null && end.axis === axis) &&
+        lostOn(axis, part, settled)
+      )
+        return LOST;
+    return write(move.name.toLowerCase(), part, (_, at) => fixed[at] ?? settled[at]!);
+  });
 
 /** Notes where each reference of an old formula points in the new one, if only those differ. */
 export function compareTargets(
