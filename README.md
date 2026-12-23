@@ -68,9 +68,10 @@ formulas that only follow moved cells. Save in Excel, return to T3 and
 the comparison follows.
 
 T3 calculates the workbook when it opens it. A quote records what T3
-showed then, without a revision. Earlier saves last until the window
-reloads. Formatting, charts and comments are not compared. A workbook
-too large for T3 to show whole can be neither quoted nor compared.
+showed then, without a revision. Until the window reloads it offers up to
+five earlier versions, fewer of a large workbook. Formatting, charts and
+comments are not compared. A workbook too large for T3 to show whole can
+be neither quoted nor compared.
 
 ## Build
 

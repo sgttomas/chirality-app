@@ -48,9 +48,10 @@ export function rememberVersion(key: string, bytes: ArrayBuffer, now = Date.now(
   const list = seen.get(key) ?? [];
   const last = list.at(-1);
   if (!last || fingerprint(last.bytes) !== fingerprint(bytes)) list.push({ at: now, bytes });
-  // The first version seen is the one most often wanted; drop from the middle.
+  // Always keep the one before the last save. The first seen is wanted next, so drop from between.
   const total = () => list.reduce((sum, version) => sum + version.bytes.byteLength, 0);
-  while (list.length > 2 && (list.length > KEPT || total() > KEPT_BYTES)) list.splice(1, 1);
+  while (list.length > 2 && (list.length > KEPT || total() > KEPT_BYTES))
+    list.splice(list.length > 3 ? 1 : 0, 1);
   seen.set(key, list);
   return list.slice(0, -1).reverse();
 }

@@ -53,8 +53,9 @@ that an Excel data table fills in, and formulas that use a renamed name, read as
 entered. Names Excel keeps for itself, such as a print area, are not compared.
 
 An earlier version is one this window has already shown, another workbook in the same
-folder or a file the person chooses, as it was when they chose it. T3’s server offers no
-earlier versions of a workbook. A quote is a copy of what the viewer showed when it was
+folder or a file the person chooses, as it was when they chose it. The window holds six
+versions at most, and fewer of a large workbook. It keeps the one before the last save,
+then the first it showed. T3’s server offers no earlier versions of a workbook. A quote is a copy of what the viewer showed when it was
 added. It names the file, sheet and range, and carries no revision or proof of a current
 calculation.
 
