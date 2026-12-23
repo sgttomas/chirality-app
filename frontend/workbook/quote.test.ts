@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 import type { CellChange, WorkbookChanges } from "./compare";
-import { quoteCells, quoteChanges } from "./quote";
+import { changeText, quoteCells, quoteChanges } from "./quote";
 
 const nothing: WorkbookChanges = {
   changes: [],
@@ -60,4 +60,17 @@ it("counts formulas that only follow moved cells when they would not fit", () =>
   const quote = quoteChanges({ ...nothing, changes: [...moved, entry(1, "90", "155")] });
   expect(quote).toContain("Entered  'Load list'!B2  Rate   90      155");
   expect(quote).toContain("References moved, same result: 2000 formulas");
+});
+
+it("shows the results of a formula that stayed the same while its cells moved away", () => {
+  const formula = "=Summary!B6";
+  const change: CellChange = {
+    ...entry(0, "", ""),
+    before: { text: "71.5", formula },
+    after: { text: "69.5", formula },
+  };
+  expect(changeText(change)).toEqual({
+    before: "71.5 (=Summary!B6)",
+    after: "69.5 (=Summary!B6)",
+  });
 });

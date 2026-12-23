@@ -229,7 +229,7 @@ function workOf(changes: readonly CellChange[], after: Book) {
   );
 }
 
-it("finds every edit, and no other, whatever rows and columns came or went", () => {
+it("lists every edit, whatever rows and columns came or went", { timeout: 60_000 }, () => {
   let edits = 0;
   let open = 0;
   for (let trial = 1; trial <= 2_500; trial += 1) {

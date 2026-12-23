@@ -57,19 +57,27 @@ export function quoteCells(cells: readonly QuotedCell[]): string | null {
   return text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS ? null : text;
 }
 
+const withResult = (state: CellState | null) => `${state?.text} (${state?.formula})`;
+
 /** How a change reads: values when the contents are plain, formulas when they are what changed. */
 export function changeText(change: CellChange): {
   readonly before: string;
   readonly after: string;
 } {
-  if (change.kind === "entered" || change.kind === "moved")
-    return { before: contents(change.before), after: contents(change.after) };
+  const { before, after } = change;
+  const both = (show: (state: CellState | null) => string) => ({
+    before: show(before),
+    after: show(after),
+  });
+  if (change.kind === "entered" || change.kind === "moved") {
+    // A formula can stay the same while the cells it named moved away: only its result tells.
+    const same = before !== null && before.formula !== null && before.formula === after?.formula;
+    return both(same ? withResult : contents);
+  }
   // Results, and whole lines that came or went, read as what they show.
-  const shown = (state: CellState | null) =>
-    change.moved
-      ? `${state?.text} (${state?.formula})`
-      : (state?.text ?? "") || (state && change.through !== undefined ? "(blank)" : "");
-  return { before: shown(change.before), after: shown(change.after) };
+  if (change.moved) return both(withResult);
+  const blank = change.through === undefined ? "" : "(blank)";
+  return both((state) => (state ? state.text || blank : ""));
 }
 
 /** `B6`, or `9:9` and `G:H` for whole rows and columns, as Excel writes them. */
