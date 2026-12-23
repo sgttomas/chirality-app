@@ -1,0 +1,120 @@
+import { COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS } from "@t3tools/contracts";
+import type { CellRange } from "@betteroffice/xlsx/headless";
+import { changeAddress, type CellChange, type CellState, type WorkbookChanges } from "./compare";
+import { columnLetters } from "./references";
+
+export interface QuotedCell {
+  readonly row: number;
+  readonly col: number;
+  readonly text: string;
+  readonly formula: string | null;
+}
+
+const sheetPrefix = (name: string) =>
+  `${/^[\p{L}_][\p{L}\p{N}_.]*$/u.test(name) ? name : `'${name.replaceAll("'", "''")}'`}!`;
+
+export function rangeAddress(range: CellRange): string {
+  const start = `${columnLetters(range.left)}${range.top + 1}`;
+  if (range.top === range.bottom && range.left === range.right) return start;
+  if (range.top === 0 && range.bottom === 1048575)
+    return `${columnLetters(range.left)}:${columnLetters(range.right)}`;
+  if (range.left === 0 && range.right === 16383) return `${range.top + 1}:${range.bottom + 1}`;
+  return `${start}:${columnLetters(range.right)}${range.bottom + 1}`;
+}
+export const quotedAddress = (sheet: string, range: CellRange) =>
+  `${sheetPrefix(sheet)}${rangeAddress(range)}`;
+
+const line = (text: string) => text.replace(/\s+/g, " ").trim();
+const table = (rows: readonly (readonly string[])[]) => {
+  const widths = rows[0]!.map((_, at) =>
+    Math.min(44, Math.max(...rows.map((row) => row[at]!.length))),
+  );
+  return rows
+    .map((row) =>
+      row
+        .map((cell, at) => cell.padEnd(widths[at]!))
+        .join("  ")
+        .trimEnd(),
+    )
+    .join("\n");
+};
+const contents = (change: CellState | null) =>
+  change === null
+    ? "(empty)"
+    : change.formula === null
+      ? line(change.text)
+      : `=${line(change.formula)}`;
+
+/** The cells as a table the message carries; null when it would not fit whole. */
+export function quoteCells(
+  cells: readonly QuotedCell[],
+  before: ReadonlyMap<string, CellChange>,
+): string | null {
+  const address = (cell: QuotedCell) => `${columnLetters(cell.col)}${cell.row + 1}`;
+  const changed = cells.some((cell) => before.has(address(cell)));
+  const formulas = cells.some((cell) => cell.formula !== null);
+  const text = table([
+    ["Cell", ...(changed ? ["Before"] : []), "Value", ...(formulas ? ["Formula"] : [])],
+    ...cells.map((cell) => [
+      address(cell),
+      ...(changed ? [line(before.get(address(cell))?.before?.text ?? "")] : []),
+      line(cell.text),
+      ...(formulas ? [cell.formula === null ? "" : `=${line(cell.formula)}`] : []),
+    ]),
+  ]);
+  return text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS ? null : text;
+}
+
+/** How a change reads: values when the contents are plain, formulas when either side had one. */
+export function changeText(change: CellChange): {
+  readonly before: string;
+  readonly after: string;
+} {
+  // Results, and whole lines that came or went, read as what they show.
+  if (change.kind !== "entered")
+    return { before: change.before?.text ?? "", after: change.after?.text ?? "" };
+  return { before: contents(change.before), after: contents(change.after) };
+}
+
+/** `B6`, or `9:9` and `G:G` for a whole row or column, as Excel writes them. */
+export function changePlace(change: CellChange): string {
+  if (change.kind.startsWith("row")) return `${change.row + 1}:${change.row + 1}`;
+  if (change.kind.startsWith("column"))
+    return `${columnLetters(change.col)}:${columnLetters(change.col)}`;
+  return changeAddress(change);
+}
+
+const KINDS: Record<CellChange["kind"], string> = {
+  entered: "Entered",
+  calculated: "Recalculated",
+  "row-added": "Row added",
+  "row-removed": "Row removed",
+  "column-added": "Column added",
+  "column-removed": "Column removed",
+};
+
+/** The changes as one table, what someone entered first; a sent message shows its first lines. */
+export function quoteChanges(result: WorkbookChanges): string | null {
+  const row = (change: CellChange) => {
+    const { before, after } = changeText(change);
+    const place = `${sheetPrefix(change.sheet)}${changePlace(change)}`;
+    return [KINDS[change.kind], place, line(change.label), line(before), line(after)];
+  };
+  const followed = (change: CellChange) => change.kind === "calculated";
+  const changes = [
+    ...result.changes.filter((change) => !followed(change)),
+    ...result.changes.filter(followed),
+  ];
+  const sheets = [
+    ...result.sheetsAdded.map((sheet) => `Sheet added: ${sheet}`),
+    ...result.sheetsRemoved.map((sheet) => `Sheet removed: ${sheet}`),
+    ...result.sheetsRenamed.map((sheet) => `Sheet renamed: ${sheet.before} to ${sheet.after}`),
+  ];
+  const text = [
+    ...(changes.length
+      ? [table([["Change", "Cell", "Label", "Before", "After"], ...changes.map(row)])]
+      : []),
+    ...(sheets.length ? [sheets.join("\n")] : []),
+  ].join("\n\n");
+  return text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS ? null : text;
+}

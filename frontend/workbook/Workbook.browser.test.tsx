@@ -1,0 +1,247 @@
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { WS_METHODS } from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { createMemoryHistory } from "@tanstack/react-router";
+import * as Effect from "effect/Effect";
+import type * as Context from "effect/Context";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+import { AppRoot } from "~/AppRoot";
+import "~/components/ChatView";
+import "~/components/files/FilePreviewPanel";
+import "~/index.css";
+import { useComposerDraftStore } from "~/composerDraftStore";
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { useRightPanelStore } from "~/rightPanelStore";
+import { getRouter } from "~/router";
+import {
+  ENVIRONMENT_ID,
+  answerRpc,
+  dispatchedCommands,
+  installFakeEnvironment,
+  threadWithHistory,
+  type FakeDriver,
+} from "../../test/fakeEnvironment";
+import { render } from "../../test/render";
+import { pumpStation } from "./testBooks";
+
+const WAIT = { timeout: 6_000 };
+const see = (target: Parameters<typeof expect.element>[0]) => expect.element(target, WAIT);
+
+vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
+  const [actual, { fakeDriver }, Layer] = await Promise.all([
+    original<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
+    import("../../test/fakeEnvironment"),
+    import("effect/Layer"),
+  ]);
+  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+});
+
+const composer = page.getByTestId("composer-editor");
+const bar = page.getByLabelText("Selected cells");
+const contents = page.getByLabelText("Cell contents");
+const changes = page.getByRole("region", { name: "Changes" });
+
+/** A server holding the project's workbooks; `save` replaces one, as Excel does. */
+function workbooks(files: Record<string, ArrayBuffer>) {
+  const held = new Map(Object.entries(files));
+  const revisions = new Map([...held.keys()].map((name) => [name, 1]));
+  const list = answerRpc(WS_METHODS.projectsListEntries, () =>
+    Effect.succeed({
+      entries: [...held.keys(), "~$Pumps.xlsx", "notes.md"].map((path) => ({
+        path,
+        kind: "file",
+      })),
+      truncated: false,
+    }),
+  );
+  const mint = answerRpc(WS_METHODS.assetsCreateUrl, (input: { resource: { path: string } }) => {
+    const name = input.resource.path.split("/").at(-1)!;
+    return Effect.succeed({
+      relativeUrl: `/api/assets/token/${encodeURIComponent(name)}`,
+      expiresAt: Date.now() + 3_600_000,
+      fileRevision: String(revisions.get(name) ?? 0),
+    });
+  });
+  const fetch = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    const name = /^\/api\/assets\/token\/(.+)$/.exec(url.pathname)?.[1];
+    const book = name && held.get(decodeURIComponent(name));
+    return book ? Promise.resolve(new Response(book.slice(0))) : fetch(input, init);
+  };
+  return {
+    save: (name: string, book: ArrayBuffer) => {
+      held.set(name, book);
+      revisions.set(name, (revisions.get(name) ?? 0) + 1);
+    },
+    [Symbol.dispose]: () => {
+      globalThis.fetch = fetch;
+      list[Symbol.dispose]();
+      mint[Symbol.dispose]();
+    },
+  };
+}
+
+async function openApp(id: string, path: string, acceptCommands = false) {
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  localStorage.setItem("t3code:preview-panel-width", "860");
+  await page.viewport(1760, 1000);
+  const thread = threadWithHistory(id, 1);
+  const environment = installFakeEnvironment([thread], { acceptCommands });
+  const ref = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  return {
+    environment,
+    ref,
+    router,
+    open: () => useRightPanelStore.getState().openFile(ref, path),
+  };
+}
+const texts = (rows: ReturnType<typeof page.getByRole>) =>
+  rows.elements().map((row) => row.textContent);
+const grid = (name: string) => page.getByRole("grid", { name });
+
+it("shows a formula, quotes cells and lists what changed", { timeout: 60_000 }, async () => {
+  const app = await openApp("workbook", "Pumps.xlsx");
+  using _environment = app.environment;
+  using files = workbooks({
+    "Pumps.xlsx": await pumpStation({ flow: 155 }),
+    "Pumps rev A.xlsx": await pumpStation(),
+  });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  app.open();
+  await see(grid("Basis")).toBeVisible();
+  await see(bar).toHaveTextContent("A1");
+
+  await userEvent.click(grid("Basis"), { position: { x: 120, y: 200 } });
+  await userEvent.keyboard("{Control>}{Home}{/Control}");
+  await see(bar).toHaveTextContent("A1");
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}");
+  await see(bar).toHaveTextContent("B4");
+  await see(contents).toHaveTextContent("155");
+  // Row 8 is one merged cell, so passing it leaves the selection in column A.
+  await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}");
+  await see(bar).toHaveTextContent("B9");
+  await see(contents).toHaveTextContent("=ROUNDUP(B4/B5,0)");
+
+  await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+  await see(bar).toHaveTextContent("B9:B10");
+  await userEvent.click(page.getByRole("button", { name: "Add to message" }));
+  const quoted = () =>
+    useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? [];
+  await vi.waitFor(() => expect(quoted()).toHaveLength(1));
+  expect(quoted()[0]).toMatchObject({ filePath: "Pumps.xlsx", rangeLabel: "Basis!B9:B10" });
+  expect(quoted()[0]!.diff).toMatchInlineSnapshot(`
+    "Cell  Value  Formula
+    B9    4      =ROUNDUP(B4/B5,0)
+    B10   54.5   =SUM(Loads!F4:F8)"
+  `);
+
+  // Opening the unchanged file again, over two seconds later, is not another version of it.
+  await new Promise((resolve) => setTimeout(resolve, 2_100));
+  await userEvent.click(page.getByRole("button", { name: "Refresh workspace files" }));
+  await see(bar).toHaveTextContent("A1");
+  await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
+  await see(page.getByRole("menuitem", { name: "Pumps rev A.xlsx" })).toBeVisible();
+  expect(texts(page.getByRole("menuitem"))).toEqual(["Pumps rev A.xlsx", "Choose a file…"]);
+  await userEvent.click(page.getByRole("menuitem", { name: "Pumps rev A.xlsx" }));
+  await see(changes.getByRole("heading", { name: "Entered 1" })).toBeVisible();
+  expect(texts(changes.getByRole("listitem"))).toMatchInlineSnapshot(`
+    [
+      "Basis!B4Peak flow90→changed to155",
+      "Basis!B9Duty pumps2→changed to4",
+      "Basis!B10Connected load30.5→changed to54.5",
+      "Loads!E4Duty pump2→changed to4",
+      "Loads!F4Duty pump24.0→changed to48.0",
+      "Loads!F10Total30.5→changed to54.5",
+    ]
+  `);
+
+  await userEvent.click(changes.getByRole("button", { name: /Basis!B4/ }));
+  await see(bar).toHaveTextContent("B4");
+  await see(contents).toHaveTextContent("155was 90");
+  await userEvent.click(changes.getByRole("button", { name: /Loads!F4/ }));
+  await see(grid("Loads")).toBeVisible();
+  await see(bar).toHaveTextContent("F4");
+  await see(contents).toHaveTextContent("=C4*D4*E4was 24.0");
+  await userEvent.click(page.getByRole("button", { name: "Add changes to message" }));
+  await vi.waitFor(() => expect(quoted()).toHaveLength(2));
+  expect(quoted()[1]).toMatchObject({ rangeLabel: "changes since Pumps rev A.xlsx" });
+  expect(quoted()[1]!.diff).toMatchInlineSnapshot(`
+    "Change        Cell       Label           Before  After
+    Entered       Basis!B4   Peak flow       90      155
+    Recalculated  Basis!B9   Duty pumps      2       4
+    Recalculated  Basis!B10  Connected load  30.5    54.5
+    Recalculated  Loads!E4   Duty pump       2       4
+    Recalculated  Loads!F4   Duty pump       24.0    48.0
+    Recalculated  Loads!F10  Total           30.5    54.5"
+  `);
+
+  // Coming back to an unchanged file leaves the viewer alone.
+  const shown = grid("Loads").element();
+  window.dispatchEvent(new Event("focus"));
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  expect(grid("Loads").element()).toBe(shown);
+  // Saved elsewhere while T3 was behind: the comparison follows, and the version before is kept.
+  files.save("Pumps.xlsx", await pumpStation({ addedRow: true }));
+  window.dispatchEvent(new Event("focus"));
+  await see(changes.getByText("Added", { exact: true })).toBeVisible();
+  expect(texts(changes.getByRole("listitem"))).toMatchInlineSnapshot(`
+    [
+      "Loads!7:7AddedL06, Trace heating, 2.5, 1, 1, 2.5",
+      "Basis!B10Connected load30.5→changed to33.0",
+      "Loads!F11Total30.5→changed to33.0",
+    ]
+  `);
+  expect(quoted()[0]!.diff).toContain("B9    4 ");
+  await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name: /^Version at / }));
+  await see(changes.getByRole("heading", { name: /^Compared with Version at / })).toBeVisible();
+  await see(changes.getByText("Basis!B4Peak flow155→changed to90")).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Stop comparing" }));
+  await see(changes).not.toBeInTheDocument();
+});
+
+it("sends the quoted cells with the message", { timeout: 40_000 }, async () => {
+  const app = await openApp("send", "Pumps.xlsx", true);
+  using _environment = app.environment;
+  using _files = workbooks({ "Pumps.xlsx": await pumpStation() });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  app.open();
+  await see(grid("Basis")).toBeVisible();
+  await userEvent.click(grid("Basis"), { position: { x: 120, y: 200 } });
+  await userEvent.keyboard("{Control>}{Home}{/Control}{ArrowDown}{ArrowDown}{ArrowDown}");
+  await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+  await see(bar).toHaveTextContent("A4:B4");
+  await userEvent.click(page.getByRole("button", { name: "Add to message" }));
+  await userEvent.click(composer);
+  await userEvent.keyboard("{Control>}{End}{/Control}Is this the peak flow?");
+  // Opening the thread notes a visit. Nothing else goes out until the person sends.
+  expect(dispatchedCommands().filter((command) => command.type !== "thread.visit")).toEqual([]);
+  await userEvent.keyboard("{Enter}");
+  const sent = () =>
+    dispatchedCommands().find((command) => JSON.stringify(command).includes("the peak flow?"));
+  await vi.waitFor(() => expect(sent()).toBeDefined(), WAIT);
+  expect(sent()).toMatchObject({
+    context: {
+      records: [
+        {
+          kind: "review-comment",
+          label: "Pumps.xlsx Basis!A4:B4",
+          filePath: "Pumps.xlsx",
+          rangeLabel: "Basis!A4:B4",
+          diff: "Cell  Value\nA4    Peak flow\nB4    90",
+        },
+      ],
+    },
+  });
+});

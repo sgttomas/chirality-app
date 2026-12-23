@@ -276,8 +276,8 @@ of unsolicited commentary and status counters the person must interpret.
 
 ## 4. Frontend requirements
 
-The following four requirements govern this undertaking. They retain
-their identifiers from [the accepted product direction](https://github.com/sgttomas/chirality-app/pull/464).
+The following requirements govern this undertaking. REQ-05 to REQ-08
+retain their identifiers from [the accepted product direction](https://github.com/sgttomas/chirality-app/pull/464).
 Section 5 states wider intentions and the conditions on interactions
 the App offers. Sections 6 and 7 distinguish investigations and decisions
 from capabilities someone can use today.
@@ -357,6 +357,21 @@ change it afterward. Make the host's [usage reporting and sharing choices](https
 available for inspection. Exercise an upstream update, an incompatible
 build and restoration of the bundled interface. Restoring an interface
 cannot recall a disclosure or reverse an external operation.
+
+**REQ-09 · Work from the engineer's own workbook.** Leave editing with
+the program that owns the workbook. In the viewer the host supplies, let
+a person see what a selected cell holds, put chosen cells into the message
+they are writing and see what changed between two versions. Identify the
+file, sheet and range, and carry the formulas with the values. Keep what
+someone entered distinct from what only recalculated. Report a formula
+replaced by its own number. An inserted row should not bury the edit
+beside it. Opening, comparing or quoting a workbook writes nothing to it
+and sends nothing.
+
+The viewer calculates for itself, so a result can differ from one the
+workbook was saved with. A quote holds what the viewer showed when it was
+added. It establishes neither a revision nor a current calculation. Try a
+workbook saved by its owning program while a comparison is open.
 
 ## 5. Product intentions
 

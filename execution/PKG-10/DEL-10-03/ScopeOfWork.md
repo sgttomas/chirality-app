@@ -1,0 +1,66 @@
+---
+schema: chirality-deliverable-sow/v1
+deliverable_id: DEL-10-03
+package_id: PKG-10
+decomposition_basis: execution/_Decomposition/DECOMPOSITION.md
+project_scope_refs: [SOW-187, SOW-188, SOW-189]
+package_objective_refs: [OBJ-017]
+---
+
+# DEL-10-03 · Point to cells and changes
+
+## Purpose and Objective Traceability
+
+Let an engineer ask about particular cells of a workbook they already have, and see
+what changed in it, while editing stays in the program that owns it. Apply PRD REQ-09
+and the use of familiar applications in INT-01.
+
+[Objectives](../../_Decomposition/DECOMPOSITION.md#objectives) · [Product requirements](../../../docs/PRD.md) · [Interfaces](../../PRODUCT_STRUCTURE.md#interface-register)
+
+## Deliverable Definition — Ontology
+
+- **OUT-001** — The IF-34 additions to T3’s own workbook viewer: the contents of the selected cell, cells quoted in the message being written and a list of what changed between two versions.
+
+T3 opens, calculates and draws the workbook. These additions read it and never write to
+it. The viewer calculates when it opens a file, so its results can differ from results
+saved under manual calculation. An **entered** change is a difference in what a cell
+holds. A **recalculated** one is a different result from the same formula. Cells that
+only moved because a row, column or sheet name changed around them are not changes.
+
+An earlier version is one this window has already shown, another workbook in the same
+folder or a file the person chooses. T3’s server offers no earlier versions of a
+workbook. A quote is a copy of what the viewer showed when it was added. It names the
+file, sheet and range, and carries no revision or proof of a current calculation.
+
+## Completion and Reliance Basis — Epistemology
+
+- **REQ-001** — Make the particular cells and changes a person means unmistakable to them and to whoever receives the message, without altering the workbook or sending anything.
+- **AC-001** — Selecting a cell shows its address and its value or formula. A merged cell carries the address its owning program gives it. Selecting and moving between sheets otherwise behave as in T3’s viewer.
+- **AC-002** — Adding a selection puts its file, sheet, range, shown values and formulas in the current unsent message through T3’s own quoting. The text already written stays. Nothing is sent, and a later change to the workbook leaves the quote as it was. A selection that cannot fit whole is refused.
+- **AC-003** — Comparing two versions lists every entered and recalculated difference with its place and both readings, and keeps the two kinds apart. A formula replaced by the number it gave is an entered change. An inserted or removed row or column is one change. Identical content reports none.
+- **AC-004** — When the file is saved elsewhere, returning to the window shows the new version, keeps the one before it available and repeats the comparison. Returning to an unchanged file disturbs nothing and records no version.
+
+## Production and Verification Method — Praxeology
+
+Extend the viewer T3 supplies. Compare whole workbooks away from the interface, so that a
+large one does not hold it up. Write the test workbooks without the engine under test.
+
+- **VER-001** — Executable check. In the whole client, open a workbook from the project, move by keyboard to an input and a formula past a merged row and compare the address and contents shown with what the file holds. Run T3’s own viewer checks on the changed viewer.
+- **VER-002** — Executable check. Add a range and then a list of changes beside typed text. Compare the stored quotes with the cells, then change the file and compare them again. Inspect commands before sending, and the message a receiver gets after it.
+- **VER-003** — Executable check. Compare versions that differ by one input, an input that moves no result, a formula typed over with its own number, a changed formula, an inserted and a removed row, an inserted column, a renamed sheet and formatting alone. State each expected difference from the edit made. Include one result saved out of date.
+- **VER-004** — Executable check. Return to the window with the file unchanged, reopen it, then replace it and return again. Count the versions offered and read the comparison each time. Repeat on a real T3 server with files replaced on disk and with a workbook saved by its owning program.
+
+## Governing Values and Decisions — Axiology
+
+Prefer a complete, plain account of what changed over a shorter one, and never let a
+recalculated result pass for something a person entered. Keep the additions to T3’s viewer
+few enough to carry to its next version.
+
+## Output and Evaluation Matrix
+
+| Output | Objective refs | Requirement/claim refs | Acceptance refs | Verification refs | Evidence expectation |
+| --- | --- | --- | --- | --- | --- |
+| OUT-001 | OBJ-017 | REQ-001 | AC-001 | VER-001 | Addresses and contents against the file, and T3’s own viewer results |
+| OUT-001 | OBJ-017 | REQ-001 | AC-002 | VER-002 | Quoted text against the cells, retained draft and the message received |
+| OUT-001 | OBJ-017 | REQ-001 | AC-003 | VER-003 | Listed differences against each known edit, including those that must not appear |
+| OUT-001 | OBJ-017 | REQ-001 | AC-004 | VER-004 | Versions offered and comparisons before and after a save, on simulated and real servers |

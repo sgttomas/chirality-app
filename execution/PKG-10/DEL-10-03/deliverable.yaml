@@ -1,0 +1,18 @@
+id: DEL-10-03
+name: Point to cells and changes
+needs:
+  - from: DEL-11-03
+    condition: The client workspace and browser configuration must exercise the real file panel, viewer and
+      composer with workbooks supplied by the test.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
+  - from: external:T3 Code
+    condition: IF-25 at the pinned client supplies the workbook viewer and its engine, project file listing and
+      reading with a revision for each file, and quotes in the composer that reach the receiver as text.
+    evidence: frontend/upstream.json
+code_paths:
+  - frontend/upstream.json
+  - frontend/workbook/*
+checks:
+  - frontend/workbook/compare.test.ts
+  - frontend/workbook/versions.test.ts
+  - frontend/workbook/Workbook.browser.test.tsx

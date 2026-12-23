@@ -1,0 +1,287 @@
+diff --git a/apps/web/src/components/files/FilePreviewPanel.tsx b/apps/web/src/components/files/FilePreviewPanel.tsx
+index 22fd9273f..dd2366c20 100644
+--- a/apps/web/src/components/files/FilePreviewPanel.tsx
++++ b/apps/web/src/components/files/FilePreviewPanel.tsx
+@@ -97,6 +97,7 @@ import { ScrollArea } from "~/components/ui/scroll-area";
+ import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+ import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
+ import { buildFileReviewComment, type ReviewCommentContext } from "~/reviewCommentContext";
++import { ProjectWorkbook } from "~/chirality/WorkbookFile";
+ import { assetEnvironment } from "~/state/assets";
+ import { useFileDownload } from "./useFileDownload";
+ import { usePreviewAvailable } from "~/browser/previewRuntime";
+@@ -2141,6 +2142,16 @@ function FilePreviewPanelContent({
+           ) : relativePath &&
+             absolutePath &&
+             (isDocument || file.readError?.failure === "binary_file") ? (
++            <ProjectWorkbook
++              environmentId={environmentId}
++              threadRef={threadRef}
++              draft={draft}
++              cwd={cwd}
++              path={relativePath}
++              target={composerDraftTarget}
++              mutationId={workspaceMutationId}
++            >
++              {(mutationId) => (
+             <WorkspaceDocumentPreview
+               key={`${environmentId}:${threadRef.threadId}:${absolutePath}`}
+               environmentId={environmentId}
+@@ -2152,10 +2163,12 @@ function FilePreviewPanelContent({
+               absolutePath={absolutePath}
+               workspaceRoot={cwd}
+               name={relativePath.split(/[\\/]/).at(-1) || relativePath}
+-              workspaceMutationId={workspaceMutationId}
++              workspaceMutationId={mutationId}
+               refreshRevision={fileRefreshRevision}
+               actionsTarget={showsHeader ? documentActionsSlot : undefined}
+             />
++              )}
++            </ProjectWorkbook>
+           ) : relativePath && file.error && file.data === null ? (
+             <div
+               role="alert"
+diff --git a/apps/web/src/components/files/OpenXmlOfficeViewer.tsx b/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
+index ba41feb3b..9de4b8ece 100644
+--- a/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
++++ b/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
+@@ -143,11 +143,11 @@ export default function OfficeViewer(
+   const Viewer = props.kind === "docx" ? WordDocument : Presentation;
+   return (
+     <div className="flex min-h-0 flex-1 flex-col">
+-      {details ? (
++      {details && props.kind !== "xlsx" ? (
+         <div className={FILE_SURFACE_SUBHEADER_CLASS}>
+           <span className="text-xs text-muted-foreground" aria-live="polite">
+             {details}
+-            {props.kind !== "xlsx" ? ` · ${gt`Fit to width`}` : ""}
++            {` · ${gt`Fit to width`}`}
+           </span>
+         </div>
+       ) : null}
+diff --git a/apps/web/src/components/files/office/Spreadsheet.tsx b/apps/web/src/components/files/office/Spreadsheet.tsx
+index aab3a23ed..2a1b63ddb 100644
+--- a/apps/web/src/components/files/office/Spreadsheet.tsx
++++ b/apps/web/src/components/files/office/Spreadsheet.tsx
+@@ -15,6 +15,7 @@ import {
+   parseHyperlinkLocation,
+   type Selection,
+   type CellAddr,
++  type CellRange,
+ } from "@betteroffice/xlsx/headless";
+ import { FileSurfaceLoading, FileSurfaceNotice } from "../fileSurfaceChrome";
+ import type { WorkbookView } from "../officePreviewProtocol";
+@@ -41,6 +42,8 @@ import {
+ import { externalUrl } from "./links";
+ import { bufferedViewport, cachedViewport, retainCachedViewport } from "./sheet-viewport";
+ import { isPressMove } from "~/lib/pressPointer";
++import { paintMarks, type Mark } from "~/chirality/marks";
++import { WorkbookTools, type Picked } from "~/chirality/WorkbookTools";
+ 
+ const isSupersededError = Schema.is(SupersededError);
+ 
+@@ -67,6 +70,9 @@ export default function Spreadsheet(props: {
+   const picking = useRef<AbortController | null>(null);
+   const sheetView = useRef<HTMLDivElement>(null);
+   const selectedRef = useRef<{ sheet: number; selection: Selection }>(undefined);
++  const grid = useRef<GridHandle>(null);
++  const [picked, setPicked] = useState<Picked>();
++  const [marks, setMarks] = useState<readonly Mark[]>([]);
+   // A sheet switch that stopped the worker reopens the workbook in a new one, on the sheet to show.
+   const [restart, setRestart] = useState<{
+     source: ArrayBuffer;
+@@ -184,7 +190,19 @@ export default function Spreadsheet(props: {
+   if (!preview) return <FileSurfaceLoading />;
+   const { opened, error } = preview;
+   return (
+-    <div className="flex min-h-0 flex-1 flex-col">
++    <WorkbookTools
++      bytes={source}
++      engine={opened.engine}
++      picked={picked}
++      activeSheet={opened.tabs.find((tab) => tab.index === opened.layout.info.activeSheet)}
++      used={opened.layout.used}
++      onMarks={setMarks}
++      onOpen={(name, cell) => {
++        const tab = opened.tabs.find((tab) => tab.name === name);
++        if (tab?.index === opened.layout.info.activeSheet) grid.current?.jump(cell);
++        else if (tab) show(tab.index, cell);
++      }}
++    >
+       {error ? <FileSurfaceNotice>{error}</FileSurfaceNotice> : null}
+       <SpreadsheetGrid
+         key={opened.layout.info.activeSheet}
+@@ -195,6 +213,9 @@ export default function Spreadsheet(props: {
+         initialSelection={opened.selection}
+         initialFocus={opened.focusGrid}
+         selectedRef={selectedRef}
++        handle={grid}
++        marks={marks}
++        onPick={setPicked}
+         onNavigate={(name, cell) => {
+           const tab = opened.tabs.find((tab) => tab.name.toLowerCase() === name.toLowerCase());
+           if (tab) show(tab.index, cell);
+@@ -248,11 +269,38 @@ export default function Spreadsheet(props: {
+           </button>
+         ))}
+       </div>
+-    </div>
++    </WorkbookTools>
+   );
+ }
+ 
++/**
++ * The selected range, and the cell whose contents show: the one the selection started from, or the
++ * first of whole lines. A merged cell on its own is one cell, as Excel names it.
++ */
++function pickedCells(
++  selection: Selection,
++  range: CellRange,
++  merges: SheetLayout["merges"],
++): Pick<Picked, "range" | "active"> {
++  const { anchor, focus } = selection;
++  const cell = anchor.row === lastCell.row || anchor.col === lastCell.col ? focus : anchor;
++  const merge = merges.find((item) => contains(item, cell));
++  if (!merge) return { range, active: cell };
++  const active = { row: merge.top, col: merge.left };
++  const alone = contains(merge, { row: range.top, col: range.left }) &&
++    contains(merge, { row: range.bottom, col: range.right });
++  return {
++    range: alone ? { top: active.row, bottom: active.row, left: active.col, right: active.col } : range,
++    active,
++  };
++}
++
++type GridHandle = { readonly jump: (cell: CellAddr) => void; readonly repaint: () => void };
++
+ function SpreadsheetGrid(props: {
++  handle: RefObject<GridHandle | null>;
++  marks: readonly Mark[];
++  onPick: (picked: Picked) => void;
+   scroller: RefObject<HTMLDivElement | null>;
+   engine: Client;
+   layout: SheetLayout;
+@@ -273,7 +321,16 @@ function SpreadsheetGrid(props: {
+     initialFocus,
+     selectedRef,
+     scroller,
++    handle,
++    marks,
+   } = props;
++  const onPick = useEffectEvent(props.onPick);
++  const shownMarks = useRef(marks);
++  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Repaint the canvas when the highlighted cells change without restarting its engine.
++  useEffect(() => {
++    shownMarks.current = marks;
++    handle.current?.repaint();
++  }, [marks, handle]);
+   const canvas = useRef<HTMLCanvasElement>(null);
+   const spacer = useRef<HTMLDivElement>(null);
+   const columnHeaderBand = useRef<HTMLDivElement>(null);
+@@ -456,6 +513,7 @@ function SpreadsheetGrid(props: {
+           y: painted.frame.viewport.y - drawn.y,
+         });
+       if (!grid) return;
++      paintMarks(context, { grid, ratio, headers, ...size, marks: shownMarks.current, merges: layout.merges });
+       const anchor = selection.anchor;
+       paintSelection(context, {
+         grid,
+@@ -488,8 +546,10 @@ function SpreadsheetGrid(props: {
+         context.restore();
+       }
+     };
++    const pick = () => onPick({ sheet, ...pickedCells(selection, range(), layout.merges) });
+     const read = () => {
+       selectedRef.current = { sheet, selection };
++      pick();
+       const focus = selection.focus;
+       setActive(focus);
+       readController?.abort();
+@@ -818,6 +878,13 @@ function SpreadsheetGrid(props: {
+     const leave = () => {
+       if (!drag && !resizing) root.style.cursor = "";
+     };
++    handle.current = {
++      jump: (cell) => {
++        select(at(cell));
++        reveal();
++      },
++      repaint: schedule,
++    };
+     root.addEventListener("scroll", schedule);
+     root.addEventListener("keydown", key);
+     root.addEventListener("pointerdown", pointerDown);
+@@ -835,6 +902,7 @@ function SpreadsheetGrid(props: {
+     read();
+     schedule();
+     return () => {
++      handle.current = null;
+       controller.abort();
+       readController?.abort();
+       revealController?.abort();
+@@ -851,7 +919,7 @@ function SpreadsheetGrid(props: {
+       root.removeEventListener("lostpointercapture", cancel);
+       root.removeEventListener("pointerleave", leave);
+     };
+-  }, [engine, layout, initialCell, initialSelection, initialFocus, selectedRef, scroller]);
++  }, [engine, layout, initialCell, initialSelection, initialFocus, selectedRef, scroller, handle]);
+   return (
+     <div className="relative flex min-h-0 flex-1">
+       <div
+diff --git a/apps/web/src/components/files/office/sheet-protocol.ts b/apps/web/src/components/files/office/sheet-protocol.ts
+index 7e6ae4c02..78f412603 100644
+--- a/apps/web/src/components/files/office/sheet-protocol.ts
++++ b/apps/web/src/components/files/office/sheet-protocol.ts
+@@ -2,6 +2,7 @@
+ import type { SheetInfo } from "@betteroffice/xlsx";
+ import type { CellAddr, CellRange, GridMeta, HyperlinkRegion } from "@betteroffice/xlsx/headless";
+ import type { WorkbookView } from "../officePreviewProtocol";
++import type { QuotedCell } from "~/chirality/quote";
+ import type { Span } from "./sheet-cells";
+ import type { Method } from "./worker-rpc";
+ 
+@@ -100,6 +101,13 @@ export type SheetMethods = {
+     { readonly sheet: number; readonly range: CellRange },
+     readonly (readonly string[])[]
+   >;
++  /** What a cell holds, as its formula bar shows it. */
++  readonly input: Method<{ readonly sheet: number; readonly cell: CellAddr }, string>;
++  /** The filled cells of a range with their formulas; undefined when it holds too many to read. */
++  readonly filled: Method<
++    { readonly sheet: number; readonly range: CellRange },
++    readonly QuotedCell[] | undefined
++  >;
+   /** The cells as they show, as tab-separated text to paste; undefined when they cannot be read. */
+   readonly copy: Method<{ readonly sheet: number; readonly range: CellRange }, string | undefined>;
+ };
+diff --git a/apps/web/src/components/files/office/spreadsheet.worker.ts b/apps/web/src/components/files/office/spreadsheet.worker.ts
+index b8228c7b9..1f23166b7 100644
+--- a/apps/web/src/components/files/office/spreadsheet.worker.ts
++++ b/apps/web/src/components/files/office/spreadsheet.worker.ts
+@@ -181,6 +181,26 @@ serveWorker<SheetMethods>({
+       ),
+     );
+   },
++  input: (input) => {
++    const cell = required().workbook.cell(input.sheet, input.cell.row, input.cell.col);
++
++    return cell.isArrayFormula ? `{${cell.input}}` : cell.input;
++  },
++  filled: (input) =>
++    read(required(), input.sheet, input.range)?.flatMap((row, r) =>
++      row.flatMap((cell, c) =>
++        cell.value.kind === "empty" && cell.formula === null
++          ? []
++          : [
++              {
++                row: input.range.top + r,
++                col: input.range.left + c,
++                text: cell.displayText,
++                formula: cell.formula,
++              },
++            ],
++      ),
++    ),
+   // Copies the cells as they show, which is what a reader expects to paste, not the formulas behind them.
+   copy: (input) => {
+     const cells = read(required(), input.sheet, input.range);
