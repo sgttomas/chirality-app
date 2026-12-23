@@ -7,21 +7,36 @@ import { baselineOf, rememberVersion, setBaseline, type Baseline } from "./versi
 
 export type Comparison =
   | { readonly state: "off" }
-  | { readonly state: "working" | "failed"; readonly name: string }
+  /** `partial`: T3 could read only some of the other workbook, so a difference could go unseen. */
+  | { readonly state: "working" | "failed" | "partial"; readonly name: string }
   | { readonly state: "ready"; readonly name: string; readonly result: WorkbookChanges };
 
-/** Compares the workbook on show with a version the person picked, and again each time it is saved. */
-export function useComparison(file: WorkbookFile | null, bytes: ArrayBuffer) {
-  const [earlier] = useState(() => (file ? rememberVersion(file.key, bytes) : []));
+/**
+ * Compares the workbook on show with a version the person picked, and again each time it is saved.
+ * Does nothing with a workbook T3 shows only part of: what is missing would read as unchanged.
+ */
+export function useComparison(file: WorkbookFile | null, bytes: ArrayBuffer, partial: boolean) {
+  const earlierThan = (shown: ArrayBuffer) =>
+    file && !partial ? rememberVersion(file.key, shown) : [];
+  const [seen, setSeen] = useState(() => ({ bytes, earlier: earlierThan(bytes) }));
+  if (seen.bytes !== bytes) setSeen({ bytes, earlier: earlierThan(bytes) });
   const [baseline, choose] = useState<Baseline | null>(() => (file ? baselineOf(file.key) : null));
-  const [done, setDone] = useState<{ baseline: Baseline; result: WorkbookChanges | null }>();
+  const [done, setDone] = useState<{
+    readonly baseline: Baseline;
+    readonly bytes: ArrayBuffer;
+    readonly comparison: Comparison;
+  }>();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Own the comparison worker for this pair of versions and stop it on cleanup.
   useEffect(() => {
-    if (!baseline) return;
+    if (!baseline || partial) return;
+    const { name } = baseline;
     const controller = new AbortController();
     const engine = createWorkerClient<CompareMethods>(
       new Worker(new URL("./compare.worker.ts", import.meta.url), { type: "module" }),
     );
+    const finish = (comparison: Comparison) => {
+      if (!controller.signal.aborted) setDone({ baseline, bytes, comparison });
+    };
     void engine
       .call(
         "compare",
@@ -31,23 +46,24 @@ export function useComparison(file: WorkbookFile | null, bytes: ArrayBuffer) {
         },
         { signal: controller.signal },
       )
-      .then((result) => !controller.signal.aborted && setDone({ baseline, result }))
-      .catch(() => !controller.signal.aborted && setDone({ baseline, result: null }))
+      .then((result) =>
+        finish(result ? { state: "ready", name, result } : { state: "partial", name }),
+      )
+      .catch(() => finish({ state: "failed", name }))
       .finally(() => engine.close());
     return () => {
       controller.abort();
       engine.close();
     };
-  }, [baseline, bytes]);
-  const comparison: Comparison = !baseline
-    ? { state: "off" }
-    : done?.baseline !== baseline
-      ? { state: "working", name: baseline.name }
-      : done.result
-        ? { state: "ready", name: baseline.name, result: done.result }
-        : { state: "failed", name: baseline.name };
+  }, [baseline, bytes, partial]);
+  const comparison: Comparison =
+    !baseline || partial
+      ? { state: "off" }
+      : done?.baseline === baseline && done.bytes === bytes
+        ? done.comparison
+        : { state: "working", name: baseline.name };
   return {
-    earlier,
+    earlier: seen.earlier,
     comparison,
     compareWith: (next: Baseline | null) => {
       if (file) setBaseline(file.key, next);

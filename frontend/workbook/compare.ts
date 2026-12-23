@@ -1,4 +1,5 @@
-import { columnLetters, followReferences, formulaShape, type SheetMove } from "./references";
+import { matchLines, type Line } from "./align";
+import { columnLetters, formulaShape, sameFormula, type SheetMove } from "./references";
 
 /** A cell as the workbook engine reads it. */
 export interface BookCell {
@@ -8,6 +9,19 @@ export interface BookCell {
   readonly value: string | number | boolean | null;
   /** Without the leading `=`. */
   readonly formula: string | null;
+  /** Holds an array formula, or a result that one fills in. */
+  readonly array?: boolean;
+}
+export interface BookName {
+  readonly name: string;
+  /** The sheet it belongs to; null when the whole workbook uses it. */
+  readonly sheet: string | null;
+  /** What it stands for, without a leading `=`. */
+  readonly refersTo: string;
+}
+export interface Book {
+  readonly sheets: readonly BookSheet[];
+  readonly names: readonly BookName[];
 }
 export interface BookSheet {
   readonly id: string;
@@ -17,7 +31,13 @@ export interface BookSheet {
 
 export interface CellState {
   readonly text: string;
+  /** As a cell shows it: `=…`, or `{=…}` for an array formula. */
   readonly formula: string | null;
+}
+export interface NameChange {
+  readonly name: string;
+  readonly before: string | null;
+  readonly after: string | null;
 }
 /**
  * `entered`: somebody changed what is in the cell. `calculated`: the same formula gives another
@@ -46,188 +66,92 @@ export interface WorkbookChanges {
   readonly sheetsAdded: readonly string[];
   readonly sheetsRemoved: readonly string[];
   readonly sheetsRenamed: readonly { readonly before: string; readonly after: string }[];
+  readonly names: readonly NameChange[];
 }
 
-type Line = { readonly index: number; readonly cells: readonly BookCell[]; readonly key: string };
 type Axis = "row" | "col";
+const LAST = { row: 1_048_575, col: 16_383 };
 
-const identity = (cell: BookCell) =>
-  cell.formula === null ? `v:${String(cell.value)}` : `f:${formulaShape(cell.formula)}`;
+const isWords = (cell: BookCell) =>
+  cell.formula === null && typeof cell.value === "string" && /\p{L}/u.test(cell.value);
 
-function lines(sheet: BookSheet, axis: Axis): Line[] {
-  const byIndex = new Map<number, BookCell[]>();
-  let last = -1;
-  for (const cell of sheet.cells) {
-    last = Math.max(last, cell[axis]);
-    const list = byIndex.get(cell[axis]);
-    if (list) list.push(cell);
-    else byIndex.set(cell[axis], [cell]);
-  }
-  return Array.from({ length: last + 1 }, (_, index) => {
-    const cells = byIndex.get(index) ?? [];
-    return { index, cells, key: cells.map(identity).sort().join("\u0000") };
-  });
-}
-
-/** How much two lines hold in common, from 0 to 1. */
-function likeness(a: Line, b: Line): number {
-  if (a.key === b.key) return 1;
-  if (a.cells.length === 0 || b.cells.length === 0) return 0;
-  const counts = new Map<string, number>();
-  for (const cell of a.cells) counts.set(identity(cell), (counts.get(identity(cell)) ?? 0) + 1);
-  let shared = 0;
-  for (const cell of b.cells) {
-    const left = counts.get(identity(cell)) ?? 0;
-    if (left === 0) continue;
-    counts.set(identity(cell), left - 1);
-    shared += 1;
-  }
-  return shared / Math.max(a.cells.length, b.cells.length);
-}
-
-const MAX_ALIGNMENT = 4_000_000;
-
-type Pair = readonly [before: number, after: number];
-
-/**
- * Pairs the lines of two versions in order, leaving out those only one version has. Lines that
- * appear once in each and did not change settle the order; only what lies between them is weighed.
- */
-function align(before: readonly Line[], after: readonly Line[]): Pair[] {
-  const pairs: Pair[] = [];
-  let from: Pair = [0, 0];
-  for (const anchor of [...anchors(before, after), [before.length, after.length] as const]) {
-    pairs.push(...weigh(before.slice(from[0], anchor[0]), after.slice(from[1], anchor[1])));
-    if (anchor[0] < before.length && anchor[1] < after.length) pairs.push(anchor);
-    from = [anchor[0] + 1, anchor[1] + 1];
-  }
-  return pairs;
-}
-
-/** Unchanged lines found once in each version, in the longest run that keeps their order. */
-function anchors(before: readonly Line[], after: readonly Line[]): Pair[] {
-  const once = (list: readonly Line[]) => {
-    const at = new Map<string, number>();
-    for (const line of list) if (line.key) at.set(line.key, at.has(line.key) ? -1 : line.index);
-    return at;
+/** Stands a number for each different content, so that lines compare quickly. */
+function contents() {
+  const ids = new Map<string, number>();
+  return (cell: BookCell) => {
+    const content =
+      cell.formula !== null
+        ? `${cell.array ? "a" : "f"}:${formulaShape(cell.formula)}`
+        : cell.array
+          ? "a"
+          : `${typeof cell.value}:${String(cell.value)}`;
+    let id = ids.get(content);
+    if (id === undefined) ids.set(content, (id = ids.size));
+    return id;
   };
-  const now = once(after);
-  const shared = [...once(before)].flatMap(([key, index]): Pair[] => {
-    const match = now.get(key) ?? -1;
-    return index >= 0 && match >= 0 ? [[index, match]] : [];
-  });
-  const ends: number[] = [];
-  const previous: number[] = [];
-  shared.forEach((pair, index) => {
-    let low = 0;
-    let high = ends.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (shared[ends[middle]!]![1] < pair[1]) low = middle + 1;
-      else high = middle;
-    }
-    previous[index] = low > 0 ? ends[low - 1]! : -1;
-    ends[low] = index;
-  });
-  const run: Pair[] = [];
-  for (let index = ends.at(-1) ?? -1; index >= 0; index = previous[index]!)
-    run.push(shared[index]!);
-  return run.reverse();
 }
 
-/**
- * Pairs the lines between two anchors by how much they share. Lines with nothing in common still
- * pair when both sides have one to spare, so a rewritten row reads as changed, not as replaced.
- */
-function weigh(before: readonly Line[], after: readonly Line[]): Pair[] {
-  const pair = (a: number, b: number): Pair => [before[a]!.index, after[b]!.index];
-  const shorter = Math.min(before.length, after.length);
-  if ((before.length + 1) * (after.length + 1) > MAX_ALIGNMENT)
-    return Array.from({ length: shorter }, (_, index) => pair(index, index));
-  const width = after.length + 1;
-  const score = new Float64Array((before.length + 1) * width);
-  const paired = (a: number, b: number) =>
-    pairScore(before[a]!, after[b]!) + score[(a + 1) * width + b + 1]!;
-  for (let a = before.length - 1; a >= 0; a -= 1)
-    for (let b = after.length - 1; b >= 0; b -= 1)
-      score[a * width + b] = Math.max(
-        paired(a, b),
-        score[(a + 1) * width + b]!,
-        score[a * width + b + 1]!,
-      );
-  const pairs: Pair[] = [];
-  for (let a = 0, b = 0; a < before.length && b < after.length;) {
-    if (Math.abs(score[a * width + b]! - paired(a, b)) < 1e-9) {
-      pairs.push(pair(a, b));
-      a += 1;
-      b += 1;
-    } else if (score[a * width + b] === score[(a + 1) * width + b]) a += 1;
-    else b += 1;
+/** The rows or columns that hold something, in order. */
+function lines(sheet: BookSheet, axis: Axis, content: (cell: BookCell) => number): Line[] {
+  const held = new Map<number, { holds: number[]; words: number[] }>();
+  for (const cell of sheet.cells) {
+    const line = held.get(cell[axis]) ?? { holds: [], words: [] };
+    const id = content(cell);
+    line.holds.push(id);
+    if (isWords(cell)) line.words.push(id);
+    held.set(cell[axis], line);
   }
-  return pairs;
+  return [...held]
+    .sort((a, b) => a[0] - b[0])
+    .map(([index, { holds, words }]) => {
+      holds.sort((a, b) => a - b);
+      words.sort((a, b) => a - b);
+      return { index, holds, words, key: holds.join() };
+    });
 }
-
-/** Blank lines pair readily, but never at the cost of two lines that hold something. */
-const pairScore = (a: Line, b: Line) =>
-  a.key === "" && b.key === "" ? 0.05 : likeness(a, b) + 0.001;
 
 type Mapped = {
   readonly before: BookSheet;
   readonly after: BookSheet;
-  readonly rows: ReadonlyMap<number, number>;
-  readonly cols: ReadonlyMap<number, number>;
   readonly move: SheetMove;
-  readonly removedRows: readonly number[];
-  readonly addedRows: readonly number[];
-  readonly removedCols: readonly number[];
-  readonly addedCols: readonly number[];
 };
 
 function map(before: BookSheet, after: BookSheet): Mapped {
-  const axis = (key: Axis) => {
-    const old = lines(before, key);
-    const now = lines(after, key);
-    const pairs = new Map(align(old, now));
-    const taken = new Set(pairs.values());
-    // An empty line that came or went says nothing by itself.
-    const removed = old.filter((line) => !pairs.has(line.index) && line.cells.length > 0);
-    const added = now.filter((line) => !taken.has(line.index) && line.cells.length > 0);
-    return {
-      pairs,
-      removed: removed.map((line) => line.index),
-      added: added.map((line) => line.index),
-      move: (index: number) =>
-        index < old.length ? pairs.get(index) : index - old.length + now.length,
-    };
-  };
-  const rows = axis("row");
-  const cols = axis("col");
-  return {
-    before,
-    after,
-    rows: rows.pairs,
-    cols: cols.pairs,
-    move: { name: after.name, row: rows.move, col: cols.move },
-    removedRows: rows.removed,
-    addedRows: rows.added,
-    removedCols: cols.removed,
-    addedCols: cols.added,
-  };
+  const content = contents();
+  const axis = (key: Axis) =>
+    matchLines(lines(before, key, content), lines(after, key, content), LAST[key]);
+  return { before, after, move: { name: after.name, row: axis("row"), col: axis("col") } };
 }
 
-/** Excel keeps fifteen significant digits; anything past them is arithmetic noise. */
-const comparable = (value: BookCell["value"]) =>
-  typeof value === "number" ? Number(value.toPrecision(14)) : value;
+/**
+ * What somebody typed is compared to the fifteen digits Excel keeps. A result may also carry the
+ * noise of adding the same numbers in another order, so it counts as changed from the fourteenth.
+ */
+function sameValue(before: BookCell, after: BookCell): boolean {
+  const [a, b] = [before.value, after.value];
+  if (a === b || typeof a !== "number" || typeof b !== "number") return a === b;
+  if (before.formula === null && !before.array) return a.toPrecision(15) === b.toPrecision(15);
+  if (Number.isInteger(a) && Number.isInteger(b)) return false;
+  return Math.abs(a - b) <= 1e-14 * Math.max(Math.abs(a), Math.abs(b));
+}
+
+/** A cell's formula as the cell shows it. */
+export const formulaText = (cell: Pick<BookCell, "formula" | "array">) =>
+  cell.formula === null ? null : cell.array ? `{=${cell.formula}}` : `=${cell.formula}`;
 
 function states(before: BookCell | undefined, after: BookCell | undefined) {
-  // Two values that round to the same text need their digits to show the difference.
-  const digits =
-    before?.text === after?.text &&
-    typeof before?.value === "number" &&
-    typeof after?.value === "number" &&
-    before.value !== after.value;
-  const state = (cell: BookCell | undefined): CellState | null =>
-    cell ? { text: digits ? String(cell.value) : cell.text, formula: cell.formula } : null;
+  // Two contents that show the same text need their digits, or quotes round words, to tell apart.
+  const alike = before?.text === after?.text && before?.value !== after?.value;
+  const state = (cell: BookCell | undefined): CellState | null => {
+    if (!cell) return null;
+    const text =
+      alike && typeof cell.value === "number"
+        ? String(cell.value)
+        : alike && typeof cell.value === "string"
+          ? `"${cell.value}"`
+          : cell.text;
+    return { text, formula: formulaText(cell) };
+  };
   return { before: state(before), after: state(after) };
 }
 
@@ -235,7 +159,7 @@ function states(before: BookCell | undefined, after: BookCell | undefined) {
 function labels(sheet: BookSheet) {
   const rows = new Map<number, BookCell[]>();
   for (const cell of sheet.cells)
-    if (cell.formula === null && typeof cell.value === "string" && /\p{L}/u.test(cell.value)) {
+    if (isWords(cell)) {
       const row = rows.get(cell.row);
       if (row) row.push(cell);
       else rows.set(cell.row, [cell]);
@@ -253,29 +177,53 @@ const index = (sheet: BookSheet) =>
   new Map(sheet.cells.map((cell) => [key(cell.row, cell.col), cell]));
 
 /** What differs between two versions of a workbook, cell by cell. */
-export function compareWorkbooks(
-  before: readonly BookSheet[],
-  after: readonly BookSheet[],
-): WorkbookChanges {
-  const pairs = pairSheets(before, after);
+export function compareWorkbooks(before: Book, after: Book): WorkbookChanges {
+  const pairs = pairSheets(before.sheets, after.sheets);
   const mapped = pairs.map(([old, now]) => map(old, now));
   const moves = new Map(mapped.map((sheet) => [sheet.before.name.toLowerCase(), sheet.move]));
-  const order = new Map(after.map((sheet, at) => [sheet.name, at]));
-  const changes = mapped
-    .sort((a, b) => order.get(a.after.name)! - order.get(b.after.name)!)
-    .flatMap((sheet) => compareSheet(sheet, moves));
+  const order = new Map(after.sheets.map((sheet, at) => [sheet.name, at]));
   return {
-    changes,
-    sheetsAdded: after
+    changes: mapped
+      .sort((a, b) => order.get(a.after.name)! - order.get(b.after.name)!)
+      .flatMap((sheet) => compareSheet(sheet, moves)),
+    sheetsAdded: after.sheets
       .filter((sheet) => !pairs.some(([, now]) => now === sheet))
       .map((sheet) => sheet.name),
-    sheetsRemoved: before
+    sheetsRemoved: before.sheets
       .filter((sheet) => !pairs.some(([old]) => old === sheet))
       .map((sheet) => sheet.name),
     sheetsRenamed: pairs
       .filter(([old, now]) => old.name !== now.name)
       .map(([old, now]) => ({ before: old.name, after: now.name })),
+    names: compareNames(before.names, after.names, moves),
   };
+}
+
+function compareNames(
+  before: readonly BookName[],
+  after: readonly BookName[],
+  moves: ReadonlyMap<string, SheetMove>,
+): NameChange[] {
+  const now = (sheet: string | null) =>
+    sheet === null ? null : (moves.get(sheet.toLowerCase())?.name ?? sheet);
+  const id = (name: string, sheet: string | null) => `${sheet ?? ""}!${name}`.toLowerCase();
+  const show = (name: BookName) => (name.sheet === null ? name.name : `${name.sheet}!${name.name}`);
+  const rest = new Map(after.map((name) => [id(name.name, name.sheet), name]));
+  const changes: NameChange[] = [];
+  for (const old of before) {
+    const next = rest.get(id(old.name, now(old.sheet)));
+    if (!next) {
+      changes.push({ name: show(old), before: old.refersTo, after: null });
+      continue;
+    }
+    rest.delete(id(next.name, next.sheet));
+    const home = { before: old.sheet ?? "", after: next.sheet ?? "" };
+    if (!sameFormula(old.refersTo, next.refersTo, home, moves))
+      changes.push({ name: show(next), before: old.refersTo, after: next.refersTo });
+  }
+  for (const name of rest.values())
+    changes.push({ name: show(name), before: null, after: name.refersTo });
+  return changes;
 }
 
 function pairSheets(before: readonly BookSheet[], after: readonly BookSheet[]) {
@@ -293,23 +241,20 @@ function pairSheets(before: readonly BookSheet[], after: readonly BookSheet[]) {
       old,
       [...restAfter].find((sheet) => sheet.name.toLowerCase() === old.name.toLowerCase()),
     );
+  if (restBefore.size === 0 || restAfter.size === 0) return pairs;
   // A renamed sheet keeps most of its rows.
+  const content = contents();
+  const rows = (sheet: BookSheet) => new Set(lines(sheet, "row", content).map((line) => line.key));
+  const now = new Map([...restAfter].map((sheet) => [sheet, rows(sheet)]));
   for (const old of [...restBefore]) {
-    const rows = new Set(
-      lines(old, "row")
-        .map((line) => line.key)
-        .filter(Boolean),
-    );
-    if (rows.size === 0) continue;
+    const held = rows(old);
+    if (held.size === 0) continue;
     take(
       old,
       [...restAfter].find((sheet) => {
-        const kept = new Set(
-          lines(sheet, "row")
-            .map((line) => line.key)
-            .filter(Boolean),
-        );
-        return [...rows].filter((row) => kept.has(row)).length * 2 > Math.max(rows.size, kept.size);
+        const kept = now.get(sheet)!;
+        const shared = [...held].filter((row) => kept.has(row)).length;
+        return shared * 2 > Math.max(held.size, kept.size);
       }),
     );
   }
@@ -317,92 +262,64 @@ function pairSheets(before: readonly BookSheet[], after: readonly BookSheet[]) {
 }
 
 function compareSheet(sheet: Mapped, moves: ReadonlyMap<string, SheetMove>): CellChange[] {
-  const name = sheet.after.name;
-  const now = index(sheet.after);
-  const label = labels(sheet.after);
+  const { before, after, move } = sheet;
+  const home = { before: before.name, after: after.name };
+  const now = index(after);
+  const label = labels(after);
   const seen = new Set<number>();
   const changes: CellChange[] = [];
-  for (const cell of sheet.before.cells) {
-    const row = sheet.rows.get(cell.row);
-    const col = sheet.cols.get(cell.col);
+  const change = (
+    kind: ChangeKind,
+    row: number,
+    col: number,
+    words: string,
+    states: { readonly before: CellState | null; readonly after: CellState | null },
+  ) => changes.push({ kind, sheet: after.name, row, col, label: words, ...states });
+  for (const cell of before.cells) {
+    const row = move.row.pairs.get(cell.row);
+    const col = move.col.pairs.get(cell.col);
     if (row === undefined || col === undefined) continue;
     seen.add(key(row, col));
     const next = now.get(key(row, col));
-    const expected =
-      cell.formula === null ? null : followReferences(cell.formula, sheet.move, moves);
-    const sameContent = next !== undefined && next.formula === expected;
-    const sameValue = next !== undefined && comparable(next.value) === comparable(cell.value);
-    if (sameContent && sameValue) continue;
-    changes.push({
-      kind: sameContent && expected !== null ? "calculated" : "entered",
-      sheet: name,
+    const calculates = cell.formula !== null || cell.array === true;
+    const sameContent =
+      next !== undefined &&
+      (cell.array ?? false) === (next.array ?? false) &&
+      (cell.formula === null || next.formula === null
+        ? cell.formula === next.formula
+        : sameFormula(cell.formula, next.formula, home, moves));
+    if (sameContent && sameValue(cell, next)) continue;
+    change(
+      sameContent && calculates ? "calculated" : "entered",
       row,
       col,
-      label: label(row, col),
-      ...states(cell, next),
-    });
+      label(row, col),
+      states(cell, next),
+    );
   }
-  const addedRows = new Set(sheet.addedRows);
-  const addedCols = new Set(sheet.addedCols);
-  for (const cell of sheet.after.cells) {
+  const addedRows = new Set(move.row.added);
+  const addedCols = new Set(move.col.added);
+  for (const cell of after.cells) {
     if (seen.has(key(cell.row, cell.col)) || addedRows.has(cell.row) || addedCols.has(cell.col))
       continue;
-    changes.push({
-      kind: "entered",
-      sheet: name,
-      row: cell.row,
-      col: cell.col,
-      label: label(cell.row, cell.col),
-      ...states(undefined, cell),
-    });
+    change("entered", cell.row, cell.col, label(cell.row, cell.col), states(undefined, cell));
   }
-  const summary = (from: BookSheet, axis: Axis, at: number): CellState => ({
-    text: from.cells
-      .filter((cell) => cell[axis] === at && cell.text !== "")
-      .map((cell) => cell.text)
-      .join(", "),
-    formula: null,
-  });
-  for (const row of sheet.addedRows)
-    changes.push({
-      kind: "row-added",
-      sheet: name,
-      row,
-      col: 0,
-      label: "",
-      before: null,
-      after: summary(sheet.after, "row", row),
-    });
-  for (const row of sheet.removedRows)
-    changes.push({
-      kind: "row-removed",
-      sheet: name,
-      row,
-      col: 0,
-      label: "",
-      before: summary(sheet.before, "row", row),
-      after: null,
-    });
-  for (const col of sheet.addedCols)
-    changes.push({
-      kind: "column-added",
-      sheet: name,
-      row: 0,
-      col,
-      label: "",
-      before: null,
-      after: summary(sheet.after, "col", col),
-    });
-  for (const col of sheet.removedCols)
-    changes.push({
-      kind: "column-removed",
-      sheet: name,
-      row: 0,
-      col,
-      label: "",
-      before: summary(sheet.before, "col", col),
-      after: null,
-    });
+  const whole = (from: BookSheet, axis: Axis, which: readonly number[]) => {
+    const texts = new Map<number, string[]>(which.map((line) => [line, []]));
+    for (const cell of from.cells)
+      texts.get(cell[axis])?.push(cell.text || (formulaText(cell) ?? ""));
+    return [...texts].map(
+      ([line, text]) => [line, { text: text.join(", "), formula: null }] as const,
+    );
+  };
+  for (const [row, state] of whole(after, "row", move.row.added))
+    change("row-added", row, 0, "", { before: null, after: state });
+  for (const [row, state] of whole(before, "row", move.row.removed))
+    change("row-removed", row, 0, "", { before: state, after: null });
+  for (const [col, state] of whole(after, "col", move.col.added))
+    change("column-added", 0, col, "", { before: null, after: state });
+  for (const [col, state] of whole(before, "col", move.col.removed))
+    change("column-removed", 0, col, "", { before: state, after: null });
   return changes.sort((a, b) => a.row - b.row || a.col - b.col);
 }
 

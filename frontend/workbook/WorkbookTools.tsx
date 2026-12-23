@@ -20,18 +20,21 @@ export interface Picked {
 /** What surrounds T3's sheet: the selected cell's contents above it, and its changes below. */
 export function WorkbookTools(props: {
   readonly bytes: ArrayBuffer;
+  /** Whether T3 left out some of the workbook to show it. */
+  readonly partial: boolean;
   readonly engine: ReturnType<typeof createWorkerClient<SheetMethods>>;
   readonly picked: Picked | undefined;
   readonly activeSheet: SheetTab | undefined;
   readonly used: CellRange | undefined;
   readonly onMarks: (marks: readonly Mark[]) => void;
-  readonly onOpen: (sheet: string, cell: CellAddr) => void;
+  /** Goes to a cell; false when its sheet is hidden. */
+  readonly onOpen: (sheet: string, cell: CellAddr) => boolean;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
   const file = useWorkbookFile();
   const { engine, picked, activeSheet, used, onMarks } = props;
-  const { earlier, comparison, compareWith } = useComparison(file, props.bytes);
+  const { earlier, comparison, compareWith } = useComparison(file, props.bytes, props.partial);
   const [contents, setContents] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const changes = comparison.state === "ready" ? comparison.result.changes : null;
@@ -106,18 +109,18 @@ export function WorkbookTools(props: {
       .catch(() => setNotice(gt`These cells could not be read.`));
   };
   const change = here ? onSheet.get(rangeAddress(single(here.active))) : undefined;
-  const before = change
-    ? change.before?.formula
-      ? `=${change.before.formula}`
-      : (change.before?.text ?? "")
-    : null;
+  const before = change ? (change.before?.formula ?? change.before?.text ?? "") : null;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <SheetBar
         address={here ? rangeAddress(here.range) : ""}
-        contents={contents}
+        contents={
+          props.partial
+            ? gt`T3 can read only part of this workbook, so its cells can’t be quoted or compared.`
+            : contents
+        }
         before={change?.kind === "calculated" ? (change.before?.text ?? null) : before}
-        file={file}
+        file={props.partial ? null : file}
         earlier={earlier}
         onQuote={quoteSelection}
         onCompare={(baseline) => {
@@ -132,7 +135,10 @@ export function WorkbookTools(props: {
         <ChangeList
           comparison={comparison}
           selected={here ? { sheet, ...here.active } : null}
-          onOpen={(item) => props.onOpen(item.sheet, { row: item.row, col: item.col })}
+          onOpen={(item) => {
+            const shown = props.onOpen(item.sheet, { row: item.row, col: item.col });
+            setNotice(shown ? null : gt`${{ sheet: item.sheet }} is a hidden sheet.`);
+          }}
           onQuote={() =>
             comparison.state === "ready" &&
             quote(`changes since ${comparison.name}`, quoteChanges(comparison.result))

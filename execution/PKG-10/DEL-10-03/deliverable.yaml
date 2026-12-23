@@ -14,5 +14,7 @@ code_paths:
   - frontend/workbook/*
 checks:
   - frontend/workbook/compare.test.ts
+  - frontend/workbook/compareModel.test.ts
+  - frontend/workbook/quote.test.ts
   - frontend/workbook/versions.test.ts
   - frontend/workbook/Workbook.browser.test.tsx

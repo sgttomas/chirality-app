@@ -25,7 +25,12 @@ export function fingerprint(bytes: ArrayBuffer): string {
   const view = new DataView(bytes);
   let end = bytes.byteLength - 22;
   while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
-  if (end < 0) return `bytes:${bytes.byteLength}`;
+  if (end < 0) {
+    // Not a plain zip: a workbook with a password. Any change to it changes this sum.
+    let sum = 0;
+    for (const byte of new Uint8Array(bytes)) sum = (Math.imul(sum, 31) + byte) | 0;
+    return `bytes:${bytes.byteLength}:${sum}`;
+  }
   const names = new TextDecoder();
   const parts: string[] = [];
   let at = view.getUint32(end + 16, true);

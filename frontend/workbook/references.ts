@@ -1,15 +1,32 @@
-// Follows a formula's cell references through rows and columns that were inserted or removed, so a
-// formula that Excel only renumbered does not read as a formula somebody changed.
+import type { Matched } from "./align";
 
-/** Where each old row or column of a sheet sits now; undefined when it was removed. */
+// Reads a formula's cell references, to tell a formula somebody changed from one that Excel only
+// renumbered because rows or columns came or went.
+
+/** Where the lines of an old sheet went, and what the sheet is called now. */
 export interface SheetMove {
   readonly name: string;
-  readonly row: (row: number) => number | undefined;
-  readonly col: (col: number) => number | undefined;
+  readonly row: Matched;
+  readonly col: Matched;
 }
 
-const REFERENCE =
-  /(?<sheet>(?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*)!)?(?:(?<c1>\$?[A-Z]{1,3})(?<r1>\$?\d{1,7})(?::(?<c2>\$?[A-Z]{1,3})(?<r2>\$?\d{1,7}))?|(?<wc1>\$?[A-Z]{1,3}):(?<wc2>\$?[A-Z]{1,3})|(?<wr1>\$?\d{1,7}):(?<wr2>\$?\d{1,7}))(?![\p{L}\p{N}_.(!])/uy;
+const SHEET = String.raw`(?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*(?::[\p{L}_][\p{L}\p{N}_.]*)?)!`;
+const REFERENCE = new RegExp(
+  String.raw`(?<sheet>${SHEET})?(?:(?<lost>#REF!)|(?:(?<c1>\$?[A-Z]{1,3})(?<r1>\$?\d{1,7})(?::(?<c2>\$?[A-Z]{1,3})(?<r2>\$?\d{1,7}))?|(?<wc1>\$?[A-Z]{1,3}):(?<wc2>\$?[A-Z]{1,3})|(?<wr1>\$?\d{1,7}):(?<wr2>\$?\d{1,7}))(?![\p{L}\p{N}_.(!]))`,
+  "uy",
+);
+
+interface End {
+  readonly axis: "row" | "col";
+  readonly index: number;
+  readonly fixed: boolean;
+}
+interface Reference {
+  readonly sheet: string | null;
+  /** None when the cells it named are gone. */
+  readonly ends: readonly End[];
+  readonly range: boolean;
+}
 
 export function columnIndex(letters: string): number {
   let index = 0;
@@ -24,43 +41,47 @@ export function columnLetters(index: number): string {
   return letters;
 }
 
-const plain = (name: string) => name.replace(/^'|'$/g, "").replaceAll("''", "'");
-const quoted = (name: string) =>
-  /^[\p{L}_][\p{L}\p{N}_.]*$/u.test(name) ? name : `'${name.replaceAll("'", "''")}'`;
+const plain = (name: string) => name.replace(/^'|'$/g, "").replaceAll("''", "'").toLowerCase();
 
-/** The nearest line still present, looking inwards from the end of a range. */
-function inward(
-  move: (index: number) => number | undefined,
-  from: number,
-  to: number,
-): number | undefined {
-  const step = from <= to ? 1 : -1;
-  // A whole-sheet range has a million rows; its far end past the data never moved.
-  for (let index = from, tries = 0; tries < 100_000; index += step, tries += 1) {
-    const moved = move(index);
-    if (moved !== undefined) return moved;
-    if (index === to) return undefined;
-  }
-  return undefined;
+function reference(match: RegExpExecArray): Reference {
+  const { sheet, lost, c1, r1, c2, r2, wc1, wc2, wr1, wr2 } = match.groups!;
+  const end = (axis: End["axis"], text: string | undefined): End[] => {
+    if (text === undefined) return [];
+    const bare = text.replace("$", "");
+    const index = axis === "col" ? columnIndex(bare) : Number(bare) - 1;
+    return [{ axis, index, fixed: text !== bare }];
+  };
+  return {
+    sheet: sheet ? plain(sheet.slice(0, -1)) : null,
+    ends: lost
+      ? []
+      : [
+          ...end("col", c1 ?? wc1),
+          ...end("row", r1 ?? wr1),
+          ...end("col", c2 ?? wc2),
+          ...end("row", r2 ?? wr2),
+        ],
+    range: c2 !== undefined || wc1 !== undefined || wr1 !== undefined,
+  };
 }
 
-/** The formula as Excel would have rewritten it, given how each sheet's rows and columns moved. */
-export function followReferences(
-  formula: string,
-  home: SheetMove,
-  sheets: ReadonlyMap<string, SheetMove>,
-): string {
-  let output = "";
+/** The formula's references, and the text between them. */
+function parse(formula: string): (string | Reference)[] {
+  const parts: (string | Reference)[] = [];
+  let text = "";
   let at = 0;
   let boundary = true;
+  const take = (end: number) => {
+    text += formula.slice(at, end);
+    at = end;
+  };
   while (at < formula.length) {
     const character = formula[at]!;
     if (character === '"') {
       let end = at + 1;
       while (end < formula.length && !(formula[end] === '"' && formula[end + 1] !== '"'))
         end += formula[end] === '"' ? 2 : 1;
-      output += formula.slice(at, end + 1);
-      at = end + 1;
+      take(end + 1);
       boundary = true;
       continue;
     }
@@ -73,58 +94,82 @@ export function followReferences(
         if (formula[end] === "]") depth -= 1;
         end += 1;
       } while (end < formula.length && depth > 0);
-      output += formula.slice(at, end);
-      at = end;
+      take(end);
       boundary = false;
       continue;
     }
     REFERENCE.lastIndex = at;
     const match = boundary ? REFERENCE.exec(formula) : null;
-    const found = match ? rewrite(match, home, sheets) : undefined;
-    if (match && found !== undefined) {
-      output += found;
+    if (match) {
+      parts.push(text, reference(match));
+      text = "";
       at += match[0].length;
       boundary = false;
       continue;
     }
-    output += character;
     boundary = !/[\p{L}\p{N}_.$'!]/u.test(character);
-    at += 1;
+    take(at + 1);
   }
-  return output;
+  parts.push(text);
+  return parts;
 }
 
-function rewrite(
-  match: RegExpExecArray,
-  home: SheetMove,
+/**
+ * Whether a formula still says what it said: the same but for the references that rows, columns
+ * and sheets carried along when they came, went or took another name.
+ */
+export function sameFormula(
+  before: string,
+  after: string,
+  home: { readonly before: string; readonly after: string },
   sheets: ReadonlyMap<string, SheetMove>,
-): string | undefined {
-  const { sheet, c1, r1, c2, r2, wc1, wc2, wr1, wr2 } = match.groups!;
-  const target = sheet ? sheets.get(plain(sheet.slice(0, -1)).toLowerCase()) : home;
-  if (!target) return undefined;
-  const prefix = sheet ? `${quoted(target.name)}!` : "";
-  const col = (text: string, toward?: string) => {
-    const index = columnIndex(text.replace("$", ""));
-    const moved = inward(target.col, index, toward ? columnIndex(toward.replace("$", "")) : index);
-    return moved === undefined ? undefined : `${text[0] === "$" ? "$" : ""}${columnLetters(moved)}`;
-  };
-  const row = (text: string, toward?: string) => {
-    const index = Number(text.replace("$", "")) - 1;
-    const moved = inward(target.row, index, toward ? Number(toward.replace("$", "")) - 1 : index);
-    return moved === undefined ? undefined : `${text[0] === "$" ? "$" : ""}${moved + 1}`;
-  };
-  const parts =
-    c1 && r1
-      ? c2 && r2
-        ? [col(c1, c2), row(r1, r2), ":", col(c2, c1), row(r2, r1)]
-        : [col(c1), row(r1)]
-      : wc1 && wc2
-        ? [col(wc1, wc2), ":", col(wc2, wc1)]
-        : [row(wr1!, wr2), ":", row(wr2!, wr1)];
-  return parts.includes(undefined) ? `${prefix}#REF!` : prefix + parts.join("");
+): boolean {
+  const old = parse(before);
+  const now = parse(after);
+  return (
+    old.length === now.length &&
+    old.every((part, at) => {
+      const next = now[at]!;
+      if (typeof part === "string" || typeof next === "string") return part === next;
+      return sameCells(part, next, home, sheets);
+    })
+  );
+}
+
+function sameCells(
+  before: Reference,
+  after: Reference,
+  home: { readonly before: string; readonly after: string },
+  sheets: ReadonlyMap<string, SheetMove>,
+): boolean {
+  const from = before.sheet ?? home.before.toLowerCase();
+  const to = after.sheet ?? home.after.toLowerCase();
+  const move = sheets.get(from);
+  if (before.ends.length > 0 && after.ends.length === 0)
+    return (
+      move !== undefined &&
+      (["row", "col"] as const).some((axis) => {
+        const ends = before.ends.filter((end) => end.axis === axis);
+        return ends.length > 0 && ends.every((end) => move[axis].gone(end.index));
+      })
+    );
+  if (before.ends.length !== after.ends.length || before.range !== after.range) return false;
+  if (before.ends.length === 0) return true;
+  if ((move?.name.toLowerCase() ?? from) !== to) return false;
+  const role = (at: number) =>
+    before.range ? (at < before.ends.length / 2 ? "start" : "end") : "cell";
+  return before.ends.every((end, at) => {
+    const next = after.ends[at]!;
+    if (end.axis !== next.axis || end.fixed !== next.fixed) return false;
+    return move
+      ? move[end.axis].follows(end.index, next.index, role(at))
+      : end.index === next.index;
+  });
 }
 
 /** The formula with every reference blanked, to recognise a row whose formulas were renumbered. */
 export function formulaShape(formula: string): string {
-  return formula.replace(/\$?[A-Z]{1,3}\$?\d{1,7}/g, "@");
+  return parse(formula)
+    .map((part) => (typeof part === "string" ? part : "@"))
+    .join("");
 }

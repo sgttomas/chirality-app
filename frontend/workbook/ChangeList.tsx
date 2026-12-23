@@ -22,16 +22,23 @@ export function ChangeList(props: {
   const result = comparison.state === "ready" ? comparison.result : null;
   const entered = result?.changes.filter((change) => change.kind !== "calculated") ?? [];
   const calculated = result?.changes.filter((change) => change.kind === "calculated") ?? [];
-  const sheets = result
+  const rest = result
     ? [
         ...result.sheetsAdded.map((sheet) => gt`Sheet added: ${{ sheet }}`),
         ...result.sheetsRemoved.map((sheet) => gt`Sheet removed: ${{ sheet }}`),
         ...result.sheetsRenamed.map(
           (sheet) => gt`Sheet renamed: ${{ before: sheet.before }} to ${{ after: sheet.after }}`,
         ),
+        ...result.names.map(({ name, before, after }) =>
+          before === null
+            ? gt`Name added: ${{ name }} is ${{ after }}`
+            : after === null
+              ? gt`Name removed: ${{ name }} was ${{ before }}`
+              : gt`Name changed: ${{ name }} was ${{ before }}, is ${{ after }}`,
+        ),
       ]
     : [];
-  const empty = result !== null && result.changes.length === 0 && sheets.length === 0;
+  const empty = result !== null && result.changes.length === 0 && rest.length === 0;
   return (
     <section
       aria-label={gt`Changes`}
@@ -65,11 +72,15 @@ export function ChangeList(props: {
         <p role="alert" className="px-3 pb-3 text-xs text-destructive">
           {gt`${{ name: comparison.name }} could not be compared.`}
         </p>
+      ) : comparison.state === "partial" ? (
+        <p role="alert" className="px-3 pb-3 text-xs text-destructive">
+          {gt`T3 can read only part of ${{ name: comparison.name }}, so it was not compared.`}
+        </p>
       ) : empty ? (
         <p className="px-3 pb-3 text-xs text-muted-foreground">{gt`No cells differ.`}</p>
       ) : (
         <div className="min-h-0 overflow-y-auto pb-2">
-          {sheets.map((text) => (
+          {rest.map((text) => (
             <p key={text} className="px-3 py-1 text-xs">
               {text}
             </p>
@@ -146,7 +157,7 @@ function Row(props: {
         {change.sheet}!{changePlace(change)}
       </span>
       <span className="truncate">{whole ? (removed ? gt`Removed` : gt`Added`) : change.label}</span>
-      <span className="min-w-0 break-words font-mono">
+      <span className="min-w-0 whitespace-pre-wrap break-words font-mono">
         {whole ? (
           <span className={removed ? "text-muted-foreground line-through" : undefined}>
             {text.before || text.after}

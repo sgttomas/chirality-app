@@ -7,6 +7,7 @@ export interface QuotedCell {
   readonly row: number;
   readonly col: number;
   readonly text: string;
+  /** As the cell shows it, with its `=`. */
   readonly formula: string | null;
 }
 
@@ -24,7 +25,8 @@ export function rangeAddress(range: CellRange): string {
 export const quotedAddress = (sheet: string, range: CellRange) =>
   `${sheetPrefix(sheet)}${rangeAddress(range)}`;
 
-const line = (text: string) => text.replace(/\s+/g, " ").trim();
+/** One line of a table. Spaces stay, as they can be what changed. */
+const line = (text: string) => text.replace(/[\r\n\t]+/g, " ");
 const table = (rows: readonly (readonly string[])[]) => {
   const widths = rows[0]!.map((_, at) =>
     Math.min(44, Math.max(...rows.map((row) => row[at]!.length))),
@@ -38,12 +40,8 @@ const table = (rows: readonly (readonly string[])[]) => {
     )
     .join("\n");
 };
-const contents = (change: CellState | null) =>
-  change === null
-    ? "(empty)"
-    : change.formula === null
-      ? line(change.text)
-      : `=${line(change.formula)}`;
+const contents = (state: CellState | null) =>
+  state === null ? "(empty)" : (state.formula ?? state.text);
 
 /** The cells as a table the message carries; null when it would not fit whole. */
 export function quoteCells(
@@ -59,7 +57,7 @@ export function quoteCells(
       address(cell),
       ...(changed ? [line(before.get(address(cell))?.before?.text ?? "")] : []),
       line(cell.text),
-      ...(formulas ? [cell.formula === null ? "" : `=${line(cell.formula)}`] : []),
+      ...(formulas ? [line(cell.formula ?? "")] : []),
     ]),
   ]);
   return text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS ? null : text;
@@ -105,16 +103,23 @@ export function quoteChanges(result: WorkbookChanges): string | null {
     ...result.changes.filter((change) => !followed(change)),
     ...result.changes.filter(followed),
   ];
-  const sheets = [
+  const rest = [
     ...result.sheetsAdded.map((sheet) => `Sheet added: ${sheet}`),
     ...result.sheetsRemoved.map((sheet) => `Sheet removed: ${sheet}`),
     ...result.sheetsRenamed.map((sheet) => `Sheet renamed: ${sheet.before} to ${sheet.after}`),
+    ...result.names.map(({ name, before, after }) =>
+      before === null
+        ? `Name added: ${name} is ${after}`
+        : after === null
+          ? `Name removed: ${name} was ${before}`
+          : `Name changed: ${name} was ${before}, is ${after}`,
+    ),
   ];
   const text = [
     ...(changes.length
       ? [table([["Change", "Cell", "Label", "Before", "After"], ...changes.map(row)])]
       : []),
-    ...(sheets.length ? [sheets.join("\n")] : []),
+    ...(rest.length ? [rest.join("\n")] : []),
   ].join("\n\n");
   return text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS ? null : text;
 }

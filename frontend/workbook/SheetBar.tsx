@@ -107,7 +107,7 @@ function CompareMenu(props: {
   readonly onUnreadable: () => void;
 }) {
   const gt = useGT();
-  const time = new Intl.DateTimeFormat(useFormattingLocale(), { timeStyle: "short" });
+  const time = new Intl.DateTimeFormat(useFormattingLocale(), { timeStyle: "medium" });
   const [beside, setBeside] = useState<readonly OtherWorkbook[] | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const use = (name: string, read: () => Promise<ArrayBuffer>) =>

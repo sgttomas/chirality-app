@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { WS_METHODS } from "@t3tools/contracts";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { ThreadId, WS_METHODS } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { createMemoryHistory } from "@tanstack/react-router";
 import * as Effect from "effect/Effect";
@@ -10,12 +10,13 @@ import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
 import "~/components/files/FilePreviewPanel";
 import "~/index.css";
-import { useComposerDraftStore } from "~/composerDraftStore";
+import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
 import {
   ENVIRONMENT_ID,
+  PROJECT_ID,
   answerRpc,
   dispatchedCommands,
   installFakeEnvironment,
@@ -23,7 +24,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
-import { pumpStation } from "./testBooks";
+import { pumpStation, writeBook } from "./testBooks";
 
 const WAIT = { timeout: 6_000 };
 const see = (target: Parameters<typeof expect.element>[0]) => expect.element(target, WAIT);
@@ -244,4 +245,67 @@ it("sends the quoted cells with the message", { timeout: 40_000 }, async () => {
       ],
     },
   });
+});
+
+const compareWith = async (name: string) => {
+  await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
+  await userEvent.click(page.getByRole("menuitem", { name }));
+};
+// T3 cuts a cell at 4,096 characters to show it, one of several limits on what it reads.
+const long = (input: number) =>
+  writeBook({ Notes: { A1: "word ".repeat(1_000) }, Inputs: { A1: "Flow", B1: input } });
+
+it("refuses a workbook T3 shows only part of", { timeout: 40_000 }, async () => {
+  const app = await openApp("partial", "Long.xlsx");
+  using _environment = app.environment;
+  using files = workbooks({ "Long.xlsx": await long(155), "Pumps.xlsx": await pumpStation() });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  app.open();
+  await see(contents).toHaveTextContent(
+    "T3 can read only part of this workbook, so its cells can’t be quoted or compared.",
+  );
+  await expect
+    .element(page.getByRole("button", { name: "Add to message" }))
+    .not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Compare" })).not.toBeInTheDocument();
+
+  // The same limit on the other side: nothing it hides may read as unchanged.
+  files.save("Long.xlsx", await pumpStation());
+  files.save("Pumps.xlsx", await long(90));
+  window.dispatchEvent(new Event("focus"));
+  await see(contents).toHaveTextContent("Pump station");
+  await compareWith("Pumps.xlsx");
+  await see(changes.getByRole("alert")).toHaveTextContent(
+    "T3 can read only part of Pumps.xlsx, so it was not compared.",
+  );
+});
+
+it("follows a save in a thread nobody has sent yet", { timeout: 40_000 }, async () => {
+  const app = await openApp("unsent", "Pumps.xlsx");
+  using _environment = app.environment;
+  using files = workbooks({
+    "Pumps.xlsx": await pumpStation({ flow: 155 }),
+    "Pumps rev A.xlsx": await pumpStation(),
+  });
+  const draft = DraftId.make("workbook-draft");
+  const threadId = ThreadId.make("workbook-draft-thread");
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draft, { threadId });
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draft}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await see(composer).toBeVisible();
+  useRightPanelStore.getState().openFile(scopeThreadRef(ENVIRONMENT_ID, threadId), "Pumps.xlsx");
+  await see(grid("Basis")).toBeVisible();
+  await compareWith("Pumps rev A.xlsx");
+  await see(changes.getByText("Basis!B4Peak flow90→changed to155")).toBeVisible();
+  const shown = grid("Basis").element();
+  window.dispatchEvent(new Event("focus"));
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  expect(grid("Basis").element()).toBe(shown);
+  files.save("Pumps.xlsx", await pumpStation({ flow: 300 }));
+  window.dispatchEvent(new Event("focus"));
+  await see(changes.getByText("Basis!B4Peak flow90→changed to300")).toBeVisible();
 });

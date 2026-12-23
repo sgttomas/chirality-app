@@ -24,21 +24,23 @@ and the use of familiar applications in INT-01.
 T3 opens, calculates and draws the workbook. These additions read it and never write to
 it. The viewer calculates when it opens a file, so its results can differ from results
 saved under manual calculation. An **entered** change is a difference in what a cell
-holds. A **recalculated** one is a different result from the same formula. Cells that
-only moved because a row, column or sheet name changed around them are not changes.
+holds. A **recalculated** one is a different result from the same formula, including one
+that an array formula fills in. A formula is the same when it differs only by the
+references that rows, columns and sheets carried along. Where a deleted and an inserted
+line could equally be one line rewritten, it reads as rewritten.
 
 An earlier version is one this window has already shown, another workbook in the same
-folder or a file the person chooses. T3’s server offers no earlier versions of a
-workbook. A quote is a copy of what the viewer showed when it was added. It names the
+folder or a file the person chooses, as it was when they chose it. T3’s server offers no
+earlier versions of a workbook. A quote is a copy of what the viewer showed when it was added. It names the
 file, sheet and range, and carries no revision or proof of a current calculation.
 
 ## Completion and Reliance Basis — Epistemology
 
 - **REQ-001** — Make the particular cells and changes a person means unmistakable to them and to whoever receives the message, without altering the workbook or sending anything.
 - **AC-001** — Selecting a cell shows its address and its value or formula. A merged cell carries the address its owning program gives it. Selecting and moving between sheets otherwise behave as in T3’s viewer.
-- **AC-002** — Adding a selection puts its file, sheet, range, shown values and formulas in the current unsent message through T3’s own quoting. The text already written stays. Nothing is sent, and a later change to the workbook leaves the quote as it was. A selection that cannot fit whole is refused.
-- **AC-003** — Comparing two versions lists every entered and recalculated difference with its place and both readings, and keeps the two kinds apart. A formula replaced by the number it gave is an entered change. An inserted or removed row or column is one change. Identical content reports none.
-- **AC-004** — When the file is saved elsewhere, returning to the window shows the new version, keeps the one before it available and repeats the comparison. Returning to an unchanged file disturbs nothing and records no version.
+- **AC-002** — Adding a selection puts its file, sheet, range, shown values and formulas in the current unsent message through T3’s own quoting. The text already written stays. Nothing is sent, and a later change to the workbook leaves the quote as it was. A selection that cannot fit whole is refused, as is any cell of a workbook T3 shows only in part.
+- **AC-003** — Comparing two versions lists every entered and recalculated difference with its place and both readings, and keeps the two kinds apart. Entries differ from their fifteenth digit and results from their fourteenth. A formula replaced by the number it gave is an entered change. An inserted or removed row or column is one change. Names that were added, removed or pointed elsewhere are listed. Identical content reports none. A version T3 can read only in part is refused by name, never compared.
+- **AC-004** — When the file is saved elsewhere, returning to the window, in a thread or before one is sent, shows the new version, keeps the one before it available and repeats the comparison. Returning to an unchanged file disturbs nothing and records no version.
 
 ## Production and Verification Method — Praxeology
 
@@ -47,7 +49,7 @@ large one does not hold it up. Write the test workbooks without the engine under
 
 - **VER-001** — Executable check. In the whole client, open a workbook from the project, move by keyboard to an input and a formula past a merged row and compare the address and contents shown with what the file holds. Run T3’s own viewer checks on the changed viewer.
 - **VER-002** — Executable check. Add a range and then a list of changes beside typed text. Compare the stored quotes with the cells, then change the file and compare them again. Inspect commands before sending, and the message a receiver gets after it.
-- **VER-003** — Executable check. Compare versions that differ by one input, an input that moves no result, a formula typed over with its own number, a changed formula, an inserted and a removed row, an inserted column, a renamed sheet and formatting alone. State each expected difference from the edit made. Include one result saved out of date.
+- **VER-003** — Executable check. Compare versions that differ by one input, an input that moves no result, a formula typed over with its own number, a changed formula, an inserted and a removed row, an inserted column, a renamed sheet and formatting alone. Add sheet names that need quotes, ranges past the data, arrays, long blank stretches and identifiers of fifteen digits. State each expected difference from the edit made. Include one result saved out of date and a workbook past T3’s limits. Then make random edits, insertions and removals in a separate model of how references move and require exactly the edits made.
 - **VER-004** — Executable check. Return to the window with the file unchanged, reopen it, then replace it and return again. Count the versions offered and read the comparison each time. Repeat on a real T3 server with files replaced on disk and with a workbook saved by its owning program.
 
 ## Governing Values and Decisions — Axiology

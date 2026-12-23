@@ -4,7 +4,7 @@ import {
   resolveReviewCommentSectionTitle,
 } from "@t3tools/shared/reviewCommentFormat";
 import { officePreviewKind } from "@t3tools/shared/filePreview";
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { assetEnvironment } from "~/state/assets";
 import { projectEnvironment } from "~/state/projects";
 import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
@@ -13,6 +13,7 @@ import { useEnvironmentHttpBaseUrl } from "~/state/environments";
 import { useComposerDraftStore, type ComposerThreadTarget } from "~/composerDraftStore";
 import { readBoundedDocument } from "~/components/files/readBoundedDocument";
 import { officePreviewDownloadLimit } from "~/components/files/officePreviewProtocol";
+import { fingerprint } from "./versions";
 
 export interface OtherWorkbook {
   readonly path: string;
@@ -55,15 +56,6 @@ export function ProjectWorkbook(props: {
   const baseUrl = useEnvironmentHttpBaseUrl(environmentId);
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
   const [returns, setReturns] = useState(0);
-  // A draft has no file revision to compare, so asking again would reload it every time.
-  const watches = !props.draft && isWorkbook(path);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Excel saves outside T3's sight; ask for the file's revision when the window regains focus.
-  useEffect(() => {
-    if (!watches) return;
-    const back = () => setReturns((count) => count + 1);
-    window.addEventListener("focus", back);
-    return () => window.removeEventListener("focus", back);
-  }, [watches]);
   const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
   const value: WorkbookFile = {
     key: `${environmentId}:${cwd}:${path}`,
@@ -122,6 +114,34 @@ export function ProjectWorkbook(props: {
       );
     },
   };
+  const watches = isWorkbook(path);
+  const { draft } = props;
+  const contents = useEffectEvent(() => value.read(path).then(fingerprint, () => null));
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Excel saves outside T3's sight; look at the file again when the window regains focus.
+  useEffect(() => {
+    if (!watches) return;
+    let ended = false;
+    let asking = false;
+    // T3 gives a thread's file a revision and reloads only a new one. It gives a draft's file
+    // none, so what the file holds has to say whether somebody saved it.
+    let shown = draft ? contents() : undefined;
+    const back = async () => {
+      if (!shown) return setReturns((count) => count + 1);
+      if (asking) return;
+      asking = true;
+      const [before, now] = await Promise.all([shown, contents()]);
+      asking = false;
+      if (ended || now === null || now === before) return;
+      shown = Promise.resolve(now);
+      setReturns((count) => count + 1);
+    };
+    const onFocus = () => void back();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      ended = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [watches, draft, path, props.mutationId]);
   return (
     <WorkbookFileContext value={value}>
       {props.children(

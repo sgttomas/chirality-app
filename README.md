@@ -68,7 +68,8 @@ Excel, return to T3 and the comparison follows.
 
 T3 calculates the workbook when it opens it. A quote records what T3
 showed then, without a revision. Earlier saves last until the window
-reloads. Formatting, charts and comments are not compared.
+reloads. Formatting, charts and comments are not compared. A workbook
+too large for T3 to show whole can be neither quoted nor compared.
 
 ## Build
 

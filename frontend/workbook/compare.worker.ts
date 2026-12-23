@@ -6,19 +6,25 @@ import { readBook } from "./readBook";
 
 type Version = { readonly bytes: ArrayBuffer; readonly prepared: boolean };
 export type CompareMethods = {
-  readonly compare: Method<{ readonly before: Version; readonly after: Version }, WorkbookChanges>;
+  /** Null when T3 could read only part of the earlier version, which would hide what differs. */
+  readonly compare: Method<
+    { readonly before: Version; readonly after: Version },
+    WorkbookChanges | null
+  >;
 };
 
 async function open(version: Version) {
-  const bytes = version.prepared
-    ? version.bytes
-    : (await prepareOffice(version.bytes, "xlsx")).bytes;
-  return readBook(openWorkbook(new Uint8Array(bytes)));
+  const { bytes, truncated } = version.prepared
+    ? { bytes: version.bytes, truncated: false }
+    : await prepareOffice(version.bytes, "xlsx");
+  return truncated ? null : readBook(openWorkbook(new Uint8Array(bytes)));
 }
 
 serveWorker<CompareMethods>({
   compare: async (input) => {
     await initWasm();
-    return compareWorkbooks(await open(input.before), await open(input.after));
+    const before = await open(input.before);
+    const after = await open(input.after);
+    return before && after ? compareWorkbooks(before, after) : null;
   },
 });

@@ -42,7 +42,7 @@ index 22fd9273f..dd2366c20 100644
              <div
                role="alert"
 diff --git a/apps/web/src/components/files/OpenXmlOfficeViewer.tsx b/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
-index ba41feb3b..9de4b8ece 100644
+index ba41feb3b..714bf99f3 100644
 --- a/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
 +++ b/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
 @@ -143,11 +143,11 @@ export default function OfficeViewer(
@@ -59,8 +59,16 @@ index ba41feb3b..9de4b8ece 100644
            </span>
          </div>
        ) : null}
+@@ -160,6 +160,7 @@ export default function OfficeViewer(
+         {prepared.view ? (
+           <Spreadsheet
+             bytes={prepared.bytes}
++            partial={prepared.truncated}
+             view={prepared.view}
+             onDetails={setDetails}
+             onError={fail}
 diff --git a/apps/web/src/components/files/office/Spreadsheet.tsx b/apps/web/src/components/files/office/Spreadsheet.tsx
-index aab3a23ed..2a1b63ddb 100644
+index aab3a23ed..c9dc70434 100644
 --- a/apps/web/src/components/files/office/Spreadsheet.tsx
 +++ b/apps/web/src/components/files/office/Spreadsheet.tsx
 @@ -15,6 +15,7 @@ import {
@@ -80,7 +88,15 @@ index aab3a23ed..2a1b63ddb 100644
  
  const isSupersededError = Schema.is(SupersededError);
  
-@@ -67,6 +70,9 @@ export default function Spreadsheet(props: {
+@@ -55,6 +58,7 @@ type Opened = {
+ };
+ export default function Spreadsheet(props: {
+   bytes: ArrayBuffer;
++  partial?: boolean;
+   view: WorkbookView;
+   onDetails: (text: string) => void;
+   onError: (cause: unknown) => void;
+@@ -67,6 +71,9 @@ export default function Spreadsheet(props: {
    const picking = useRef<AbortController | null>(null);
    const sheetView = useRef<HTMLDivElement>(null);
    const selectedRef = useRef<{ sheet: number; selection: Selection }>(undefined);
@@ -90,13 +106,14 @@ index aab3a23ed..2a1b63ddb 100644
    // A sheet switch that stopped the worker reopens the workbook in a new one, on the sheet to show.
    const [restart, setRestart] = useState<{
      source: ArrayBuffer;
-@@ -184,7 +190,19 @@ export default function Spreadsheet(props: {
+@@ -184,7 +191,21 @@ export default function Spreadsheet(props: {
    if (!preview) return <FileSurfaceLoading />;
    const { opened, error } = preview;
    return (
 -    <div className="flex min-h-0 flex-1 flex-col">
 +    <WorkbookTools
 +      bytes={source}
++      partial={props.partial ?? false}
 +      engine={opened.engine}
 +      picked={picked}
 +      activeSheet={opened.tabs.find((tab) => tab.index === opened.layout.info.activeSheet)}
@@ -106,12 +123,13 @@ index aab3a23ed..2a1b63ddb 100644
 +        const tab = opened.tabs.find((tab) => tab.name === name);
 +        if (tab?.index === opened.layout.info.activeSheet) grid.current?.jump(cell);
 +        else if (tab) show(tab.index, cell);
++        return tab !== undefined;
 +      }}
 +    >
        {error ? <FileSurfaceNotice>{error}</FileSurfaceNotice> : null}
        <SpreadsheetGrid
          key={opened.layout.info.activeSheet}
-@@ -195,6 +213,9 @@ export default function Spreadsheet(props: {
+@@ -195,6 +216,9 @@ export default function Spreadsheet(props: {
          initialSelection={opened.selection}
          initialFocus={opened.focusGrid}
          selectedRef={selectedRef}
@@ -121,7 +139,7 @@ index aab3a23ed..2a1b63ddb 100644
          onNavigate={(name, cell) => {
            const tab = opened.tabs.find((tab) => tab.name.toLowerCase() === name.toLowerCase());
            if (tab) show(tab.index, cell);
-@@ -248,11 +269,38 @@ export default function Spreadsheet(props: {
+@@ -248,11 +272,38 @@ export default function Spreadsheet(props: {
            </button>
          ))}
        </div>
@@ -161,7 +179,7 @@ index aab3a23ed..2a1b63ddb 100644
    scroller: RefObject<HTMLDivElement | null>;
    engine: Client;
    layout: SheetLayout;
-@@ -273,7 +321,16 @@ function SpreadsheetGrid(props: {
+@@ -273,7 +324,16 @@ function SpreadsheetGrid(props: {
      initialFocus,
      selectedRef,
      scroller,
@@ -178,7 +196,7 @@ index aab3a23ed..2a1b63ddb 100644
    const canvas = useRef<HTMLCanvasElement>(null);
    const spacer = useRef<HTMLDivElement>(null);
    const columnHeaderBand = useRef<HTMLDivElement>(null);
-@@ -456,6 +513,7 @@ function SpreadsheetGrid(props: {
+@@ -456,6 +516,7 @@ function SpreadsheetGrid(props: {
            y: painted.frame.viewport.y - drawn.y,
          });
        if (!grid) return;
@@ -186,7 +204,7 @@ index aab3a23ed..2a1b63ddb 100644
        const anchor = selection.anchor;
        paintSelection(context, {
          grid,
-@@ -488,8 +546,10 @@ function SpreadsheetGrid(props: {
+@@ -488,8 +549,10 @@ function SpreadsheetGrid(props: {
          context.restore();
        }
      };
@@ -197,7 +215,7 @@ index aab3a23ed..2a1b63ddb 100644
        const focus = selection.focus;
        setActive(focus);
        readController?.abort();
-@@ -818,6 +878,13 @@ function SpreadsheetGrid(props: {
+@@ -818,6 +881,13 @@ function SpreadsheetGrid(props: {
      const leave = () => {
        if (!drag && !resizing) root.style.cursor = "";
      };
@@ -211,7 +229,7 @@ index aab3a23ed..2a1b63ddb 100644
      root.addEventListener("scroll", schedule);
      root.addEventListener("keydown", key);
      root.addEventListener("pointerdown", pointerDown);
-@@ -835,6 +902,7 @@ function SpreadsheetGrid(props: {
+@@ -835,6 +905,7 @@ function SpreadsheetGrid(props: {
      read();
      schedule();
      return () => {
@@ -219,7 +237,7 @@ index aab3a23ed..2a1b63ddb 100644
        controller.abort();
        readController?.abort();
        revealController?.abort();
-@@ -851,7 +919,7 @@ function SpreadsheetGrid(props: {
+@@ -851,7 +922,7 @@ function SpreadsheetGrid(props: {
        root.removeEventListener("lostpointercapture", cancel);
        root.removeEventListener("pointerleave", leave);
      };
@@ -255,17 +273,25 @@ index 7e6ae4c02..78f412603 100644
    readonly copy: Method<{ readonly sheet: number; readonly range: CellRange }, string | undefined>;
  };
 diff --git a/apps/web/src/components/files/office/spreadsheet.worker.ts b/apps/web/src/components/files/office/spreadsheet.worker.ts
-index b8228c7b9..1f23166b7 100644
+index b8228c7b9..276808023 100644
 --- a/apps/web/src/components/files/office/spreadsheet.worker.ts
 +++ b/apps/web/src/components/files/office/spreadsheet.worker.ts
-@@ -181,6 +181,26 @@ serveWorker<SheetMethods>({
+@@ -23,6 +23,7 @@ import { sheetFonts } from "./sheet-fonts";
+ import { frozenSize } from "./sheet-paint";
+ import type { SheetLayout, SheetMethods, SheetTab } from "./sheet-protocol";
+ import { serveWorker, Transfer } from "./worker-rpc";
++import { shownFormula } from "~/chirality/readBook";
+ 
+ // One worker holds one open workbook: its engine, recalculation, display lists and the painting of its cells. The
+ // window terminates the worker when the workbook closes, which is the only way the engine's memory is given back.
+@@ -181,6 +182,30 @@ serveWorker<SheetMethods>({
        ),
      );
    },
 +  input: (input) => {
 +    const cell = required().workbook.cell(input.sheet, input.cell.row, input.cell.col);
 +
-+    return cell.isArrayFormula ? `{${cell.input}}` : cell.input;
++    return cell.isArrayFormula && cell.isFormula ? `{${cell.input}}` : cell.input;
 +  },
 +  filled: (input) =>
 +    read(required(), input.sheet, input.range)?.flatMap((row, r) =>
@@ -277,7 +303,11 @@ index b8228c7b9..1f23166b7 100644
 +                row: input.range.top + r,
 +                col: input.range.left + c,
 +                text: cell.displayText,
-+                formula: cell.formula,
++                formula: shownFormula(
++                  required().workbook,
++                  { sheet: input.sheet, row: input.range.top + r, col: input.range.left + c },
++                  cell.formula,
++                ),
 +              },
 +            ],
 +      ),
