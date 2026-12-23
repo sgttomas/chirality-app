@@ -59,11 +59,18 @@ function renamings(pairs: readonly SheetPair[]) {
   return (before: string, after: string) => sharedOf(old(before), now(after));
 }
 
+/** The ways the sheets may pair, and for each what the sheets left over would take to make. */
+export interface Pairing {
+  readonly pairs: SheetPair[];
+  readonly cost: number;
+}
+
 /**
  * Pairs sheets by name. The rest pair by what they hold and by the formulas that name them: a
- * renamed sheet keeps most of its cells, or is still named by the same formulas.
+ * renamed sheet keeps most of its cells, or is still named by the same formulas. Where the two
+ * disagree, as when somebody keeps a copy of a sheet and renames the other, both ways are given.
  */
-export function pairSheets(before: readonly BookSheet[], after: readonly BookSheet[]): SheetPair[] {
+export function pairSheets(before: readonly BookSheet[], after: readonly BookSheet[]): Pairing[] {
   const pairs: SheetPair[] = [];
   const left = { before: new Set(before), after: new Set(after) };
   const take = (old: BookSheet, now: BookSheet) => {
@@ -75,7 +82,7 @@ export function pairSheets(before: readonly BookSheet[], after: readonly BookShe
     const now = after.find((sheet) => sheet.name.toLowerCase() === old.name.toLowerCase());
     if (now) take(old, now);
   }
-  if (left.before.size === 0 || left.after.size === 0) return pairs;
+  if (left.before.size === 0 || left.after.size === 0) return [{ pairs, cost: 0 }];
   const counts = new Map(
     [...left.before, ...left.after].map((sheet) => [
       sheet,
@@ -93,9 +100,34 @@ export function pairSheets(before: readonly BookSheet[], after: readonly BookShe
       }),
     )
     .filter(({ share, named }) => share > 0.5 || named > 0)
-    // What a sheet holds says more than where formulas point now, unless most of it changed.
-    .map((pair) => ({ ...pair, most: pair.share > 0.5 ? pair.close : 0 }))
-    .sort((a, b) => b.most - a.most || b.named - a.named || b.close - a.close);
-  for (const { old, now } of alike) if (left.before.has(old) && left.after.has(now)) take(old, now);
-  return pairs;
+    .map((pair) => ({ ...pair, most: pair.share > 0.5 ? pair.close : 0 }));
+  type Alike = (typeof alike)[number];
+  const pairing = (order: (a: Alike, b: Alike) => number): Pairing => {
+    const [olds, news] = [new Set(left.before), new Set(left.after)];
+    const more: SheetPair[] = [];
+    for (const { old, now } of alike.toSorted(order))
+      if (olds.has(old) && news.has(now)) {
+        olds.delete(old);
+        news.delete(now);
+        more.push([old, now]);
+      }
+    // A sheet that came is a copy of the one most like it, with the rest typed.
+    const typed = (sheet: BookSheet) => {
+      const { full } = counts.get(sheet)!;
+      const others = [...left.before, ...left.after].filter((other) => other !== sheet);
+      const kept = Math.max(0, ...others.map((other) => sharedOf(counts.get(other)!.full, full)));
+      return sheet.cells.length - kept;
+    };
+    return {
+      pairs: [...pairs, ...more],
+      cost: [...news].reduce((sum, sheet) => sum + 1 + typed(sheet), olds.size),
+    };
+  };
+  // What a sheet holds mostly says more than where formulas point now.
+  const held = pairing((a, b) => b.most - a.most || b.named - a.named || b.close - a.close);
+  const cited = pairing((a, b) => b.named - a.named || b.close - a.close);
+  const same = cited.pairs.every(([old, now]) =>
+    held.pairs.some(([a, b]) => a === old && b === now),
+  );
+  return same ? [held] : [held, cited];
 }

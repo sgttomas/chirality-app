@@ -172,3 +172,149 @@ it("shows results pasted as values where another column took over", async () => 
     Array.from({ length: 18 }, () => "entered"),
   );
 });
+
+const links = (sheet: string) =>
+  Object.fromEntries(
+    [2, 3, 4, 5].flatMap((row) => [
+      [`A${row}`, `Tag ${row}`],
+      [`B${row}`, f(`${sheet}!C${row}`)],
+    ]),
+  );
+
+it("lists a formula typed over on a renamed sheet that an untouched copy stands beside", async () => {
+  const plan = {
+    A1: "Item",
+    ...Object.fromEntries(
+      [2, 3, 4, 5, 6].flatMap((row) => [
+        [`A${row}`, `P-${row}`],
+        [`B${row}`, 10 * row],
+        [`C${row}`, f(`B${row}*0.5`)],
+      ]),
+    ),
+  };
+  const typed = { C2: 11, C3: 17, C4: 23, C5: 29, C6: 31 };
+  const { changes, sheetsRenamed, sheetsAdded } = await books(
+    { Summary: links("Plan"), Plan: plan },
+    { Summary: links("Current"), Current: { ...plan, ...typed }, Archive: plan },
+  );
+  expect({ sheetsRenamed, sheetsAdded }).toEqual({
+    sheetsRenamed: [{ before: "Plan", after: "Current" }],
+    sheetsAdded: ["Archive"],
+  });
+  expect(changes.filter(({ kind }) => kind === "entered")).toMatchObject(
+    Object.values(typed).map((value, at) => ({
+      ...{ sheet: "Current", row: at + 1, col: 2 },
+      ...{ before: { formula: `=B${at + 2}*0.5` }, after: { text: String(value) } },
+    })),
+  );
+});
+
+it("keeps a renamed sheet apart from a new one that its callers now name", async () => {
+  const list = (words: readonly string[], from: number) =>
+    Object.fromEntries(
+      words.flatMap((word, at) => [
+        [`A${at + 1}`, word],
+        [`C${at + 1}`, from + at],
+      ]),
+    );
+  const pumps = list(["Item", "Pump", "Fan", "Mixer", "Crane"], 10);
+  const { sheetsRenamed, sheetsAdded } = await books(
+    { Summary: links("Plan"), Plan: pumps },
+    {
+      Summary: links("Areas"),
+      Areas: list(["Room", "Hall", "Store", "Office", "Yard"], 60),
+      Archive: pumps,
+    },
+  );
+  expect({ sheetsRenamed, sheetsAdded }).toEqual({
+    sheetsRenamed: [{ before: "Plan", after: "Archive" }],
+    sheetsAdded: ["Areas"],
+  });
+});
+
+it("follows a rename by two links that a new heading moved down", async () => {
+  const { sheetsRenamed, changes } = await books(
+    {
+      Duty: { A1: f("Pumps!A1"), A2: f("Control!A1"), B1: "Primary", B2: "Auxiliary" },
+      Pumps: { A1: f("6*7") },
+      Control: { A1: 3 },
+    },
+    {
+      Duty: {
+        ...{ A1: "Design", A2: f("Flow!A1"), A3: f("Control!A1") },
+        ...{ B1: "Station", B2: "Primary", B3: "Auxiliary" },
+      },
+      Flow: { A1: 42 },
+      Control: { A1: 3 },
+    },
+  );
+  expect(sheetsRenamed).toEqual([{ before: "Pumps", after: "Flow" }]);
+  expect(changes).toContainEqual(expect.objectContaining({ sheet: "Flow", kind: "entered" }));
+});
+
+it.each([1, 2])("lists results pasted over last year's formulas, %i years added", async (more) => {
+  const letters = "BCDEFGH";
+  const year = (at: number): Cells => {
+    const col = letters[at]!;
+    const formulas = [2, 3, 4, 5].map((by) => [`${col}${by + 1}`, f(`${col}2*${by}`)]);
+    return { [`${col}1`]: 2022 + at, [`${col}2`]: 10, ...Object.fromEntries(formulas) };
+  };
+  const years = (count: number): Cells =>
+    Object.assign(
+      { A1: "Year", A2: "Flow", A3: "Loss", A4: "Base", A5: "Cost", A6: "Price" },
+      ...Array.from({ length: count }, (_, at) => year(at)),
+    );
+  const { changes } = await books(
+    { Estimate: years(5) },
+    { Estimate: { ...years(5 + more), F3: 20, F4: 30 } },
+  );
+  expect(changes.filter(({ kind }) => kind === "entered")).toMatchObject([
+    { row: 2, col: 5, before: { formula: "=F2*2" }, after: { text: "20" } },
+    { row: 3, col: 5, before: { formula: "=F2*3" }, after: { text: "30" } },
+  ]);
+  expect(changes.filter(({ kind }) => kind === "column-added")).toHaveLength(more);
+});
+
+it("lists results pasted into the first year when one goes in before it", async () => {
+  const year = (col: string, number: number): Cells => ({
+    ...{ [`${col}1`]: number, [`${col}2`]: 10 },
+    ...Object.fromEntries([2, 3, 4, 5].map((by) => [`${col}${by + 1}`, f(`${col}2*${by}`)])),
+  });
+  const names = { A1: "Year", A2: "Flow", A3: "Loss", A4: "Base", A5: "Cost", A6: "Price" };
+  const { changes } = await books(
+    { Estimate: { ...names, ...year("B", 2022), ...year("C", 2023) } },
+    {
+      Estimate: {
+        ...{ ...names, ...year("B", 2021), ...year("C", 2022), ...year("D", 2023) },
+        ...{ C3: 20, C4: 30 },
+      },
+    },
+  );
+  expect(changes.filter(({ kind }) => kind === "entered")).toMatchObject([
+    { row: 2, col: 2, after: { text: "20" } },
+    { row: 3, col: 2, after: { text: "30" } },
+  ]);
+});
+
+it("prices one value filled down a new column as it does in one that was there", async () => {
+  const rows = Array.from({ length: 9 }, (_, at) => at + 2);
+  const items = (last: string) =>
+    Object.fromEntries(
+      rows.flatMap((row) => [
+        [`A${row}`, `P-${row}`],
+        [`B${row}`, 7 * row],
+        [`${last}${row}`, f(`B${row}*0.8`)],
+      ]),
+    );
+  const phases = Object.fromEntries(rows.map((row) => [`C${row}`, 3]));
+  const result = await books(
+    { Loads: { A1: "Tag", B1: "Rated", C1: "Used", ...items("C") } },
+    {
+      Loads: { A1: "Tag", B1: "Rated", C1: "Phase", D1: "Used", ...items("D"), ...phases, D5: 99 },
+    },
+  );
+  expect(list(result)).toEqual([
+    expect.stringMatching(/^column-added Loads!C1 /),
+    "entered Loads!D5 =B5*0.8 28 > 99",
+  ]);
+});

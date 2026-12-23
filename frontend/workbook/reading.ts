@@ -1,6 +1,6 @@
 import { claimKey, matchLines, type Claims, type Matched } from "./align";
 import type { BookCell, BookSheet } from "./compare";
-import { isWords, keyed, type SheetPair } from "./differences";
+import { eachDifference, isWords, keyed, type SheetPair } from "./differences";
 import {
   carry,
   compareTargets,
@@ -106,6 +106,23 @@ function start({ pairs, removed }: Task): Reading {
   return { sheets, removed };
 }
 
+/** The lines of both versions of a sheet, with formulas as an account carries them. */
+function holding([before, after]: SheetPair, reading: Reading, kept: Kept) {
+  const name = before.name.toLowerCase();
+  const { number, now } = kept.get(name) ?? { number: numbering(), now: new Map() };
+  kept.set(name, { number, now });
+  const own = (cell: BookCell, axis: Axis): Own => ({ [axis]: cell[axis] });
+  const old = contents(number, (f, cell, axis) => carry(f, before.name, reading, own(cell, axis)));
+  const spelled = contents(number, (f, cell, axis) => spell(f, after.name, own(cell, axis)));
+  return (key: Axis, other: Matched): readonly [Line[], Line[]] => {
+    const all = other.added.length === 0;
+    const held =
+      (all ? now.get(key) : undefined) ?? lines(after, key, spelled, new Set(other.added));
+    if (all) now.set(key, held);
+    return [lines(before, key, old, new Set(other.removed)), held];
+  };
+}
+
 /** A better account, given one: formulas count for where it says their references went. */
 function improve(
   { pairs, removed }: Task,
@@ -118,23 +135,12 @@ function improve(
   // Each sheet goes by those already done, so that a list of links follows the list it names.
   for (const [before, after] of pairs) {
     const name = before.name.toLowerCase();
-    const { number, now } = kept.get(name) ?? { number: numbering(), now: new Map() };
-    kept.set(name, { number, now });
-    const own = (cell: BookCell, axis: Axis): Own => ({ [axis]: cell[axis] });
-    const old = contents(number, (f, cell, axis) =>
-      carry(f, before.name, reading, own(cell, axis)),
-    );
-    const spelled = contents(number, (f, cell, axis) => spell(f, after.name, own(cell, axis)));
-    const axis = (key: Axis, other: Matched) => {
-      const all = other.added.length === 0;
-      const held =
-        (all ? now.get(key) : undefined) ?? lines(after, key, spelled, new Set(other.added));
-      if (all) now.set(key, held);
-      return matchLines(lines(before, key, old, new Set(other.removed)), held, LAST[key], late, {
+    const held = holding([before, after], reading, kept);
+    const axis = (key: Axis, other: Matched) =>
+      matchLines(...held(key, other), LAST[key], late, {
         claims: last.claims.get(name)?.[key] ?? new Map(),
         cited,
       });
-    };
     const row = axis("row", sheets.get(name)!.col);
     sheets.set(name, { name: after.name, row, col: axis("col", row) });
   }
@@ -190,6 +196,47 @@ function byDependence(pairs: readonly SheetPair[]): readonly SheetPair[] {
   return order;
 }
 
+/**
+ * The same account with a line that holds edits changed for one beside it that came or went. Lines
+ * pair for what they save by themselves, and what a new line then takes to type can tip the balance.
+ */
+function* slid({ pairs }: Task, kept: Kept, { reading, claims }: Judged): Generator<Reading> {
+  for (const pair of pairs) {
+    const name = pair[0].name.toLowerCase();
+    const move = reading.sheets.get(name)!;
+    if (AXES.every((key) => move[key].added.length + move[key].removed.length === 0)) continue;
+    const edited = { row: new Set<number>(), col: new Set<number>() };
+    eachDifference(pair, reading, (kind, row, col) => {
+      if (kind === "entered") for (const key of AXES) edited[key].add(key === "row" ? row : col);
+    });
+    const held = holding(pair, reading, kept);
+    for (const key of AXES) {
+      const { added, removed, pairs: went } = move[key];
+      const [before, after] = held(key, move[key === "row" ? "col" : "row"]);
+      const filled = new Set(after.map((line) => line.index));
+      const given = [...went].filter(([, now]) => filled.has(now)).sort((a, b) => a[0] - b[0]);
+      const other = (at: number, to: [number, number]) => {
+        const full = { claims: claims.get(name)?.[key] ?? new Map(), cited: false };
+        const matched = matchLines(before, after, LAST[key], false, full, given.with(at, to));
+        return {
+          ...reading,
+          sheets: new Map(reading.sheets).set(name, { ...move, [key]: matched }),
+        };
+      };
+      for (const [side, which] of [added, removed].entries())
+        for (const line of which) {
+          const next = given.findIndex((pair) => pair[side === 0 ? 1 : 0] > line);
+          const below = next < 0 ? given.length : next;
+          for (const at of [below - 1, below]) {
+            const beside = given[at];
+            if (beside && edited[key].has(beside[1]))
+              yield other(at, side === 0 ? [beside[0], line] : [line, beside[1]]);
+          }
+        }
+    }
+  }
+}
+
 const samePairs = (a: Reading, b: Reading) =>
   [...a.sheets].every(([name, move]) =>
     AXES.every((axis) => {
@@ -210,7 +257,7 @@ const ENOUGH = 1_500_000;
  * lines that only hold formulas, can be matched in several ways, and an edit can look like a line
  * that moved. The account that would have taken somebody the least work wins.
  */
-export function readWorkbook(all: Task): Reading {
+export function readWorkbook(all: Task): { readonly reading: Reading; readonly cost: number } {
   const task = { ...all, pairs: byDependence(all.pairs) };
   const simpler = ({ work: a }: Judged, { work: b }: Judged) =>
     (a.cost - b.cost || a.entries - b.entries || a.moves - b.moves) < 0;
@@ -235,5 +282,17 @@ export function readWorkbook(all: Task): Reading {
         if (settled) break;
       }
     }
-  return best.reading;
+  // Slide lines to a cheaper place, for as long as that finds one and there is something to explain.
+  for (let found = true; found && best.work.entries > best.work.moves;) {
+    found = false;
+    for (const reading of slid(task, kept, best)) {
+      if (read >= ENOUGH) break;
+      const next = weighed(reading);
+      if (!simpler(next, best)) continue;
+      best = next;
+      found = true;
+      break;
+    }
+  }
+  return { reading: best.reading, cost: best.work.cost };
 }

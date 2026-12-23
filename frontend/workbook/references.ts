@@ -35,6 +35,8 @@ interface Reference {
   /** None when it covers a whole sheet. */
   readonly ends: readonly End[];
   readonly range: boolean;
+  /** What `$` fixes of a whole row or column written out, as in `A$1:A$1048576`. */
+  readonly whole: string | null;
 }
 
 export function columnIndex(letters: string): number {
@@ -68,14 +70,16 @@ function reference(match: RegExpExecArray): Reference {
   const sides = starts.map((start, at): readonly [End, End | undefined] =>
     (others[at]?.index ?? start.index) < start.index ? [others[at]!, start] : [start, others[at]],
   );
-  const part = sides.filter(
-    ([start, stop]) => start.index > 0 || stop?.index !== LAST[start.axis] || sides.length < 2,
-  );
+  const isWhole = ([start, stop]: readonly [End, End | undefined]) =>
+    start.index === 0 && stop?.index === LAST[start.axis] && sides.length > 1;
+  const part = sides.filter((side) => !isWhole(side));
+  const whole = sides.filter(isWhole).map((side) => side.map((end) => (end!.fixed ? "$" : ".")));
   return {
     sheet: sheet && sheet !== LOST ? plain(sheet.slice(0, -1)) : null,
     lost: lost !== undefined || sheet === LOST,
     ends: lost ? [] : [...part.map(([start]) => start), ...part.flatMap(([, stop]) => stop ?? [])],
     range,
+    whole: whole.length > 0 ? whole.join() : null,
   };
 }
 
@@ -291,9 +295,15 @@ export function compareTargets(
   });
 }
 
-/** Whether two formulas read the same but for what they fix with `$`. */
-export const refixed = (before: string, after: string) =>
-  before !== after && before.replaceAll("$", "") === after.replaceAll("$", "");
+/** Whether two formulas alike otherwise differ in what `$` fixes of a whole row or column. */
+export const refixed = (before: string, after: string) => {
+  const now = read(after);
+  return read(before).some((part, at) => {
+    const next = now[at];
+    if (typeof part === "string" || next === undefined || typeof next === "string") return false;
+    return part.whole !== null && next.whole !== null && part.whole !== next.whole;
+  });
+};
 
 /** A formula that names a sheet, as it reads whatever that sheet is called and wherever it stands. */
 export const naming = (formula: string, name: string): string =>

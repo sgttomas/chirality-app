@@ -125,13 +125,18 @@ const showName = (name: BookName) =>
 
 /** What differs between two versions of a workbook, cell by cell. */
 export function compareWorkbooks(before: Book, after: Book): WorkbookChanges {
-  const pairs = pairSheets(before.sheets, after.sheets);
-  const sheetsRemoved = before.sheets
-    .filter((sheet) => !pairs.some(([old]) => old === sheet))
-    .map((sheet) => sheet.name);
-  const names = pairNames(before.names, after.names, pairs);
-  const removed = new Set(sheetsRemoved.map((name) => name.toLowerCase()));
-  const reading = readWorkbook({ pairs, names: names.pairs, removed });
+  const accounts = pairSheets(before.sheets, after.sheets).map(({ pairs, cost: left }) => {
+    const sheetsRemoved = before.sheets
+      .filter((sheet) => !pairs.some(([old]) => old === sheet))
+      .map((sheet) => sheet.name);
+    const names = pairNames(before.names, after.names, pairs);
+    const removed = new Set(sheetsRemoved.map((name) => name.toLowerCase()));
+    const { reading, cost } = readWorkbook({ pairs, names: names.pairs, removed });
+    return { pairs, sheetsRemoved, names, reading, cost: cost + left };
+  });
+  const { pairs, sheetsRemoved, names, reading } = accounts.reduce((best, next) =>
+    next.cost < best.cost ? next : best,
+  );
   const order = new Map(after.sheets.map((sheet, at) => [sheet, at]));
   return {
     changes: [...pairs]

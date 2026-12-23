@@ -135,6 +135,7 @@ function unfilled(from: number, to: number, filled: readonly Line[]): Run[] {
  * Equal and blank lines can be matched in more ways than one. `claims`, from formulas, choose.
  * At first lines pair by how much they look alike. With `claims` they hold all their contents and
  * pair by the work it saves, where a reference elsewhere counts as much as a cell if `cited`.
+ * `given` says which filled lines pair, and leaves only the blank ones to match.
  */
 export function matchLines(
   before: readonly Line[],
@@ -142,6 +143,7 @@ export function matchLines(
   last: number,
   late: boolean,
   full?: { readonly claims: Claims; readonly cited: boolean },
+  given?: readonly (readonly [before: number, after: number])[],
 ): Matched {
   const claims: Claims = full?.claims ?? new Map();
   // For each old line that is named: how many say it went to a new one, or went before one.
@@ -170,28 +172,30 @@ export function matchLines(
   };
   const worth = (old: Line, now: Line) =>
     full ? savingOf(old, now, last === LAST.col) : likenessOf(old, now);
-  const paired = pairLines(
-    before,
-    after,
-    late,
-    (old) => {
-      const said = full?.cited ? named.get(old.index) : undefined;
-      if (!said) return { pair: (now) => worth(old, now), drop: () => 0 };
-      const lost = said.to.get(null) ?? 0;
-      return {
-        pair: (now) => worth(old, now) + (said.to.get(now.index) ?? 0),
-        drop: (next) => lost + (said.before.get(next) ?? 0),
-      };
-    },
-    full !== undefined,
-  );
+  const choose = () =>
+    pairLines(
+      before,
+      after,
+      late,
+      (old) => {
+        const said = full?.cited ? named.get(old.index) : undefined;
+        if (!said) return { pair: (now) => worth(old, now), drop: () => 0 };
+        const lost = said.to.get(null) ?? 0;
+        return {
+          pair: (now) => worth(old, now) + (said.to.get(now.index) ?? 0),
+          drop: (next) => lost + (said.before.get(next) ?? 0),
+        };
+      },
+      full !== undefined,
+    );
   // Two lines are not worth pairing when that saves less than the blank lines that then have to
   // come on one side of them and go on the other.
   const known = [before, after].map(
     (lines) => new Map(lines.map((line, at) => [line.index, { line, blanks: line.index - at }])),
   );
+  const paired = given ?? choose();
   const matched = paired.filter(([a, b], at) => {
-    const next = paired[at + 1];
+    const next = given ? undefined : paired[at + 1];
     if (!full || !next) return true;
     const more = ([old, now]: readonly [number, number]) =>
       known[1]!.get(now)!.blanks - known[0]!.get(old)!.blanks;

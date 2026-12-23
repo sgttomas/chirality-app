@@ -56,7 +56,7 @@ export function measure(
       if (now.formula === null) {
         // Words name a line, so changing them says more than changing a number.
         const each = old && isWords(old) && isWords(now) ? RENAMING : 1;
-        fill(`${after.name}!${each} ${typeof now.value} ${now.value}`, each);
+        fill(typed(after, now, each), each);
         return;
       }
       const form = written(after, now);
@@ -71,7 +71,7 @@ export function measure(
       // The same reference redirected is one change, in however many sheets it is made.
       else fill(shift ?? `${after.name}!${written(before, old)}>${form}`);
     });
-    cost += newLines(pair, move);
+    cost += newLines(pair, move, (cell) => fill(typed(after, cell, 1)));
   }
   for (const [old, now] of names) {
     const home = { before: old.sheet ?? "", after: now.sheet ?? "" };
@@ -88,20 +88,28 @@ export function measure(
   return { cost: cost + emptied.size + moves, entries: entries + moves, moves, open };
 }
 
+/** A value as it is filled across cells of a sheet, by what each of them counts. */
+const typed = (sheet: BookSheet, cell: BookCell, each: number) =>
+  `${sheet.name}!${each} ${typeof cell.value} ${cell.value}`;
+
 /** A formula as copying it keeps it. */
 const written = (sheet: BookSheet, cell: BookCell | undefined) =>
   typeof cell?.formula === "string" ? offsets(cell.formula, sheet.name, cell) : null;
 
 /**
- * What was typed in new lines. Formulas copied from the line beside, or along one, count once,
- * whether or not the one they were copied from is still there.
+ * What was put in new lines. Formulas copied from the line beside, or along one, count once,
+ * whether or not the one they were copied from is still there. The values are given to `value`.
  */
-function newLines([before, after]: SheetPair, move: SheetMove): number {
+function newLines(
+  [before, after]: SheetPair,
+  move: SheetMove,
+  value: (cell: BookCell) => void,
+): number {
   const [rows, cols] = [new Set(move.row.added), new Set(move.col.added)];
   if (rows.size === 0 && cols.size === 0) return 0;
   const [then, now] = [keyed(before), keyed(after)];
   const was = [move.row, move.col].map(({ pairs }) => new Map([...pairs].map(([a, b]) => [b, a])));
-  let typed = 0;
+  let alone = 0;
   const copied = new Set<string>();
   for (const cell of after.cells) {
     const row = rows.has(cell.row);
@@ -112,8 +120,9 @@ function newLines([before, after]: SheetPair, move: SheetMove): number {
       const old = then(was[0]!.get(r) ?? -1, was[1]!.get(c) ?? -1);
       return written(after, now(r, c)) === form || written(before, old) === form;
     };
-    if (form !== null && BESIDE.some(beside)) copied.add(row ? `row${cell.row}` : `col${cell.col}`);
-    else typed += 1;
+    if (form === null) value(cell);
+    else if (BESIDE.some(beside)) copied.add(row ? `row${cell.row}` : `col${cell.col}`);
+    else alone += 1;
   }
-  return typed + copied.size;
+  return alone + copied.size;
 }

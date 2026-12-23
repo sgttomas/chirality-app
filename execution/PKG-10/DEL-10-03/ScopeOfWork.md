@@ -36,8 +36,8 @@ or a whole column written by its rows. Fixing or freeing a reference with `$` is
 entered change.
 
 The kind depends on an account of where every row and column went, worked out from the
-two files. The account taken is the one found that would have cost somebody the least
-work. A line deleted or inserted counts one, as does a cell filled or changed. One
+two files. The account taken, of the sheets too, is the one found that would have cost
+somebody the least work. A line deleted or inserted counts one, as does a cell filled or changed. One
 change or one value filled across cells counts three at most, and a reference redirected
 alike in several sheets is one change. Formulas copied into a new line count one, and so
 does a column whose cells were emptied. Changed words count three, since words name a
@@ -53,9 +53,9 @@ that an Excel data table fills in, and formulas that use a renamed name, read as
 entered. Names Excel keeps for itself, such as a print area, are not compared.
 
 An earlier version is one this window has already shown, another workbook in the same
-folder or a file the person chooses, as it was when they chose it. The window holds six
-versions at most, and fewer of a large workbook. It keeps the one before the last save,
-then the first it showed. T3’s server offers no earlier versions of a workbook. A quote is a copy of what the viewer showed when it was
+folder or a file the person chooses, as it was when they chose it. The window offers five
+earlier versions at most, and fewer of a large workbook. It keeps the one before the last
+save, then the first it showed, and any it is comparing with. T3’s server offers no earlier versions of a workbook. A quote is a copy of what the viewer showed when it was
 added. It names the file, sheet and range, and carries no revision or proof of a current
 calculation.
 
@@ -74,7 +74,8 @@ large one does not hold it up. Write the test workbooks without the engine under
 
 - **VER-001** — Executable check. In the whole client, open a workbook from the project, move by keyboard to an input and a formula past a merged row and compare the address and contents shown with what the file holds. Run T3’s own viewer checks on the changed viewer.
 - **VER-002** — Executable check. Add a range and then a list of changes beside typed text. Compare the stored quotes with the cells, then change the file and compare them again. Inspect commands before sending, and the message a receiver gets after it.
-- **VER-003** — Executable check. Compare versions that differ by one input, an input that moves no result, a formula typed over with its own number, a changed formula, one change filled down a column and in several sheets, an inserted and a removed row, an inserted column, a renamed sheet and formatting alone. Add sheet names that need quotes, ranges past the data, arrays, long blank stretches, equal rows, lists that only link to other lists, tables whose formulas build on one another or whose rows are alike, results pasted as values, one section replaced by another, a renamed sheet beside one like it and beside a copy of it, a row deleted above a blank one and another put in below, errors beside words that read like them, empty results of an array, ranges written backwards or over a whole sheet, references fixed with `$`, blank rows, hidden names, cells far apart, rows too large to read at once, more than 500 changes and identifiers of fifteen digits. State each expected difference from the edit made. Include one result saved out of date and a workbook past T3’s limits. Then make random edits, insertions and removals in a separate model of how references move and require that every formula with a new address is listed. Where lines only came or only went, require exactly the edits made. Otherwise require an account that took no more work than what was done.
+- **VER-003** — Executable check. Compare versions that differ by one input, an input that moves no result, a formula typed over with its own number, a changed formula, one change filled down a column and in several sheets, an inserted and a removed row, an inserted column, a renamed sheet and formatting alone. Add sheet names that need quotes, ranges past the data, arrays, long blank stretches, equal rows, lists that only link to other lists, tables whose formulas build on one another or whose rows are alike, results pasted as values, one section replaced by another, a renamed sheet beside one like it and beside a copy of it, results pasted into the last year
+before another is added, a row deleted above a blank one and another put in below, errors beside words that read like them, empty results of an array, ranges written backwards or over a whole sheet, references fixed with `$`, blank rows, hidden names, cells far apart, rows too large to read at once, more than 500 changes and identifiers of fifteen digits. State each expected difference from the edit made. Include one result saved out of date and a workbook past T3’s limits. Then make random edits, insertions and removals in a separate model of how references move and require that every formula with a new address is listed. Where lines only came or only went, require exactly the edits made. Otherwise require an account that took no more work than what was done.
 - **VER-004** — Executable check. Return to the window with the file unchanged, reopen it, then replace it and return again. Count the versions offered and read the comparison each time. Repeat on a real T3 server with files replaced on disk and with a workbook saved by its owning program.
 
 ## Governing Values and Decisions — Axiology

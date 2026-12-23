@@ -384,11 +384,29 @@ it("lists a column whose rows were fixed, and apart from it one written another 
   expect(await kind("A$1:A1048576", "A1:A$1048576")).toEqual(["entered"]);
   expect(await kind("$A$1:$A$1048576", "$A:$A")).toEqual(["moved"]);
   expect(await kind("A1:A1048576", "A:A")).toEqual([]);
+  expect(await kind("A$1:A$1048576", "A1:A1048576")).toEqual(["entered"]);
   const names = [{ All: "Data!A1:A1048576" }, { All: "Data!A$1:A$1048576" }] as const;
   const named = await books(book("A1"), book("A1"), names);
   expect(named.names).toEqual([
     { name: "All", before: "Data!A1:A1048576", after: "Data!A$1:A$1048576" },
   ]);
+});
+
+it("lists a whole column fixed with `$` while a column goes in before it", async () => {
+  const data = (at: string) => ({ [`${at}1`]: "Load", [`${at}2`]: 5, [`${at}3`]: 4 });
+  const { changes, names } = await books(
+    { Data: data("A"), Sums: { A1: f("SUM(Data!A1:A1048576)") } },
+    {
+      Data: { A1: "Code", A2: "P", A3: "L", ...data("B") },
+      Sums: { A1: f("SUM(Data!B$1:B$1048576)") },
+    },
+    [{ All: "Data!A1:A1048576" }, { All: "Data!B$1:B$1048576" }],
+  );
+  expect(changes.map(({ kind, sheet }) => `${kind} ${sheet}`)).toEqual([
+    "column-added Data",
+    "entered Sums",
+  ]);
+  expect(names).toEqual([{ name: "All", before: "Data!A1:A1048576", after: "Data!B$1:B$1048576" }]);
 });
 it("lists a formula and a name pointed at another whole sheet", async () => {
   const book = (sheet: string) => ({
