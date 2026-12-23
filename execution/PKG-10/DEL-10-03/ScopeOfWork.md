@@ -36,7 +36,8 @@ column is left out.
 The kind depends on an account of where every row and column went, worked out from the
 two files. The account taken is the one found that would have cost somebody the least
 work. A line deleted or inserted counts one, as does a cell filled or changed. Changed
-words count three, since words name a line. It is not proof of what was done. A file can
+words count three, since words name a line, and so does a reference lost for no reason
+the account gives, since nobody types one. It is not proof of what was done. A file can
 fit several: among equal lines, where lines both came and went, or where blank ones went
 from the end of a sheet, which nothing in it shows. A formula the account does not
 explain is listed as entered.

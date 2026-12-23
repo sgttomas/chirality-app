@@ -284,7 +284,7 @@ export function matchLines(
     const extra = Math.max(0, to - proven - wentAbove(to + 1) + wentAbove(proven + 1));
     if (extra > MAX_BLANK) continue;
     const fit = fits(tail) - extra;
-    if (fit > most) [below, most, blanks] = [tail, fit, extra];
+    if (fit > most) [below, most, blanks] = [tail, fit, to - a - wentAbove(to + 1)];
   }
   moves += blanks;
 

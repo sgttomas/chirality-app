@@ -97,7 +97,7 @@ type Kept = Map<
   string,
   { readonly number: (content: string) => number; readonly now: Map<string, Line[]> }
 >;
-/** The simplest account to start from: formulas count only for their shape. */
+/** A simple account to start from: formulas count only for their shape. */
 function start({ pairs, removed }: Task): Reading {
   const sheets = new Map(
     pairs.map(([before, after]): [string, SheetMove] => {
@@ -145,6 +145,10 @@ function improve(
   return reading;
 }
 
+/** Nobody types a lost reference, so an account that leaves one unexplained is a poor one. */
+const losesMore = (old: BookCell, now: BookCell) =>
+  (now.formula?.split("#REF!").length ?? 0) > (old.formula?.split("#REF!").length ?? 1);
+
 function judge({ pairs, names }: Task, reading: Reading): Judged {
   const claims = new Map<string, Record<Axis, Claims>>();
   const claim = (
@@ -168,7 +172,7 @@ function judge({ pairs, names }: Task, reading: Reading): Judged {
     const home = { before: pair[0].name, after: pair[1].name };
     eachDifference(pair, reading, (kind, _row, _col, old, now) => {
       if (kind !== "entered") return;
-      cells += old && now && isWords(old) && isWords(now) ? RENAMING : 1;
+      cells += old && now && ((isWords(old) && isWords(now)) || losesMore(old, now)) ? RENAMING : 1;
       if (
         typeof old?.formula === "string" &&
         typeof now?.formula === "string" &&
@@ -248,17 +252,18 @@ export function readWorkbook(all: Task): Reading {
     return judge(task, reading);
   };
   let best = weighed(start(task));
-  // References from elsewhere count at first. Then each sheet goes by what it holds, as sheets that
-  // name each other, or themselves, can bear out a wrong account. Ties fall one way, then the other.
-  for (const late of [false, true]) {
-    let last = best;
-    for (let pass = 0; pass < PASSES && last.open > 0 && read < ENOUGH; pass += 1) {
-      const next = weighed(improve(task, kept, last, { late, cited: pass === 0 }));
-      if (simpler(next, best)) best = next;
-      const settled = pass > 0 && samePairs(next.reading, last.reading);
-      last = next;
-      if (settled) break;
+  // Each sheet goes by what it holds, and then also by what refers to it, as sheets that name each
+  // other, or themselves, can bear out a wrong account. Ties fall one way and then the other.
+  for (const cited of [false, true])
+    for (const late of [false, true]) {
+      let last = best;
+      for (let pass = 0; pass < PASSES && last.open > 0 && read < ENOUGH; pass += 1) {
+        const next = weighed(improve(task, kept, last, { late, cited }));
+        if (simpler(next, best)) best = next;
+        const settled = pass > 0 && samePairs(next.reading, last.reading);
+        last = next;
+        if (settled) break;
+      }
     }
-  }
   return best.reading;
 }

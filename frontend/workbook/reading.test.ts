@@ -27,10 +27,13 @@ describe("a table whose formulas each build on the one before", () => {
     ),
     ...typed,
   });
-  const basis = { Basis: { A1: "Design flow", B1: f("Demand!F2") } };
+  const basis = {
+    Basis: { A1: "Design flow", B1: f("Demand!F2"), A2: "All", B2: f("SUM(Demand!B2:F2)") },
+  };
   it.each([
     ["a flow", { E2: 120 }, "entered Demand!E2 =D2*1.03 98.34543 > 120"],
     ["the number already there", { E3: 2 }, "entered Demand!E3 =ROUNDUP(E2/50,0) 2 > 2"],
+    ["the first year worked out", { C3: 4 }, "entered Demand!C3 =ROUNDUP(C2/50,0) 2 > 4"],
   ])("shows %s typed over when a year was added at its end", async (_, typed, entered) => {
     const result = await books(
       { Demand: demand(5), ...basis },
@@ -39,6 +42,27 @@ describe("a table whose formulas each build on the one before", () => {
     expect(done(list(result))).toEqual([
       expect.stringMatching(/^column-added Demand!G1 /),
       entered,
+    ]);
+  });
+  it("shows the first year worked out typed over, whatever else refers to the table", async () => {
+    const years = (count: number, typed: Cells = {}): Record<string, Cells> => ({
+      Demand: {
+        ...{ B1: 2025, B2: 90, B3: f("B2*2.5") },
+        ...Object.fromEntries(
+          [..."CDEFGHI"].slice(0, count - 1).flatMap((to, at) => [
+            [`${to}1`, f(`${"BCDEFGH"[at]!}1+1`)],
+            [`${to}2`, f(`${"BCDEFGH"[at]!}2*1.03`)],
+            [`${to}3`, f(`${to}2*2.5`)],
+          ]),
+        ),
+        ...typed,
+      },
+      Basis: { B1: f("Demand!G3"), B2: f("AVERAGE(Demand!B2:H2)") },
+    });
+    const result = await books(years(7), years(8, { C3: 42.5 }));
+    expect(done(list(result))).toEqual([
+      expect.stringMatching(/^column-added Demand!I1 /),
+      expect.stringMatching(/^entered Demand!C3 =C2\*2.5 .* > 42.5$/),
     ]);
   });
   it("shows a changed factor when a row went into another sheet too", async () => {
@@ -341,6 +365,38 @@ describe("a range", () => {
       expect.stringMatching(/^row-removed S!A9 /),
     ]);
   });
+});
+
+it("shows a range cut short, though a lost reference named the blank row above it", async () => {
+  // Column B went, and row 4. Row 3 is blank, and B3 was lost with its column, not with its row.
+  const result = (end: string) =>
+    books(
+      {
+        L: { A1: 10, B1: 20, C1: 30, A2: 40, B2: 50, C2: 60, A4: 70, B4: 80, C4: 90 },
+        T: { A1: f("L!B3"), A2: f("SUM(L!A1:C4)") },
+      },
+      { L: { A1: 10, B1: 30, A2: 40, B2: 60 }, T: { A1: f("L!#REF!"), A2: f(`SUM(L!A1:${end})`) } },
+    );
+  const entered = async (end: string) =>
+    list(await result(end)).filter((change) => change.startsWith("entered"));
+  expect(await entered("B3")).toEqual([]);
+  expect(await entered("B2")).toEqual([expect.stringMatching(/^entered T!A2 /)]);
+});
+
+it("shows thousands of rows deleted under a heading, each with a link lost", async () => {
+  const count = 3_000;
+  const rows = (cell: (row: number) => [string, Cells[string]]) =>
+    Object.fromEntries(Array.from({ length: count }, (_, at) => cell(at + 2)));
+  const { changes } = await books(
+    {
+      S: { A1: "Load", ...rows((row) => [`A${row}`, 1]) },
+      T: rows((row) => [`A${row}`, f(`S!A${row}`)]),
+    },
+    { S: { A1: "Load" }, T: rows((row) => [`A${row}`, f("S!#REF!")]) },
+  );
+  expect(new Set(changes.map(({ kind, sheet }) => `${kind} ${sheet}`))).toEqual(
+    new Set(["row-removed S", "calculated T"]),
+  );
 });
 
 it("follows a renamed sheet whose only cell was typed over", async () => {
