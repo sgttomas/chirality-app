@@ -12,19 +12,28 @@ export interface Line {
 }
 
 type Pair = readonly [before: number, after: number];
+/** The part of all formulas, below one, that points from an old line to a new one. */
+type Votes = (before: number, after: number) => number;
+/** The same for an old line that went, given the new line that then follows its place. */
+type Losses = (before: number, next: number) => number;
 
 /** What a reference names: one cell, or the first or last line of a range. */
 export type Role = "cell" | "start" | "end";
 
+/** Where formulas now point that pointed to an old line, and how many do; null when it went. */
+export type Claims = Map<string, Map<number | null, number>>;
+export const claimKey = (line: number, role: Role) => `${role}:${line}`;
+
+/** One account of where every line went. */
 export interface Matched {
   /** Each old line that is still there, and where it is now. */
   readonly pairs: ReadonlyMap<number, number>;
   readonly added: readonly number[];
   readonly removed: readonly number[];
-  /** Whether a reference to one old line can read as another now without anybody editing it. */
-  readonly follows: (before: number, after: number, role: Role) => boolean;
-  /** Whether a line went, taking a reference to it along. */
-  readonly gone: (before: number) => boolean;
+  /** How many lines had to come or go. */
+  readonly moves: number;
+  /** Where a reference to an old line points now; null when the line went and took it along. */
+  readonly place: (line: number, role: Role) => number | null;
 }
 
 /** The part of two ascending lists that is the same, from 0 to 1. */
@@ -58,8 +67,16 @@ const MAX_STEPS = 300_000_000;
  * Pairs the lines of two versions in order, leaving out those only one version has. Where equal
  * lines make several answers as good, `late` gives the one that pairs as late as possible.
  */
-function align(before: readonly Line[], after: readonly Line[], late: boolean): Pair[] {
-  return between(before, after, unchanged(before, after), (old, now) => weigh(old, now, late));
+function align(
+  before: readonly Line[],
+  after: readonly Line[],
+  late: boolean,
+  votes: Votes,
+  lost: (line: number) => number,
+): Pair[] {
+  return between(before, after, unchanged(before, after), (old, now) =>
+    weigh(old, now, late, votes, lost),
+  );
 }
 
 function between(
@@ -105,7 +122,8 @@ function telling(before: readonly Line[], after: readonly Line[]): Pair[] {
   const once = (list: readonly Line[]) => {
     const at = new Map<number, number>();
     list.forEach((line, position) => {
-      for (const id of line.holds) at.set(id, at.has(id) ? -1 : position);
+      for (const id of line.holds)
+        at.set(id, (at.get(id) ?? position) === position ? position : -1);
     });
     return at;
   };
@@ -153,7 +171,13 @@ function inOrder(shared: readonly Pair[]): Pair[] {
  * Pairs lines by how much they share. Lines with nothing in common still pair when both sides have
  * one to spare, so a rewritten row reads as changed, not as replaced.
  */
-function weigh(before: readonly Line[], after: readonly Line[], late: boolean): readonly Pair[] {
+function weigh(
+  before: readonly Line[],
+  after: readonly Line[],
+  late: boolean,
+  votes: Votes,
+  lost: (line: number) => number,
+): readonly Pair[] {
   if (before.length === 0 || after.length === 0) return [];
   const cells = (list: readonly Line[]) =>
     list.reduce((sum, line) => sum + line.holds.length + line.words.length, 0);
@@ -164,25 +188,37 @@ function weigh(before: readonly Line[], after: readonly Line[], late: boolean): 
   ) {
     const anchors = telling(before, after);
     if (anchors.length > 0)
-      return between(before, after, anchors, (old, now) => weigh(old, now, late));
+      return between(before, after, anchors, (old, now) => weigh(old, now, late, votes, lost));
     return before
       .slice(0, after.length)
       .map((line, position): Pair => [line.index, after[position]!.index]);
   }
   const best = new Float64Array((before.length + 1) * width);
   const worth = new Float64Array(before.length * after.length);
+  const drop = before.map((line) => lost(line.index));
+  for (let a = before.length - 1; a >= 0; a -= 1)
+    best[a * width + after.length] = drop[a]! + best[(a + 1) * width + after.length]!;
   for (let a = before.length - 1; a >= 0; a -= 1)
     for (let b = after.length - 1; b >= 0; b -= 1) {
-      const paired = likeness(before[a]!, after[b]!) + 1_000 + best[(a + 1) * width + b + 1]!;
+      // Where formulas point decides only between pairings that are otherwise as good.
+      const paired =
+        likeness(before[a]!, after[b]!) +
+        1_000 +
+        votes(before[a]!.index, after[b]!.index) +
+        best[(a + 1) * width + b + 1]!;
       worth[a * after.length + b] = paired;
-      best[a * width + b] = Math.max(paired, best[(a + 1) * width + b]!, best[a * width + b + 1]!);
+      best[a * width + b] = Math.max(
+        paired,
+        best[(a + 1) * width + b]! + drop[a]!,
+        best[a * width + b + 1]!,
+      );
     }
   const pairs: Pair[] = [];
   for (let a = 0, b = 0; a < before.length && b < after.length;) {
     const value = best[a * width + b]!;
     const pair = worth[a * after.length + b] === value;
     const skipNew = best[a * width + b + 1] === value;
-    const skipOld = best[(a + 1) * width + b] === value;
+    const skipOld = best[(a + 1) * width + b]! + drop[a]! === value;
     if (pair && !(late && (skipNew || skipOld))) {
       pairs.push([before[a]!.index, after[b]!.index]);
       a += 1;
@@ -193,152 +229,227 @@ function weigh(before: readonly Line[], after: readonly Line[], late: boolean): 
   return pairs;
 }
 
-/** The lines between two matched ones, and what came and went among them. */
-interface Gap {
-  readonly to: number;
-  /** Where the matched lines around it are now. */
-  readonly above: number;
-  readonly below: number;
-  /** How far the matched line above has moved. */
+/** Lines that all moved alike, first to last. */
+interface Stretch {
+  readonly first: number;
+  readonly last: number;
   readonly shift: number;
-  readonly came: readonly number[];
-  readonly went: readonly number[];
-  /** Blank lines that came, or went when below zero. Where among them does not show. */
-  readonly blanks: number;
-  /** Nothing below settles whether these lines were deleted or only emptied. */
-  readonly open: boolean;
+}
+const MAX_GAP = 250_000;
+
+/**
+ * Matches the lines between two matched ones, blank or not, so that as few as possible came or
+ * went. Blank lines go to blank ones first; where that leaves a choice, the formulas make it.
+ */
+function fill(
+  olds: Stretch,
+  news: Stretch,
+  filledOld: ReadonlySet<number>,
+  filledNew: ReadonlySet<number>,
+  votes: Votes,
+  losses: Losses,
+): Stretch[] {
+  const [height, width] = [olds.last - olds.first + 1, news.last - news.first + 1];
+  if (height <= 0 || width <= 0) return [];
+  const kept = Math.min(height, width);
+  const top = { first: olds.first, last: olds.first + kept - 1, shift: news.first - olds.first };
+  if (height === width) return [top];
+  const worth = (a: number, b: number) =>
+    (filledOld.has(a) || filledNew.has(b) ? 1 : 2) + votes(a, b);
+  if (height * width > MAX_GAP) {
+    // Too many blank lines to weigh each: the ones that came or went stood together.
+    const bottom = news.last - olds.last;
+    const edges = new Set([0, kept]);
+    for (const line of filledNew)
+      if (line >= news.first && line <= news.last) edges.add(Math.min(kept, line - news.first));
+    for (const line of filledOld)
+      if (line >= olds.first && line <= olds.last) edges.add(Math.min(kept, line - olds.first));
+    const at = [...edges].sort((x, y) => x - y).at(edges.size > 2 ? 1 : 0)!;
+    return [
+      { ...top, last: olds.first + at - 1 },
+      { first: olds.last - (kept - at) + 1, last: olds.last, shift: bottom },
+    ].filter((stretch) => stretch.last >= stretch.first);
+  }
+  // Every line of the shorter side is matched, so only how far the other runs ahead is open.
+  const spare = Math.max(height, width) - kept;
+  const cell = (step: number, ahead: number) =>
+    height > width
+      ? worth(olds.first + step + ahead, news.first + step)
+      : worth(olds.first + step, news.first + step + ahead);
+  const best = new Float64Array((kept + 1) * (spare + 1));
+  const skip = (step: number, ahead: number) =>
+    ahead === spare
+      ? -1
+      : best[step * (spare + 1) + ahead + 1]! +
+        (height > width ? losses(olds.first + step + ahead, news.first + step) : 0);
+  for (let step = kept; step >= 0; step -= 1)
+    for (let ahead = spare; ahead >= 0; ahead -= 1)
+      best[step * (spare + 1) + ahead] =
+        step === kept
+          ? Math.max(0, skip(step, ahead))
+          : Math.max(
+              cell(step, ahead) + best[(step + 1) * (spare + 1) + ahead]!,
+              skip(step, ahead),
+            );
+  const stretches: Stretch[] = [];
+  let ahead = 0;
+  for (let step = 0; step < kept; step += 1) {
+    while (
+      ahead < spare &&
+      best[step * (spare + 1) + ahead] !==
+        cell(step, ahead) + best[(step + 1) * (spare + 1) + ahead]!
+    )
+      ahead += 1;
+    const line = olds.first + step + (height > width ? ahead : 0);
+    const shift = news.first + step + (height > width ? 0 : ahead) - line;
+    stretches.push({ first: line, last: line, shift });
+  }
+  return stretches;
 }
 
-function settle(before: readonly Line[], after: readonly Line[], matched: readonly Pair[]) {
-  const pairs = new Map(matched);
-  const taken = new Set(pairs.values());
+/**
+ * Matches two versions of a sheet's rows or columns; `last` is the final one a sheet can have.
+ * Equal and blank lines can be matched in more ways than one. `claims`, from formulas, choose.
+ */
+export function matchLines(
+  before: readonly Line[],
+  after: readonly Line[],
+  last: number,
+  late: boolean,
+  claims: Claims,
+): Matched {
+  let all = 1;
+  const pointed = new Map<number, Map<number | null, number>>();
+  for (const [key, places] of claims) {
+    const line = Number(key.split(":")[1]);
+    const sum = pointed.get(line) ?? new Map<number | null, number>();
+    pointed.set(line, sum);
+    for (const [now, count] of places) {
+      all += count;
+      sum.set(now, (sum.get(now) ?? 0) + count);
+    }
+  }
+  const votes: Votes = (line, now) => (pointed.get(line)?.get(now) ?? 0) / all;
+  const lost = (line: number) => (claims.get(claimKey(line, "cell"))?.get(null) ?? 0) / all;
+  const losses: Losses = (line, next) => {
+    if (claims.size === 0) return 0;
+    const count =
+      (claims.get(claimKey(line, "start"))?.get(next) ?? 0) +
+      (claims.get(claimKey(line, "end"))?.get(next - 1) ?? 0);
+    return lost(line) + count / all;
+  };
+  const matched = align(before, after, late, votes, lost);
   const oldLines = new Set(before.map((line) => line.index));
   const newLines = new Set(after.map((line) => line.index));
-  const oldLeft = before.filter((line) => !pairs.has(line.index)).map((line) => line.index);
-  const newLeft = after.filter((line) => !taken.has(line.index)).map((line) => line.index);
-  const gaps: Gap[] = [];
-  const added: number[] = [];
-  const removed: number[] = [];
-  // How many lines had to come or go for these pairs to hold.
+  const stretches: Stretch[] = [];
   let moves = 0;
-  let [a1, b1] = [-1, -1];
-  let [o, n] = [0, 0];
-  const close = (a2: number, b2: number) => {
-    const gone: number[] = [];
-    const came: number[] = [];
-    while (o < oldLeft.length && oldLeft[o]! < a2) gone.push(oldLeft[o++]!);
-    while (n < newLeft.length && newLeft[n]! < b2) came.push(newLeft[n++]!);
-    const open = a2 === Infinity;
-    const blanks = open ? 0 : a2 - a1 - gone.length - (b2 - b1 - came.length);
-    // More blank lines before than now: somebody wrote in some. Fewer: somebody emptied some.
-    const stays = (
-      lines: number[],
-      spare: number,
-      filled: ReadonlySet<number>,
-      [top, bottom]: Pair,
-      [otherTop, otherBottom]: Pair,
-      note: (line: number, other: number) => void,
-    ) => {
-      const used = new Set<number>();
-      return lines.filter((line) => {
-        const other = [otherTop + line - top, otherBottom - (bottom - line)].find(
-          (at) => at > otherTop && at < otherBottom && !filled.has(at) && !used.has(at),
-        );
-        if (used.size >= spare || other === undefined) return true;
-        used.add(other);
-        note(line, other);
-        return false;
-      });
-    };
-    const cameIn = stays(came, blanks, oldLines, [b1, b2], [a1, a2], (now, old) =>
-      pairs.set(old, now),
-    );
-    const wentOut = stays(gone, -blanks, newLines, [a1, a2], [b1, b2], (old, now) =>
-      pairs.set(old, now),
-    );
-    for (const line of cameIn) added.push(line);
-    for (const line of wentOut) removed.push(line);
-    const shift = b1 - a1;
-    const rest = open ? 0 : b2 - a2 - shift - cameIn.length + wentOut.length;
-    moves += cameIn.length + wentOut.length + Math.abs(rest);
-    gaps.push({
-      to: a2,
-      above: b1,
-      below: b2,
-      shift,
-      came: cameIn,
-      went: wentOut,
-      blanks: rest,
-      open,
-    });
-    [a1, b1] = [a2, b2];
-  };
-  for (const [a, b] of matched) close(a, b);
-  close(Infinity, Infinity);
-  const settled = new Map(matched);
-  const gapOf = (line: number) => {
+  let [a, b] = [-1, -1];
+  for (const [toA, toB] of matched) {
+    const olds = { first: a + 1, last: toA - 1, shift: 0 };
+    const news = { first: b + 1, last: toB - 1, shift: 0 };
+    for (const stretch of fill(olds, news, oldLines, newLines, votes, losses))
+      stretches.push(stretch);
+    stretches.push({ first: toA, last: toA, shift: toB - toA });
+    moves += Math.abs(toA - a - (toB - b));
+    [a, b] = [toA, toB];
+  }
+
+  const find = (line: number) => {
     let low = 0;
-    let high = gaps.length - 1;
+    let high = stretches.length;
     while (low < high) {
       const middle = (low + high) >> 1;
-      if (gaps[middle]!.to <= line) low = middle + 1;
+      if (stretches[middle]!.last < line) low = middle + 1;
       else high = middle;
     }
-    return gaps[low]!;
+    return low;
   };
-  const lost = new Set(removed);
-  return {
-    pairs,
-    added,
-    removed,
-    moves,
-    gone: (line: number) => lost.has(line) || (!settled.has(line) && gapOf(line).blanks < 0),
-    follows: (line: number, now: number, role: Role) => {
-      const at = settled.get(line);
-      if (at !== undefined) return at === now;
-      const gap = gapOf(line);
-      // The matched lines are spoken for. Only a range closing up on one may reach it.
-      if (now < gap.above || now > gap.below) return false;
-      if ((now === gap.above && role !== "end") || (now === gap.below && role !== "start"))
-        return false;
-      const moved = now - line - gap.shift;
-      if (gap.open && moved === 0) return true;
-      const isLost = lost.has(line);
-      if (isLost && role === "cell") return false;
-      // A range that loses its last line ends at the one above, and one that loses its first line
-      // starts at the one below.
-      const inwards = isLost && role === "end" ? 1 : 0;
-      const went = gap.went.filter((gone) => gone < line).length + inwards;
-      const came = gap.came.filter((fresh) => fresh < now + inwards).length;
-      const least = (gap.open ? 0 : came) - went + Math.min(gap.blanks, 0);
-      const most = came - (gap.open ? 0 : went) + Math.max(gap.blanks, 0);
-      return moved >= least && moved <= most;
-    },
+  /** Where a line above the last matched one is now. */
+  const kept = (line: number) => {
+    const stretch = stretches[find(line)];
+    return stretch && stretch.first <= line ? line + stretch.shift : undefined;
   };
-}
+  const reached = new Set<number>();
+  const pairs = new Map<number, number>();
+  for (const { first, last: end, shift } of stretches)
+    if (end - first < 1_000)
+      for (let line = first; line <= end; line += 1) {
+        reached.add(line + shift);
+        if (oldLines.has(line)) pairs.set(line, line + shift);
+      }
+    else {
+      for (const line of oldLines) if (line >= first && line <= end) pairs.set(line, line + shift);
+      for (const line of newLines)
+        if (line >= first + shift && line <= end + shift) reached.add(line);
+    }
+  const came = after.map((line) => line.index).filter((line) => !reached.has(line));
+  const went = before.map((line) => line.index).filter((line) => !pairs.has(line));
 
-/** Matches two versions of a sheet's rows or columns; `last` is the final one a sheet can have. */
-export function matchLines(before: readonly Line[], after: readonly Line[], last: number): Matched {
-  const first = settle(before, after, align(before, after, false));
-  // Equal lines can be paired in more ways than one. Another way counts when it is as simple.
-  const late = settle(before, after, align(before, after, true));
-  const other = late.moves <= first.moves ? late : first;
-  // A line cut from one place and put in another takes the references to it along.
-  const keys = new Map(before.map((line) => [line.index, line.key]));
-  const added = new Set(first.added);
-  const moved = new Map(
-    after.filter((line) => added.has(line.index)).map((line) => [line.index, line.key] as const),
-  );
-  return {
-    pairs: first.pairs,
-    added: first.added,
-    removed: first.removed,
-    gone: (line) => first.gone(line) || other.gone(line),
-    follows: (line, now, role) =>
-      // A range to the end of the sheet has nowhere to move.
-      (line === last && now === last) ||
-      first.follows(line, now, role) ||
-      other.follows(line, now, role) ||
-      (first.gone(line) && moved.has(now) && moved.get(now) === keys.get(line)),
+  // Below the last matched line nothing shows whether lines were inserted or written into blank
+  // ones, deleted or emptied. References to the lines below say which.
+  const tailCame = came.filter((line) => line > b);
+  const tailWent = went.filter((line) => line > a);
+  moves += tailCame.length + tailWent.length;
+  type Place = (line: number, role: Role) => number | null;
+  const stays: Place = (line) => line + b - a;
+  /** Everything as far as `to` was deleted, blank or not, and so was all that held something. */
+  const deleted =
+    (to: number): Place =>
+    (line, role) => {
+      const above = tailWent.filter((gone) => gone > to && gone < line).length;
+      let now = line + b - a - (Math.min(line, to + 1) - a - 1) - above;
+      for (const fresh of tailCame) if (fresh <= now) now += 1;
+      if (line > to && !tailWent.includes(line)) return now;
+      return role === "cell" ? null : now - (role === "end" ? 1 : 0);
+    };
+  const pointing = [...claims].flatMap(([key, places]) => {
+    const [role, at] = key.split(":") as [Role, string];
+    const line = Number(at);
+    return line <= a || line === last ? [] : [{ role, line, places }];
+  });
+  const fits = (tail: Place) => {
+    let count = 0;
+    for (const { role, line, places } of pointing)
+      for (const [now, times] of places)
+        if (now === tail(line, now === null ? "cell" : role)) count += times;
+    return count;
   };
+  // Where some went, a lost reference proves that its own did too, blank or not.
+  let lowest = a;
+  for (const { line, places } of pointing)
+    if (tailWent.length > 0 && places.has(null) && !tailWent.includes(line))
+      lowest = Math.max(lowest, line);
+  let below = stays;
+  for (const tail of [deleted(a), deleted(lowest)]) if (fits(tail) > fits(below)) below = tail;
+
+  // A line cut from one place and put in another takes the references to it along.
+  const alone = (list: readonly Line[], which: readonly number[]) => {
+    const left = new Set(which);
+    const at = new Map<string, number | null>();
+    for (const line of list)
+      if (left.has(line.index)) at.set(line.key, at.has(line.key) ? null : line.index);
+    return at;
+  };
+  const put = alone(after, came);
+  const cut = new Map<number, number>();
+  for (const [key, line] of alone(before, went)) {
+    const now = put.get(key) ?? null;
+    if (line !== null && now !== null) cut.set(line, now);
+  }
+
+  const place = (line: number, role: Role): number | null => {
+    // A range to the end of the sheet has nowhere to move.
+    if (line === last) return last;
+    const at = kept(line) ?? cut.get(line);
+    if (at !== undefined) return at;
+    if (line > a) return below(line, role);
+    if (role === "cell") return null;
+    // A range that loses its last line ends at the one above, and one that loses its first line
+    // starts at the one below.
+    const next = find(line);
+    const under = stretches[next]!.first + stretches[next]!.shift;
+    const above = next > 0 ? stretches[next - 1]!.last + stretches[next - 1]!.shift : -1;
+    return role === "start" ? under : above;
+  };
+  return { pairs, added: came, removed: went, moves, place };
 }

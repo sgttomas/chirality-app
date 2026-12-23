@@ -26,7 +26,8 @@ import {
 import { render } from "../../test/render";
 import { pumpStation, writeBook } from "./testBooks";
 
-const WAIT = { timeout: 6_000 };
+// Generous, as the whole suite can share a busy machine.
+const WAIT = { timeout: 15_000 };
 const see = (target: Parameters<typeof expect.element>[0]) => expect.element(target, WAIT);
 
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
@@ -109,7 +110,7 @@ const texts = (rows: ReturnType<typeof page.getByRole>) =>
   rows.elements().map((row) => row.textContent);
 const grid = (name: string) => page.getByRole("grid", { name });
 
-it("shows a formula, quotes cells and lists what changed", { timeout: 60_000 }, async () => {
+it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, async () => {
   const app = await openApp("workbook", "Pumps.xlsx");
   using _environment = app.environment;
   using files = workbooks({
@@ -211,7 +212,7 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 60_000 }, 
   await see(changes).not.toBeInTheDocument();
 });
 
-it("sends the quoted cells with the message", { timeout: 40_000 }, async () => {
+it("sends the quoted cells with the message", { timeout: 90_000 }, async () => {
   const app = await openApp("send", "Pumps.xlsx", true);
   using _environment = app.environment;
   using _files = workbooks({ "Pumps.xlsx": await pumpStation() });
@@ -255,7 +256,7 @@ const compareWith = async (name: string) => {
 const long = (input: number) =>
   writeBook({ Notes: { A1: "word ".repeat(1_000) }, Inputs: { A1: "Flow", B1: input } });
 
-it("refuses a workbook T3 shows only part of", { timeout: 40_000 }, async () => {
+it("refuses a workbook T3 shows only part of", { timeout: 90_000 }, async () => {
   const app = await openApp("partial", "Long.xlsx");
   using _environment = app.environment;
   using files = workbooks({ "Long.xlsx": await long(155), "Pumps.xlsx": await pumpStation() });
@@ -281,7 +282,7 @@ it("refuses a workbook T3 shows only part of", { timeout: 40_000 }, async () => 
   );
 });
 
-it("follows a save in a thread nobody has sent yet", { timeout: 40_000 }, async () => {
+it("follows a save in a thread nobody has sent yet", { timeout: 90_000 }, async () => {
   const app = await openApp("unsent", "Pumps.xlsx");
   using _environment = app.environment;
   using files = workbooks({

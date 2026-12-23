@@ -1,4 +1,4 @@
-import type { Matched } from "./align";
+import type { Matched, Role } from "./align";
 
 // Reads a formula's cell references, to tell a formula somebody changed from one that Excel only
 // renumbered because rows or columns came or went.
@@ -9,8 +9,13 @@ export interface SheetMove {
   readonly row: Matched;
   readonly col: Matched;
 }
+/** One account of a whole workbook: its old sheets by lower-case name, and those that went. */
+export interface Reading {
+  readonly sheets: ReadonlyMap<string, SheetMove>;
+  readonly removed: ReadonlySet<string>;
+}
 
-const SHEET = String.raw`(?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*(?::[\p{L}_][\p{L}\p{N}_.]*)?)!`;
+const SHEET = String.raw`(?:#REF|'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*(?::[\p{L}_][\p{L}\p{N}_.]*)?)!`;
 const REFERENCE = new RegExp(
   String.raw`(?<sheet>${SHEET})?(?:(?<lost>#REF!)|(?:(?<c1>\$?[A-Z]{1,3})(?<r1>\$?\d{1,7})(?::(?<c2>\$?[A-Z]{1,3})(?<r2>\$?\d{1,7}))?|(?<wc1>\$?[A-Z]{1,3}):(?<wc2>\$?[A-Z]{1,3})|(?<wr1>\$?\d{1,7}):(?<wr2>\$?\d{1,7}))(?![\p{L}\p{N}_.(!]))`,
   "uy",
@@ -65,7 +70,19 @@ function reference(match: RegExpExecArray): Reference {
   };
 }
 
+/** Keeps the answers of a function that is asked the same thing on every pass. */
+function remember<T>(answer: (formula: string) => T): (formula: string) => T {
+  const known = new Map<string, T>();
+  return (formula) => {
+    let found = known.get(formula);
+    if (found === undefined) known.set(formula, (found = answer(formula)));
+    return found;
+  };
+}
+
 /** The formula's references, and the text between them. */
+const read = remember(parse);
+
 function parse(formula: string): (string | Reference)[] {
   const parts: (string | Reference)[] = [];
   let text = "";
@@ -114,62 +131,94 @@ function parse(formula: string): (string | Reference)[] {
   return parts;
 }
 
-/**
- * Whether a formula still says what it said: the same but for the references that rows, columns
- * and sheets carried along when they came, went or took another name.
- */
-export function sameFormula(
+const LOST = "#REF!";
+const write = (sheet: string, ends: readonly End[], range: boolean) =>
+  `${sheet}!${ends.map((end) => `${end.fixed ? "$" : ""}${end.axis}${end.index}`).join(range ? ":" : ".")}`;
+
+/** A formula with every reference spelled out, so that equal ones read alike. */
+export function spell(formula: string, home: string): string {
+  return read(formula)
+    .map((part) => {
+      if (typeof part === "string") return part;
+      if (part.ends.length === 0 || part.sheet === "#ref") return LOST;
+      return write(part.sheet ?? home.toLowerCase(), part.ends, part.range);
+    })
+    .join("\u0000");
+}
+
+const roleOf = (part: Reference, at: number): Role =>
+  part.range ? (at < part.ends.length / 2 ? "start" : "end") : "cell";
+
+/** Whether the rows, or the columns, that a reference named are all gone. */
+function lostOn(axis: End["axis"], part: Reference, settled: readonly (number | null)[]): boolean {
+  const ends = settled.filter((_, at) => part.ends[at]!.axis === axis);
+  return ends.includes(null) || (ends.length === 2 && ends[1]! < ends[0]!);
+}
+
+/** The same, for an old formula, after its references went where the reading says. */
+export function carry(formula: string, home: string, reading: Reading): string {
+  return read(formula)
+    .map((part) => {
+      if (typeof part === "string") return part;
+      const from = part.sheet ?? home.toLowerCase();
+      if (part.ends.length === 0 || from === "#ref" || reading.removed.has(from)) return LOST;
+      const move = reading.sheets.get(from);
+      if (!move) return write(from, part.ends, part.range);
+      const settled = part.ends.map((end, at) => move[end.axis].place(end.index, roleOf(part, at)));
+      if (lostOn("row", part, settled) || lostOn("col", part, settled)) return LOST;
+      const ends = part.ends.map((end, at) => ({ ...end, index: settled[at]! }));
+      return write(move.name.toLowerCase(), ends, part.range);
+    })
+    .join("\u0000");
+}
+
+/** Notes where each reference of an old formula points in the new one, if only those differ. */
+export function compareTargets(
   before: string,
   after: string,
   home: { readonly before: string; readonly after: string },
-  sheets: ReadonlyMap<string, SheetMove>,
-): boolean {
-  const old = parse(before);
-  const now = parse(after);
-  return (
+  reading: Reading,
+  note: (sheet: string, axis: End["axis"], line: number, role: Role, now: number | null) => void,
+) {
+  const old = read(before);
+  const now = read(after);
+  const alike =
     old.length === now.length &&
     old.every((part, at) => {
       const next = now[at]!;
-      if (typeof part === "string" || typeof next === "string") return part === next;
-      return sameCells(part, next, home, sheets);
-    })
-  );
-}
-
-function sameCells(
-  before: Reference,
-  after: Reference,
-  home: { readonly before: string; readonly after: string },
-  sheets: ReadonlyMap<string, SheetMove>,
-): boolean {
-  const from = before.sheet ?? home.before.toLowerCase();
-  const to = after.sheet ?? home.after.toLowerCase();
-  const move = sheets.get(from);
-  if (before.ends.length > 0 && after.ends.length === 0)
-    return (
-      move !== undefined &&
-      (["row", "col"] as const).some((axis) => {
-        const ends = before.ends.filter((end) => end.axis === axis);
-        return ends.length > 0 && ends.every((end) => move[axis].gone(end.index));
-      })
-    );
-  if (before.ends.length !== after.ends.length || before.range !== after.range) return false;
-  if (before.ends.length === 0) return true;
-  if ((move?.name.toLowerCase() ?? from) !== to) return false;
-  const role = (at: number) =>
-    before.range ? (at < before.ends.length / 2 ? "start" : "end") : "cell";
-  return before.ends.every((end, at) => {
-    const next = after.ends[at]!;
-    if (end.axis !== next.axis || end.fixed !== next.fixed) return false;
-    return move
-      ? move[end.axis].follows(end.index, next.index, role(at))
-      : end.index === next.index;
+      return typeof part === "string" || typeof next === "string"
+        ? part === next
+        : next.ends.length === 0 ||
+            (part.ends.length === next.ends.length && part.range === next.range);
+    });
+  if (!alike) return;
+  old.forEach((part, at) => {
+    const next = now[at]!;
+    if (typeof part === "string" || typeof next === "string") return;
+    const sheet = part.sheet ?? home.before.toLowerCase();
+    const target = next.sheet ?? home.after.toLowerCase();
+    const move = reading.sheets.get(sheet);
+    if (!move) return;
+    if (next.ends.length > 0) {
+      if (move.name.toLowerCase() !== target) return;
+      for (const [place, end] of part.ends.entries())
+        note(sheet, end.axis, end.index, roleOf(part, place), next.ends[place]!.index);
+      return;
+    }
+    // Its rows went or its columns did.
+    const half = part.ends.length / 2;
+    for (const [place, end] of part.ends.entries()) {
+      note(sheet, end.axis, end.index, roleOf(part, place), null);
+      // A range says which line went only when it covered no other.
+      if (part.range && place < half && part.ends[half + place]!.index === end.index)
+        note(sheet, end.axis, end.index, "cell", null);
+    }
   });
 }
 
 /** The formula with every reference blanked, to recognise a row whose formulas were renumbered. */
-export function formulaShape(formula: string): string {
-  return parse(formula)
+export const formulaShape = remember((formula) =>
+  read(formula)
     .map((part) => (typeof part === "string" ? part : "@"))
-    .join("");
-}
+    .join(""),
+);

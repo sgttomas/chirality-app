@@ -139,7 +139,8 @@ describe("a formula nobody edited", () => {
       S: { ...column(values, 1), [`B${values.length + 6}`]: f(`SUM(B1:B${values.length})`) },
     });
     expect(list(await books(book([10, 20, 30]), book([10, 20, 30, 30])))).toEqual([
-      "row-added S!A4 nothing > Item 30, 30",
+      // Of two equal rows the total says which is new: its range could only grow from inside.
+      "row-added S!A3 nothing > Item 30, 30",
       "calculated S!B10 =SUM(B1:B3) 60 > =SUM(B1:B4) 90",
     ]);
   });
@@ -183,6 +184,229 @@ describe("a formula somebody edited", () => {
     expect(await entered("SUM(B3:B6)", "SUM(B4:B6)", { A7: "New", B7: 1 })).toHaveLength(1);
     expect(await entered("SUM(B3:B100)", "SUM(B3:B200)", { A7: "New", B7: 1 })).toHaveLength(1);
   });
+});
+
+describe("lines that hold only formulas", () => {
+  const demand = (years: number): Cells => ({
+    ...{ A1: "Year", A2: "Peak flow", B1: 2025, B2: 90 },
+    ...Object.fromEntries(
+      Array.from({ length: years - 1 }, (_, at) => [String.fromCharCode(66 + at), at + 67]).flatMap(
+        ([from, to]) => [
+          [`${String.fromCharCode(Number(to))}1`, f(`${from}1+1`)],
+          [`${String.fromCharCode(Number(to))}2`, f(`${from}2*1.03`)],
+        ],
+      ),
+    ),
+  });
+  const flow = (formula: string): Cells => ({ A1: "Design flow", B1: f(formula) });
+  const loads = (names: string[]): Cells =>
+    Object.fromEntries(
+      names.flatMap((name, at) => [
+        [`A${at + 2}`, name],
+        [`B${at + 2}`, name.charCodeAt(0) + 0.5],
+      ]),
+    );
+  const links = (rows: number[]): Cells =>
+    Object.fromEntries(
+      rows.flatMap((row, at) => [
+        [`A${at + 2}`, f(`Loads!A${row}`)],
+        [`B${at + 2}`, f(`Loads!B${row}`)],
+      ]),
+    );
+  const names = ["Alpha", "Bravo", "Delta", "Echo"];
+  it.each([
+    ["another year", 5, "Demand!C2", "Demand!D2"],
+    ["fewer years", 5, "SUM(Demand!C2:E2)", "SUM(Demand!D2:E2)"],
+    ["another year when one was removed", 3, "Demand!D2", "Demand!C2"],
+  ])("show an edit that names %s", async (_, years, before, after) => {
+    const changes = list(
+      await books(
+        { Demand: demand(4), Basis: flow(before) },
+        { Demand: demand(years), Basis: flow(after) },
+      ),
+    );
+    expect(changes.filter((change) => change.startsWith("entered"))).toEqual([
+      expect.stringContaining("entered Basis!B1"),
+    ]);
+  });
+  it("show an edited link to them when one was appended", async () => {
+    const changes = await books(
+      { Loads: loads(names), Summary: links([2, 3, 4, 5]), Basis: flow("Summary!B3") },
+      {
+        Loads: loads([...names, "Golf"]),
+        Summary: links([2, 3, 4, 5, 6]),
+        Basis: flow("Summary!B4"),
+      },
+    );
+    expect(changes.changes.map(({ kind, sheet }) => `${kind} ${sheet}`)).toEqual([
+      "row-added Loads",
+      "row-added Summary",
+      "entered Basis",
+    ]);
+  });
+  it("come and go as one change each", async () => {
+    const added = await books(
+      { Loads: loads(names), Summary: links([2, 3, 4, 5]) },
+      {
+        Loads: loads(["Alpha", "Bravo", "Charlie", "Delta", "Echo"]),
+        Summary: links([2, 3, 4, 5, 6]),
+      },
+    );
+    expect(added.changes.filter(({ sheet }) => sheet === "Summary")).toMatchObject([
+      { kind: "row-added", row: 3 },
+    ]);
+    const gone = await books(
+      { Loads: loads(names), Summary: links([2, 3, 4, 5]) },
+      { Loads: loads(names), Summary: links([3, 4, 5]) },
+    );
+    expect(gone.changes).toMatchObject([{ kind: "row-removed", sheet: "Summary", row: 1 }]);
+  });
+});
+
+describe("rows that are all alike", () => {
+  const motors = (count: number): Cells =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, at) => at + 2).flatMap((row) => [
+        [`A${row}`, "Motor"],
+        [`B${row}`, 1.5],
+      ]),
+    );
+  it.each([
+    ["SUM(L!B2:B5)", "SUM(L!B3:B5)"],
+    ["L!B2+L!B5", "L!B3+L!B5"],
+  ])("hide no edit when one more is written: %s", async (before, after) => {
+    const book = (count: number, formula: string) => ({ L: motors(count), T: { A1: f(formula) } });
+    expect(list(await books(book(4, before), book(5, after)))).toContainEqual(
+      expect.stringContaining("entered T!A1"),
+    );
+  });
+});
+
+describe("formulas that point to a list", () => {
+  const list = (values: (number | null)[]): Cells =>
+    Object.fromEntries(
+      values.flatMap((value, at) =>
+        value === null ? [] : [[`A${at + 1}`, "Motor"] as const, [`B${at + 1}`, value] as const],
+      ),
+    );
+  const formulas = (all: string[]): Cells =>
+    Object.fromEntries(all.map((formula, at) => [`A${at + 1}`, f(formula)]));
+  const edited = async (
+    before: (number | null)[],
+    after: (number | null)[],
+    pairs: (readonly [string, string])[],
+  ) => {
+    const { changes } = await books(
+      { S: list(before), T: formulas(pairs.map(([old]) => old)) },
+      { S: list(after), T: formulas(pairs.map(([, now]) => now)) },
+    );
+    return changes.filter(({ kind }) => kind === "entered").map(({ row }) => pairs[row]![1]);
+  };
+  it("say which of several equal rows was deleted", async () => {
+    expect(await edited([1, 1, 1, 1], [1, 1, 1], [["S!B2*2", "S!#REF!*2"]])).toEqual([]);
+  });
+  it("say which of several blank rows was deleted", async () => {
+    const [before, after] = [
+      [5, null, null, null, null, null, 7],
+      [5, null, null, null, null, 7],
+    ];
+    const pairs = [["SUM(S!B3:B8)", "SUM(S!B3:B7)"] as const, ["S!B4*2", "S!B3*2"] as const];
+    expect(await edited(before!, after!, pairs)).toEqual([]);
+  });
+  it("do not hide an edit when a range was lost with its rows", async () => {
+    const pairs = [
+      ["SUM(S!B3:D4)", "SUM(S!#REF!)"] as const,
+      ["SUM(S!B1:D1)", "SUM(S!B1:B1)"] as const,
+    ];
+    expect(await edited([1, 2, 3, 4], [1, 2], pairs)).toEqual(["SUM(S!B1:B1)"]);
+  });
+  it("say which of two equal rows is new, whichever way it is read first", async () => {
+    const before = [1, 2, 3, null, 4, 5, null, null, 6];
+    const pairs = [
+      ["S!B4*2", "S!B5*2"] as const,
+      ["S!B5*2", "S!B5*2"] as const,
+      ["S!B8*2", "S!B8*2"] as const,
+      ["SUM(S!B7:B8)", "SUM(S!B8:B8)"] as const,
+    ];
+    // Row 4 is new, so only the first formula was left alone.
+    expect(await edited(before, before.toSpliced(3, 0, 4), pairs)).toEqual([
+      "S!B5*2",
+      "S!B8*2",
+      "SUM(S!B8:B8)",
+    ]);
+  });
+  it("are followed through one list of links to the next", async () => {
+    const names = ["Alpha", "Bravo", "Delta", "Echo", "Golf"];
+    const linked = (to: string, count: number): Cells =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, at) => [`A${at + 1}`, f(`${to}!A${at + 1}`)]),
+      );
+    const book = (items: string[]) => ({
+      S: Object.fromEntries(items.map((item, at) => [`A${at + 1}`, item])),
+      One: linked("S", items.length),
+      Two: linked("One", items.length),
+      Three: linked("Two", items.length),
+    });
+    const { changes } = await books(
+      book(names),
+      book(["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Golf"]),
+    );
+    expect(changes.map(({ kind, sheet, row }) => `${kind} ${sheet} ${row + 1}`)).toEqual([
+      "row-added S 3",
+      "row-added One 3",
+      "row-added Two 3",
+      "row-added Three 3",
+    ]);
+  });
+});
+
+describe("the last rows of a sheet, below a blank one", () => {
+  const before = { S: { ...column([10, 20, 30, 40]), A8: "Spare", B8: 5 } };
+  const without = { S: column([10, 20, 30, 40]) };
+  const kinds = async (old: string, now: string) =>
+    (await books({ ...before, T: { A1: f(old) } }, { ...without, T: { A1: f(now) } })).changes.map(
+      ({ kind, sheet }) => `${kind} ${sheet}`,
+    );
+  it("take a range along that lay wholly in them", async () => {
+    expect(await kinds("SUM(S!B7:B8)", "SUM(S!#REF!)")).toEqual(["row-removed S", "calculated T"]);
+  });
+  it("shorten a range that ended in them", async () => {
+    expect(await kinds("SUM(S!B3:B8)", "SUM(S!B3:B7)")).toEqual(["row-removed S", "calculated T"]);
+  });
+  // The file is the same whether the blank row went too or somebody shortened the range.
+  it("leave a range that ends higher still to be checked", async () => {
+    expect(await kinds("SUM(S!B3:B8)", "SUM(S!B3:B6)")).toEqual(["row-removed S", "entered T"]);
+  });
+});
+
+it("takes formulas along with a row that was cut and put elsewhere", async () => {
+  const at = (values: number[], row: number) => ({
+    S: { ...column(values, 1), D1: f(`B${row}*2`) },
+  });
+  const moved = await books(at([10, 20, 30, 40, 50], 2), at([10, 30, 40, 50, 20], 5));
+  expect(moved.changes.map(({ kind }) => kind)).toEqual(["row-removed", "row-added"]);
+});
+
+it("does not blame a formula for a sheet that was deleted", async () => {
+  const kept = (formula: string) => ({ A1: 1, B1: f(formula) });
+  const result = await books({ S: kept("Old!A1*2"), Old: { A1: 5 } }, { S: kept("#REF!A1*2") });
+  expect(result.sheetsRemoved).toEqual(["Old"]);
+  expect(result.changes.map(({ kind }) => kind)).toEqual(["calculated"]);
+});
+
+it("ignores the noise of adding the same numbers in another order", async () => {
+  const cells = (value: number): Book => ({
+    names: [],
+    sheets: [
+      {
+        id: "1",
+        name: "S",
+        cells: [{ row: 0, col: 0, text: "0.3", value, formula: "SUM(B1:B3)" }],
+      },
+    ],
+  });
+  expect(compareWorkbooks(cells(0.3), cells(0.1 + 0.2)).changes).toEqual([]);
+  expect(compareWorkbooks(cells(0.3), cells(0.3000000001)).changes).toHaveLength(1);
 });
 
 describe("array formulas", () => {
