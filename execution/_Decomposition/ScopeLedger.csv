@@ -1,5 +1,5 @@
 ScopeItemID,InOutStatus,ScopeItemStatement,SourceRef,PackageID,DeliverableIDs,ObjectiveIDs,DecisionRef,OpenIssue,Notes
-SOW-136,IN,Verify Library 5.3.0 as supplied before presenting any entry.,REQ-06,PKG-09,DEL-09-01,OBJ-013,,FALSE,
+SOW-136,IN,Verify the pinned Library edition as supplied before presenting any entry.,REQ-06,PKG-09,DEL-09-01,OBJ-013,,FALSE,
 SOW-137,IN,"Keep the source edition, kind, name, original path and attribution with each supplied Skill and its variations.",REQ-06,PKG-09,DEL-09-01,OBJ-013,,FALSE,
 SOW-138,IN,"Preserve companion resources and links to shared tools, including role and tool conditions.",REQ-06,PKG-09,DEL-09-01,OBJ-013,,FALSE,
 SOW-139,IN,Reject missing or altered source material before offering a broader selection.,REQ-06,PKG-09,DEL-09-01,OBJ-013,,FALSE,
