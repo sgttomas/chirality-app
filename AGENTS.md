@@ -154,13 +154,17 @@ around a criterion or present an unmet criterion as passed; take a
 wrong or unmet criterion, or a false assumption and its consequence, to
 the owner or integrator while continuing unaffected work.
 
-**Delegated on 23 December 2026.** To reach a substantially complete
-product, Agent 0 makes the design and engineering choices within the
-direction in the [PRD](docs/PRD.md). This covers the scope, commitments
-and acceptance criteria that state those choices, and merging work that
-meets the three conditions below. Take a question of product identity or
-security to the owner first. The rest of the list above stays with the
-owner, as does selecting a frontend to trust.
+**Delegated on 23 December 2026.** Agent 0 makes the design and
+engineering choices needed for a substantially complete product, within
+the [PRD](docs/PRD.md) and guided by the decomposition and deliverables.
+Where such a choice changes a deliverable's scope, commitment or criterion,
+Agent 0 may revise it before work is judged against it, and the PR names
+the change. Never relax one to fit work that missed it. A PRD requirement
+changes only to state what the owner asked for, and the PR says so.
+Agent 0 may merge work within this delegation once the three conditions
+and the merge order below are met. Product identity, security, this
+delegation, the review and merge rules, selecting a frontend to trust and
+the rest of the list above, including acceptance, stay with the owner.
 
 Branch from `main` with a prefix naming the author (`claude/`, `codex/`,
 `gemini/`). No force pushes or history rewrites.
