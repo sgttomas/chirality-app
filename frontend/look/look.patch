@@ -148,6 +148,15 @@ diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/ap
  import { appAtomRegistry } from "~/rpc/atomRegistry";
  import { environmentThreadDetails } from "../../state/threads";
  import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
+@@ -748,6 +749,8 @@ describe("MessagesTimeline work rows", () => {
+       expect(screen.text()).toContain("4 active agents");
+       expect(screen.buttons("Open Subagent")).toHaveLength(0);
+     });
++    // T3 notes what is open once the list has laid out, which takes a frame.
++    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+ 
+     await screen.rerender(timeline(fork));
+     await expect.element(work).toHaveAttribute("aria-expanded", "true");
 diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
 --- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
