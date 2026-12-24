@@ -172,10 +172,22 @@ The owner reserves acceptance, releases, risk acceptance, project holds
 (other than main-health holds applied and cleared under Merge order and
 `main` health below) and changes to commitments, acceptance criteria,
 repository settings, branch protection, rulesets and required checks
-unless an explicit delegation recorded here covers them. None is recorded. Never weaken a check, build
+unless an explicit delegation recorded here covers them. Never weaken a check, build
 around a criterion or present an unmet criterion as passed; take a
 wrong or unmet criterion, or a false assumption and its consequence, to
 the owner or integrator while continuing unaffected work.
+
+**Delegated on 23 December 2026.** Agent 0 makes the design and
+engineering choices needed for a substantially complete product, within
+the [PRD](docs/PRD.md) and guided by the decomposition and deliverables.
+Where such a choice changes a deliverable's scope, commitment or criterion,
+Agent 0 may revise it before work is judged against it, and the PR names
+the change. Never relax one to fit work that missed it. A PRD requirement
+changes only to state what the owner asked for, and the PR says so.
+Agent 0 may merge work within this delegation once the three conditions
+and the merge order below are met. Product identity, security, this
+delegation, the review and merge rules, selecting a frontend to trust and
+the rest of the list above, including acceptance, stay with the owner.
 
 Branch from `main` with a prefix naming the author (`claude/`, `codex/`,
 `gemini/`). No force pushes or history rewrites.
