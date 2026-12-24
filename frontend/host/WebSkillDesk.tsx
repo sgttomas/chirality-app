@@ -11,7 +11,7 @@ export function WebSkillDesk({
 }: {
   panel?: boolean;
   searchSignal?: number;
-  onSearchHandled?: () => void;
+  onSearchHandled?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const text = deskLanguage(gt);

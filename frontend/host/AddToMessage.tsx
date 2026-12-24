@@ -11,7 +11,7 @@ export function AddToMessage(props: {
   readonly variant?: "ghost" | "default" | "outline";
   readonly className?: string;
   readonly disabled?: boolean;
-  readonly title?: string;
+  readonly title?: string | undefined;
 }) {
   const gt = useGT();
   const [added, setAdded] = useState(0);

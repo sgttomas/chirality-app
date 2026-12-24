@@ -56,7 +56,7 @@ export function SkillDesk({
   standalone?: boolean;
   panel?: boolean;
   searchSignal?: number;
-  onSearchHandled?: () => void;
+  onSearchHandled?: (() => void) | undefined;
 }) {
   const t = useDeskText();
   const [dark, toggle] = useDeskTheme(standalone);
