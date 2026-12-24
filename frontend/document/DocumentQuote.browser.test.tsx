@@ -79,6 +79,12 @@ function docServer(files: Record<string, ArrayBuffer>, attachments: Record<strin
   const mint = answerRpc(
     WS_METHODS.assetsCreateUrl,
     (input: { resource: { path?: string; attachmentId?: string } }) => {
+      if (input.resource.attachmentId?.startsWith("upload-")) {
+        return Effect.succeed({
+          relativeUrl: `/${input.resource.attachmentId}`,
+          expiresAt: Date.now() + 3_600_000,
+        });
+      }
       const token = input.resource.attachmentId
         ? `att:${input.resource.attachmentId}`
         : `file:${input.resource.path!.split("/").at(-1)!}`;
@@ -188,20 +194,38 @@ function selectBetween(
 const composer = page.getByTestId("composer-editor");
 const toolbar = page.getByRole("toolbar", { name: "Selection actions" });
 
-function seedDraftWithAttachment(ref: ReturnType<typeof scopeThreadRef>, text: string) {
-  const store = useComposerDraftStore.getState();
-  store.setPrompt(ref, text);
-  const file = new File(["draft notes"], "notes.txt", { type: "text/plain" });
-  store.addFiles(ref, [
-    {
-      id: "draft-notes-1",
-      type: "file",
-      name: file.name,
-      mimeType: file.type,
-      sizeBytes: file.size,
-      file,
+function acceptAttachmentUploads(): Disposable {
+  let seq = 0;
+  const mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () => {
+    const attachmentId = `upload-${++seq}`;
+    return Effect.succeed({ attachmentId, relativeUrl: `/${attachmentId}`, expiresAt: 0 });
+  });
+  const status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
+  const send = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
+    this: XMLHttpRequest,
+  ) {
+    queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
+  });
+  return {
+    [Symbol.dispose]: () => {
+      mint[Symbol.dispose]();
+      status.mockRestore();
+      send.mockRestore();
     },
-  ]);
+  };
+}
+
+async function uploadDraftFile(ref: ReturnType<typeof scopeThreadRef>, file: File) {
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  expect(input).not.toBeNull();
+  await userEvent.upload(input!, file);
+  await vi.waitFor(
+    () =>
+      expect(
+        useComposerDraftStore.getState().getComposerDraft(ref)?.files.some((f) => f.name === file.name),
+      ).toBe(true),
+    WAIT,
+  );
 }
 
 function removeFirstReviewCommentByUi(ref: ReturnType<typeof scopeThreadRef>) {
@@ -224,18 +248,31 @@ it(
       "scanned.pdf": makeScannedPdf(),
       "empty.docx": makeDocx([[{ kind: "empty" }]]),
     });
+    using _uploads = acceptAttachmentUploads();
     await using _app = await render(<AppRoot router={app.router} />, { router: false });
     await see(composer).toBeVisible();
-    seedDraftWithAttachment(app.ref, "Check these clauses before release:");
+    await uploadDraftFile(app.ref, new File(["draft notes"], "notes.txt", { type: "text/plain" }));
+    await userEvent.click(composer);
+    await userEvent.keyboard("Check these clauses before release:");
 
     const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref)!;
     const initialPrompt = draft().prompt;
     const initialFileIds = draft().files.map((f) => f.id);
+    expect(initialFileIds).toHaveLength(1);
 
     // 1. PDF with line-end hyphens (including WinAnsi soft hyphen rendered as `-\n`) and a table.
     useRightPanelStore.getState().openFile(app.ref, "spec.pdf");
     const pdfLayer = await waitForReadyLayer(0, "The maximum operating tem-");
+    const pdfScroller = pdfLayer.closest<HTMLElement>('[role="region"]')!;
     const pdfHighlighted = selectBetween(pdfLayer, "The maximum operating tem-", "1520");
+    await see(toolbar).toBeVisible();
+    // Tab reaches Add to message and Escape dismisses, returning focus to the PDF viewer.
+    await userEvent.keyboard("{Tab}");
+    await expect.element(toolbar.getByRole("button", { name: "Add to message" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(toolbar).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(pdfScroller);
+    selectBetween(pdfLayer, "The maximum operating tem-", "1520");
     await see(toolbar).toBeVisible();
     await userEvent.click(toolbar.getByRole("button", { name: "Add to message" }));
     await vi.waitFor(() => expect(draft().reviewComments).toHaveLength(1), WAIT);
@@ -334,6 +371,7 @@ it(
       {},
       { "att-pdf-1": makeSpecPdf() },
     );
+    using _uploads = acceptAttachmentUploads();
     await using _app = await render(<AppRoot router={app.router} />, { router: false });
     await see(composer).toBeVisible();
 
@@ -357,22 +395,21 @@ it(
       sectionTitle: "Attached file",
     });
 
-    // 2. Unsent-draft Word attachment in ComposerFilePreviewDialog.
+    // 2. Unsent-draft Word attachment in ComposerFilePreviewDialog via real file upload.
     const docxBytes = makeSpecDocx();
     const docxFile = new File([docxBytes], "draft-report.docx", {
       type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     });
-    useComposerDraftStore.getState().addFiles(app.ref, [
-      {
-        id: "draft-docx-1",
-        type: "file",
-        name: docxFile.name,
-        mimeType: docxFile.type,
-        sizeBytes: docxFile.size,
-        file: docxFile,
-      },
-    ]);
-    await userEvent.click(page.getByRole("button", { name: "draft-report.docx" }));
+    await uploadDraftFile(app.ref, docxFile);
+    await userEvent.click(composer);
+    await userEvent.keyboard("Intro ");
+    await vi.waitFor(
+      () => expect(draft().files.some((f) => f.name === "draft-report.docx")).toBe(true),
+      WAIT,
+    );
+    await userEvent.click(
+      page.getByRole("button", { name: /^(?!Remove\b).*draft-report\.docx/i }).first(),
+    );
     const dialog = page.getByRole("dialog");
     await see(dialog).toBeVisible();
     const wordLayer = await waitForReadyLayer(0, "1.5 mm", dialog.element());
@@ -470,6 +507,7 @@ it(
     await expect.element(addBtn).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     await expect.element(toolbar).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(scroller);
 
     selectBetween(layer, "לחץ תכן", "ראשי.", true);
     await see(toolbar).toBeVisible();

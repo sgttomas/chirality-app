@@ -11,94 +11,31 @@ import {
 import { createPortal } from "react-dom";
 import { BackgroundThreadContext, HiddenThreadContext } from "~/components/chat/backgroundThread";
 import { usePortalContainer } from "~/components/ui/portal-container";
+import { toastManager } from "~/components/ui/toast";
+import {
+  composerDraftHasUserContent,
+  resolveComposerDraftKey,
+  useComposerDraftStore,
+} from "~/composerDraftStore";
 import { observeResize } from "~/lib/observeResize";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import {
-  isSelectionRectVisible,
   observeSelectionActions,
   resolveSelectionToolbarMaxWidth,
   resolveSelectionToolbarPosition,
   type SelectionPoint,
 } from "~/lib/selectionActions";
 import { AddToMessage } from "./AddToMessage";
+import { assemblePassage, resolveDocumentBoundary } from "./documentPassage";
+import { addDocumentQuote, canJoinDocumentDraft, useDocumentQuoteTarget } from "./documentQuote";
 import {
-  assemblePassage,
-  collectMountedPageTexts,
-  resolveDocumentBoundary,
-  type ResolvedBoundary,
-} from "./documentPassage";
-import { addDocumentQuote, useDocumentQuoteTarget } from "./documentQuote";
+  captureDocumentSelection,
+  type DocumentTextSource,
+  type SavedEndpoint,
+  type SelectionSnapshot,
+} from "./documentSelectionState";
 
-export interface DocumentTextSource {
-  readonly instance: object;
-  readonly pageCount: number;
-  readonly laidOut: boolean;
-  readonly layoutKey: string | number;
-  readonly readPage: (index: number, signal: AbortSignal) => Promise<string>;
-}
-
-type RectBox = { left: number; top: number; right: number; bottom: number };
-
-interface SelectionSnapshot {
-  readonly anchor: ResolvedBoundary;
-  readonly focus: ResolvedBoundary;
-  readonly selectAll: boolean;
-  readonly mountedPages: ReadonlyMap<number, string>;
-  readonly placement: {
-    readonly bounds: RectBox;
-    readonly selection: { readonly top: number; readonly bottom: number };
-    readonly anchorLeft: number;
-    readonly release: SelectionPoint | null;
-  };
-}
-
-function visibleSelectionRects(range: Range, bounds: RectBox): RectBox[] {
-  const rects: RectBox[] = [];
-  for (const rect of Array.from(range.getClientRects())) {
-    if (rect.width <= 0 || rect.height <= 0) continue;
-    if (isSelectionRectVisible(rect, [bounds])) {
-      rects.push({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
-    }
-  }
-  return rects;
-}
-
-function hasVisibleNonWhitespaceText(
-  doc: Document,
-  range: Range,
-  bounds: RectBox,
-  root: HTMLElement,
-): boolean {
-  const common = range.commonAncestorContainer;
-  if (!root.contains(common) && !common.contains(root)) return false;
-  const walker = doc.createTreeWalker(common, NodeFilter.SHOW_TEXT);
-  let node = common.nodeType === Node.TEXT_NODE ? common : walker.nextNode();
-  for (; node; node = walker.nextNode()) {
-    if (!root.contains(node) || !range.intersectsNode(node)) continue;
-    const parent = node.parentElement;
-    if (parent?.closest(".endOfContent")) continue;
-    if (parent && !parent.closest("[data-document-text-layer]")) continue;
-    const fragment = doc.createRange();
-    fragment.selectNodeContents(node);
-    if (node === range.startContainer) fragment.setStart(node, range.startOffset);
-    if (node === range.endContainer) fragment.setEnd(node, range.endOffset);
-    if (!fragment.toString().trim()) continue;
-    if (Array.from(fragment.getClientRects()).some((rect) => isSelectionRectVisible(rect, [bounds]))) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function isSelectAllRange(range: Range, rootEl: HTMLElement, scrollEl: HTMLElement): boolean {
-  const matchesContainer = (el: HTMLElement) =>
-    range.startContainer === el &&
-    range.endContainer === el &&
-    range.startOffset === 0 &&
-    range.endOffset >= el.childNodes.length &&
-    el.childNodes.length > 0;
-  return matchesContainer(rootEl) || matchesContainer(scrollEl);
-}
+export type { DocumentTextSource } from "./documentSelectionState";
 
 export function DocumentSelectionToolbar(props: {
   readonly rootRef: RefObject<HTMLElement | null>;
@@ -119,15 +56,25 @@ export function DocumentSelectionToolbar(props: {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<ReturnType<typeof observeSelectionActions> | null>(null);
+  const sourceRef = useRef(props.source);
+  const targetRef = useRef(target);
   const generationRef = useRef(0);
+  const readTokenRef = useRef(0);
+  const readyInterruptRef = useRef(0);
   const activeAbortRef = useRef<AbortController | null>(null);
   const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recaptureFrameRef = useRef<number | null>(null);
   const draggingRef = useRef(false);
-  const dragAnchorRef = useRef<{ boundary: ResolvedBoundary; anchorNode: Node } | null>(null);
+  const recaptureOnReleaseRef = useRef(false);
+  const dragAnchorRef = useRef<SavedEndpoint | null>(null);
+  const savedFocusRef = useRef<SavedEndpoint | null>(null);
 
   const { rootRef, scrollRef, scrollSelector, source } = props;
+  sourceRef.current = source;
+  targetRef.current = target;
   const resetKey = target?.resetKey ?? "";
   const disabled = !target || !target.active || !target.filePath || hiddenThread || !source;
+  const targetReady = target?.ready;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Resolve the viewer's actual scroll region after commit once parent refs are attached.
   useEffect(() => {
@@ -138,6 +85,11 @@ export function DocumentSelectionToolbar(props: {
     setScrollEl((current) => (current === next ? current : next));
   });
 
+  // Track transient composer unavailability (send, question, approval, queued edit) during async reads.
+  useEffect(() => {
+    if (targetReady === false) readyInterruptRef.current += 1;
+  }, [targetReady]);
+
   const clearTimer = () => {
     if (confirmTimerRef.current !== null) {
       clearTimeout(confirmTimerRef.current);
@@ -145,9 +97,17 @@ export function DocumentSelectionToolbar(props: {
     }
   };
 
+  const cancelRecapture = () => {
+    if (recaptureFrameRef.current !== null) {
+      view.cancelAnimationFrame(recaptureFrameRef.current);
+      recaptureFrameRef.current = null;
+    }
+  };
+
   const dismiss = useEffectEvent((restoreFocus = false) => {
     const hadFocus = toolbarRef.current?.contains(view.document.activeElement) ?? false;
     clearTimer();
+    cancelRecapture();
     activeAbortRef.current?.abort();
     activeAbortRef.current = null;
     actionsRef.current?.cancel();
@@ -156,17 +116,42 @@ export function DocumentSelectionToolbar(props: {
     if (restoreFocus && hadFocus) scrollEl?.focus({ preventScroll: true });
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drop stale toolbars, notices, drag anchors and in-flight reads on file, view, zoom or visibility changes.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Drop stale toolbars, notices, drag anchors and in-flight reads on file, view or unmount changes.
+  useEffect(() => {
+    generationRef.current += 1;
+    clearTimer();
+    cancelRecapture();
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+    draggingRef.current = false;
+    recaptureOnReleaseRef.current = false;
+    dragAnchorRef.current = null;
+    savedFocusRef.current = null;
+    setSnapshot(null);
+    setNotice(null);
+    return () => {
+      generationRef.current += 1;
+      clearTimer();
+      cancelRecapture();
+      activeAbortRef.current?.abort();
+      activeAbortRef.current = null;
+    };
+  }, [disabled, resetKey, source?.instance, scrollEl]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Clear stale geometry on zoom without breaking an active held pointer drag.
   useEffect(() => {
     generationRef.current += 1;
     clearTimer();
     activeAbortRef.current?.abort();
     activeAbortRef.current = null;
-    draggingRef.current = false;
     dragAnchorRef.current = null;
+    savedFocusRef.current = null;
     setSnapshot(null);
     setNotice(null);
-  }, [disabled, resetKey, source?.instance, source?.layoutKey, scrollEl]);
+    if (draggingRef.current) {
+      recaptureOnReleaseRef.current = true;
+    }
+  }, [source?.layoutKey]);
 
   const placeToolbar = useEffectEvent(() => {
     const toolbar = toolbarRef.current;
@@ -200,127 +185,103 @@ export function DocumentSelectionToolbar(props: {
 
   const capture = useEffectEvent((release: SelectionPoint | null) => {
     const rootEl = rootRef.current;
-    if (disabled || !source || !rootEl || !scrollEl) {
+    const currentSource = sourceRef.current;
+    if (disabled || !currentSource || !rootEl || !scrollEl) {
       setSnapshot(null);
       return;
     }
-    const sel = view.getSelection();
-    if (!sel || sel.rangeCount === 0 || !sel.anchorNode || !sel.focusNode) {
-      setSnapshot(null);
-      setNotice(null);
-      return;
-    }
-    const range = sel.getRangeAt(0);
-    const selectAll = isSelectAllRange(range, rootEl, scrollEl);
-    const frozen =
-      dragAnchorRef.current && !dragAnchorRef.current.anchorNode.isConnected
-        ? dragAnchorRef.current
-        : null;
-    if (!selectAll && !frozen) {
-      if (sel.isCollapsed || !scrollEl.contains(sel.focusNode) || !scrollEl.contains(sel.anchorNode)) {
-        setSnapshot(null);
-        setNotice(null);
-        return;
-      }
-    } else if (!selectAll && frozen && !scrollEl.contains(sel.focusNode)) {
-      setSnapshot(null);
-      setNotice(null);
-      return;
-    }
-
-    const bounds = scrollEl.getBoundingClientRect();
-    const mountedPages = collectMountedPageTexts(scrollEl);
-    if (selectAll) {
-      const anyMountedText = Array.from(mountedPages.values()).some((text) => text.trim().length > 0);
-      if (!anyMountedText && mountedPages.size >= source.pageCount) {
-        setSnapshot(null);
-        setNotice(null);
-        return;
-      }
-      if (!anyMountedText && !hasVisibleNonWhitespaceText(view.document, range, bounds, scrollEl)) {
-        // Wait if mounted pages are still loading; otherwise scanned/textless pages show no action.
-        const loading = Array.from(
-          scrollEl.querySelectorAll<HTMLElement>("[data-document-text-layer]"),
-        ).some((layer) => layer.dataset.documentTextReady !== "true");
-        if (!loading) {
-          setSnapshot(null);
-          setNotice(null);
-          return;
-        }
-      }
-    } else if (!frozen && !hasVisibleNonWhitespaceText(view.document, range, bounds, scrollEl)) {
-      setSnapshot(null);
-      setNotice(null);
-      return;
-    }
-
-    const rects = visibleSelectionRects(range, bounds);
-    if (rects.length === 0) {
-      setSnapshot(null);
-      setNotice(null);
-      return;
-    }
-    const top = Math.min(...rects.map((rect) => rect.top));
-    const bottom = Math.max(...rects.map((rect) => rect.bottom));
-    const anchorLeft = Math.min(...rects.map((rect) => rect.left));
-    const anchor: ResolvedBoundary = frozen
-      ? frozen.boundary
-      : resolveDocumentBoundary(scrollEl, sel.anchorNode, sel.anchorOffset, source.pageCount, "start");
-    const focus: ResolvedBoundary = resolveDocumentBoundary(
+    const result = captureDocumentSelection({
+      doc: view.document,
+      sel: view.getSelection(),
+      rootEl,
       scrollEl,
-      sel.focusNode,
-      sel.focusOffset,
-      source.pageCount,
-      "end",
-    );
-    if (anchor.status === "exact") mountedPages.set(anchor.page, anchor.pageText);
-    if (focus.status === "exact") mountedPages.set(focus.page, focus.pageText);
+      pageCount: currentSource.pageCount,
+      release,
+      savedAnchor: dragAnchorRef.current,
+      savedFocus: savedFocusRef.current,
+    });
+    if (result.clearAnchor) dragAnchorRef.current = null;
+    if (result.clearFocus) savedFocusRef.current = null;
+    if (result.nextAnchor) dragAnchorRef.current = result.nextAnchor;
+    if (result.nextFocus) savedFocusRef.current = result.nextFocus;
+    if (!result.snapshot) {
+      setSnapshot(null);
+      setNotice(null);
+      return;
+    }
     clearTimer();
     setNotice(null);
-    setSnapshot({
-      anchor,
-      focus,
-      selectAll,
-      mountedPages,
-      placement: { bounds, selection: { top, bottom }, anchorLeft, release },
-    });
+    setSnapshot(result.snapshot);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Observe pointer drags, virtualized anchors, resizes and selection changes on the viewer DOM.
   useEffect(() => {
-    if (disabled || !scrollEl || !source) return;
+    if (disabled || !scrollEl) return;
     const onPointerDown = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return;
       const el = event.target as Element | null;
       if (toolbarRef.current?.contains(el)) return;
+      cancelRecapture();
       draggingRef.current = true;
-      dragAnchorRef.current = null;
+      recaptureOnReleaseRef.current = false;
+      savedFocusRef.current = null;
+      if (!event.shiftKey) dragAnchorRef.current = null;
     };
-    const onDragEnd = () => {
+    const onDragRelease = (event: Event) => {
+      if (!draggingRef.current) return;
       draggingRef.current = false;
+      if (!recaptureOnReleaseRef.current) return;
+      recaptureOnReleaseRef.current = false;
+      const point =
+        event instanceof MouseEvent ? { x: event.clientX, y: event.clientY } : null;
+      cancelRecapture();
+      recaptureFrameRef.current = view.requestAnimationFrame(() => {
+        recaptureFrameRef.current = null;
+        capture(point);
+      });
+    };
+    const onPointerCancel = () => {
+      draggingRef.current = false;
+      recaptureOnReleaseRef.current = false;
+      cancelRecapture();
     };
     const onSelectionChange = () => {
       if (toolbarRef.current?.contains(view.document.activeElement)) return;
-      if (draggingRef.current) {
-        const sel = view.getSelection();
-        if (
-          sel?.anchorNode &&
-          scrollEl.contains(sel.anchorNode) &&
-          !(dragAnchorRef.current && !dragAnchorRef.current.anchorNode.isConnected)
-        ) {
-          const boundary = resolveDocumentBoundary(
-            scrollEl,
-            sel.anchorNode,
-            sel.anchorOffset,
-            source.pageCount,
-            "start",
-          );
-          if (boundary.status === "exact") {
-            dragAnchorRef.current = { boundary, anchorNode: sel.anchorNode };
-          }
+      const sel = view.getSelection();
+      if (!draggingRef.current && (!sel || sel.rangeCount === 0 || sel.isCollapsed)) {
+        dragAnchorRef.current = null;
+        savedFocusRef.current = null;
+      } else if (
+        draggingRef.current &&
+        sourceRef.current &&
+        sel?.anchorNode &&
+        scrollEl.contains(sel.anchorNode) &&
+        !(dragAnchorRef.current && !dragAnchorRef.current.node.isConnected)
+      ) {
+        const boundary = resolveDocumentBoundary(
+          scrollEl,
+          sel.anchorNode,
+          sel.anchorOffset,
+          sourceRef.current.pageCount,
+          "start",
+        );
+        if (boundary.status === "exact") {
+          dragAnchorRef.current = { boundary, node: sel.anchorNode };
         }
       }
       actions.selectionChanged();
+    };
+    const onLayoutResize = () => {
+      if (draggingRef.current) {
+        dragAnchorRef.current = null;
+        savedFocusRef.current = null;
+        recaptureOnReleaseRef.current = true;
+        clearTimer();
+        setSnapshot(null);
+        setNotice(null);
+        return;
+      }
+      dismiss(false);
     };
     const actions = observeSelectionActions({
       element: scrollEl,
@@ -344,24 +305,27 @@ export function DocumentSelectionToolbar(props: {
       if (nextWidth === lastWidth && nextHeight === lastHeight) return;
       lastWidth = nextWidth;
       lastHeight = nextHeight;
-      dismiss(false);
+      onLayoutResize();
     });
     scrollEl.addEventListener("pointerdown", onPointerDown, true);
-    view.addEventListener("pointerup", onDragEnd);
-    view.addEventListener("mouseup", onDragEnd);
-    view.addEventListener("pointercancel", onDragEnd);
+    view.addEventListener("mouseup", onDragRelease);
+    view.addEventListener("pointerup", onDragRelease);
+    view.addEventListener("pointercancel", onPointerCancel);
+    view.addEventListener("resize", onLayoutResize);
     view.document.addEventListener("selectionchange", onSelectionChange);
     return () => {
       stopResize();
+      cancelRecapture();
       scrollEl.removeEventListener("pointerdown", onPointerDown, true);
-      view.removeEventListener("pointerup", onDragEnd);
-      view.removeEventListener("mouseup", onDragEnd);
-      view.removeEventListener("pointercancel", onDragEnd);
+      view.removeEventListener("mouseup", onDragRelease);
+      view.removeEventListener("pointerup", onDragRelease);
+      view.removeEventListener("pointercancel", onPointerCancel);
+      view.removeEventListener("resize", onLayoutResize);
       view.document.removeEventListener("selectionchange", onSelectionChange);
       actions.dispose();
       actionsRef.current = null;
     };
-  }, [disabled, scrollEl, source, view]);
+  }, [disabled, scrollEl, view]);
 
   const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const toolbar = toolbarRef.current;
@@ -405,8 +369,17 @@ export function DocumentSelectionToolbar(props: {
   };
 
   const handleAdd = async (): Promise<boolean> => {
-    const generation = generationRef.current;
-    const isStale = () => generation !== generationRef.current;
+    const startTarget = targetRef.current;
+    if (
+      !startTarget ||
+      !canJoinDocumentDraft({
+        target: startTarget.target,
+        composer: startTarget.composer?.current,
+        ready: startTarget.ready,
+      })
+    ) {
+      return refuse(gt`Could not add this passage to the message right now.`);
+    }
     let start: { page: number; offset: number };
     let end: { page: number; offset: number };
     if (snapshot.selectAll) {
@@ -420,24 +393,87 @@ export function DocumentSelectionToolbar(props: {
         return refuse(gt`This page is still loading. Try again once its text appears.`);
       }
       if (snapshot.anchor.status !== "exact" || snapshot.focus.status !== "exact") {
-        return refuse(gt`Could not determine where this selection starts and ends. Select the passage again.`);
+        return refuse(
+          gt`Could not determine where this selection starts and ends. Select the passage again.`,
+        );
       }
       start = { page: snapshot.anchor.page, offset: snapshot.anchor.offset };
       end = { page: snapshot.focus.page, offset: snapshot.focus.offset };
     }
 
+    const generation = generationRef.current;
+    const readToken = ++readTokenRef.current;
+    const beforeReadyInterrupt = readyInterruptRef.current;
+    const initialStore = useComposerDraftStore.getState();
+    const beforeKey = resolveComposerDraftKey(initialStore, startTarget.target);
+    let sawContent = composerDraftHasUserContent(initialStore.getComposerDraft(startTarget.target));
+    let draftInterrupted = beforeKey === null;
+    const unsubscribe = useComposerDraftStore.subscribe((state) => {
+      if (!beforeKey) {
+        draftInterrupted = true;
+        return;
+      }
+      const nextKey = resolveComposerDraftKey(state, startTarget.target);
+      const nextHasContent = composerDraftHasUserContent(
+        state.getComposerDraft(startTarget.target),
+      );
+      if (
+        nextKey !== beforeKey ||
+        state.sendingDraftsByThreadKey[beforeKey] ||
+        state.backgroundSubmissionThreadKeys[beforeKey] ||
+        state.rewindingThreadKeys.has(beforeKey) ||
+        (sawContent && !nextHasContent)
+      ) {
+        draftInterrupted = true;
+      }
+      sawContent = sawContent || nextHasContent;
+    });
+
     activeAbortRef.current?.abort();
     const controller = new AbortController();
     activeAbortRef.current = controller;
-    const passage = await assemblePassage({
-      start,
-      end,
-      mountedPages: snapshot.mountedPages,
-      readPage: source.readPage,
-      signal: controller.signal,
-    });
+    let passage;
+    try {
+      passage = await assemblePassage({
+        start,
+        end,
+        mountedPages: snapshot.mountedPages,
+        readPage: source.readPage,
+        signal: controller.signal,
+      });
+    } finally {
+      unsubscribe();
+    }
     if (activeAbortRef.current === controller) activeAbortRef.current = null;
-    if (isStale()) return false;
+    if (
+      controller.signal.aborted ||
+      generation !== generationRef.current ||
+      readToken !== readTokenRef.current
+    ) {
+      return false;
+    }
+
+    const latestTarget = targetRef.current;
+    if (
+      !latestTarget ||
+      draftInterrupted ||
+      beforeReadyInterrupt !== readyInterruptRef.current ||
+      !canJoinDocumentDraft({
+        target: latestTarget.target,
+        composer: latestTarget.composer?.current,
+        ready: latestTarget.ready,
+      })
+    ) {
+      const message = gt`The message changed while reading this passage. Nothing was added.`;
+      if (toolbarRef.current) return refuse(message);
+      toastManager.add({
+        type: "warning",
+        title: gt`Could not add passage`,
+        description: message,
+      });
+      return false;
+    }
+
     if (!passage.ok) {
       return refuse(
         passage.reason === "empty"
@@ -447,9 +483,11 @@ export function DocumentSelectionToolbar(props: {
     }
 
     const result = addDocumentQuote({
-      target: target.target,
-      filePath: target.filePath,
-      attached: target.attached,
+      target: latestTarget.target,
+      composer: latestTarget.composer?.current,
+      ready: latestTarget.ready,
+      filePath: latestTarget.filePath,
+      attached: latestTarget.attached,
       rangeLabel: passage.rangeLabel,
       text: passage.text,
     });
@@ -457,6 +495,12 @@ export function DocumentSelectionToolbar(props: {
       switch (result.reason) {
         case "quote-too-long":
           return refuse(gt`This passage is too long to add to a message. Select less text.`);
+        case "path-too-long":
+          return refuse(gt`This file name is too long to add to a message. Nothing was added.`);
+        case "too-many-contexts":
+          return refuse(
+            gt`This message already has the maximum number of items. Nothing was added.`,
+          );
         case "message-too-long":
           return refuse(gt`This passage does not fit in the message. Nothing was added.`);
         case "code-block":
@@ -470,7 +514,7 @@ export function DocumentSelectionToolbar(props: {
     setNotice(null);
     clearTimer();
     confirmTimerRef.current = setTimeout(() => {
-      if (!isStale()) dismiss(true);
+      if (generation === generationRef.current) dismiss(true);
     }, 2_100);
     return true;
   };

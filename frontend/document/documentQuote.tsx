@@ -3,6 +3,7 @@ import {
   formatInlineContextReference,
 } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import {
+  COMPOSER_CONTEXT_MAX_RECORDS,
   COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
 } from "@t3tools/contracts";
@@ -17,7 +18,8 @@ import {
   resolveReviewCommentSectionTitle,
 } from "@t3tools/shared/reviewCommentFormat";
 import { mSource, msg } from "gt-react";
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, type ReactNode, type RefObject } from "react";
+import type { ChatComposerHandle } from "~/components/chat/ChatComposer";
 import {
   composerDraftStorageMatches,
   resolveComposerDraftKey,
@@ -30,6 +32,7 @@ import {
   reviewCommentContextReference,
 } from "~/lib/composerContextRecords";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
+import { canJoinDraft } from "./transfer";
 
 export interface DocumentTarget {
   readonly target: ComposerThreadTarget;
@@ -37,6 +40,8 @@ export interface DocumentTarget {
   readonly filePath: string;
   readonly attached: boolean;
   readonly resetKey: string;
+  readonly composer?: RefObject<ChatComposerHandle | null> | undefined;
+  readonly ready?: boolean | undefined;
 }
 
 const DocumentQuoteContext = createContext<DocumentTarget | null>(null);
@@ -49,6 +54,8 @@ export function DocumentQuoteTarget(props: {
   readonly filePath: string;
   readonly attached: boolean;
   readonly resetKey: string;
+  readonly composer?: RefObject<ChatComposerHandle | null> | undefined;
+  readonly ready?: boolean | undefined;
   readonly children: ReactNode;
 }) {
   const value: DocumentTarget = {
@@ -57,15 +64,46 @@ export function DocumentQuoteTarget(props: {
     filePath: props.filePath,
     attached: props.attached,
     resetKey: props.resetKey,
+    composer: props.composer,
+    ready: props.ready,
   };
   return <DocumentQuoteContext value={value}>{props.children}</DocumentQuoteContext>;
+}
+
+/** Shares DEL-10-02's composer eligibility checks when a composer handle is supplied. */
+export function canJoinDocumentDraft(input: {
+  readonly target: ComposerThreadTarget;
+  readonly composer?: ChatComposerHandle | null | undefined;
+  readonly ready?: boolean | undefined;
+}): boolean {
+  if (input.composer !== undefined || input.ready !== undefined) {
+    return canJoinDraft(input.target, input.composer ?? null, input.ready ?? false);
+  }
+  const store = useComposerDraftStore.getState();
+  const threadKey = resolveComposerDraftKey(store, input.target);
+  const draft = store.getComposerDraft(input.target);
+  return (
+    threadKey !== null &&
+    !store.sendingDraftsByThreadKey[threadKey] &&
+    !store.backgroundSubmissionThreadKeys[threadKey] &&
+    !store.rewindingThreadKeys.has(threadKey) &&
+    !draft?.movedFromDraftKey &&
+    composerDraftStorageMatches(threadKey)
+  );
 }
 
 export type AddDocumentQuoteResult =
   | { readonly ok: true; readonly id: string }
   | {
       readonly ok: false;
-      readonly reason: "empty" | "unavailable" | "quote-too-long" | "message-too-long" | "code-block";
+      readonly reason:
+        | "empty"
+        | "unavailable"
+        | "quote-too-long"
+        | "path-too-long"
+        | "too-many-contexts"
+        | "message-too-long"
+        | "code-block";
     };
 
 export function buildDocumentReviewComment(input: {
@@ -115,6 +153,8 @@ export function addDocumentQuote(input: {
   readonly attached: boolean;
   readonly rangeLabel: string;
   readonly text: string;
+  readonly composer?: ChatComposerHandle | null | undefined;
+  readonly ready?: boolean | undefined;
 }): AddDocumentQuoteResult {
   if (!input.filePath.trim() || !input.text.trim()) {
     return { ok: false, reason: "empty" };
@@ -124,45 +164,44 @@ export function addDocumentQuote(input: {
   }
   const comment = buildDocumentReviewComment(input);
   const record = reviewCommentContextRecord(comment);
-  if (
-    record.diff !== input.text ||
-    record.filePath !== comment.filePath ||
-    record.rangeLabel !== comment.rangeLabel
-  ) {
+  if (record.filePath !== comment.filePath) {
+    return { ok: false, reason: "path-too-long" };
+  }
+  if (record.diff !== input.text || record.rangeLabel !== comment.rangeLabel) {
     return { ok: false, reason: "quote-too-long" };
   }
-  const store = useComposerDraftStore.getState();
-  const threadKey = resolveComposerDraftKey(store, input.target);
-  if (
-    !threadKey ||
-    store.sendingDraftsByThreadKey[threadKey] ||
-    store.backgroundSubmissionThreadKeys[threadKey] ||
-    store.rewindingThreadKeys.has(threadKey) ||
-    !composerDraftStorageMatches(threadKey)
-  ) {
+  if (!canJoinDocumentDraft(input)) {
     return { ok: false, reason: "unavailable" };
   }
+  const store = useComposerDraftStore.getState();
   const draft = store.getComposerDraft(input.target);
-  const prompt = draft?.prompt ?? "";
+  const sendContext = input.composer?.getSendContext();
+  const prompt = draft?.prompt ?? input.composer?.readSnapshot().value ?? "";
   const reference = reviewCommentContextReference(comment);
   const nextPrompt = appendInlineContextReference(prompt, reference);
   const occurrences = collectComposerContextReferences(nextPrompt).filter(
     (occurrence) => occurrence.contextId === reference.contextId,
   );
   const lastOccurrence = occurrences.at(-1);
-  const attachments = [...(draft?.images ?? []), ...(draft?.files ?? [])].map((attachment) => ({
+  const attachments = [
+    ...(sendContext?.images ?? draft?.images ?? []),
+    ...(sendContext?.files ?? draft?.files ?? []),
+  ].map((attachment) => ({
     attachment,
     attachmentId: attachment.id,
   }));
   const context = buildMessageContext({
-    terminalContexts: draft?.terminalContexts ?? [],
+    terminalContexts: sendContext?.terminalContexts ?? draft?.terminalContexts ?? [],
     reviewComments: [...(draft?.reviewComments ?? []), comment],
-    previewAnnotations: draft?.previewAnnotations ?? [],
-    threadContexts: draft?.threadContexts ?? [],
-    environmentContexts: draft?.environmentContexts ?? [],
+    previewAnnotations: sendContext?.previewAnnotations ?? draft?.previewAnnotations ?? [],
+    threadContexts: sendContext?.threadContexts ?? draft?.threadContexts ?? [],
+    environmentContexts: sendContext?.environmentContexts ?? draft?.environmentContexts ?? [],
     replyTo: draft?.replyTo ?? null,
     attachments,
   });
+  if ((context?.records.length ?? 0) > COMPOSER_CONTEXT_MAX_RECORDS) {
+    return { ok: false, reason: "too-many-contexts" };
+  }
   const projected = projectComposerContextForProvider({
     text: nextPrompt,
     records: context?.records ?? [],

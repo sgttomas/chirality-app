@@ -1,4 +1,65 @@
+import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import type { WordSpan } from "~/components/files/office/word-protocol";
+
+const appendedReviewCommentBoundaries = new Map<string, "" | " " | "\n">();
+
+/** Records the exact leading separator inserted when a review comment is appended to a prompt. */
+export function recordAppendedReviewCommentBoundary(
+  contextId: string,
+  previousPrompt: string,
+  nextPrompt: string,
+  referenceText: string,
+): void {
+  const index = nextPrompt.lastIndexOf(referenceText);
+  if (index < previousPrompt.length || !nextPrompt.startsWith(previousPrompt)) return;
+  const prefix = nextPrompt.slice(previousPrompt.length, index);
+  if (prefix === "" || prefix === " " || prefix === "\n") {
+    appendedReviewCommentBoundaries.set(contextId, prefix);
+  }
+}
+
+/** Drops recorded separator state when a review comment is removed outside `removeReviewComment`. */
+export function clearAppendedReviewCommentBoundary(contextId: string): void {
+  appendedReviewCommentBoundaries.delete(contextId);
+}
+
+/**
+ * Removes an appended review-comment reference without trimming trailing blank lines or indentation
+ * that belonged to the draft before the quote was added. Returns `null` for unrecorded ids.
+ */
+export function removeReviewCommentFromPrompt(prompt: string, contextId: string): string | null {
+  const prefix = appendedReviewCommentBoundaries.get(contextId);
+  if (prefix === undefined) return null;
+  appendedReviewCommentBoundaries.delete(contextId);
+  const occurrences = collectComposerContextReferences(prompt).filter(
+    (candidate) => candidate.contextId === contextId,
+  );
+  if (occurrences.length === 0) return prompt;
+  let result = prompt;
+  for (const occurrence of [...occurrences].reverse()) {
+    let { start, end } = occurrence;
+    const hadTrailingSpace = result[end] === " ";
+    if (hadTrailingSpace) end += 1;
+    let consumedPrefix = false;
+    if (end >= result.length && prefix !== "" && start >= prefix.length) {
+      if (result.slice(start - prefix.length, start) === prefix) {
+        start -= prefix.length;
+        consumedPrefix = true;
+      }
+    }
+    result = `${result.slice(0, start)}${result.slice(end)}`;
+    if (!consumedPrefix && prefix !== "") {
+      const nextRef = collectComposerContextReferences(result).find(
+        (candidate) =>
+          candidate.start === start && candidate.contextId.startsWith("review-comment_"),
+      );
+      if (nextRef && appendedReviewCommentBoundaries.get(nextRef.contextId) === "") {
+        appendedReviewCommentBoundaries.set(nextRef.contextId, prefix);
+      }
+    }
+  }
+  return result;
+}
 
 export interface PageBoundary {
   readonly page: number;
@@ -167,6 +228,36 @@ export function collectMountedPageTexts(container: HTMLElement): Map<number, str
   return map;
 }
 
+/** Reports whether the viewer currently holds a mounted text layer for `page`. */
+export function hasMountedTextLayer(container: HTMLElement, page: number): boolean {
+  return (
+    container.querySelector(`[data-document-page="${page}"] [data-document-text-layer]`) !== null
+  );
+}
+
+/** Compares two connected DOM boundary points, returning `null` if ordering cannot be determined. */
+export function compareDomBoundaryOrder(
+  aNode: Node,
+  aOffset: number,
+  bNode: Node,
+  bOffset: number,
+): number | null {
+  if (!aNode.isConnected || !bNode.isConnected) return null;
+  const doc = aNode.ownerDocument;
+  if (!doc || doc !== bNode.ownerDocument) return null;
+  try {
+    const a = doc.createRange();
+    a.setStart(aNode, aOffset);
+    a.collapse(true);
+    const b = doc.createRange();
+    b.setStart(bNode, bOffset);
+    b.collapse(true);
+    return a.compareBoundaryPoints(Range.START_TO_START, b);
+  } catch {
+    return null;
+  }
+}
+
 function compareDomPosition(a: Node, b: Node): number {
   const pos = a.compareDocumentPosition(b);
   if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
@@ -175,7 +266,8 @@ function compareDomPosition(a: Node, b: Node): number {
 }
 
 function resolvePointOnPage(entry: MountedPage, node: Node, offset: number): ResolvedBoundary {
-  if (!entry.ready || !entry.layer) return { status: "loading", page: entry.page };
+  if (!entry.layer) return { status: "uncertain" };
+  if (!entry.ready) return { status: "loading", page: entry.page };
   const pageText = extractLayerText(entry.layer);
   if (entry.layer.contains(node)) {
     const localOffset = offsetInLayer(entry.layer, node, offset);
@@ -201,17 +293,20 @@ export function resolveDocumentBoundary(
   side: "start" | "end",
 ): ResolvedBoundary {
   if (pageCount <= 0 || !container.contains(node)) return { status: "uncertain" };
-  const mounted = readMountedPages(container);
-  if (mounted.length === 0) return { status: "uncertain" };
+  const allMounted = readMountedPages(container);
+  if (allMounted.length === 0) return { status: "uncertain" };
 
   const owner =
     node.nodeType === Node.ELEMENT_NODE
       ? (node as Element).closest<HTMLElement>("[data-document-page]")
       : node.parentElement?.closest<HTMLElement>("[data-document-page]");
   if (owner && container.contains(owner)) {
-    const match = mounted.find((entry) => entry.element === owner);
+    const match = allMounted.find((entry) => entry.element === owner);
     return match ? resolvePointOnPage(match, node, offset) : { status: "uncertain" };
   }
+
+  const mounted = allMounted.filter((entry) => entry.layer !== null);
+  if (mounted.length === 0) return { status: "uncertain" };
 
   const probe = (pageEl: HTMLElement): number => {
     if (node.nodeType === Node.ELEMENT_NODE && node.contains(pageEl)) {

@@ -8,6 +8,10 @@ needs:
   - from: DEL-10-02
     condition: The shared AddToMessage button must confirm addition without submitting or changing existing draft contents.
     evidence: execution/PKG-10/DEL-10-02/ScopeOfWork.md::AC-002
+  - from: DEL-10-02
+    condition: The shared canJoinDraft eligibility check must refuse pending questions, approvals, queued edits,
+      sending drafts and conflicting storage without modifying any draft.
+    evidence: execution/PKG-10/DEL-10-02/ScopeOfWork.md::AC-003
   - from: external:T3 Code
     condition: IF-25 at the pinned client supplies the PDF and Word viewers, selection observation and
       positioning helpers, and composer quotes that reach the receiver as text.
@@ -19,3 +23,5 @@ checks:
   - frontend/document/documentPassage.test.ts
   - frontend/document/DocumentQuote.browser.test.tsx
   - frontend/document/DocumentQuoteEdges.browser.test.tsx
+  - frontend/document/DocumentQuoteRegression.browser.test.tsx
+  - frontend/document/DocumentQuoteSafety.browser.test.tsx
