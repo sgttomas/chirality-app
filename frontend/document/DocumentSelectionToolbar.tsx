@@ -64,6 +64,7 @@ export function DocumentSelectionToolbar(props: {
   const activeAbortRef = useRef<AbortController | null>(null);
   const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recaptureFrameRef = useRef<number | null>(null);
+  const toolbarOpenRef = useRef(false);
   const draggingRef = useRef(false);
   const recaptureOnReleaseRef = useRef(false);
   const dragAnchorRef = useRef<SavedEndpoint | null>(null);
@@ -104,6 +105,12 @@ export function DocumentSelectionToolbar(props: {
     }
   };
 
+  const clearToolbar = () => {
+    toolbarOpenRef.current = false;
+    setSnapshot(null);
+    setNotice(null);
+  };
+
   const dismiss = useEffectEvent((restoreFocus = false) => {
     const hadFocus = toolbarRef.current?.contains(view.document.activeElement) ?? false;
     clearTimer();
@@ -111,8 +118,7 @@ export function DocumentSelectionToolbar(props: {
     activeAbortRef.current?.abort();
     activeAbortRef.current = null;
     actionsRef.current?.cancel();
-    setSnapshot(null);
-    setNotice(null);
+    clearToolbar();
     if (restoreFocus && hadFocus) scrollEl?.focus({ preventScroll: true });
   });
 
@@ -127,14 +133,14 @@ export function DocumentSelectionToolbar(props: {
     recaptureOnReleaseRef.current = false;
     dragAnchorRef.current = null;
     savedFocusRef.current = null;
-    setSnapshot(null);
-    setNotice(null);
+    clearToolbar();
     return () => {
       generationRef.current += 1;
       clearTimer();
       cancelRecapture();
       activeAbortRef.current?.abort();
       activeAbortRef.current = null;
+      toolbarOpenRef.current = false;
     };
   }, [disabled, resetKey, source?.instance, scrollEl]);
 
@@ -146,8 +152,7 @@ export function DocumentSelectionToolbar(props: {
     activeAbortRef.current = null;
     dragAnchorRef.current = null;
     savedFocusRef.current = null;
-    setSnapshot(null);
-    setNotice(null);
+    clearToolbar();
     if (draggingRef.current) {
       recaptureOnReleaseRef.current = true;
     }
@@ -187,7 +192,7 @@ export function DocumentSelectionToolbar(props: {
     const rootEl = rootRef.current;
     const currentSource = sourceRef.current;
     if (disabled || !currentSource || !rootEl || !scrollEl) {
-      setSnapshot(null);
+      clearToolbar();
       return;
     }
     const result = captureDocumentSelection({
@@ -205,11 +210,11 @@ export function DocumentSelectionToolbar(props: {
     if (result.nextAnchor) dragAnchorRef.current = result.nextAnchor;
     if (result.nextFocus) savedFocusRef.current = result.nextFocus;
     if (!result.snapshot) {
-      setSnapshot(null);
-      setNotice(null);
+      clearToolbar();
       return;
     }
     clearTimer();
+    toolbarOpenRef.current = true;
     setNotice(null);
     setSnapshot(result.snapshot);
   });
@@ -277,8 +282,7 @@ export function DocumentSelectionToolbar(props: {
         savedFocusRef.current = null;
         recaptureOnReleaseRef.current = true;
         clearTimer();
-        setSnapshot(null);
-        setNotice(null);
+        clearToolbar();
         return;
       }
       dismiss(false);
@@ -291,8 +295,7 @@ export function DocumentSelectionToolbar(props: {
       onSelection: capture,
       onDismiss: () => {
         clearTimer();
-        setSnapshot(null);
-        setNotice(null);
+        clearToolbar();
       },
     });
     actionsRef.current = actions;
@@ -364,7 +367,15 @@ export function DocumentSelectionToolbar(props: {
   if (!snapshot || disabled || !target || !source || !scrollEl) return null;
 
   const refuse = (message: string) => {
-    setNotice(message);
+    if (toolbarOpenRef.current && toolbarRef.current) {
+      setNotice(message);
+    } else {
+      toastManager.add({
+        type: "warning",
+        title: gt`Could not add passage`,
+        description: message,
+      });
+    }
     return false;
   };
 
@@ -464,14 +475,7 @@ export function DocumentSelectionToolbar(props: {
         ready: latestTarget.ready,
       })
     ) {
-      const message = gt`The message changed while reading this passage. Nothing was added.`;
-      if (toolbarRef.current) return refuse(message);
-      toastManager.add({
-        type: "warning",
-        title: gt`Could not add passage`,
-        description: message,
-      });
-      return false;
+      return refuse(gt`The message changed while reading this passage. Nothing was added.`);
     }
 
     if (!passage.ok) {

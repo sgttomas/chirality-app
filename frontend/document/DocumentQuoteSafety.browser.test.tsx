@@ -547,3 +547,42 @@ it("refuses select-all while a Word document is still laying out, and succeeds o
   await vi.waitFor(() => expect(quotes(ref)).toHaveLength(1), WAIT);
   expect(quotes(ref)[0]!.rangeLabel).toBe("pp. 1–6");
 });
+
+it("tells the person a passage was refused when they have gone on to their message", { timeout: 40_000 }, async () => {
+  using _pdf = forcePdfJsViewer();
+  hook.failPage = 0;
+  hook.gatePage = 0;
+  const app = await openThreads([threadWithHistory("gone-on", 1)], 800);
+  const ref = app.refs[0]!;
+  using _env = app.environment;
+  const words = "The contractor shall verify each pressure boundary weld against the acceptance table before release.";
+  using _files = docServer({
+    "standard.pdf": makePdf(
+      Array.from({ length: 10 }, (_, i) => ({
+        height: 792,
+        lines: [`PAGE-${i + 1}-START`, ...Array.from({ length: 40 }, (_, j) => `${i + 1}.${j + 1} ${words}`)],
+      })),
+    ),
+  });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  useRightPanelStore.getState().openFile(ref, "standard.pdf");
+  const layer = await waitForReadyLayer(0, "PAGE-1-START");
+  layer.closest<HTMLElement>('[role="region"]')!.focus();
+  await userEvent.keyboard("{Meta>}a{/Meta}");
+  await see(toolbar).toBeVisible();
+  // Hold page 10 (outside the overscan window) so the read stays in flight while leaving the viewer.
+  expect(document.querySelector('[data-document-page="9"]')).toBeNull();
+  const release = holdPage(10);
+  try {
+    await userEvent.click(addButton());
+    await userEvent.click(composer);
+    await expect.element(toolbar, WAIT).not.toBeInTheDocument();
+    await userEvent.keyboard("What governs here?");
+  } finally {
+    release();
+  }
+  await see(page.getByText(/too long to add to a message/)).toBeVisible();
+  expect(quotes(ref)).toHaveLength(0);
+  expect(composer.element().textContent).toContain("What governs here?");
+});

@@ -129,7 +129,6 @@ try {
     "apps/web/src/components/files/PdfViewer.tsx",
     "apps/web/src/components/files/office/WordDocument.tsx",
     "apps/web/src/components/files/office/OfficePages.tsx",
-    "apps/web/src/composerDraftStore.ts",
   );
   run(web, bin(web, "gt"), "generate");
   if (full) run(web, bin(web, "gt"), "generate", "--check");

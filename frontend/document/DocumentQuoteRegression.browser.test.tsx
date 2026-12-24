@@ -460,7 +460,7 @@ it("keeps every paragraph on unmounted Word pages", { timeout: 30_000 }, async (
 });
 
 it(
-  "round trips an unfinished indented draft through T3 store removal",
+  "preserves an unfinished indented draft when removing a quote with Backspace",
   { timeout: 30_000 },
   async () => {
     using _pdf = forcePdfJsViewer();
@@ -472,19 +472,27 @@ it(
     await see(composer).toBeVisible();
     useRightPanelStore.getState().openFile(ref, "indent.pdf");
     const layer = await waitForReadyLayer(0, "Pressure limit");
-    const prompt = "Check conditions\n\n    ";
-    useComposerDraftStore.getState().setPrompt(ref, prompt);
     const draft = () => useComposerDraftStore.getState().getComposerDraft(ref)!;
-    await settle();
-    expect(draft().prompt).toBe(prompt);
+    await userEvent.click(composer);
+    await userEvent.keyboard("Check conditions{Shift>}{Enter}{/Shift}{Shift>}{Enter}{/Shift}    ");
+    const prompt = "Check conditions\n\n    ";
+    await vi.waitFor(() => expect(draft()?.prompt).toBe(prompt), WAIT);
     const { node } = findTextNode(layer, "Pressure limit");
     selectRangeWithPointer(layer, node, 0, node, node.length);
     await see(toolbar).toBeVisible();
     await addPassage();
     await vi.waitFor(() => expect(draft().reviewComments).toHaveLength(1), WAIT);
     expect(draft().prompt.startsWith(prompt)).toBe(true);
-    // Same removal API as DocumentQuote.browser.test.tsx. This checks the store, not Backspace.
-    useComposerDraftStore.getState().removeReviewComment(ref, draft().reviewComments[0]!.id);
+    await userEvent.click(composer);
+    const toEnd = /Mac/i.test(navigator.platform)
+      ? "{Meta>}{ArrowDown}{/Meta}"
+      : "{Control>}{End}{/Control}";
+    await userEvent.keyboard(toEnd);
+    for (let i = 0; i < 3 && draft().reviewComments.length > 0; i += 1) {
+      await userEvent.keyboard("{Backspace}");
+      await settle(100);
+    }
+    await vi.waitFor(() => expect(draft().reviewComments).toHaveLength(0), WAIT);
     expect(draft().prompt).toBe(prompt);
   },
 );

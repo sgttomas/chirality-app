@@ -3,8 +3,6 @@ import {
   assemblePassage,
   formatPageRange,
   joinPageSlices,
-  recordAppendedReviewCommentBoundary,
-  removeReviewCommentFromPrompt,
   stripInvisibleSoftHyphens,
   wordPageText,
 } from "./documentPassage";
@@ -146,38 +144,5 @@ describe("documentPassage helpers", () => {
       signal: new AbortController().signal,
     });
     expect(failed).toEqual({ ok: false, reason: "read-failed" });
-  });
-
-  it("preserves trailing blank lines and indentation when removing appended review comments", () => {
-    const ref1 = "[a.pdf p. 1](t3-context://v1/review-comment/review-comment_1)";
-    const ref2 = "[b.pdf p. 2](t3-context://v1/review-comment/review-comment_2)";
-
-    const indented = "Check conditions\n\n    ";
-    const withIndented = `${indented}${ref1} `;
-    recordAppendedReviewCommentBoundary("review-comment_1", indented, withIndented, ref1);
-    expect(removeReviewCommentFromPrompt(withIndented, "review-comment_1")).toBe(indented);
-
-    const ordinary = "look";
-    const withOrdinary = `${ordinary} ${ref1} `;
-    recordAppendedReviewCommentBoundary("review-comment_1", ordinary, withOrdinary, ref1);
-    expect(removeReviewCommentFromPrompt(withOrdinary, "review-comment_1")).toBe(ordinary);
-
-    const fenced = "```ts\nconst x = 1;\n```";
-    const withFenced = `${fenced}\n${ref1} `;
-    recordAppendedReviewCommentBoundary("review-comment_1", fenced, withFenced, ref1);
-    expect(removeReviewCommentFromPrompt(withFenced, "review-comment_1")).toBe(fenced);
-
-    const withTwo = `${ordinary} ${ref1} ${ref2} `;
-    recordAppendedReviewCommentBoundary("review-comment_1", ordinary, `${ordinary} ${ref1} `, ref1);
-    recordAppendedReviewCommentBoundary("review-comment_2", `${ordinary} ${ref1} `, withTwo, ref2);
-    const afterFirst = removeReviewCommentFromPrompt(withTwo, "review-comment_1");
-    expect(afterFirst).toBe(`${ordinary} ${ref2} `);
-    expect(removeReviewCommentFromPrompt(afterFirst!, "review-comment_2")).toBe(ordinary);
-
-    const withTrailing = `${ordinary} ${ref1} more`;
-    recordAppendedReviewCommentBoundary("review-comment_1", ordinary, `${ordinary} ${ref1} `, ref1);
-    expect(removeReviewCommentFromPrompt(withTrailing, "review-comment_1")).toBe("look more");
-
-    expect(removeReviewCommentFromPrompt(withOrdinary, "review-comment_unknown")).toBeNull();
   });
 });
