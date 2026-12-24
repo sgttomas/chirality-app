@@ -2,7 +2,14 @@
 
 ## 1. Purpose
 
-Chirality App is a general-purpose scratchpad for developing instruments,
+Chirality App is not software as a solution to your problems. It is
+software that enables you to build the solutions to your problems in a
+consistent and transparent and robust manner.
+
+App is not tied to any one field. The person brings theirs, and a
+product built on App can add its own.
+
+App is a general-purpose scratchpad for developing instruments,
 applications and the environment in which people make them. Its purpose
 is to extend people's practical freedom to conceive and undertake work,
 alone, with one another and with agents.
@@ -368,10 +375,13 @@ replaced by its own number. An inserted row should not bury the edit
 beside it. Opening, comparing or quoting a workbook writes nothing to it
 and sends nothing.
 
-The viewer calculates for itself, so a result can differ from one the
-workbook was saved with. A quote holds what the viewer showed when it was
-added. It establishes neither a revision nor a current calculation. Try a
-workbook saved by its owning program while a comparison is open.
+The person works with one workbook, their own. Show the results it was
+saved with. Calculate only a workbook whose results were never saved, or
+that asks to be calculated when it opens. Tell versions apart by the save
+date in the file and keep no history of App's own. A quote holds what the
+viewer showed when it was added. It establishes neither a revision nor a
+current calculation. Try a workbook saved by its owning program while a
+comparison is open.
 
 **REQ-10 · One application to look at.** Someone who opens the frontend
 should recognise Chirality throughout and be able to work in it for hours.

@@ -12,11 +12,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "~/components/ui/menu";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 import { AddToMessage } from "./AddToMessage";
 import type { OtherWorkbook, WorkbookFile } from "./WorkbookFile";
-import type { Baseline, SeenVersion } from "./versions";
+import { useSaveDate } from "./saveDate";
+import type { Baseline, PreviousSave } from "./versions";
 
 /** The selected cells' address and contents, and what can be done with them. */
 export function SheetBar(props: {
@@ -24,7 +24,7 @@ export function SheetBar(props: {
   readonly contents: string;
   readonly before: string | null;
   readonly file: WorkbookFile | null;
-  readonly earlier: readonly SeenVersion[];
+  readonly previous: PreviousSave | null;
   readonly onQuote: () => Promise<boolean>;
   readonly onCompare: (baseline: Baseline) => void;
   readonly onUnreadable: () => void;
@@ -81,7 +81,7 @@ export function SheetBar(props: {
             <AddToMessage key={props.address} label={gt`Add to message`} onAdd={props.onQuote} />
             <CompareMenu
               file={props.file}
-              earlier={props.earlier}
+              previous={props.previous}
               onCompare={props.onCompare}
               onUnreadable={props.onUnreadable}
             />
@@ -94,17 +94,18 @@ export function SheetBar(props: {
 
 function CompareMenu(props: {
   readonly file: WorkbookFile;
-  readonly earlier: readonly SeenVersion[];
+  readonly previous: PreviousSave | null;
   readonly onCompare: (baseline: Baseline) => void;
   readonly onUnreadable: () => void;
 }) {
   const gt = useGT();
-  const time = new Intl.DateTimeFormat(useFormattingLocale(), { timeStyle: "medium" });
+  const date = useSaveDate();
+  const { previous } = props;
   const [beside, setBeside] = useState<readonly OtherWorkbook[] | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const use = (name: string, read: () => Promise<ArrayBuffer>) =>
     void read()
-      .then((bytes) => props.onCompare({ name, bytes, prepared: false }))
+      .then((bytes) => props.onCompare({ name, bytes, prepared: false, saved: null }))
       .catch(props.onUnreadable);
   return (
     <>
@@ -120,24 +121,19 @@ function CompareMenu(props: {
           {gt({ context: "verb, compares a workbook with another version" })`Compare`}
         </MenuTrigger>
         <MenuPopup align="end" className="min-w-56">
-          {props.earlier.length > 0 ? (
+          {previous ? (
             <>
-              <MenuGroup>
-                <MenuGroupLabel>{gt`Before the last save`}</MenuGroupLabel>
-                {props.earlier.map((version) => {
-                  const name = gt`Version at ${{ time: time.format(version.at) }}`;
-                  return (
-                    <MenuItem
-                      key={version.at}
-                      onClick={() =>
-                        props.onCompare({ name, bytes: version.bytes, prepared: true })
-                      }
-                    >
-                      {name}
-                    </MenuItem>
-                  );
-                })}
-              </MenuGroup>
+              <MenuItem
+                onClick={() => {
+                  const file = props.file.path.split("/").at(-1)!;
+                  const name = previous.saved === null ? gt`an earlier save of ${{ file }}` : file;
+                  props.onCompare({ ...previous, name, prepared: true });
+                }}
+              >
+                {previous.saved === null
+                  ? gt`Previous save`
+                  : gt`Previous save, ${{ date: date.format(previous.saved) }}`}
+              </MenuItem>
               <MenuSeparator />
             </>
           ) : null}

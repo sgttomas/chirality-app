@@ -272,29 +272,79 @@ index 7e6ae4c02..78f412603 100644
    /** The cells as they show, as tab-separated text to paste; undefined when they cannot be read. */
    readonly copy: Method<{ readonly sheet: number; readonly range: CellRange }, string | undefined>;
  };
+diff --git a/apps/web/src/components/files/office/sheet-resize.browser.test.ts b/apps/web/src/components/files/office/sheet-resize.browser.test.ts
+index 6d03da9..4fe29a5 100644
+--- a/apps/web/src/components/files/office/sheet-resize.browser.test.ts
++++ b/apps/web/src/components/files/office/sheet-resize.browser.test.ts
+@@ -107,6 +107,11 @@ it("copies the selected cell with Ctrl+C on a non-Latin layout", async () => {
+   const root = summary.element();
+   using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+   const init = { bubbles: true, cancelable: true, code: "KeyC", ctrlKey: true };
++  // The sheet shows a moment before it listens for keys. Going to A1 leaves the selection there.
++  const home = { bubbles: true, cancelable: true, key: "Home", ctrlKey: true };
++  await vi.waitFor(() =>
++    expect(root.dispatchEvent(new KeyboardEvent("keydown", home))).toBe(false),
++  );
+   // Dvorak types J on this physical key, so it must not copy.
+   expect(root.dispatchEvent(new KeyboardEvent("keydown", { ...init, key: "j" }))).toBe(true);
+   expect(root.dispatchEvent(new KeyboardEvent("keydown", { ...init, key: "с" }))).toBe(false);
 diff --git a/apps/web/src/components/files/office/spreadsheet.worker.ts b/apps/web/src/components/files/office/spreadsheet.worker.ts
-index b8228c7b9..276808023 100644
+index b8228c7..a08c732 100644
 --- a/apps/web/src/components/files/office/spreadsheet.worker.ts
 +++ b/apps/web/src/components/files/office/spreadsheet.worker.ts
-@@ -23,6 +23,7 @@ import { sheetFonts } from "./sheet-fonts";
+@@ -23,12 +23,17 @@ import { sheetFonts } from "./sheet-fonts";
  import { frozenSize } from "./sheet-paint";
  import type { SheetLayout, SheetMethods, SheetTab } from "./sheet-protocol";
  import { serveWorker, Transfer } from "./worker-rpc";
 +import { shownFormula } from "~/chirality/readBook";
++import { AS_SAVED, resultsOnly } from "~/chirality/savedResults";
  
  // One worker holds one open workbook: its engine, recalculation, display lists and the painting of its cells. The
  // window terminates the worker when the workbook closes, which is the only way the engine's memory is given back.
-@@ -181,6 +182,30 @@ serveWorker<SheetMethods>({
+ 
+ type Opened = {
+   readonly workbook: WorkbookHandle;
++  readonly bytes: ArrayBuffer;
++  /** The workbook with its formulas, once `workbook` holds the results alone. */
++  readonly formulas?: WorkbookHandle;
+   /** The active sheet's metadata; the engine draws only the active sheet. */
+   info: SheetInfo;
+   /** Where each sheet's last cell ends, by sheet and frozen panes' size; measured once, as it costs a frame. */
+@@ -51,11 +56,12 @@ serveWorker<SheetMethods>({
+ 
+     await initWasm();
+ 
+-    const workbook = openWorkbook(new Uint8Array(input.bytes));
++    const workbook = openWorkbook(new Uint8Array(input.bytes), AS_SAVED);
+     const info = workbook.sheetInfo();
+ 
+     state.opened = {
+       workbook,
++      bytes: input.bytes,
+       info,
+       ends: new Map(),
+       surface: new OffscreenCanvas(1, 1),
+@@ -82,7 +88,8 @@ serveWorker<SheetMethods>({
+ 
+     throw new Error(`Sheet ${input.sheet} could not open`);
+   },
+-  resize: (input) => {
++  resize: async (input) => {
++    await keepResults();
+     const opened = active(input.sheet);
+     if (
+       !Number.isInteger(input.index) ||
+@@ -181,6 +188,30 @@ serveWorker<SheetMethods>({
        ),
      );
    },
 +  input: (input) => {
-+    const cell = required().workbook.cell(input.sheet, input.cell.row, input.cell.col);
++    const cell = withFormulas().workbook.cell(input.sheet, input.cell.row, input.cell.col);
 +
 +    return cell.isArrayFormula && cell.isFormula ? `{${cell.input}}` : cell.input;
 +  },
 +  filled: (input) =>
-+    read(required(), input.sheet, input.range)?.flatMap((row, r) =>
++    read(withFormulas(), input.sheet, input.range)?.flatMap((row, r) =>
 +      row.flatMap((cell, c) =>
 +        cell.value.kind === "empty" && cell.formula === null
 +          ? []
@@ -304,7 +354,7 @@ index b8228c7b9..276808023 100644
 +                col: input.range.left + c,
 +                text: cell.displayText,
 +                formula: shownFormula(
-+                  required().workbook,
++                  withFormulas().workbook,
 +                  { sheet: input.sheet, row: input.range.top + r, col: input.range.left + c },
 +                  cell.formula,
 +                ),
@@ -315,3 +365,55 @@ index b8228c7b9..276808023 100644
    // Copies the cells as they show, which is what a reader expects to paste, not the formulas behind them.
    copy: (input) => {
      const cells = read(required(), input.sheet, input.range);
+@@ -204,6 +235,20 @@ function required() {
+   return state.opened;
+ }
+ 
++/** The engine calculates after a resize, so from the first one it draws the saved results alone. */
++async function keepResults() {
++  const opened = required();
++  if (opened.formulas) return;
++  const results = await resultsOnly(opened.bytes);
++  const workbook = results ? openWorkbook(new Uint8Array(results), AS_SAVED) : opened.workbook;
++  state.opened = { ...opened, workbook, info: workbook.sheetInfo(), formulas: opened.workbook };
++}
++
++function withFormulas(): Opened {
++  const opened = required();
++  return { ...opened, workbook: opened.formulas ?? opened.workbook };
++}
++
+ /** The workbook with `sheet` active, as a frame from a grid that has since given way to another sheet may ask. */
+ function active(sheet: number) {
+   const opened = required();
+diff --git a/apps/web/src/components/files/officeArchive.ts b/apps/web/src/components/files/officeArchive.ts
+index 79b7193..57e96cd 100644
+--- a/apps/web/src/components/files/officeArchive.ts
++++ b/apps/web/src/components/files/officeArchive.ts
+@@ -2,6 +2,7 @@ import { boundedZip } from "@t3tools/client-runtime/zip/bounded-zip";
+ import JSZip from "jszip";
+ import { checkZipDirectory } from "@t3tools/client-runtime/zip/directory";
+ import { SaxesParser } from "saxes";
++import { savedSheets } from "~/chirality/savedResults";
+ import { externalUrl } from "./office/links";
+ import { columnDigitWidth } from "./office/sheet-sizing";
+ 
+@@ -629,15 +630,17 @@ async function boundWorkbook(archive: JSZip) {
+     });
+     parser.write(shared).close();
+   }
++  const saved = savedSheets(strings.length);
+   const budget = { remaining: 1024 * 1024, cells: 0 };
+   let truncated = false;
+   for (const path of new Set(sheetPaths)) {
+     const file = archive.file(path);
+     if (!file) throw new PreviewError({ code: "workbook-missing-sheet" });
+     const sheet = boundedWorksheet(await file.async("string"), strings, budget);
+-    archive.file(path, sheet.xml);
++    archive.file(path, saved.ready(sheet.xml));
+     truncated ||= sheet.truncated;
+   }
++  saved.share(archive, sharedPath, shared);
+   return {
+     truncated,
+     view: { themeFonts, digitWidth },

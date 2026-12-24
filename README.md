@@ -67,14 +67,16 @@ programs and environments you intend to authorize.
 In T3 Code open an `.xlsx` file from a project’s files. T3 shows it and
 Excel, or the program you use, still edits it. Select cells to see what
 they hold. **Add to message** quotes them in the message you are writing.
-**Compare** lists what changed since another workbook or an earlier save,
+**Compare** lists what changed since another workbook or the previous save,
 with what someone entered kept apart from what recalculated and from
 formulas that only follow moved cells. Save in Excel, return to T3 and
 the comparison follows.
 
-T3 calculates the workbook when it opens it. A quote records what T3
-showed then, without a revision. Until the window reloads it offers up to
-five earlier versions, fewer of a large workbook. Formatting, charts and
+You see the results the workbook was saved with. T3 calculates only one
+whose results were never saved, such as one a script wrote, or that asks
+to be calculated. Versions go by the save date in the file. The previous
+save is there once you have seen it, until the window reloads. A quote
+records what T3 showed, without a revision. Formatting, charts and
 comments are not compared. A workbook too large for T3 to show whole can
 be neither quoted nor compared.
 

@@ -1,10 +1,11 @@
 import { openWorkbook } from "@betteroffice/xlsx";
 import { changeAddress, compareWorkbooks } from "./compare";
 import { readBook } from "./readBook";
+import { AS_SAVED } from "./savedResults";
 import { writeBook, type Cells } from "./testBooks";
 
 /** What the comparison tests share: small workbooks written out, read back and compared. */
-export const open = (bytes: ArrayBuffer) => readBook(openWorkbook(new Uint8Array(bytes)));
+export const open = (bytes: ArrayBuffer) => readBook(openWorkbook(new Uint8Array(bytes), AS_SAVED));
 
 const side = (cell: { readonly formula: string | null; readonly text: string } | null) =>
   cell === null ? "nothing" : `${cell.formula ? `${cell.formula} ` : ""}${cell.text}`;

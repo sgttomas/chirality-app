@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 
 // Workbooks for the tests, written part by part so that nothing under test had a hand in them.
-// Formulas carry no saved result. A row or column that is added moves the references around it
+// Formulas carry no saved result unless given one. A row or column that is added moves the references around it
 // here, as Excel does when it inserts one.
 
 export interface Edit {
@@ -15,8 +15,8 @@ export interface Edit {
   readonly loadsName?: string;
   /** Another number format on the result, and nothing else. */
   readonly moreDecimals?: boolean;
-  /** Saved with a result that no longer follows from the inputs, as manual calculation leaves it. */
-  readonly staleResult?: boolean;
+  /** When the workbook says it was saved. */
+  readonly saved?: string;
 }
 
 export type Cell =
@@ -27,7 +27,8 @@ export type Cell =
   | {
       readonly formula: string;
       readonly style?: number;
-      readonly saved?: number | undefined;
+      /** The result it was saved with. */
+      readonly saved?: number | string | boolean;
       /** The cells an array formula fills. */
       readonly array?: string;
     };
@@ -45,8 +46,11 @@ function cellXml(address: string, cell: Cell): string {
     return `<c r="${address}" t="inlineStr"><is><t xml:space="preserve">${escape(cell)}</t></is></c>`;
   if ("error" in cell) return `<c r="${address}" t="e"><v>${cell.error}</v></c>`;
   const array = cell.array ? ` t="array" ref="${cell.array}"` : "";
-  const saved = cell.saved === undefined ? "" : `<v>${cell.saved}</v>`;
-  return `<c r="${address}" s="${cell.style ?? 0}"><f${array}>${escape(cell.formula)}</f>${saved}</c>`;
+  const { saved } = cell;
+  const type = { string: ' t="str"', boolean: ' t="b"' }[typeof saved as string] ?? "";
+  const text = String(typeof saved === "boolean" ? Number(saved) : saved);
+  const result = saved === undefined ? "" : `<v>${escape(text)}</v>`;
+  return `<c r="${address}" s="${cell.style ?? 0}"${type}><f${array}>${escape(cell.formula)}</f>${result}</c>`;
 }
 
 function sheetXml(cells: Cells, merges: readonly string[]) {
@@ -80,6 +84,8 @@ export async function writeBook(
   extra: {
     readonly names?: Readonly<Record<string, string>>;
     readonly hideNames?: boolean;
+    /** When the workbook says it was saved. */
+    readonly saved?: string | undefined;
     readonly merges?: Readonly<Record<string, readonly string[]>>;
   } = {},
 ): Promise<ArrayBuffer> {
@@ -121,6 +127,11 @@ export async function writeBook(
     "xl/styles.xml",
     `${HEAD}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="0.000"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3">${format(0)}${format(164)}${format(165)}</cellXfs></styleSheet>`,
   );
+  if (extra.saved)
+    zip.file(
+      "docProps/core.xml",
+      `${HEAD}<cp:coreProperties xmlns:cp="${NS}/package/2006/metadata/core-properties" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dcterms:created xsi:type="dcterms:W3CDTF">2020-01-01T00:00:00Z</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${extra.saved}</dcterms:modified></cp:coreProperties>`,
+    );
   for (const [at, [name, cells]] of list.entries())
     zip.file(`xl/worksheets/sheet${at + 1}.xml`, sheetXml(cells, extra.merges?.[name] ?? []));
   return zip.generateAsync({ type: "arraybuffer", compression: "DEFLATE" });
@@ -148,7 +159,7 @@ export async function pumpStation(edit: Edit = {}): Promise<ArrayBuffer> {
     ...{ A6: "Standby pump", B6: "Yes" },
     A8: "Results",
     A9: "Duty pumps",
-    B9: { formula: "ROUNDUP(B4/B5,0)", saved: edit.staleResult ? 7 : undefined },
+    B9: { formula: "ROUNDUP(B4/B5,0)" },
     A10: "Connected load",
     B10: {
       formula: `SUM(${loads}!${load}4:${load}${last})`,
@@ -175,6 +186,6 @@ export async function pumpStation(edit: Edit = {}): Promise<ArrayBuffer> {
   }
   return writeBook(
     { Basis: basis, [name]: list },
-    { merges: { Basis: ["A1:C1", "A8:C8"], [name]: [`A1:${load}1`] } },
+    { merges: { Basis: ["A1:C1", "A8:C8"], [name]: [`A1:${load}1`] }, saved: edit.saved },
   );
 }
