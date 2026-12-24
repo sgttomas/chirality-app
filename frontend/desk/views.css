@@ -16,7 +16,7 @@
   padding: 7px 2px;
 }
 .woven .result strong {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -36,21 +36,21 @@
 .woven .hint {
   display: block;
   margin-top: 3px;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   line-height: 1.45;
   color: var(--secondary-ink);
 }
 .woven .num {
   margin-top: 2px;
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
   flex: none;
   color: var(--rust);
 }
 .woven .eyebrow {
   color: var(--rust);
   font:
-    500 11px/1.5 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
+    500 0.6875rem/1.5 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
   text-transform: uppercase;
   letter-spacing: 0.085em;
 }
@@ -67,7 +67,7 @@
 }
 .woven .switch button {
   padding: 4px 10px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   line-height: 1.4;
   border: 1px solid transparent;
   border-radius: 5px;
@@ -91,7 +91,7 @@
   border-radius: 7px;
   margin-bottom: 3px;
   line-height: 1.35;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
 }
 .woven .path-list button:hover,
 .woven .path-list button[aria-pressed="true"] {
@@ -120,7 +120,7 @@
 }
 .woven .matrix-top b,
 .woven .matrix-line > b {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: -0.01em;
   padding: 11px 0;
@@ -140,7 +140,7 @@
   border-bottom: 1px solid var(--rule);
 }
 .woven .matrix-line button {
-  font-size: clamp(13px, 1.36cqw, 15px);
+  font-size: clamp(0.8125rem, 1.36cqw, 0.9375rem);
   line-height: 1.46;
   padding: 14px 12px;
   display: block;
@@ -161,7 +161,7 @@
 }
 .woven .matrix-example {
   margin: 17px 0 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .woven .matrix-example .ch-raw {
   margin-top: 12px;
@@ -182,7 +182,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 12px 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--rust);
 }
 .woven .offered > span {
@@ -205,16 +205,16 @@
   border: 1px solid var(--rule);
 }
 .woven .ch-lede {
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-wrap: pretty;
 }
 .woven .ch-article {
   font:
-    400 15.5px/1.68 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
+    400 0.96875rem/1.68 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
   max-width: 80ch;
 }
 .woven .ch-article h3 {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 .woven .ch-pages {
   margin-top: 13px;
@@ -242,7 +242,7 @@
   border-top: 1px solid var(--rule);
 }
 .woven footer .link {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--faint);
   font-family: var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
 }

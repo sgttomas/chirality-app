@@ -3,18 +3,24 @@
 [data-message-role="user"] > .group {
   position: relative;
   align-items: flex-start;
+  min-height: 24px;
 }
 [data-message-role="user"] > .group > div {
   justify-content: flex-start;
   max-width: calc(100% - 7rem);
 }
 [data-user-message-bubble] {
-  position: static;
   border-inline-start: 2px solid var(--ring);
   border-radius: 0;
-  background: none;
   padding: 0;
   padding-inline-start: 14px;
+}
+/* In Folio a message has the page's own surface. A chosen theme's surface, and a guest's, show
+   behind it in the ink that belongs to them. */
+html[data-theme-id]:not([data-theme-id=""]) [data-user-message-bubble][class*="bg-message"],
+[data-user-message-bubble][class*="guest"] {
+  padding-block: 5px;
+  padding-inline-end: 12px;
 }
 [data-user-message-attribution] > [data-user-message-bubble],
 [data-user-message-attribution] ~ [data-user-message-bubble],
@@ -36,21 +42,26 @@
 }
 
 /* Its time stands at the right. Pointing at the message, or reaching it by keyboard, puts
-   T3's actions in the same place, so neither covers a word. Touch keeps T3's own row. */
-@media (hover: hover) and (pointer: fine) {
+   T3's actions in the same place, so neither covers a word. Touch, as T3 tells it, keeps T3's
+   own row. */
+@media not (pointer: coarse) {
   [data-message-role="user"] > .group:not([data-user-message-attribution])
-    div:has(> div > p + div > [data-slot="button"]):not([data-user-message-bubble]) {
+    > [data-user-message-bubble] {
+    position: static;
+  }
+  [data-message-role="user"] > .group:not([data-user-message-attribution])
+    div:has(> div > p ~ div > button):not(:has(.chat-markdown)) {
     position: absolute;
-    inset: -1px 0 auto auto;
+    inset: 0 0 auto auto;
     width: auto;
     max-width: none;
     margin: 0;
     padding: 0;
     opacity: 1;
-    transform: none;
+    translate: none;
   }
   [data-message-role="user"] > .group:not([data-user-message-attribution])
-    div:has(> p + div > [data-slot="button"]) {
+    div:has(> p ~ div > button):not(.chat-markdown, .chat-markdown *) {
     position: relative;
     flex-wrap: nowrap;
     min-height: 24px;
@@ -58,19 +69,25 @@
   }
   [data-message-role="user"] > .group:not([data-user-message-attribution])
     p
-    + div:has(> [data-slot="button"]):not(.chat-markdown *) {
+    ~ div:has(> button):not(.chat-markdown *) {
     position: absolute;
     inset-inline-end: 0;
     flex-wrap: nowrap;
     opacity: 0;
   }
-  [data-message-role="user"] > .group:is(:hover, :focus-within)
+  [data-message-role="user"] > .group:not([data-user-message-attribution]):is(
+      :hover,
+      :focus-within
+    )
     p
-    + div:has(> [data-slot="button"]):not(.chat-markdown *) {
+    ~ div:has(> button):not(.chat-markdown *) {
     opacity: 1;
   }
-  [data-message-role="user"] > .group:not([data-user-message-attribution]):is(:hover, :focus-within)
-    p:has(+ div > [data-slot="button"]) {
+  [data-message-role="user"] > .group:not([data-user-message-attribution]):is(
+      :hover,
+      :focus-within
+    )
+    p:has(~ div > button):not(.chat-markdown *) {
     opacity: 0;
   }
 }
@@ -78,12 +95,12 @@
 /* What came back is set to be read. */
 [data-message-role="assistant"] .chat-markdown {
   color: var(--foreground);
-  font-family: var(--serif);
+  font-family: var(--folio-serif);
   font-size: 1.0625rem;
   line-height: 1.55;
 }
 [data-message-role="assistant"] .chat-markdown :is(h1, h2, h3, h4) {
-  font-family: var(--serif);
+  font-family: var(--folio-serif);
   font-weight: 600;
 }
 [data-message-role="assistant"] .chat-markdown table {
@@ -167,20 +184,25 @@
   font-family: var(--font-mono);
 }
 
-/* A thread's details stand beside it from top to bottom. */
-[data-thread-details-panel="inline"] {
-  inset: 0 0 0 auto !important;
+/* A thread's details stand beside it from top to bottom. T3 places them: 12px in, below Find in
+   thread when that is open, and as a card while a page floats over the conversation. */
+[data-thread-details-panel="inline"][data-docked] {
+  bottom: 0;
+  margin-block-start: -12px;
+  margin-inline-end: -12px;
   max-height: none !important;
 }
 [data-thread-details-panel="inline"] [data-thread-details-card] {
+  background: var(--sidebar);
+  backdrop-filter: none;
+}
+[data-thread-details-panel="inline"][data-docked] [data-thread-details-card] {
   height: 100%;
   max-height: none !important;
   border: 0;
   border-inline-start: 1px solid var(--border);
   border-radius: 0;
-  background: var(--sidebar);
   box-shadow: none;
-  backdrop-filter: none;
 }
 [data-thread-details-unit] section > div:has(> h3) {
   display: flex;
@@ -188,5 +210,5 @@
 }
 [data-thread-details-unit] h3 {
   color: var(--foreground);
-  font: 600 0.9375rem/1.4 var(--serif);
+  font: 600 0.9375rem/1.4 var(--folio-serif);
 }

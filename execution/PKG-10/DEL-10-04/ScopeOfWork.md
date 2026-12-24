@@ -25,16 +25,19 @@ concerns the person: the thread that is open, the words they wrote and a questio
 waits for them. Sage marks what is done and slate what is running. IBM Plex Serif sets the
 name, headings and answers, Plex Sans the controls and Plex Mono commands and code.
 
-A person’s message is a line with a copper edge in place of a bubble. An answer is set as
-text to be read, with its actions below it. A question gives its choices as numbered
-buttons. Details stand beside the conversation from top to bottom. A thread’s row gives its
+A person’s message is a line with a copper edge in place of a bubble. A theme that gives
+messages a surface keeps it behind the line. An answer is set as text to be read, with its
+actions below it. A question gives its choices as numbered
+buttons. Details stand beside the conversation from top to bottom, and are T3’s card again while a
+page floats over the conversation. A thread’s row gives its
 title and state, then its project and what it is using.
 
 T3 already names its colours and marks the parts of its pages. The look sets those names
 and styles those marks, so a part T3 renames falls back to T3’s own appearance and still
 works. A few things need T3’s source: the arrangement of a row until the person changes
 it, the palette T3 measures and gives to pages an agent draws, the typefaces it falls back
-to, the name of the default theme and the colours of the first paint.
+to, the name of the default theme, the colours of the first paint and two marks T3 does not
+set: initials it made up itself, and details with nothing floating over them.
 
 ## Completion and Reliance Basis — Epistemology
 
@@ -54,8 +57,8 @@ can still fail when a thread opens.
 - **VER-001** — Judgment by the owner, supported by photographs of the built client beside the drawings they chose. Photograph a waiting question, an opened record of work, the details, Skills, Workflows and Settings in both appearances.
 - **VER-002** — Executable check. In the whole client, open a thread with messages from both sides. Read the state of a thread and the edge and width of a message from the page, in light and in dark.
 - **VER-003** — Executable check. Choose a theme, a font and a row arrangement through T3’s own settings. Compare the colours, typeface and row with those chosen, then return each to its default.
-- **VER-004** — Executable check. Run T3’s own checks of the thread list, the layout, the conversation and the commands on the changed client. Compare the named controls of a message, an answer and a question with those of stock T3.
-- **VER-005** — Executable check. Calculate the contrast of each text colour on each surface it uses. Compare the values given to T3’s scripts with those on the page.
+- **VER-004** — Executable check. Run T3’s own checks of the thread list, the layout, the conversation and a waiting question with the look on the page, and those of the commands on the changed client. Compare the named controls of a message, an answer and a question with those of stock T3.
+- **VER-005** — Executable check. Calculate the contrast of each text colour on each surface it uses, and of every visible word of an open thread as drawn, faded words included. Compare the values given to T3’s scripts with those on the page.
 
 ## Governing Values and Decisions — Axiology
 

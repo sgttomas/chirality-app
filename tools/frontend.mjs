@@ -156,6 +156,8 @@ try {
           "src/components/Sidebar.browser.test.tsx",
           "src/components/AppSidebarLayout.browser.test.tsx",
           "src/components/ChatView.browser.test.tsx",
+          "src/components/chat/MessagesTimeline.browser.test.tsx",
+          "src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx",
           "src/components/CommandPalette.browser.test.tsx",
           "src/components/RightPanelTabs.browser.test.tsx",
           "src/components/files/AttachmentFilePreview.office.browser.test.tsx",

@@ -7,6 +7,6 @@
 :root {
   --font-sans: "Chirality Plex Sans", -apple-system, "Inter Variable", system-ui, sans-serif;
   --font-mono: "Chirality Plex Mono", "SF Mono", "SFMono-Regular", Menlo, monospace;
-  --serif: "Chirality Plex Serif", Georgia, serif;
+  --folio-serif: "Chirality Plex Serif", Georgia, serif;
   --control-radius: 0.375rem;
 }

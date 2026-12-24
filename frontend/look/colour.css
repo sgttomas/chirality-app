@@ -79,6 +79,40 @@ html:root:not([data-theme-id]:not([data-theme-id=""])) [data-app-sidebar] {
   --color-emerald-700: var(--folio-sage);
 }
 
+/* T3 fades some quiet words further. Folio's quiet ink is already as light as reading allows.
+   In T3's own layer, so a state such as hover still changes the colour. */
+@layer utilities {
+  :where(html:not([data-theme-id]:not([data-theme-id=""])))
+    :is(
+      [class^="text-muted-foreground/"],
+      [class*=" text-muted-foreground/"],
+      [class^="text-sidebar-muted-foreground/"],
+      [class*=" text-sidebar-muted-foreground/"],
+      [class^="text-secondary-label/"],
+      [class*=" text-secondary-label/"]
+    ):not(svg) {
+    color: var(--muted-foreground);
+  }
+}
+
+/* A key's name stands on its own tint. What is switched off or still to come says so in words,
+   so its row is quiet instead of faded. */
+:where(html:not([data-theme-id]:not([data-theme-id=""]))) [data-slot="kbd"] {
+  color: var(--folio-soft);
+}
+:where(html:not([data-theme-id]:not([data-theme-id=""])))
+  :is(
+    [class~="pointer-events-none"][class~="opacity-60"]:has([class~="text-foreground"]),
+    [class~="transition-colors"][class~="opacity-80"]
+  ) {
+  opacity: 1;
+}
+:where(html:not([data-theme-id]:not([data-theme-id=""])))
+  [class~="pointer-events-none"][class~="opacity-60"]
+  [class~="text-foreground"] {
+  color: var(--muted-foreground);
+}
+
 /* Skills and Workflows keep to a theme the person has picked. */
 html[data-theme-id]:not([data-theme-id=""]) .woven.ch-desk {
   --ground: var(--sidebar);
@@ -91,5 +125,9 @@ html[data-theme-id]:not([data-theme-id=""]) .woven.ch-desk {
   --brand: var(--foreground);
   --soft: var(--muted);
   --rust: var(--ring);
+  --sage: var(--success-foreground);
+  --slate: var(--info-foreground);
+  --rose: var(--guest-foreground);
   --focus: var(--accent);
+  --ch-alert: var(--error-foreground);
 }

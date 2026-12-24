@@ -1,7 +1,7 @@
 /* The name, the thread list and the bar above both. */
 [aria-label="Chirality home"] > span {
   gap: 10px;
-  font: 600 1.25rem/1 var(--serif);
+  font: 600 1.25rem/1 var(--folio-serif);
   letter-spacing: -0.01em;
 }
 [aria-label="Chirality home"] > span > span {
@@ -21,27 +21,32 @@ nav[aria-label="Skills and workflows"] {
   padding: 0;
 }
 
-/* The project's name stands beside its generated initials. A chosen icon stays. */
-[data-sidebar-row] [data-slot="project-monogram"],
-[data-chat-header] [data-slot="project-monogram"] {
+/* Beside a project's name, the initials T3 makes from it say nothing more. Alone they are its
+   name, and an icon or initials that someone chose always stay. */
+[data-chat-header] [data-slot="project-monogram"][data-generated],
+[data-sidebar-row]
+  [data-slot="project-monogram"][data-generated]:has(
+    + [class~="truncate"][class~="text-secondary-label"]
+  ) {
   display: none;
 }
 [data-testid="sidebar-row-card"] {
-  border-color: transparent;
   border-radius: 0;
-  background: none;
-  box-shadow: none;
 }
 [data-testid="sidebar-row-card"] .text-sm {
   font-weight: 400;
 }
-[data-testid="sidebar-row-card"]:hover {
-  background: var(--sidebar-row-hover);
-}
+/* The open thread. T3 still draws selection, keyboard focus, dropping and dragging itself. */
 [data-testid="sidebar-row-card"][aria-current] {
   --secondary-label: color-mix(in srgb, var(--sidebar-foreground) 72%, var(--sidebar));
-  background: linear-gradient(90deg, var(--sidebar-row-active), transparent);
-  box-shadow: inset 2px 0 var(--ring);
+  --sidebar-border: transparent;
+  --color-sidebar-border: transparent;
+  background:
+    linear-gradient(var(--ring), var(--ring)) left / 2px 100% no-repeat,
+    linear-gradient(90deg, var(--sidebar-row-active), var(--sidebar));
+}
+[dir="rtl"] [data-testid="sidebar-row-card"][aria-current] {
+  background-position: right, 0 0;
 }
 [data-testid="sidebar-row-card"][aria-current] .text-sm {
   font-weight: 600;

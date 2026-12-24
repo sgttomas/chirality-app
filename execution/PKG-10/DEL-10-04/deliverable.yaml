@@ -20,3 +20,4 @@ code_paths:
 checks:
   - frontend/look/look.test.ts
   - frontend/look/Look.browser.test.tsx
+  - frontend/look/LookChoices.browser.test.tsx

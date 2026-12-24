@@ -19,14 +19,89 @@ diff --git a/apps/web/src/appearanceFonts.ts b/apps/web/src/appearanceFonts.ts
  ): void {
    const families: ReadonlyArray<readonly [variable: string, custom: string, fallback: string]> = [
      ["--font-sans", preferences.sans, DEFAULT_SANS_FONT_STACK],
-+    ["--serif", preferences.sans, DEFAULT_SANS_FONT_STACK],
++    ["--folio-serif", preferences.sans, DEFAULT_SANS_FONT_STACK],
      ["--font-mono", preferences.code, DEFAULT_CODE_FONT_STACK],
      ["--font-composer", preferences.separate ? preferences.composer : "", "var(--font-sans)"],
    ];
+diff --git a/apps/web/src/components/AppSidebarLayout.browser.test.tsx b/apps/web/src/components/AppSidebarLayout.browser.test.tsx
+--- a/apps/web/src/components/AppSidebarLayout.browser.test.tsx
++++ b/apps/web/src/components/AppSidebarLayout.browser.test.tsx
+@@ -2,6 +2,7 @@ import { page, userEvent } from "vite-plus/test/browser";
+ import { describe, expect, it, vi } from "vite-plus/test";
+ 
+ import "~/index.css";
++import "~/chirality/look.css";
+ 
+ import { act, render, stubGlobal } from "../../test/render";
+ import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
+diff --git a/apps/web/src/components/ProjectFavicon.tsx b/apps/web/src/components/ProjectFavicon.tsx
+--- a/apps/web/src/components/ProjectFavicon.tsx
++++ b/apps/web/src/components/ProjectFavicon.tsx
+@@ -232,7 +232,12 @@ function ProjectFaviconFallback({
+   if (projectName && projectName.trim().length > 0) {
+     const identity = deriveProjectIdentity(projectName);
+     return (
+-      <ProjectMonogram text={identity.monogram} color={identity.color} className={className} />
++      <ProjectMonogram
++        text={identity.monogram}
++        color={identity.color}
++        className={className}
++        generated
++      />
+     );
+   }
+ 
+diff --git a/apps/web/src/components/ProjectMonogram.tsx b/apps/web/src/components/ProjectMonogram.tsx
+--- a/apps/web/src/components/ProjectMonogram.tsx
++++ b/apps/web/src/components/ProjectMonogram.tsx
+@@ -8,16 +8,19 @@ export function ProjectMonogram({
+   text,
+   color,
+   className,
++  generated,
+ }: {
+   readonly text: string;
+   readonly color: ProjectIconColor;
+   readonly className?: string | undefined;
++  readonly generated?: boolean;
+ }) {
+   // Wrap the tile to avoid menu/button SVG margin trimming.
+   return (
+     <span
+       aria-hidden="true"
+       data-slot="project-monogram"
++      data-generated={generated ? "" : undefined}
+       className={cn("inline-flex size-4 shrink-0 items-center justify-center", className)}
+     >
+       <svg
 diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/components/Sidebar.browser.test.tsx
 --- a/apps/web/src/components/Sidebar.browser.test.tsx
 +++ b/apps/web/src/components/Sidebar.browser.test.tsx
-@@ -950,13 +950,13 @@ describe("sidebar thread card layout", () => {
+@@ -1,4 +1,5 @@
+ import appCss from "../index.css?inline";
++import lookCss from "../chirality/look.css?inline";
+ import {
+   createMemoryHistory,
+   createRootRoute,
+@@ -164,7 +165,7 @@ describe("sidebar header new thread", () => {
+ it("hides and restores an environment's threads and drafts from the project picker", async () => {
+   using stack = new DisposableStack();
+   const style = document.createElement("style");
+-  style.textContent = appCss;
++  style.textContent = appCss + lookCss;
+   document.head.append(style);
+   stack.defer(() => style.remove());
+   const ui = useUiStateStore.getState();
+@@ -359,7 +360,7 @@ describe("sidebar render isolation", () => {
+   it("virtualizes a large projects menu, isolates thread rows, and defers offscreen and flyby favicons", async () => {
+     using stack = new DisposableStack();
+     const style = document.createElement("style");
+-    style.textContent = appCss;
++    style.textContent = appCss + lookCss;
+     document.head.append(style);
+     stack.defer(() => style.remove());
+ 
+@@ -950,13 +951,13 @@ describe("sidebar thread card layout", () => {
    const RUNNING_TERMINALS = ["term-1"];
    // Heights per thread state, in the order above, including the li's py-0.5.
    it.each([
@@ -42,6 +117,48 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
      },
      {
        name: "everything on one line",
+@@ -1142,7 +1143,7 @@ describe("sidebar thread card layout", () => {
+       root.style.fontSize = previousFontSize;
+     });
+     const style = document.createElement("style");
+-    style.textContent = appCss;
++    style.textContent = appCss + lookCss;
+     document.head.append(style);
+     stack.defer(() => style.remove());
+     const previousSettings = getClientSettings();
+diff --git a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
+--- a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
++++ b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
+@@ -4,6 +4,7 @@ import { expect, it, vi } from "vite-plus/test";
+ import { userEvent } from "vite-plus/test/browser";
+ 
+ import "~/index.css";
++import "~/chirality/look.css";
+ 
+ import { render } from "../../../test/render";
+ import type { PendingUserInput } from "../../session-logic";
+diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+--- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+@@ -34,6 +34,7 @@ import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
+ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+ 
+ import "~/index.css";
++import "~/chirality/look.css";
+ import { appAtomRegistry } from "~/rpc/atomRegistry";
+ import { environmentThreadDetails } from "../../state/threads";
+ import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
+diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+--- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+@@ -181,6 +181,7 @@ export function ThreadDetailsCard({
+           }}
+           data-density={density}
+           data-thread-details-panel="inline"
++          data-docked={canvas?.previewKey === null ? "" : undefined}
+         >
+           {card}
+         </aside>
 diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web/src/components/settings/ThemePreviewCircles.tsx
 --- a/apps/web/src/components/settings/ThemePreviewCircles.tsx
 +++ b/apps/web/src/components/settings/ThemePreviewCircles.tsx

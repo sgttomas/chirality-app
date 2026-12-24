@@ -3,6 +3,8 @@ import {
   DEFAULT_CODE_FONT_SIZE,
   DEFAULT_INTERFACE_FONT_SIZE,
   DEFAULT_PROMPT_FONT_SIZE,
+  MessageId,
+  TurnItemId,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
@@ -18,12 +20,20 @@ import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { setAppearanceMode, setTheme } from "~/hooks/useTheme";
 import { getRouter } from "~/router";
 import {
+  installCustomTheme,
+  parseThemeFile,
+  removeCustomTheme,
+  THEME_FILE_VERSION,
+} from "~/themePalette";
+import { useThreadSelectionStore } from "~/threadSelectionStore";
+import {
   ENVIRONMENT_ID,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+import { faintWords, read } from "./contrast";
 import { FOLIO } from "./palette";
 
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
@@ -38,6 +48,8 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (o
 const SETTINGS = {
   ...DEFAULT_CLIENT_SETTINGS,
   onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  // Without the picture T3 draws behind the name of a development server.
+  environmentIdentificationMode: "pill" as const,
 };
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
@@ -47,17 +59,33 @@ const find = (selector: string) => {
   return element;
 };
 const style = (selector: string) => getComputedStyle(find(selector));
-const SAID = '[data-message-role="user"] [data-user-message-bubble]';
+const SAID =
+  '[data-message-role="user"] > :not(:has([data-user-message-attribution])) > ' +
+  "[data-user-message-bubble]";
 const ANSWER = '[data-message-role="assistant"] .chat-markdown';
 
+// Each question is long and stands under another. The first of them was sent by T3 itself.
 function thread(turns: number) {
   const base = threadWithHistory("look", turns);
-  const long = "Compare the two again with both units open on the same day, and say who must agree.";
+  const long = "Compare the two again with both units open on one day, and say who must agree.";
+  const byT3 = { createdBy: "agent", creationSource: "server" } as const;
+  type Items = typeof base.items;
   return {
     ...base,
-    items: base.items.map((item) =>
-      item.type === "user_message" ? { ...item, text: `${item.text} ${long} ${long}` } : item,
-    ),
+    items: base.items.flatMap((item, index): Items => {
+      if (item.type !== "user_message") return [item];
+      const id = `${item.id}-before`;
+      return [
+        {
+          ...item,
+          ...(index === 0 ? byT3 : {}),
+          id: TurnItemId.make(id),
+          messageId: MessageId.make(id),
+          text: "A short one first.",
+        },
+        { ...item, ordinal: item.ordinal + 0.5, text: `${item.text} ${long} ${long}` },
+      ];
+    }),
   };
 }
 
@@ -91,13 +119,15 @@ it("draws the thread list and the conversation in light and dark", { timeout: 45
     // What the person said is a line across the page, not a bubble.
     const said = style(SAID);
     expect(said.borderInlineStartColor).toBe(rgb(c.copper));
-    expect(said.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(said.backgroundColor).toBe(rgb(c.paper));
     expect(find(SAID).offsetLeft).toBe(0);
     expect(style(ANSWER).fontFamily).toContain("Chirality Plex Serif");
     expect(style("[data-testid='composer-editor']").fontFamily).toContain("Chirality Plex Sans");
-    expect(style('[data-testid="sidebar-row-card"][aria-current]').boxShadow).toContain(
+    expect(style('[data-testid="sidebar-row-card"][aria-current]').backgroundImage).toContain(
       rgb(c.copper),
     );
+    await vi.waitFor(() => expect(faintWords(4.5).faint).toEqual([]));
+    expect(faintWords(4.5).words).toBeGreaterThan(20);
   }
 
   // The actions T3 keeps on a message and an answer are still there, by name and by keyboard.
@@ -107,16 +137,70 @@ it("draws the thread list and the conversation in light and dark", { timeout: 45
     (action.element() as HTMLElement).focus();
     expect(document.activeElement).toBe(action.element());
   }
-  // A long message leaves room for its time and, once pointed at, for its actions.
-  const row = find(SAID).closest<HTMLElement>("[data-message-role]")!;
-  const actions = [...row.querySelectorAll<HTMLElement>('[data-slot="button"]')];
-  expect(actions.length).toBeGreaterThan(1);
-  await userEvent.hover(row);
-  await vi.waitFor(() => expect(getComputedStyle(actions[0]!.parentElement!).opacity).toBe("1"));
-  const words = find(SAID).getBoundingClientRect();
-  expect(words.height).toBeGreaterThan(30);
-  for (const action of actions)
-    expect(action.getBoundingClientRect().left).toBeGreaterThanOrEqual(words.right);
+  // Each message keeps its actions beside its words and under the pointer, long or in a row.
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-message-role="user"]')];
+  expect(rows.length).toBeGreaterThan(2);
+  for (const row of rows) {
+    await userEvent.hover(row);
+    const actions = [...row.querySelectorAll("button")].filter((b) => b.offsetWidth > 0);
+    expect(actions.length).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(getComputedStyle(actions[0]!.parentElement!).opacity).toBe("1"));
+    const words = row.querySelector("[data-user-message-body]")!.getBoundingClientRect();
+    for (const action of actions) {
+      const { left, top, width, height } = action.getBoundingClientRect();
+      expect(left).toBeGreaterThanOrEqual(words.right);
+      const under = document.elementFromPoint(left + width / 2, top + height / 2);
+      expect(action.contains(under), action.getAttribute("aria-label")!).toBe(true);
+    }
+  }
+});
+
+it("leaves T3's states and places in the list and the details", { timeout: 45000 }, async () => {
+  using _environment = installFakeEnvironment([
+    thread(1),
+    threadWithHistory("other", 1),
+    threadWithHistory("third", 1),
+  ]);
+  const router = await openThread();
+  using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByText(/^look: question 0/)).toBeVisible();
+  setAppearanceMode("light");
+  const card = page.getByTestId("sidebar-row-card").filter({ hasText: "Thread other" });
+  await expect.element(card).toBeVisible();
+  const row = () => card.element() as HTMLElement;
+  const away = () => userEvent.hover(find("[data-chat-header]"));
+
+  // One of several threads selected.
+  await away();
+  const paint = () => read(getComputedStyle(row()).backgroundColor);
+  await vi.waitFor(() => expect(paint()).toEqual(read("transparent")));
+  await userEvent.click(row(), { modifiers: ["Meta"] });
+  await away();
+  await vi.waitFor(() => expect(paint()).toEqual(read(FOLIO.light.wash)));
+  useThreadSelectionStore.getState().clearSelection();
+
+  // The thread the keyboard is on.
+  await userEvent.keyboard("{Tab}");
+  row().focus();
+  expect(row().matches(":focus-visible")).toBe(true);
+  const shadow = () => getComputedStyle(row()).boxShadow;
+  const ring = () => / ?([^,]*\)|[^,]*) 0px 0px 0px 2px inset/.exec(shadow());
+  await vi.waitFor(() => expect(read(ring()![1]!)).toEqual(read(FOLIO.light.copper)));
+
+  // Details fill their side and still move down when T3 makes room above them.
+  await vi.waitFor(() => find('[data-thread-details-panel="inline"][data-docked]'));
+  const details = find('[data-thread-details-panel="inline"]');
+  const canvas = find("[data-chat-canvas]").getBoundingClientRect();
+  const place = () => details.getBoundingClientRect();
+  expect([place().top, place().right, place().bottom]).toEqual([
+    canvas.top,
+    canvas.right,
+    canvas.bottom,
+  ]);
+  details.style.top = `${Number.parseFloat(details.style.top) + 48}px`;
+  await vi.waitFor(() => expect(place().top).toBe(canvas.top + 48));
+  expect(place().bottom).toBe(canvas.bottom);
 });
 
 it("gives way to a theme and a font the person has chosen", { timeout: 45000 }, async () => {
@@ -171,5 +255,23 @@ it("gives way to a theme and a font the person has chosen", { timeout: 45000 }, 
 
   setTheme("system");
   await vi.waitFor(() => expect(values()).toEqual(folio));
+
+  // A theme of the person's own can give messages a surface and an ink of their own.
+  const own = installCustomTheme(
+    parseThemeFile({
+      version: THEME_FILE_VERSION,
+      name: "Ink",
+      appearance: "light",
+      colors: { canvas: "#ffffff", messageSurface: "#000000", messageForeground: "#ffffff" },
+    }),
+  );
+  try {
+    setTheme(own.id);
+    await vi.waitFor(() => expect(read(style(SAID).backgroundColor)).toEqual(read("#000000")));
+    expect(faintWords(4.5, find(SAID))).toMatchObject({ faint: [] });
+  } finally {
+    setTheme("system");
+    removeCustomTheme(own.id);
+  }
   expect(style(".ch-desk").backgroundColor).toBe(rgb(FOLIO.light.paper));
 });

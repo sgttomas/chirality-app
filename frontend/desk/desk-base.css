@@ -89,7 +89,7 @@
   justify-content: space-between;
 }
 .ch-desk :is(.ch-link, .ch-btn, .ch-select, .ch-tag) {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.4;
   font-weight: 530;
   text-decoration: none;
@@ -135,7 +135,7 @@
 }
 .ch-packet h4,
 .ch-recap h4 {
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.5;
   text-transform: uppercase;
   letter-spacing: 0.075em;
