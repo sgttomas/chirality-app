@@ -12,8 +12,9 @@ instrument. You can begin there without T3, an account or a network.
 
 ## Find a way to begin
 
-Open **Skills** in T3 Code or open the standalone file. The same
-workspace offers three starting points.
+Open **Skills** beside a conversation from the sidebar or by typing
+`/skills`, or open the standalone file. The same workspace offers three
+starting points.
 
 - **Develop my thinking** opens the method for exploring a question by
   changing one premise at a time.
@@ -35,11 +36,15 @@ Enter a request and one instruction to vary, then choose where the
 instruction goes on each side—left out, in the opening brief, in a
 separate file or after the first reply.
 
-- **Brief** combines your own steering with the method you
-  choose. Review the full text. **To draft** returns to an eligible
-  empty T3 composer. Check its destination and choose **Insert in draft**
-  or **Cancel**. Sending remains a separate action. **Copy** works even
-  when there is no eligible destination.
+- **Add to message** puts a skill in the message you are writing, beside
+  what you have already typed. While it is in the message, the button
+  reads **Remove from message** so you can take it out again, and nothing
+  sends by itself. If a skill is too long for a message, **Copy** still
+  works.
+- **Brief** combines your own steering with the method you choose. Read
+  it through, then **Add brief to message** puts it in your message (or
+  **To draft** from the standalone page asks before inserting it).
+  **Copy** works without a conversation.
 - **Observe** keeps observations with their inputs. **Save case**
   includes your private notes. Use **Open case** on Discover or Compare
   to return to it. Give a participant only the intended message and any

@@ -74,6 +74,9 @@ vi.mock("./SkillDesk", async () => {
 
 const composer = page.getByTestId("composer-editor");
 const skills = page.getByRole("link", { name: "Skills", exact: true });
+const skillsButton = page
+  .getByRole("navigation", { name: "Skills and workflows" })
+  .getByRole("button", { name: "Skills", exact: true });
 const review = page.getByRole("button", { name: "To draft", exact: true });
 const insert = page.getByRole("button", { name: "Insert in draft", exact: true });
 
@@ -110,7 +113,7 @@ for (const form of ["thread", "draft"] as const) {
     await using _app = await render(<AppRoot router={router} />, { router: false });
     await expect.element(composer).toBeVisible();
     const before = [...dispatchedCommands()];
-    await userEvent.click(skills);
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await expect.element(desk).toBeVisible();
     await expect.element(review).toBeVisible();
     expect(review.elements()).toHaveLength(1);
@@ -147,9 +150,9 @@ it(
     await userEvent.click(composer);
     await userEvent.keyboard("Keep this text");
     const before = [...dispatchedCommands()];
-    await userEvent.click(skills);
+    await userEvent.click(skillsButton);
     await expect.element(desk).toBeVisible();
-    expect(review.query()).toBeNull();
+    await expect.element(composer).toHaveTextContent("Keep this text");
     await userEvent.click(workflows);
     await expect.element(page.getByText("Workflows are off", { exact: true })).toBeVisible();
     expect(router.state.location.search.env).toBe(ENVIRONMENT_ID);
@@ -240,7 +243,7 @@ it(
     await using _app = await render(<AppRoot router={router} />, { router: false });
     await expect.element(composer).toBeVisible();
     const before = [...dispatchedCommands()];
-    await userEvent.click(skills);
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await userEvent.click(review);
     await expect.element(insert).toBeVisible();
     await router.navigate({ to: "/$environmentId/$threadId", params: other });
@@ -252,16 +255,17 @@ it(
     );
     await expect.element(composer).toBeVisible();
     expect(insert.query()).toBeNull();
-    await userEvent.click(skills);
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await userEvent.click(review);
     await expect.element(insert).toBeVisible();
     await userEvent.click(composer);
     await userEvent.keyboard("Intervening text");
     await userEvent.click(insert);
-    await expect
-      .element(page.getByText("Draft unavailable or changed. Copy the message from Skills."))
-      .toBeVisible();
-    expect(readComposerDraftPrompt(ref)).toBe("Intervening text");
+    await vi.waitFor(
+      () => expect(useComposerDraftStore.getState().getComposerDraft(ref)?.reviewComments).toHaveLength(1),
+      { timeout: 15_000 },
+    );
+    expect(readComposerDraftPrompt(ref)).toContain("Intervening text");
     expect(readComposerDraftPrompt(other)).toBe("");
     expect(readComposerDraftPrompt(remote)).toBe("");
     expect(
@@ -288,7 +292,7 @@ it(
     using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
     await using _app = await render(<AppRoot router={router} />, { router: false });
     await expect.element(composer).toBeVisible();
-    await userEvent.click(skills);
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await expect.element(review).toBeVisible();
     const file = new File(["caption"], "notes.txt", { type: "text/plain" });
     store.addFiles(
@@ -308,13 +312,12 @@ it(
     expect(readComposerDraftPrompt(draftId)).toBe("");
     await userEvent.click(review);
     await userEvent.click(insert);
-    await expect
-      .element(page.getByText("Draft unavailable or changed. Copy the message from Skills."))
-      .toBeVisible();
+    await vi.waitFor(() => expect(store.getComposerDraft(draftId)?.reviewComments).toHaveLength(1), {
+      timeout: 15_000,
+    });
     expect(store.getComposerDraft(draftId)?.files.map((item) => item.id)).toEqual(["notes"]);
-    expect(readComposerDraftPrompt(draftId)).toBe("");
     store.removeFile(draftId, "notes");
-    await userEvent.click(skills);
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await expect.element(review).toBeVisible();
     store.setDraftThreadContext(draftId, {
       projectRef: scopeProjectRef(EnvironmentId.make("other-machine"), PROJECT_ID),
@@ -323,7 +326,6 @@ it(
     await vi.waitFor(() => expect(review.query()).toBeNull());
     expect(router.state.location.pathname).toBe("/workflows");
     expect(insert.query()).toBeNull();
-    expect(readComposerDraftPrompt(draftId)).toBe("");
   },
 );
 
@@ -341,11 +343,8 @@ it(
     openCommandPalette({ query: "Open skills" });
     await userEvent.click(page.getByText("Open skills", { exact: true }));
     await expect.element(desk).toBeVisible();
-    expect(router.state.location.search.env).toBe(ENVIRONMENT_ID);
-    await userEvent.click(review);
-    const region = page.getByRole("region", { name: "Draft from Skills" });
-    await userEvent.click(region.getByRole("button", { name: "Cancel" }));
-    expect(insert.query()).toBeNull();
+    await expect.element(composer).toBeVisible();
+    expect(router.state.location.pathname).toBe("/" + ENVIRONMENT_ID + "/" + thread.id);
     expect(readComposerDraftPrompt(ref)).toBe("");
   },
 );
@@ -361,7 +360,7 @@ it(
     using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
     await using _app = await render(<AppRoot router={router} />, { router: false });
     await expect.element(composer).toBeVisible();
-    await userEvent.click(skills);
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await userEvent.click(review);
     await expect.element(insert).toBeVisible();
     const previous = localStorage.getItem(COMPOSER_DRAFT_STORAGE_KEY);
@@ -406,10 +405,11 @@ it(
     await expect.element(expand).toBeVisible();
     await userEvent.click(page.getByRole("button", { name: "Toggle main sidebar" }).first());
     const nav = page.getByRole("navigation", { name: "Skills and workflows" });
-    await userEvent.click(nav.getByRole("link", { name: "Skills", exact: true }));
+    await userEvent.click(nav.getByRole("button", { name: "Skills", exact: true }));
     await expect.element(desk).toBeVisible();
     await expect.element(nav).not.toBeInTheDocument();
-    await userEvent.click(page.getByRole("button", { name: "Back", exact: true }));
+    await userEvent.keyboard("{Escape}");
+    await expect.element(expand).toBeVisible();
     await userEvent.click(expand);
     await expect.element(composer).toBeVisible();
     expect(router.history.location.pathname).toBe(path);
@@ -499,7 +499,7 @@ for (const special of ["question", "queued edit"] as const) {
     const revision = readComposerDraftPrompt(queued);
     if (special === "queued edit") expect(revision).toContain("an edit in progress");
     const before = [...dispatchedCommands()];
-    await userEvent.click(skills);
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await expect.element(desk).toBeVisible();
     expect(review.query()).toBeNull();
     expect(insert.query()).toBeNull();

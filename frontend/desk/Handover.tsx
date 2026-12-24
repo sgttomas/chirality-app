@@ -69,7 +69,15 @@ export function TakePackage({ method }: { method: Method }) {
   );
 }
 
-export function FilePicker({ index, onOpen }: { index: number; onOpen: (skill: Skill) => void }) {
+export function FilePicker({
+  index,
+  onOpen,
+  panel = false,
+}: {
+  index: number;
+  onOpen: (skill: Skill) => void;
+  panel?: boolean;
+}) {
   const t = useDeskText();
   const [error, fail] = useState(false);
   const last = useRef(0);
@@ -113,6 +121,7 @@ export function FilePicker({ index, onOpen }: { index: number; onOpen: (skill: S
             onClick={() => fail(false)}
           >
             <X aria-hidden />
+            {panel ? t.close : null}
           </button>
         </div>
       )}
@@ -125,11 +134,13 @@ export function PrepareBrief({
   template,
   work,
   change,
+  panel = false,
 }: {
   skill: Skill;
   template: Template;
   work: SkillWork;
   change: (next: SkillWork) => void;
+  panel?: boolean;
 }) {
   const t = useDeskText();
   const message = brief(skill, template, work);
@@ -182,8 +193,8 @@ export function PrepareBrief({
               label={t.saveBrief}
             />
           )}
-          <CopyText body={message} label={t.copyBrief} primary />
-          <DraftAction text={message} />
+          <CopyText body={message} label={t.copyBrief} primary={!panel} />
+          <DraftAction text={message} brief />
         </div>
       </div>
       {unavailable && work.discarded && (

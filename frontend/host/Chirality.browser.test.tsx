@@ -53,7 +53,7 @@ it(
     const link = (name: string) => page.getByRole("link", { name, exact: true });
     await expect.element(composer).toBeVisible();
     const before = [...dispatchedCommands()];
-    await userEvent.click(link("Skills"));
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await expect
       .element(page.getByRole("heading", { name: "What would you like to do?" }))
       .toBeVisible();
@@ -108,7 +108,7 @@ it(
     expect(offer.element().textContent).not.toContain("Private finding");
     await userEvent.click(button("Cancel").last());
     expect(readComposerDraftPrompt(destination)).toBe("");
-    await userEvent.click(link("Skills"));
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await userEvent.click(button("Start blank"));
     await userEvent.click(button("Replace case"));
     await page.getByLabelText("The same request").fill("Private comparison only");
@@ -131,9 +131,9 @@ it(
     await expect.element(composer).toBeVisible();
     expect(composer.element().textContent?.slice(0, question.length)).toBe(question);
 
-    await userEvent.click(link("Skills"));
+    await router.navigate({ to: "/workflows", search: { skills: true, env: ENVIRONMENT_ID } });
     await expect.element(page.getByLabelText("Your steering")).toHaveValue(question);
-    expect(button("To draft").query()).toBeNull();
+    await expect.element(button("To draft")).toBeVisible();
     await userEvent.click(button("Read"));
     const pane = document.querySelector(".ch-content")!;
     pane.scrollTop = 160;

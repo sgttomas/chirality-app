@@ -1,4 +1,4 @@
-import { available, collection, find, framework, parseFramework, pick } from "./discovery";
+import { available, collection, find, framework, parseFramework, pick, searchSkills } from "./discovery";
 import { english } from "./deskLanguage";
 
 import { expect, it } from "vite-plus/test";
@@ -268,6 +268,119 @@ it("uses the current guide language without carrying a previous translation into
   ]);
   expect(find("入力と前提", collection, guides)).toEqual([pick("develop-a-method")]);
   expect(find("Vérifier les hypothèses", collection, available(english.guides))).toEqual([]);
+});
+
+it("falls back to closest matches with word forms and ignores weak words alone", () => {
+  const guides = available(english.guides);
+  // Exact hits stay exact and preserve their existing result set.
+  const exact = searchSkills("promised result", collection, guides);
+  expect(exact.kind).toBe("exact");
+  expect(exact.skills).toEqual([pick("exercise-the-system")]);
+
+  // Closest matches cap at 5 and handle morphological variants and everyday phrases.
+  for (const [query, expected] of [
+    ["compare options", "question-the-comparison"],
+    ["apples to apples", "question-the-comparison"],
+    ["not comparing the same thing", "question-the-comparison"],
+    ["option A or option B", "question-the-comparison"],
+    ["review a teammate's calculation", "conduct-independent-review"],
+    ["build an excel sizing sheet", "develop-an-instrument"],
+    ["find silent defaults in code", "discover-what-you-decided-for-me"],
+    ["write requirements for new product", "software-prd"],
+    ["check approved amendment is done", "audit-scope-closure"],
+    ["comparison of estimates", "question-the-comparison"],
+    ["automate multi-step approval", "create-workflow"],
+    ["specify interactive dashboard", "data-app-spec"],
+  ] as const) {
+    const outcome = searchSkills(query, collection, guides);
+    expect(outcome.kind, query).not.toBe("none");
+    expect(outcome.skills.length, query).toBeGreaterThan(0);
+    expect(outcome.skills.length, query).toBeLessThanOrEqual(5);
+    expect(
+      outcome.skills.slice(0, 3).map((s) => s.method.name),
+      query,
+    ).toContain(expected);
+  }
+
+  // Weak words alone and unrelated topics must return nothing.
+  for (const noise of [
+    "change desktop theme",
+    "make a sandwich",
+    "change a thing fast",
+    "use something better",
+    "pump",
+    "deploy container to production cluster",
+    "optimize slow postgres query",
+    "rebase branch and resolve conflicts",
+    "fix dark mode toggle bug",
+  ]) {
+    const outcome = searchSkills(noise, collection, guides);
+    expect(outcome, noise).toEqual({ kind: "none", skills: [] });
+  }
+
+  // Closest-match mode isolates local opened files from Library keywords.
+  const copy = fromMarkdown("local.md", "---\nname: question-the-comparison\n---\nLocal", 1);
+  const isolated = searchSkills("vendor bids versus quotes", [copy, ...collection], guides);
+  expect(isolated.kind).toBe("closest");
+  expect(isolated.skills.map((s) => s.method.name)).toContain("question-the-comparison");
+  expect(isolated.skills).not.toContain(copy);
+
+  // French inflection and unspaced CJK closest matches still work.
+  const [first, ...others] = english.guides.starts;
+  const intlGuides = available({
+    ...english.guides,
+    starts: [[first[0], "Approfondir ma réflexion", "Modifier une hypothèse."], ...others],
+    paths: [
+      [
+        "Calcul",
+        "Deux questions",
+        [["develop-a-method", "計算式はどの入力と前提に依存していますか？"]],
+      ],
+    ],
+  });
+  expect(searchSkills("Vérifier l'hypothèse", collection, intlGuides).skills).toContain(
+    pick(first[0]),
+  );
+  expect(searchSkills("入力と前提を比較", collection, intlGuides).skills).toContain(
+    pick("develop-a-method"),
+  );
+});
+
+it("keeps base exact search results and order across single words and unspaced phrases", () => {
+  const guides = available(english.guides);
+  for (const [query, expected] of [
+    ["numbers", ["exercise-the-system"]],
+    ["double", ["question-the-comparison"]],
+    ["match", ["question-the-comparison"]],
+    ["analysis", ["analysis-binding", "software-prd"]],
+    ["Excel", ["develop-an-instrument", "analysis-binding"]],
+    ["change desktop theme", []],
+  ] as const) {
+    const outcome = searchSkills(query, collection, guides);
+    expect(outcome.kind, query).toBe(expected.length ? "exact" : "none");
+    expect(outcome.skills.map((skill) => skill.method.name), query).toEqual(expected);
+  }
+  const jpGuides = available({
+    ...english.guides,
+    paths: [
+      [
+        "試験",
+        "説明",
+        [
+          ["develop-a-method", "計算式はどの入力と前提に依存していますか？"],
+          ["develop-my-thinking", "影響を与える入力と前提は何ですか？"],
+          ["conduct-independent-review", "すべての入力と前提を確認してください"],
+        ],
+      ],
+    ],
+  });
+  const outcome = searchSkills("入力と前提", collection, jpGuides);
+  expect(outcome.kind).toBe("exact");
+  expect(outcome.skills.map((s) => s.method.name)).toEqual([
+    "conduct-independent-review",
+    "develop-a-method",
+    "develop-my-thinking",
+  ]);
 });
 
 it("takes all twelve questions from the given matrix without assigning a skill to a cell", () => {
