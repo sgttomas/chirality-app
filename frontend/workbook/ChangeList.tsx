@@ -61,7 +61,7 @@ export function ChangeList(props: {
       className="@container flex max-h-[45%] min-h-0 shrink-0 flex-col border-t border-border bg-background"
     >
       <header className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 py-1 pl-3 pr-2 @lg:flex-nowrap">
-        <h2 className="min-w-0 flex-1 truncate text-xs font-medium">
+        <h2 className="min-w-0 flex-1 break-words text-xs font-medium">
           {gt`Compared with ${{ name: props.name }}`}
         </h2>
         {result && !empty ? (
