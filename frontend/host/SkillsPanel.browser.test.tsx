@@ -355,6 +355,8 @@ it(
     useRightPanelStore.getState().open(ref, "files");
     await userEvent.click(page.getByRole("button", { name: "Add panel surface", exact: true }));
     await see(page.getByRole("menuitem", { name: /Skills/ })).toBeVisible();
+    // The menu reads its keys once it has the focus, a moment after it appears.
+    await expect.poll(() => document.activeElement?.closest('[role="menu"]')).not.toBeNull();
     await userEvent.keyboard("k");
     const search = page.getByLabelText("Find a skill", { exact: true });
     await see(search).toBeVisible();
