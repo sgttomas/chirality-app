@@ -172,15 +172,18 @@ try {
     "pins the live end immediately",
     "shows Scroll to end after a text selection drag",
   ];
-  if (full)
+  if (full) {
+    const few = availableParallelism() < 8;
+    if (few) console.log("Not run on fewer than eight cores:\n- " + timed.join("\n- "));
     vp(
       "test",
       "run",
       "--project",
       "browser",
       "src/components/chat/MessagesTimeline.browser.test.tsx",
-      ...(availableParallelism() < 8 ? ["-t", `^(?!.*(${timed.join("|")}))`] : []),
+      ...(few ? ["-t", `^(?!.*(${timed.join("|")}))`] : []),
     );
+  }
   vp("build");
   run(web, process.execPath, "scripts/verify-eager-chunks.ts");
   run(web, process.execPath, "scripts/verify-built-boot.ts");
