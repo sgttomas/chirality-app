@@ -2,7 +2,14 @@
 
 ## 1. Purpose
 
-Chirality App is a general-purpose scratchpad for developing instruments,
+Chirality App is not software as a solution to your problems. It is
+software that enables you to build the solutions to your problems in a
+consistent and transparent and robust manner.
+
+App is not tied to any one field. The person brings theirs, and a
+product built on App can add its own.
+
+App is a general-purpose scratchpad for developing instruments,
 applications and the environment in which people make them. Its purpose
 is to extend people's practical freedom to conceive and undertake work,
 alone, with one another and with agents.
