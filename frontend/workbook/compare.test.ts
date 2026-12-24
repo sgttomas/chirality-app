@@ -80,8 +80,20 @@ describe("two versions of a workbook", () => {
     ]);
     expect(result.sheetsRenamed).toEqual([{ before: "Loads", after: "Load list" }]);
   });
-  it("goes by the viewer's own calculation, so a stale saved result does not show", async () => {
-    expect(await rows({}, { staleResult: true })).toEqual([]);
+  it("goes by the results each was saved with", async () => {
+    const saved = (flow: number, pumps: number) => ({
+      Basis: {
+        A4: "Peak flow",
+        B4: flow,
+        A9: "Duty pumps",
+        B9: { ...f("ROUNDUP(B4/50,0)"), saved: pumps },
+      },
+    });
+    // Saved under manual calculation, so its result does not follow from its input yet.
+    expect(list(await books(saved(90, 2), saved(155, 2)))).toEqual(["entered Basis!B4 90 > 155"]);
+    expect(list(await books(saved(155, 2), saved(155, 4)))).toEqual([
+      "calculated Basis!B9 =ROUNDUP(B4/50,0) 2 > =ROUNDUP(B4/50,0) 4",
+    ]);
   });
   it("leaves formatting alone", async () => {
     expect(await rows({}, { moreDecimals: true })).toEqual([]);

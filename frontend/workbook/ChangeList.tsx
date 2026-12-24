@@ -14,6 +14,8 @@ const SHOWN = 500;
 
 export function ChangeList(props: {
   readonly comparison: Exclude<Comparison, { state: "off" }>;
+  /** The other workbook, with its save date. */
+  readonly name: string;
   readonly selected: { readonly sheet: string; readonly row: number; readonly col: number } | null;
   readonly onOpen: (change: CellChange) => void;
   readonly onQuote: () => Promise<boolean>;
@@ -60,7 +62,7 @@ export function ChangeList(props: {
     >
       <header className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 py-1 pl-3 pr-2 @lg:flex-nowrap">
         <h2 className="min-w-0 flex-1 truncate text-xs font-medium">
-          {gt`Compared with ${{ name: comparison.name }}`}
+          {gt`Compared with ${{ name: props.name }}`}
         </h2>
         {result && !empty ? (
           <div className="order-last -ml-2 w-full @lg:order-none @lg:ml-0 @lg:w-auto">
@@ -77,11 +79,11 @@ export function ChangeList(props: {
         </div>
       ) : comparison.state === "failed" ? (
         <p role="alert" className="px-3 pb-3 text-xs text-destructive">
-          {gt`${{ name: comparison.name }} could not be compared.`}
+          {gt`${{ name: props.name }} could not be compared.`}
         </p>
       ) : comparison.state === "partial" ? (
         <p role="alert" className="px-3 pb-3 text-xs text-destructive">
-          {gt`T3 can read only part of ${{ name: comparison.name }}, so it was not compared.`}
+          {gt`T3 can read only part of ${{ name: props.name }}, so it was not compared.`}
         </p>
       ) : empty ? (
         <p className="px-3 pb-3 text-xs text-muted-foreground">{gt`No cells differ.`}</p>
