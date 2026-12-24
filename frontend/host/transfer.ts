@@ -271,6 +271,7 @@ function projectedMessageLength(
 export function addQuoteToComposer(
   target: ScopedThreadRef | DraftId,
   offer: DraftOffer,
+  livePrompt?: string,
 ): AddOfferResult {
   if (offer.text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS) {
     return {
@@ -291,7 +292,7 @@ export function addQuoteToComposer(
     };
   }
   const store = useComposerDraftStore.getState();
-  const prompt = store.getComposerDraft(target)?.prompt ?? "";
+  const prompt = livePrompt ?? store.getComposerDraft(target)?.prompt ?? "";
   const nextPrompt = appendInlineContextReference(prompt, reviewCommentContextReference(comment));
   const totalLength = projectedMessageLength(target, nextPrompt, comment);
   if (totalLength > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
@@ -344,10 +345,10 @@ export async function addOfferToComposer(input: {
   ) {
     return { ok: false, reason: "unavailable" };
   }
+  const livePrompt = composer.current!.readSnapshot().value;
   if (matchesProvider && skill) {
     const tag = `$${skill.name} `;
-    const livePrompt = composer.current!.readSnapshot().value;
-    const totalLength = projectedMessageLength(target, `${livePrompt}${tag}`);
+    const totalLength = projectedMessageLength(target, `${livePrompt} ${tag}`);
     if (totalLength > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
       return {
         ok: false,
@@ -359,16 +360,23 @@ export async function addOfferToComposer(input: {
     const inserted = composer.current!.insertTextAtEnd(tag, { ensureLeadingBoundary: true });
     return inserted ? { ok: true, mode: "tag" } : { ok: false, reason: "unavailable" };
   }
-  return addQuoteToComposer(target, offer);
+  return addQuoteToComposer(target, offer, livePrompt);
 }
 
-const skillsSearchCounts = new Map<string, number>();
+let nextSkillsSearchId = 0;
+const pendingSkillsSearch = new Map<string, number>();
 const skillsSearchListeners = new Set<() => void>();
 
 export function openSkillsPanelAtSearch(ref: ScopedThreadRef) {
   const key = scopedThreadKey(ref);
-  skillsSearchCounts.set(key, (skillsSearchCounts.get(key) ?? 0) + 1);
+  pendingSkillsSearch.set(key, ++nextSkillsSearchId);
   useRightPanelStore.getState().open(ref, "skills");
+  for (const notify of skillsSearchListeners) notify();
+}
+
+export function consumeSkillsSearchSignal(threadKey: string, seen: number) {
+  if (pendingSkillsSearch.get(threadKey) !== seen) return;
+  pendingSkillsSearch.delete(threadKey);
   for (const notify of skillsSearchListeners) notify();
 }
 
@@ -380,7 +388,7 @@ export function useSkillsSearchSignal(threadKey: string): number {
         skillsSearchListeners.delete(notify);
       };
     },
-    () => skillsSearchCounts.get(threadKey) ?? 0,
+    () => pendingSkillsSearch.get(threadKey) ?? 0,
   );
 }
 

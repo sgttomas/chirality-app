@@ -51,10 +51,12 @@ export function SkillDesk({
   standalone = false,
   panel = false,
   searchSignal = 0,
+  onSearchHandled,
 }: {
   standalone?: boolean;
   panel?: boolean;
   searchSignal?: number;
+  onSearchHandled?: () => void;
 }) {
   const t = useDeskText();
   const [dark, toggle] = useDeskTheme(standalone);
@@ -143,16 +145,16 @@ export function SkillDesk({
     search("");
     setSearching(false);
   };
-  const lastSearchSignal = useRef(0);
   useEffect(() => {
-    if (!panel || searchSignal <= 0 || searchSignal === lastSearchSignal.current) return;
-    lastSearchSignal.current = searchSignal;
+    if (!panel || searchSignal <= 0) return;
     jump("index");
     move([]);
     setSearching(false);
     search("");
+    onSearchHandled?.();
     requestAnimationFrame(() => finder.current?.focus({ preventScroll: true }));
-  }, [panel, searchSignal, jump, move, setSearching, search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panel, searchSignal]);
   useEffect(() => {
     if (panel && !skill) finder.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,7 +179,7 @@ export function SkillDesk({
           e.preventDefault();
           if (query) clear();
           else finder.current?.blur();
-        } else if (!input && (stack.length || view !== "discover")) {
+        } else if (!input && (stack.length || view !== (panel ? "index" : "discover"))) {
           e.preventDefault();
           back();
         }

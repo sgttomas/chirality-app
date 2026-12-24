@@ -7,15 +7,17 @@ import { SkillDesk } from "./SkillDesk";
 export function WebSkillDesk({
   panel = false,
   searchSignal = 0,
+  onSearchHandled,
 }: {
   panel?: boolean;
   searchSignal?: number;
+  onSearchHandled?: () => void;
 }) {
   const gt = useGT();
   const text = deskLanguage(gt);
   return (
     <DeskText.Provider value={text}>
-      <SkillDesk panel={panel} searchSignal={searchSignal} />
+      <SkillDesk panel={panel} searchSignal={searchSignal} onSearchHandled={onSearchHandled} />
     </DeskText.Provider>
   );
 }

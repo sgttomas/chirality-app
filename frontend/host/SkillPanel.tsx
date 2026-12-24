@@ -7,7 +7,12 @@ import type { DraftId } from "../composerDraftStore";
 import { useRightPanelStore } from "../rightPanelStore";
 import { AddToMessage } from "./AddToMessage";
 import { DraftContext, type DraftOffer } from "./DraftAction";
-import { addOfferToComposer, readDestination, useSkillsSearchSignal } from "./transfer";
+import {
+  addOfferToComposer,
+  consumeSkillsSearchSignal,
+  readDestination,
+  useSkillsSearchSignal,
+} from "./transfer";
 import { WebSkillDesk } from "./WebSkillDesk";
 
 interface SkillPanelTarget {
@@ -105,7 +110,11 @@ export default function SkillPanel(props: SkillPanelTarget) {
         </div>
       )}
       <DraftContext.Provider value={Action}>
-        <WebSkillDesk panel searchSignal={searchSignal} />
+        <WebSkillDesk
+          panel
+          searchSignal={searchSignal}
+          onSearchHandled={() => consumeSkillsSearchSignal(threadKey, searchSignal)}
+        />
       </DraftContext.Provider>
     </div>
   );

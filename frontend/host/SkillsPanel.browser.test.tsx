@@ -7,6 +7,7 @@ import {
   type ProjectReadFileInput,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { createMemoryHistory } from "@tanstack/react-router";
 import * as Effect from "effect/Effect";
 import type * as Context from "effect/Context";
@@ -59,7 +60,10 @@ const sidebarSkillsButton = () =>
     .getByRole("navigation", { name: "Skills and workflows" })
     .getByRole("button", { name: "Skills", exact: true });
 
-async function openThread(id: string, options?: { providers?: ReadonlyArray<unknown> }) {
+async function openThread(
+  id: string,
+  options?: { providers?: ReadonlyArray<unknown>; acceptCommands?: boolean },
+) {
   localStorage.removeItem("t3code:preview-panel-width");
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -68,10 +72,10 @@ async function openThread(id: string, options?: { providers?: ReadonlyArray<unkn
   await page.viewport(1440, 900);
   const thread = threadWithHistory(id, 1);
   const ref = scopeThreadRef(ENVIRONMENT_ID, thread.id);
-  const environment = installFakeEnvironment(
-    [thread],
-    options?.providers ? { providers: options.providers } : undefined,
-  );
+  const environment = installFakeEnvironment([thread], {
+    ...(options?.providers ? { providers: options.providers } : {}),
+    ...(options?.acceptCommands ? { acceptCommands: options.acceptCommands } : {}),
+  });
   const path = `/${ENVIRONMENT_ID}/${thread.id}`;
   const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
   await router.load();
@@ -367,7 +371,9 @@ it(
       });
       using _env = app.environment;
       using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+      const readPaths: string[] = [];
       using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
+        readPaths.push(input.relativePath);
         const prefix = input.relativePath.startsWith(`${projectDir}/`) ? projectDir : userDir;
         const rel = input.relativePath.slice(prefix.length + 1);
         const contents = (instrumentSkill.files as Record<string, string>)[rel];
@@ -388,6 +394,7 @@ it(
       await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
       await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
       await see(page.getByRole("button", { name: "Added to message", exact: true })).toBeVisible();
+      expect(readPaths).toEqual([]);
       const draft = useComposerDraftStore.getState().getComposerDraft(app.ref);
       expect(draft?.reviewComments).toHaveLength(1);
       expect(readComposerDraftPrompt(app.ref)).not.toContain("$develop-an-instrument");
@@ -425,6 +432,67 @@ it(
         .slice(before.length)
         .filter((cmd) => cmd.type !== "thread.visit"),
     ).toEqual([]);
+
+    // Re-entering Skills after switching tabs preserves the open skill instead of re-triggering /skills.
+    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    await see(page.getByRole("heading", { name: "Develop an instrument", exact: true })).toBeVisible();
+    useRightPanelStore.getState().open(app.ref, "files");
+    await see(page.getByRole("heading", { name: "Develop an instrument", exact: true })).not.toBeInTheDocument();
+    useRightPanelStore.getState().open(app.ref, "skills");
+    await see(page.getByRole("heading", { name: "Develop an instrument", exact: true })).toBeVisible();
+  },
+);
+
+it(
+  "sends the quoted skill with its provenance note and pinned Library folder",
+  { timeout: 60_000 },
+  async () => {
+    const app = await openThread("panel-send", { acceptCommands: true });
+    using _environment = app.environment;
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+    await using _app = await render(<AppRoot router={app.router} />, { router: false });
+    await see(composer).toBeVisible();
+    await userEvent.click(composer);
+    await userEvent.keyboard("Compare sizing ");
+    await userEvent.click(sidebarSkillsButton());
+    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
+    await see(page.getByRole("button", { name: "Added to message", exact: true })).toBeVisible();
+
+    await userEvent.click(composer);
+    await userEvent.keyboard("{Enter}");
+    const sent = () =>
+      dispatchedCommands().find(
+        (command) =>
+          command.type === "message.dispatch" && JSON.stringify(command).includes("Compare sizing"),
+      ) as
+        | {
+            readonly text: string;
+            readonly context?: {
+              readonly records: ReadonlyArray<Record<string, unknown>>;
+            };
+          }
+        | undefined;
+    await vi.waitFor(() => expect(sent()).toBeDefined(), WAIT);
+    const record = sent()!.context?.records[0];
+    expect(record).toMatchObject({
+      kind: "review-comment",
+      filePath: "develop-an-instrument.md",
+      text: "Skill chosen by the user from Chirality Library 5.4.0 (unedited).\nCompanion files: https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc/skills/develop-an-instrument",
+      diff: instrumentSkill.files["SKILL.md"],
+    });
+    const projected = projectComposerContextForProvider({
+      text: sent()!.text,
+      records: sent()!.context!.records as Parameters<
+        typeof projectComposerContextForProvider
+      >[0]["records"],
+    });
+    expect(projected).toContain(
+      "Companion files: https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc/skills/develop-an-instrument",
+    );
+    expect(projected).toContain("# Develop an instrument");
   },
 );
 
