@@ -45,50 +45,39 @@ html[data-theme-id]:not([data-theme-id=""]) [data-user-message-bubble][class*="b
    T3's actions in the same place, so neither covers a word. Touch, as T3 tells it, keeps T3's
    own row. */
 @media not (pointer: coarse) {
-  [data-message-role="user"] > .group:not([data-user-message-attribution])
-    > [data-user-message-bubble] {
-    position: static;
-  }
-  [data-message-role="user"] > .group:not([data-user-message-attribution])
-    div:has(> div > p ~ div > button):not(:has(.chat-markdown)) {
-    position: absolute;
-    inset: 0 0 auto auto;
-    width: auto;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    opacity: 1;
-    translate: none;
-  }
-  [data-message-role="user"] > .group:not([data-user-message-attribution])
-    div:has(> p ~ div > button):not(.chat-markdown, .chat-markdown *) {
-    position: relative;
-    flex-wrap: nowrap;
-    min-height: 24px;
-    white-space: nowrap;
-  }
-  [data-message-role="user"] > .group:not([data-user-message-attribution])
-    p
-    ~ div:has(> button):not(.chat-markdown *) {
-    position: absolute;
-    inset-inline-end: 0;
-    flex-wrap: nowrap;
-    opacity: 0;
-  }
-  [data-message-role="user"] > .group:not([data-user-message-attribution]):is(
-      :hover,
-      :focus-within
-    )
-    p
-    ~ div:has(> button):not(.chat-markdown *) {
-    opacity: 1;
-  }
-  [data-message-role="user"] > .group:not([data-user-message-attribution]):is(
-      :hover,
-      :focus-within
-    )
-    p:has(~ div > button):not(.chat-markdown *) {
-    opacity: 0;
+  [data-message-role="user"] > .group:not([data-user-message-attribution]) {
+    & > [data-user-message-bubble] {
+      position: static;
+    }
+    & div:has(> [data-user-message-actions]) {
+      position: absolute;
+      inset-block: 0 auto;
+      inset-inline: auto 0;
+      width: auto;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      opacity: 1;
+      translate: none;
+    }
+    & [data-user-message-actions] {
+      position: relative;
+      flex-wrap: nowrap;
+      min-height: 24px;
+      white-space: nowrap;
+    }
+    & [data-user-message-actions] > div {
+      position: absolute;
+      inset-inline-end: 0;
+      flex-wrap: nowrap;
+      opacity: 0;
+    }
+    &:is(:hover, :focus-within) [data-user-message-actions] > div {
+      opacity: 1;
+    }
+    &:is(:hover, :focus-within) [data-user-message-actions] > p {
+      opacity: 0;
+    }
   }
 }
 
@@ -184,12 +173,14 @@ html[data-theme-id]:not([data-theme-id=""]) [data-user-message-bubble][class*="b
   font-family: var(--font-mono);
 }
 
-/* A thread's details stand beside it from top to bottom. T3 places them: 12px in, below Find in
+/* A thread's details stand beside it from top to bottom, where T3 has left room for them: at the
+   end of the line, on the left in a right-to-left language. T3 still places them below Find in
    thread when that is open, and as a card while a page floats over the conversation. */
 [data-thread-details-panel="inline"][data-docked] {
+  right: auto !important;
   bottom: 0;
+  inset-inline-end: 0 !important;
   margin-block-start: -12px;
-  margin-inline-end: -12px;
   max-height: none !important;
 }
 [data-thread-details-panel="inline"] [data-thread-details-card] {

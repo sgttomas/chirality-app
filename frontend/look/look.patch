@@ -77,13 +77,14 @@ diff --git a/apps/web/src/components/ProjectMonogram.tsx b/apps/web/src/componen
 diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/components/Sidebar.browser.test.tsx
 --- a/apps/web/src/components/Sidebar.browser.test.tsx
 +++ b/apps/web/src/components/Sidebar.browser.test.tsx
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  import appCss from "../index.css?inline";
 +import lookCss from "../chirality/look.css?inline";
++import { faintWords } from "../chirality/contrast";
  import {
    createMemoryHistory,
    createRootRoute,
-@@ -164,7 +165,7 @@ describe("sidebar header new thread", () => {
+@@ -164,7 +166,7 @@ describe("sidebar header new thread", () => {
  it("hides and restores an environment's threads and drafts from the project picker", async () => {
    using stack = new DisposableStack();
    const style = document.createElement("style");
@@ -92,7 +93,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
    document.head.append(style);
    stack.defer(() => style.remove());
    const ui = useUiStateStore.getState();
-@@ -359,7 +360,7 @@ describe("sidebar render isolation", () => {
+@@ -359,7 +361,7 @@ describe("sidebar render isolation", () => {
    it("virtualizes a large projects menu, isolates thread rows, and defers offscreen and flyby favicons", async () => {
      using stack = new DisposableStack();
      const style = document.createElement("style");
@@ -101,12 +102,31 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
      document.head.append(style);
      stack.defer(() => style.remove());
  
-@@ -950,13 +951,13 @@ describe("sidebar thread card layout", () => {
+@@ -950,13 +952,32 @@ describe("sidebar thread card layout", () => {
    const RUNNING_TERMINALS = ["term-1"];
    // Heights per thread state, in the order above, including the li's py-0.5.
    it.each([
 -    { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
 +    { name: "default", layout: {}, heights: [64, 64, 64, 64, 64] },
++    {
++      name: "an icon beside the time",
++      layout: {
++        top: ["title"],
++        middle: ["projectIcon", "time"],
++        bottom: [],
++        hidden: [
++          "projectName",
++          "branch",
++          "environment",
++          "terminals",
++          "subagents",
++          "pullRequest",
++          "issues",
++          "agents",
++        ],
++      },
++      heights: [64, 64, 64, 64, 64],
++    },
      // Heights are measured back at the 16px default, so the card must scale with its contents.
      {
        name: "default, 20px interface font",
@@ -117,7 +137,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
      },
      {
        name: "everything on one line",
-@@ -1142,7 +1143,7 @@ describe("sidebar thread card layout", () => {
+@@ -1142,7 +1163,7 @@ describe("sidebar thread card layout", () => {
        root.style.fontSize = previousFontSize;
      });
      const style = document.createElement("style");
@@ -126,6 +146,18 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
      document.head.append(style);
      stack.defer(() => style.remove());
      const previousSettings = getClientSettings();
+@@ -1272,6 +1293,11 @@ describe("sidebar thread card layout", () => {
+         ("reserved" in row ? row.reserved : heights)[index],
+       );
+       expect(overflowingParts(card), state).toEqual([]);
++      // Only the row nobody has arranged leaves out the initials T3 makes from the name.
++      const icon = card.querySelector<HTMLElement>('[data-slot="project-monogram"]');
++      if (icon) expect(icon.offsetWidth > 0, state).toBe(Object.keys(row.layout).length > 0);
++      if (row.name === "default")
++        await expect.poll(() => faintWords(4.5, item).faint, { message: state }).toEqual([]);
+       const issueKey = card.querySelector<HTMLElement>(
+         '[aria-label^="Issue ABCDE-1234"] span > span',
+       );
 diff --git a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
 --- a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
 +++ b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
@@ -168,6 +200,17 @@ diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/c
          >
            {card}
          </aside>
+diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+--- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
++++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+@@ -1067,6 +1067,7 @@ function UserTimelineRow({
+   const floatActions = row.groupedWithNext === true && !coarsePointer;
+   const messageActions = (
+     <div
++      data-user-message-actions=""
+       className={cn(
+         "flex items-center justify-end gap-x-2 gap-y-0.5",
+         floatActions ? "flex-wrap" : "shrink-0",
 diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web/src/components/settings/ThemePreviewCircles.tsx
 --- a/apps/web/src/components/settings/ThemePreviewCircles.tsx
 +++ b/apps/web/src/components/settings/ThemePreviewCircles.tsx
@@ -223,6 +266,25 @@ diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web
      })),
    },
  ];
+diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+--- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+@@ -161,6 +161,7 @@ import {
+ } from "./SidebarThreadHostPressure";
+ import { MiddleTruncate } from "../ui/middle-truncate";
+ import {
++  isDefaultSidebarRowLayout,
+   resolveSidebarRowLines,
+   sidebarRowItemFlexClassName,
+   type SidebarRowItemId,
+@@ -1654,6 +1655,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+       case "projectName":
+         return props.projectDisplayName ? (
+           <span
++            data-default-row-project={isDefaultSidebarRowLayout(props.layout) ? "" : undefined}
+             className={cn(
+               "truncate font-normal text-secondary-label text-xs",
+               sidebarRowItemFlexClassName(token, titleStretches),
 diff --git a/apps/web/src/components/sidebar/sidebarRowLayout.ts b/apps/web/src/components/sidebar/sidebarRowLayout.ts
 --- a/apps/web/src/components/sidebar/sidebarRowLayout.ts
 +++ b/apps/web/src/components/sidebar/sidebarRowLayout.ts

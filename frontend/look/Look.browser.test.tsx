@@ -64,11 +64,19 @@ const SAID =
   "[data-user-message-bubble]";
 const ANSWER = '[data-message-role="assistant"] .chat-markdown';
 
-// Each question is long and stands under another. The first of them was sent by T3 itself.
+// Each question is long and stands under another. The first of them was sent by T3 itself, with
+// more files than it shows at once.
 function thread(turns: number) {
   const base = threadWithHistory("look", turns);
   const long = "Compare the two again with both units open on one day, and say who must agree.";
-  const byT3 = { createdBy: "agent", creationSource: "server" } as const;
+  const attachments = Array.from({ length: 5 }, (_, at) => ({
+    type: "file" as const,
+    id: `calc-${at}`,
+    name: `calc-${at}.txt`,
+    mimeType: "text/plain",
+    sizeBytes: 100,
+  }));
+  const byT3 = { createdBy: "agent", creationSource: "server", attachments } as const;
   type Items = typeof base.items;
   return {
     ...base,
@@ -137,22 +145,51 @@ it("draws the thread list and the conversation in light and dark", { timeout: 45
     (action.element() as HTMLElement).focus();
     expect(document.activeElement).toBe(action.element());
   }
-  // Each message keeps its actions beside its words and under the pointer, long or in a row.
+  // Each message keeps its actions in its own row, beside its words and under the pointer, long
+  // or in a row and in either direction.
   const rows = [...document.querySelectorAll<HTMLElement>('[data-message-role="user"]')];
   expect(rows.length).toBeGreaterThan(2);
-  for (const row of rows) {
-    await userEvent.hover(row);
-    const actions = [...row.querySelectorAll("button")].filter((b) => b.offsetWidth > 0);
-    expect(actions.length).toBeGreaterThan(0);
-    await vi.waitFor(() => expect(getComputedStyle(actions[0]!.parentElement!).opacity).toBe("1"));
-    const words = row.querySelector("[data-user-message-body]")!.getBoundingClientRect();
-    for (const action of actions) {
-      const { left, top, width, height } = action.getBoundingClientRect();
-      expect(left).toBeGreaterThanOrEqual(words.right);
-      const under = document.elementFromPoint(left + width / 2, top + height / 2);
-      expect(action.contains(under), action.getAttribute("aria-label")!).toBe(true);
+  const apart = (a: DOMRect, b: DOMRect) =>
+    a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+  using _direction = { [Symbol.dispose]: () => document.documentElement.removeAttribute("dir") };
+  for (const direction of ["ltr", "rtl"]) {
+    document.documentElement.dir = direction;
+    for (const row of rows) {
+      await userEvent.hover(row.querySelector("[data-user-message-body]")!);
+      const actions = [
+        ...row.querySelectorAll<HTMLElement>("[data-user-message-actions] button"),
+      ].filter((button) => button.offsetWidth > 0);
+      expect(actions.length).toBeGreaterThan(0);
+      await vi.waitFor(() =>
+        expect(getComputedStyle(actions[0]!.parentElement!).opacity).toBe("1"),
+      );
+      actions[0]!.scrollIntoView({ block: "nearest" });
+      const words = row.querySelector("[data-user-message-bubble]")!.getBoundingClientRect();
+      const lane = row.getBoundingClientRect();
+      for (const action of actions) {
+        const name = `${direction}: ${action.getAttribute("aria-label")}`;
+        const box = action.getBoundingClientRect();
+        expect(apart(box, words), name).toBe(true);
+        expect(box.top, name).toBeGreaterThanOrEqual(lane.top);
+        expect(box.bottom, name).toBeLessThanOrEqual(lane.bottom);
+        const under = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        );
+        expect(action.contains(under), name).toBe(true);
+      }
     }
   }
+  // The files on a message T3 sent stay in view above its words, with who sent it.
+  const more = page.getByRole("button", { name: /Show 2 more/ });
+  await expect.element(more).toBeVisible();
+  const sent = more.element().closest<HTMLElement>('[data-message-role="user"]')!;
+  const files = more.element().parentElement!;
+  expect(getComputedStyle(files).opacity).toBe("1");
+  expect(files.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    sent.querySelector("[data-user-message-body]")!.getBoundingClientRect().top,
+  );
+  expect(sent.textContent).toContain("Sent by T3 Code");
 });
 
 it("leaves T3's states and places in the list and the details", { timeout: 45000 }, async () => {

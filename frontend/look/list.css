@@ -21,13 +21,11 @@ nav[aria-label="Skills and workflows"] {
   padding: 0;
 }
 
-/* Beside a project's name, the initials T3 makes from it say nothing more. Alone they are its
-   name, and an icon or initials that someone chose always stay. */
+/* Beside a project's name, the initials T3 makes from it say nothing more. An icon or initials
+   that someone chose always stay, and so does everything in a row that someone arranged. */
 [data-chat-header] [data-slot="project-monogram"][data-generated],
 [data-sidebar-row]
-  [data-slot="project-monogram"][data-generated]:has(
-    + [class~="truncate"][class~="text-secondary-label"]
-  ) {
+  [data-slot="project-monogram"][data-generated]:has(+ [data-default-row-project]) {
   display: none;
 }
 [data-testid="sidebar-row-card"] {
@@ -42,7 +40,7 @@ nav[aria-label="Skills and workflows"] {
   --contrast-sidebar-border: transparent;
   background:
     linear-gradient(var(--ring), var(--ring)) left / 2px 100% no-repeat,
-    linear-gradient(90deg, var(--sidebar-row-active), var(--sidebar));
+    linear-gradient(90deg, var(--sidebar-row-active), var(--sidebar)) var(--sidebar-row-active);
 }
 [dir="rtl"] [data-testid="sidebar-row-card"][aria-current] {
   background-position: right, 0 0;

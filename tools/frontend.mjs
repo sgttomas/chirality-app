@@ -10,7 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 
 import upstream from "../frontend/upstream.json" with { type: "json" };
@@ -156,7 +156,6 @@ try {
           "src/components/Sidebar.browser.test.tsx",
           "src/components/AppSidebarLayout.browser.test.tsx",
           "src/components/ChatView.browser.test.tsx",
-          "src/components/chat/MessagesTimeline.browser.test.tsx",
           "src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx",
           "src/components/CommandPalette.browser.test.tsx",
           "src/components/RightPanelTabs.browser.test.tsx",
@@ -165,6 +164,23 @@ try {
         ]
       : []),
   );
+  // T3's conversation tests. Four of them time a scroll. T3 runs them on eight
+  // cores. On fewer they miss frames with the look and without it, so they run only there.
+  const timed = [
+    "stays at the end when a shorter question",
+    "keeps following a streaming turn after a heading",
+    "pins the live end immediately",
+    "shows Scroll to end after a text selection drag",
+  ];
+  if (full)
+    vp(
+      "test",
+      "run",
+      "--project",
+      "browser",
+      "src/components/chat/MessagesTimeline.browser.test.tsx",
+      ...(availableParallelism() < 8 ? ["-t", `^(?!.*(${timed.join("|")}))`] : []),
+    );
   vp("build");
   run(web, process.execPath, "scripts/verify-eager-chunks.ts");
   run(web, process.execPath, "scripts/verify-built-boot.ts");

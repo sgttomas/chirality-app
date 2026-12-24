@@ -38,7 +38,7 @@ it("keeps initials someone chose, and generated ones that stand alone", async ()
     faviconPath: null,
   };
   const chosen = { kind: "monogram", text: "QA", color: "blue" } as const;
-  const name = <span className="truncate text-secondary-label">demo</span>;
+  const name = <span data-default-row-project="">demo</span>;
   await using screen = await render(
     <>
       <div data-sidebar-row="chosen">
@@ -51,6 +51,7 @@ it("keeps initials someone chose, and generated ones that stand alone", async ()
       </div>
       <div data-sidebar-row="alone">
         <ProjectFavicon project={{ ...project, projectIcon: null }} />
+        <span className="truncate text-secondary-label">2h</span>
       </div>
     </>,
   );

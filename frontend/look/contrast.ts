@@ -32,40 +32,60 @@ function luminance(colour: Colour): number {
   return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
 }
 
-/** Every visible word below the ratio, with the ratio it has, but not controls that are off. */
+/** Every visible word below the ratio, with the ratio it has, whatever is faded or switched off. */
 export function faintWords(
   ratio: number,
   within: Element = document.body,
 ): { readonly words: number; readonly faint: string[] } {
   const page = read(getComputedStyle(document.documentElement).getPropertyValue("--background"));
-  const nodes = document.createTreeWalker(within, NodeFilter.SHOW_TEXT);
   const faint: string[] = [];
   let words = 0;
-  while (nodes.nextNode()) {
-    const text = nodes.currentNode.textContent?.trim();
-    const element = nodes.currentNode.parentElement;
-    if (!text || !element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-      continue;
-    if (element.closest(".sr-only, [inert], :disabled, [aria-disabled='true']")) continue;
-    const range = document.createRange();
-    range.selectNodeContents(nodes.currentNode);
-    if (range.getBoundingClientRect().width < 2) continue;
-    let opacity = 1;
+
+  const measure = (text: string, element: Element, colour: string) => {
+    let ink = read(colour);
+    // Words T3 paints with a moving gradient have no colour of their own.
+    if (ink[3] === 0) return;
     let surface: Colour = [0, 0, 0, 0];
+    // An element fades its words and what they stand on together, over whatever is behind it.
     for (let at: Element | null = element; at; at = at.parentElement) {
       const style = getComputedStyle(at);
-      opacity *= Number(style.opacity);
-      surface = over(surface, read(style.backgroundColor));
+      const behind = read(style.backgroundColor);
+      const fade = ([red, green, blue, alpha]: Colour): Colour => [
+        red,
+        green,
+        blue,
+        alpha * Number(style.opacity),
+      ];
+      ink = fade(over(ink, behind));
+      surface = fade(over(surface, behind));
     }
-    surface = over(surface, page);
-    const [red, green, blue, alpha] = read(getComputedStyle(element).color);
-    // Words T3 paints with a moving gradient have no colour of their own.
-    if (alpha === 0) continue;
-    const ink = over([red, green, blue, alpha * opacity], surface);
-    const [low, high] = [luminance(ink), luminance(surface)].toSorted((a, b) => a - b);
+    const [low, high] = [luminance(over(ink, page)), luminance(over(surface, page))].toSorted(
+      (a, b) => a - b,
+    );
     const found = (high! + 0.05) / (low! + 0.05);
     words += 1;
     if (found < ratio) faint.push(`${text.slice(0, 40)}: ${found.toFixed(2)}`);
+  };
+
+  const seen = (element: Element) =>
+    element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const nodes = document.createTreeWalker(within, NodeFilter.SHOW_TEXT);
+  while (nodes.nextNode()) {
+    const text = nodes.currentNode.textContent?.trim();
+    const element = nodes.currentNode.parentElement;
+    if (!text || !element || !seen(element) || element.closest(".sr-only")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(nodes.currentNode);
+    if (range.getBoundingClientRect().width < 2) continue;
+    const { color, fill } = getComputedStyle(element);
+    measure(text, element, element instanceof SVGElement ? fill : color);
+  }
+  const fields = "input:not([type=checkbox], [type=radio], [type=range], [type=file]), textarea";
+  for (const field of within.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(fields)) {
+    const text = field.value || field.placeholder;
+    if (!text || field.offsetWidth < 2 || !seen(field)) continue;
+    const part = field.value ? null : "::placeholder";
+    measure(text, field, getComputedStyle(field, part).color);
   }
   return { words, faint };
 }

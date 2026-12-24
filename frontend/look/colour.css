@@ -79,38 +79,97 @@ html:root:not([data-theme-id]:not([data-theme-id=""])) [data-app-sidebar] {
   --color-emerald-700: var(--folio-sage);
 }
 
-/* T3 fades some quiet words further. Folio's quiet ink is already as light as reading allows.
-   In T3's own layer, so a state such as hover still changes the colour. */
+/* T3 makes quiet, switched-off and pending things fainter by letting the page show through.
+   Folio's quiet ink is already as light as reading allows, so here icons fade and words take
+   that ink. In T3's own layer, so a state such as hover still changes them. */
 @layer utilities {
-  :where(html:not([data-theme-id]:not([data-theme-id=""])))
-    :is(
-      [class^="text-muted-foreground/"],
-      [class*=" text-muted-foreground/"],
-      [class^="text-sidebar-muted-foreground/"],
-      [class*=" text-sidebar-muted-foreground/"],
-      [class^="text-secondary-label/"],
-      [class*=" text-secondary-label/"]
-    ):not(svg) {
-    color: var(--muted-foreground);
-  }
-}
+  :where(html:not([data-theme-id]:not([data-theme-id=""]))) {
+    & :is(
+        [class^="text-muted-foreground/"],
+        [class*=" text-muted-foreground/"],
+        [class^="text-sidebar-muted-foreground/"],
+        [class*=" text-sidebar-muted-foreground/"],
+        [class^="text-secondary-label/"],
+        [class*=" text-secondary-label/"]
+      ):not(:where(svg)),
+    & ::placeholder,
+    & [class*="placeholder:text-"]::placeholder {
+      color: var(--muted-foreground);
+    }
+    & :is([class^="text-warning-foreground/"], [class*=" text-warning-foreground/"]) {
+      color: var(--warning-foreground);
+    }
+    & :is(
+        [class^="text-destructive/"],
+        [class*=" text-destructive/"],
+        [class^="text-error/"],
+        [class*=" text-error/"]
+      ):not(:where(svg)) {
+      color: var(--error-foreground);
+    }
+    & [class*="[data-slot=alert-description]"] [data-slot="alert-description"] {
+      color: inherit;
+    }
+    & [data-slot="kbd"] {
+      color: var(--folio-soft);
+    }
+    /* The initials in a project's icon keep its colour, mixed with ink until they can be read. */
+    & [data-slot="project-monogram"] text {
+      fill: color-mix(in srgb, currentColor 45%, var(--foreground));
+    }
+    /* In the dark these fills are pale, so white words on them cannot be read. */
+    & :is(
+        [class~="bg-destructive"],
+        [class~="bg-destructive/90"],
+        [class~="bg-info"],
+        [class~="bg-success"]
+      )[class~="text-white"] {
+      color: var(--folio-paper);
+    }
 
-/* A key's name stands on its own tint. What is switched off or still to come says so in words,
-   so its row is quiet instead of faded. */
-:where(html:not([data-theme-id]:not([data-theme-id=""]))) [data-slot="kbd"] {
-  color: var(--folio-soft);
-}
-:where(html:not([data-theme-id]:not([data-theme-id=""])))
-  :is(
-    [class~="pointer-events-none"][class~="opacity-60"]:has([class~="text-foreground"]),
-    [class~="transition-colors"][class~="opacity-80"]
-  ) {
-  opacity: 1;
-}
-:where(html:not([data-theme-id]:not([data-theme-id=""])))
-  [class~="pointer-events-none"][class~="opacity-60"]
-  [class~="text-foreground"] {
-  color: var(--muted-foreground);
+    & :is(
+        [class~="opacity-40"],
+        [class~="opacity-45"],
+        [class~="opacity-50"],
+        [class~="opacity-60"],
+        [class~="opacity-64"],
+        [class~="opacity-65"],
+        [class~="opacity-70"],
+        [class~="opacity-75"],
+        [class~="opacity-80"]
+      ):not(:where(svg, img, .absolute)),
+    & [class*="disabled:opacity-"]:is(
+        :disabled,
+        [data-disabled],
+        [aria-disabled="true"],
+        [class*="has-disabled:"]:has(:disabled)
+      ):not(:where([role="switch"], [role="checkbox"], [role="radio"], [class*="text-white/9"])),
+    & [class*="disabled]:opacity-"]:has(:is(input, textarea):disabled),
+    & [class*="[&_p]:opacity-"] :is(h3, p) {
+      opacity: 1;
+      color: var(--muted-foreground);
+
+      & :where([class~="text-foreground"], [class*=" text-foreground/"]) {
+        color: var(--muted-foreground);
+      }
+      & :where(svg, img):where(:not([class*="opacity-"])) {
+        opacity: 0.6;
+      }
+    }
+    /* A filled button that is off is flat. */
+    & :is(
+        [class~="bg-primary"],
+        [class~="bg-message-action"],
+        [class~="bg-destructive"],
+        [class~="bg-destructive/90"],
+        [class~="bg-warning-surface"],
+        [class*="bg-black/"]
+      )[class*="disabled:opacity-"]:is(:disabled, [data-disabled], [aria-disabled="true"]) {
+      border-color: transparent;
+      background: var(--folio-rule);
+      color: var(--folio-soft);
+    }
+  }
 }
 
 /* Skills and Workflows keep to a theme the person has picked. */

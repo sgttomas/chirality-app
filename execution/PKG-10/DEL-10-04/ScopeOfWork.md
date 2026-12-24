@@ -36,8 +36,13 @@ T3 already names its colours and marks the parts of its pages. The look sets tho
 and styles those marks, so a part T3 renames falls back to T3’s own appearance and still
 works. A few things need T3’s source: the arrangement of a row until the person changes
 it, the palette T3 measures and gives to pages an agent draws, the typefaces it falls back
-to, the name of the default theme, the colours of the first paint and two marks T3 does not
-set: initials it made up itself, and details with nothing floating over them.
+to, the name of the default theme, the colours of the first paint and four marks T3 does not
+set: initials it made up itself, a project’s name in a row nobody has arranged, the actions
+on a message, and details with nothing floating over them.
+
+T3 makes things quieter by letting the page show through them. Folio’s quiet ink is already
+as light as reading allows, so an icon fades and words take that ink instead. A filled
+button that is off is flat.
 
 ## Completion and Reliance Basis — Epistemology
 
