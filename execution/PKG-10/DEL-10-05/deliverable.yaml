@@ -1,0 +1,21 @@
+id: DEL-10-05
+name: Point to a passage
+needs:
+  - from: DEL-11-03
+    condition: The client workspace and browser configuration must exercise the real file panel, viewer,
+      attachment preview and composer with PDF and Word files supplied by the test.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
+  - from: DEL-10-02
+    condition: The shared AddToMessage button must confirm addition without submitting or changing existing draft contents.
+    evidence: execution/PKG-10/DEL-10-02/ScopeOfWork.md::AC-002
+  - from: external:T3 Code
+    condition: IF-25 at the pinned client supplies the PDF and Word viewers, selection observation and
+      positioning helpers, and composer quotes that reach the receiver as text.
+    evidence: frontend/upstream.json
+code_paths:
+  - frontend/upstream.json
+  - frontend/document/*
+checks:
+  - frontend/document/documentPassage.test.ts
+  - frontend/document/DocumentQuote.browser.test.tsx
+  - frontend/document/DocumentQuoteEdges.browser.test.tsx

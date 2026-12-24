@@ -55,3 +55,5 @@ SOW-188,IN,Show what a selected cell holds and quote chosen cells with their pla
 SOW-189,IN,"List what changed between two versions of a workbook, keeping entries apart from recalculated results.",REQ-09,PKG-10,DEL-10-03,OBJ-017,,FALSE,
 SOW-190,IN,"Give the host’s own tools, Skills and Workflows one appearance in light and dark, with a person’s words, answers and waiting work told apart.",REQ-10,PKG-10,DEL-10-04,OBJ-018,,FALSE,
 SOW-191,IN,"Keep every tool and control of the host within reach and any theme, font or arrangement chosen in Settings.",REQ-10,PKG-10,DEL-10-04,OBJ-018,,FALSE,
+SOW-192,IN,"Select a passage in T3’s PDF or Word viewer and add it to the unsent message with the file or attachment name, viewer page numbers and highlighted text, leaving editing with the owning program and writing nothing to the document.","REQ-11, INT-01",PKG-10,DEL-10-05,OBJ-019,,FALSE,
+SOW-193,IN,"Carry every page crossed by a selection, including pages no longer on screen, and refuse in plain words without adding anything when part of a passage cannot be read or passes T3’s limits.",REQ-11,PKG-10,DEL-10-05,OBJ-019,,FALSE,

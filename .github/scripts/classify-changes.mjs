@@ -9,7 +9,7 @@ const prose =
 const product =
   /^(?:frontend\/|methods\/|tests\/|tools\/|\.github\/|package(?:-lock)?\.json$|tsconfig\.json$|THIRD_PARTY_NOTICES\.md$|LICENSE\.md$|\.gitattributes$|\.gitignore$)/;
 const controls =
-  /^(?:tests\/(?:frontend-restore|workflow-restart)\.ts|\.github\/|tools\/(?:frontend|assemble|inputs|verify)\.mjs|frontend\/(?:upstream\.json|(?:host|artwork|workbook)\/[^/]+\.patch))/;
+  /^(?:tests\/(?:frontend-restore|workflow-restart)\.ts|\.github\/|tools\/(?:frontend|assemble|inputs|verify)\.mjs|frontend\/(?:upstream\.json|(?:host|artwork|workbook|document)\/[^/]+\.patch))/;
 
 export function route(files, event = "pull_request") {
   const changed = files.filter((file) => !prose.test(file));

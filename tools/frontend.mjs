@@ -126,6 +126,9 @@ try {
     "apps/web/src/components/files/FilePreviewPanel.tsx",
     "apps/web/src/components/files/OpenXmlOfficeViewer.tsx",
     "apps/web/src/components/files/office/Spreadsheet.tsx",
+    "apps/web/src/components/files/PdfViewer.tsx",
+    "apps/web/src/components/files/office/WordDocument.tsx",
+    "apps/web/src/components/files/office/OfficePages.tsx",
   );
   run(web, bin(web, "gt"), "generate");
   if (full) run(web, bin(web, "gt"), "generate", "--check");
@@ -140,6 +143,7 @@ try {
     "src/components/RightPanelTabs.test.tsx",
     "src/components/workflows/",
     "src/components/files/office/",
+    "src/components/files/pdfLayout.test.ts",
     "src/composerDraftStore.test.ts",
   );
   vp(
@@ -160,6 +164,7 @@ try {
           "src/components/CommandPalette.browser.test.tsx",
           "src/components/RightPanelTabs.browser.test.tsx",
           "src/components/files/AttachmentFilePreview.office.browser.test.tsx",
+          "src/components/files/PdfViewer.browser.test.tsx",
           "src/components/files/office/sheet-resize.browser.test.ts",
         ]
       : []),

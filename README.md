@@ -78,6 +78,21 @@ five earlier versions, fewer of a large workbook. Formatting, charts and
 comments are not compared. A workbook too large for T3 to show whole can
 be neither quoted nor compared.
 
+## Point to a passage
+
+In T3 Code open a PDF or Word (`.docx`) file from a project’s files, a
+sent message or an unsent draft attachment. Select text on one or more
+pages and choose **Add to message** to add a removable quote with the
+file or attachment name, every viewer page touched and the highlighted
+text (invisible soft hyphens inside words are dropped; drawn line-end
+hyphens stay). Nothing is sent or written to the file.
+
+PDF quoting requires T3 Desktop’s viewer; in an ordinary browser T3
+keeps the browser’s own PDF viewer. Presentations, `.odt`, `.odp` and
+`.rtf` files are not supported. Pages with no text offer no action, and
+passages that cannot be read or exceed T3’s limits are refused in plain
+words without adding anything.
+
 ## Change how it looks
 
 Chirality has its own look, in light and in dark. In T3 Code open

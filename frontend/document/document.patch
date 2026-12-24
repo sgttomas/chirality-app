@@ -1,0 +1,276 @@
+diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
+index c3bf6ed..cacd5b5 100644
+--- a/apps/web/src/components/chat/ChatComposer.tsx
++++ b/apps/web/src/components/chat/ChatComposer.tsx
+@@ -277,6 +277,7 @@ import {
+   ComposerQueuedAttachmentRow,
+   ComposerRestingImagePreviews,
+ } from "./ComposerAttachmentStrip";
++import { DocumentQuoteTarget } from "~/chirality/documentQuote";
+ import {
+   CollapsedComposerStopAction,
+   ComposerPrimaryActions,
+@@ -5127,11 +5128,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+                 )}
+               >
+                 {previewFile && !speechInput.freezesEditor ? (
+-                  <ComposerFilePreviewDialog
+-                    file={previewFile}
+-                    onRemove={removeComposerFileFromDraft}
+-                    onPreviewFileIdChange={setPreviewFileId}
+-                  />
++                  <DocumentQuoteTarget
++                    target={composerDraftTarget}
++                    active={!hiddenThread}
++                    filePath={previewFile.name}
++                    attached
++                    resetKey={`draft-attachment:${previewFile.id}`}
++                  >
++                    <ComposerFilePreviewDialog
++                      file={previewFile}
++                      onRemove={removeComposerFileFromDraft}
++                      onPreviewFileIdChange={setPreviewFileId}
++                    />
++                  </DocumentQuoteTarget>
+                 ) : null}
+                 <ComposerContextActionsContext value={composerContextActions}>
+                   <ComposerPromptEditor
+diff --git a/apps/web/src/components/files/FilePreviewPanel.tsx b/apps/web/src/components/files/FilePreviewPanel.tsx
+index dd2366c..99f5769 100644
+--- a/apps/web/src/components/files/FilePreviewPanel.tsx
++++ b/apps/web/src/components/files/FilePreviewPanel.tsx
+@@ -113,6 +113,7 @@ import type { AttachPreviewFile } from "../media/mediaContent";
+ import { AttachmentFilePreview } from "./AttachmentFilePreview";
+ import { AudioPreview, browserCanPlayAudio } from "./AudioPreview";
+ import { BrowserDocumentFrame, isPdfPreviewFile } from "./BrowserDocumentFrame";
++import { DocumentQuoteTarget } from "~/chirality/documentQuote";
+ import { DelimitedTablePreview } from "./DelimitedTablePreview";
+ import { PreviewImage } from "./PreviewImage";
+ import FileBrowserPanel from "./FileBrowserPanel";
+@@ -2044,6 +2045,13 @@ function FilePreviewPanelContent({
+         </div>
+       ) : null}
+       <div className="flex min-h-0 flex-1 overflow-hidden">
++        <DocumentQuoteTarget
++          target={composerDraftTarget}
++          active={openInShortcutEnabled && Boolean(previewPath) && !isFolder}
++          filePath={attachment ? attachment.name : (relativePath ?? "")}
++          attached={attachment !== undefined}
++          resetKey={`${environmentId}:${threadRef.threadId}:${attachment ? `attachment:${attachment.id}` : (absolutePath ?? "")}:${workspaceMutationId ?? ""}:${fileRefreshRevision}`}
++        >
+         <div
+           className={cn("min-w-0 flex-1 flex-col overflow-hidden", previewPath ? "flex" : "hidden")}
+         >
+@@ -2267,6 +2275,7 @@ function FilePreviewPanelContent({
+             )
+           ) : null}
+         </div>
++        </DocumentQuoteTarget>
+         {showExplorer ? (
+           <FileExplorerPane resizable={Boolean(previewPath)}>
+             <div
+diff --git a/apps/web/src/components/files/PdfViewer.tsx b/apps/web/src/components/files/PdfViewer.tsx
+index d45e928..7ac188d 100644
+--- a/apps/web/src/components/files/PdfViewer.tsx
++++ b/apps/web/src/components/files/PdfViewer.tsx
+@@ -5,6 +5,7 @@ import {
+   useEffect,
+   useEffectEvent,
+   useLayoutEffect,
++  useMemo,
+   useRef,
+   useState,
+   type CSSProperties,
+@@ -47,6 +48,7 @@ import {
+   visiblePdfPages,
+ } from "./pdfLayout";
+ import "./pdfViewer.css";
++import { DocumentSelectionToolbar, type DocumentTextSource } from "~/chirality/DocumentSelectionToolbar";
+ 
+ const MAX_PAGES = 2000;
+ const MAX_FIND_TEXT = 4 * 1024 * 1024;
+@@ -131,6 +133,7 @@ function PdfPage(props: {
+         transform: [ratio, 0, 0, ratio, 0, 0],
+         background: "white",
+       });
++      text.current.dataset.documentTextReady = "false";
+       text.current.replaceChildren();
+       text.current.style.setProperty("--total-scale-factor", String(viewport.scale));
+       layer = new TextLayer({
+@@ -170,7 +173,10 @@ function PdfPage(props: {
+       });
+       // A page whose annotations cannot be read still renders, without links.
+       const linkedOrNone = linked.catch(() => undefined);
+-      await Promise.all([shown, layer.render(), linkedOrNone]);
++      const renderedText = layer.render().then(() => {
++        if (!cancelled && text.current) text.current.dataset.documentTextReady = "true";
++      });
++      await Promise.all([shown, renderedText, linkedOrNone]);
+     })().catch((cause: unknown) => {
+       if (!cancelled)
+         onError(
+@@ -216,7 +222,7 @@ function PdfPage(props: {
+         aria-label={gt`Page ${{ number: String(index + 1) }}`}
+         className="block h-full w-full"
+       />
+-      <div ref={text} data-pdf-text-layer />
++      <div ref={text} data-pdf-text-layer data-document-text-layer="" data-document-text-ready="false" />
+       {links.length ? (
+         <div className="pointer-events-none absolute inset-0">
+           {links.map((link) => {
+@@ -337,6 +343,24 @@ export default function PdfViewer(props: {
+   } | null>(null);
+   const initialPage = initialView.page;
+   const ready = pdf !== null && error === null;
++  const { width: pdfWidth } = pdfPageWidth(viewport.width, pageWidth, zoom);
++  const documentSource = useMemo<DocumentTextSource | null>(
++    () =>
++      pdf !== null && error === null
++        ? {
++            instance: pdf,
++            pageCount: pdf.numPages,
++            laidOut: true,
++            layoutKey: `${pdfWidth}:${zoom ?? "fit"}`,
++            readPage: async (index, signal) => {
++              const page = await pdf.getPage(index + 1);
++              if (signal.aborted) throw new DOMException("Aborted", "AbortError");
++              return pdfPageText((await page.getTextContent()).items);
++            },
++          }
++        : null,
++    [error, pdf, pdfWidth, zoom],
++  );
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Focus the Find input once it mounts.
+   useLayoutEffect(() => {
+     if (ready && findOpen) find.current?.focus({ preventScroll: true });
+@@ -891,6 +915,7 @@ export default function PdfViewer(props: {
+               {visible.map(({ index, ratio }) => (
+                 <div
+                   key={index}
++                  data-document-page={index}
+                   className="absolute bg-white shadow-sm"
+                   style={
+                     {
+@@ -917,6 +942,7 @@ export default function PdfViewer(props: {
+             </div>
+           )}
+         </div>
++        <DocumentSelectionToolbar rootRef={scroll} scrollRef={scroll} source={documentSource} />
+       </div>
+     </div>
+   );
+diff --git a/apps/web/src/components/files/office/OfficePages.tsx b/apps/web/src/components/files/office/OfficePages.tsx
+index 7cef777..36c9593 100644
+--- a/apps/web/src/components/files/office/OfficePages.tsx
++++ b/apps/web/src/components/files/office/OfficePages.tsx
+@@ -221,6 +221,7 @@ function OfficePage(props: {
+           register(el);
+         }}
+         role="group"
++        data-document-page={index}
+         aria-label={
+           kind === "slide"
+             ? gt`Slide ${{ number: String(index + 1) }}`
+diff --git a/apps/web/src/components/files/office/WordDocument.tsx b/apps/web/src/components/files/office/WordDocument.tsx
+index 1fc65c0..ca7bed5 100644
+--- a/apps/web/src/components/files/office/WordDocument.tsx
++++ b/apps/web/src/components/files/office/WordDocument.tsx
+@@ -1,7 +1,7 @@
+ /* oxlint-disable react/no-array-index-key -- Text spans retain their order within an immutable page. */
+ /* oxlint-disable react/no-unstable-nested-components -- These callbacks return overlays, and are invoked as render functions. */
+ import { useMessages, msg, plural, part } from "gt-react";
+-import { useEffectEvent, Fragment, useEffect, useRef, useState } from "react";
++import { useEffectEvent, Fragment, useEffect, useMemo, useRef, useState } from "react";
+ 
+ import { FileSurfaceLoading, selectRenderedContentOnSelectAll } from "../fileSurfaceChrome";
+ import { OfficePages, type PaintPage } from "./OfficePages";
+@@ -16,11 +16,14 @@ import {
+   type WordLink,
+ } from "./word-protocol";
+ import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
++import { DocumentSelectionToolbar, type DocumentTextSource } from "~/chirality/DocumentSelectionToolbar";
++import { wordPageText } from "~/chirality/documentPassage";
+ 
+ type Opened = {
+   pages: readonly WordPageSize[];
+   paint: PaintPage;
+   engine: ReturnType<typeof createWorkerClient<WordMethods>>;
++  laidOut: boolean;
+ };
+ 
+ export default function WordDocument(props: {
+@@ -97,7 +100,7 @@ export default function WordDocument(props: {
+       .call("open", { bytes: buffer }, { transfer: [buffer], signal: controller.signal })
+       .then(async (first) => {
+         if (controller.signal.aborted) return;
+-        setOpened({ pages: first.pages, paint, engine });
++        setOpened({ pages: first.pages, paint, engine, laidOut: !first.loading });
+         onDetails(
+           first.loading
+             ? readMessages()(msg`${{ count: String(first.pages.length) }}+ pages`)
+@@ -119,7 +122,7 @@ export default function WordDocument(props: {
+           if (!step.done) continue;
+           if (step.pages.length > 1000)
+             throw new Error(readMessages()(msg("Preview limited to 1,000 pages.")));
+-          setOpened({ pages: step.pages, paint, engine });
++          setOpened({ pages: step.pages, paint, engine, laidOut: true });
+           onDetails(
+             readMessages()(
+               msg`${plural(
+@@ -147,6 +150,20 @@ export default function WordDocument(props: {
+       engine.close();
+     };
+   }, [bytes, onDetails, onError]);
++  const documentSource = useMemo<DocumentTextSource | null>(
++    () =>
++      opened
++        ? {
++            instance: opened.engine,
++            pageCount: opened.pages.length,
++            laidOut: opened.laidOut,
++            layoutKey: 0,
++            readPage: (index, signal) =>
++              opened.engine.call("text", { index }, { signal }).then(wordPageText),
++          }
++        : null,
++    [opened],
++  );
+   if (!opened) return <FileSurfaceLoading />;
+   const follow = (link: WordLink) => {
+     if (link.kind === "external") {
+@@ -203,6 +220,7 @@ export default function WordDocument(props: {
+           />
+         )}
+       />
++      <DocumentSelectionToolbar rootRef={view} scrollSelector="[data-office-pages]" source={documentSource} />
+     </div>
+   );
+ }
+@@ -217,19 +235,25 @@ function WordTextLayer(props: {
+   follow: (link: WordLink) => void;
+ }) {
+   const { engine, index, page, follow } = props;
+-  const [spans, setSpans] = useState<readonly WordSpan[]>([]);
++  const [loaded, setLoaded] = useState<{ engine: Opened["engine"]; index: number; page: WordPageSize; spans: readonly WordSpan[] } | null>(null);
++  const ready = loaded !== null && loaded.engine === engine && loaded.index === index && loaded.page === page;
++  const spans = ready ? loaded.spans : [];
+   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Request selectable text from the document worker and cancel the request when its page leaves the viewport.
+   useEffect(() => {
+     if (!page) return;
+     const controller = new AbortController();
+     void engine
+       .call("text", { index: index }, { signal: controller.signal })
+-      .then(setSpans)
++      .then((next) => {
++        if (!controller.signal.aborted) setLoaded({ engine, index, page, spans: next });
++      })
+       .catch(() => undefined);
+     return () => controller.abort();
+   }, [engine, index, page]);
+   return (
+     <div
++      data-document-text-layer=""
++      data-document-text-ready={ready ? "true" : "false"}
+       className="absolute inset-0 select-text overflow-hidden whitespace-pre text-transparent selection:bg-primary/30 selection:text-transparent"
+       style={{ containerType: "inline-size", fontFamily: layerFont, fontSize: 0, lineHeight }}
+     >
