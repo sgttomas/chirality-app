@@ -272,6 +272,22 @@ index 7e6ae4c02..78f412603 100644
    /** The cells as they show, as tab-separated text to paste; undefined when they cannot be read. */
    readonly copy: Method<{ readonly sheet: number; readonly range: CellRange }, string | undefined>;
  };
+diff --git a/apps/web/src/components/files/office/sheet-resize.browser.test.ts b/apps/web/src/components/files/office/sheet-resize.browser.test.ts
+index 6d03da9..4fe29a5 100644
+--- a/apps/web/src/components/files/office/sheet-resize.browser.test.ts
++++ b/apps/web/src/components/files/office/sheet-resize.browser.test.ts
+@@ -107,6 +107,11 @@ it("copies the selected cell with Ctrl+C on a non-Latin layout", async () => {
+   const root = summary.element();
+   using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+   const init = { bubbles: true, cancelable: true, code: "KeyC", ctrlKey: true };
++  // The sheet shows a moment before it listens for keys. Going to A1 leaves the selection there.
++  const home = { bubbles: true, cancelable: true, key: "Home", ctrlKey: true };
++  await vi.waitFor(() =>
++    expect(root.dispatchEvent(new KeyboardEvent("keydown", home))).toBe(false),
++  );
+   // Dvorak types J on this physical key, so it must not copy.
+   expect(root.dispatchEvent(new KeyboardEvent("keydown", { ...init, key: "j" }))).toBe(true);
+   expect(root.dispatchEvent(new KeyboardEvent("keydown", { ...init, key: "с" }))).toBe(false);
 diff --git a/apps/web/src/components/files/office/spreadsheet.worker.ts b/apps/web/src/components/files/office/spreadsheet.worker.ts
 index b8228c7..a08c732 100644
 --- a/apps/web/src/components/files/office/spreadsheet.worker.ts
