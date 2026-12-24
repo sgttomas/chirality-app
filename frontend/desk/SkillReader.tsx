@@ -42,6 +42,7 @@ function Transfer({
   const edit = editing ? (work.edit ?? template.initial) : null;
   const available = !edit || canUse(template, edit);
   const contents = edit ? assemble(template, edit) : (skill.method.files[file] ?? "");
+  const skillText = editing ? contents : (skill.method.files[entry] ?? "");
   const kit = packageFor(skill, template, edit);
   const name = edit?.name || filename(skill.method.name) + (editing ? "-copy" : "");
   const offerSkill: DraftSkillInfo = {
@@ -50,7 +51,7 @@ function Transfer({
     source: editing ? t.edited : skill.kind === "library" ? skill.method.source : t.localFile,
     path:
       skill.kind === "library"
-        ? "skills/" + skill.method.name + "/" + file
+        ? "skills/" + skill.method.name + "/" + entry
         : skill.method.description,
     edited: editing,
     ...(skill.kind === "library"
@@ -60,13 +61,10 @@ function Transfer({
           libraryName: skill.method.name,
         }
       : {}),
-    ...(!editing && file === entry && skill.kind === "library"
-      ? { files: skill.method.files }
-      : {}),
   };
   return (
     <div className="ch-tools">
-      {available && <DraftAction text={contents} skill={offerSkill} />}
+      {available && <DraftAction text={skillText} skill={offerSkill} />}
       {available && (
         <CopyText
           body={contents}

@@ -2,18 +2,19 @@ import { type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vite-plus/test";
 import { Comparison } from "./Comparison";
-import { DraftAction, DraftContext } from "./DraftAction";
+import { DraftAction, DraftContext, type DraftOffer } from "./DraftAction";
 import { PrepareBrief } from "./Handover";
+import { SkillReader } from "./SkillReader";
 import { blank, type Case } from "./encounter";
-import { assemble, fromMarkdown, revise, startWork, templateFor, workshop } from "./skills";
+import { assemble, entry, fromMarkdown, revise, startWork, templateFor, workshop } from "./skills";
 
 // The supplied action can only see its text. Capture the separate clicks without a host or a provider.
 function capture(content: ReactNode) {
   const commit = vi.fn<(text: string) => void>();
-  const choices: { text: string; choose: () => void }[] = [];
-  function Action({ text }: { text: string }) {
-    const choose = () => commit(text);
-    choices.push({ text, choose });
+  const choices: (DraftOffer & { choose: () => void })[] = [];
+  function Action(offer: DraftOffer) {
+    const choose = () => commit(offer.text);
+    choices.push({ ...offer, choose });
     return (
       <button type="button" onClick={choose}>
         Take to draft
@@ -104,6 +105,19 @@ it("exposes the exact selected brief and nothing for a discarded selection", () 
   expect(localSelected.choices.map((item) => item.text)).toEqual([
     "Only my steering\n\nUse the following instructions for this request.\n\nLoose edit.\n",
   ]);
+  expect(localSelected.choices[0]?.brief).toBe(true);
+  const reader = capture(
+    <SkillReader
+      skill={workshop}
+      template={templateFor(workshop)}
+      work={{ ...startWork(workshop), file: "execution.json" }}
+      change={vi.fn()}
+      follow={vi.fn()}
+    />,
+  );
+  expect(reader.choices).toHaveLength(1);
+  expect(reader.choices[0]?.text).toBe(workshop.method.files[entry]);
+  expect(reader.choices[0]?.skill?.path).toBe("skills/" + workshop.method.name + "/" + entry);
   expect(capture(<DraftAction text={" \n "} />).choices).toHaveLength(0);
   expect(renderToStaticMarkup(<DraftAction text="Standalone" />)).toBe("");
 });

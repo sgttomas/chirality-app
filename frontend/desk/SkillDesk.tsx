@@ -31,7 +31,7 @@ import {
   type Skill,
   type SkillWork,
 } from "./skills";
-import { available, collection, find, label, pick } from "./discovery";
+import { available, collection, label, pick, searchSkills } from "./discovery";
 import "./desk.css";
 import "./woven.css";
 
@@ -84,10 +84,14 @@ export function SkillDesk({
   const [question, ask] = useDeskState("question", "");
   const [offer, carry] = useDeskState("offer", false);
 
+  const desk = useRef<HTMLDivElement>(null);
   const finder = useRef<HTMLInputElement>(null);
   const main = useRef<HTMLDivElement>(null);
   const entries = [...collection, ...files];
-  const results = searching ? find(query, entries, guides) : [];
+  const searchOutcome = searching
+    ? searchSkills(query, entries, guides)
+    : { kind: "none" as const, skills: [] };
+  const results = searchOutcome.skills;
   const last = stack.at(-1);
   const skill = last?.skill;
   const activeSearch = searching && !!query.trim();
@@ -152,7 +156,8 @@ export function SkillDesk({
     setSearching(false);
     search("");
     onSearchHandled?.();
-    requestAnimationFrame(() => finder.current?.focus({ preventScroll: true }));
+    const view = desk.current?.ownerDocument.defaultView ?? window;
+    view.requestAnimationFrame(() => finder.current?.focus({ preventScroll: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel, searchSignal]);
   useEffect(() => {
@@ -160,14 +165,17 @@ export function SkillDesk({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel]);
   useEffect(() => {
-    if (!activeSearch && document.activeElement !== finder.current)
+    const doc = desk.current?.ownerDocument ?? document;
+    if (!activeSearch && doc.activeElement !== finder.current)
       main.current?.focus({ preventScroll: true });
     if (main.current && activeSearch) main.current.scrollTop = 0;
   }, [where, activeSearch, query]);
   useEffect(() => {
+    const doc = desk.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || !(e.target instanceof HTMLElement)) return;
-      if (e.target !== document.body && !e.target.closest(".ch-desk")) return;
+      if (e.defaultPrevented || e.isComposing || !(e.target instanceof win.HTMLElement)) return;
+      if (e.target !== doc.body && !e.target.closest(".ch-desk")) return;
       const input = e.target.closest("input, textarea, select, [contenteditable]");
       if (e.key === "/" && !input && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
@@ -185,8 +193,8 @@ export function SkillDesk({
         }
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    win.addEventListener("keydown", onKey);
+    return () => win.removeEventListener("keydown", onKey);
   });
   const bookmark = (s: Skill) => {
     const saved = pinned.includes(s.id);
@@ -252,11 +260,13 @@ export function SkillDesk({
       </div>
     );
   };
-  const filepicker = <FilePicker key={where} index={files.length + 1} onOpen={openFile} />;
+  const filepicker = (
+    <FilePicker key={where} index={files.length + 1} onOpen={openFile} panel={panel} />
+  );
   const searchResults = () => (
     <section>
       {sectionTitle(
-        t.search,
+        searchOutcome.kind === "closest" ? t.guides.closestMatches : t.search,
         <span className="count" role="status">
           {results.length === 1 ? t.oneMatch : t.matchesCount(String(results.length))}
         </span>,
@@ -449,6 +459,7 @@ export function SkillDesk({
   }
   return (
     <div
+      ref={desk}
       className={
         "ch-desk woven" + (standalone ? " ch-standalone" : "") + (panel ? " ch-panel" : "")
       }

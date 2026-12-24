@@ -97,7 +97,12 @@ export function DraftReceiver({
       cancel();
       return;
     }
-    const result = addQuoteToComposer(target, skill ? { text, skill } : { text });
+    const result = addQuoteToComposer(
+      target,
+      skill ? { text, skill } : { text },
+      editor.readSnapshot().value,
+      editor.getSendContext(),
+    );
     if (!result.ok) {
       fail({
         key,

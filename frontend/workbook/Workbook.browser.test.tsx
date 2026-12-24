@@ -141,6 +141,8 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
     useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? [];
   await vi.waitFor(() => expect(quoted()).toHaveLength(1));
   await see(page.getByRole("button", { name: "Added to message" })).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Added to message" }));
+  expect(quoted()).toHaveLength(1);
   await see(page.getByRole("button", { name: "Add to message" })).toBeVisible();
   expect(quoted()[0]).toMatchObject({ filePath: "Pumps.xlsx", rangeLabel: "Basis!B9:B10" });
   expect(quoted()[0]!.diff).toMatchInlineSnapshot(`

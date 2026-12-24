@@ -37,12 +37,14 @@ instruction goes on each side—left out, in the opening brief, in a
 separate file or after the first reply.
 
 - **Add to message** puts a skill in the message you are writing, beside
-  what you have already typed. You can take it out again, and nothing
+  what you have already typed. While it is in the message, the button
+  reads **Remove from message** so you can take it out again, and nothing
   sends by itself. If a skill is too long for a message, **Copy** still
   works.
 - **Brief** combines your own steering with the method you choose. Read
-  it through, then **To draft** takes it to your message and asks before
-  inserting it. **Copy** works without a conversation.
+  it through, then **Add brief to message** puts it in your message (or
+  **To draft** from the standalone page asks before inserting it).
+  **Copy** works without a conversation.
 - **Observe** keeps observations with their inputs. **Save case**
   includes your private notes. Use **Open case** on Discover or Compare
   to return to it. Give a participant only the intended message and any

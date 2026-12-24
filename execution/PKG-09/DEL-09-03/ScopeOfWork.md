@@ -29,7 +29,7 @@ write.
 
 - **REQ-001** — Keep the request stable while varying the cue. Preserve the evidence for each arrangement and let another person challenge it independently.
 - **AC-001** — Each side shows what comes first, later, in a file or nowhere, with source identified where known. Required missing inputs prevent preparing that side.
-- **AC-002** — Only the exact reviewed brief or individual message reaches IF-29. A later reply needs its own choice. No file, case, expected answer, private observation or decision travels with it. Preview has no transfer effect.
+- **AC-002** — Only the exact reviewed brief or individual message reaches IF-29, with the skill it came from when there is one. A later reply needs its own choice. No file, case, expected answer, private observation or decision travels with it. Preview has no transfer effect.
 - **AC-003** — A complete versioned case reopens without its conversation. Changing the question or inputs permits a fresh comparison without attributing earlier observations to it. Invalid files leave current work intact.
 - **AC-004** — A person can try a change to the instrument itself on separate inputs, reject it without losing work or keep it for a different case. A comparison with ordinary files identifies benefits, contrary evidence and costs without assuming an improvement.
 

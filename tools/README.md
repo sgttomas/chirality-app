@@ -84,18 +84,23 @@ establishes mechanics only.
    revision at a new location.
 4. In a conversation, open **Skills** beside the chat (from the sidebar,
    right-panel **+**, command palette or `/skills`); when no conversation
-   is open, the sidebar opens the full Skills page. **Add to message**
-   adds a skill to an empty or started unsent message as a removable item
-   (T3’s `$skill` tag when the provider unambiguously lists one exact
-   byte-for-byte copy including companions, else a quote with a short
-   provenance note) without disturbing existing words, attachments or
-   settings. When the panel is maximised over the chat, the destination
-   conversation appears at the top of the panel. From the full Skills
-   page, **To draft** offers the reviewed text above the originating
-   composer; nothing is inserted until confirmation. Changed, busy,
-   pending-question, queued-edit or oversize text (`32,000` characters
-   for a quote, `120,000` for an expanded message) is refused plainly
-   without truncation so **Copy** stays available.
+   is open, the sidebar opens the full Skills page. When a provider has no
+   installed skills, `$` points to `/skills`. **Add to message** always
+   adds the skill itself (even while viewing a companion file) as a
+   removable quote with a short provenance note naming the edition, edited
+   state and companion locations, so the agent receives the text the
+   person read without disturbing existing words, attachments or settings.
+   While the item is in the message, the button reads **Remove from
+   message** and removes it cleanly. From the **Brief** tab, **Add brief
+   to message** inserts into an empty draft as plain editable text and
+   into a started draft as a removable quote. When the panel is maximised
+   over the chat, the destination conversation appears at the top of the
+   panel. From the full Skills page, **To draft** offers the reviewed text
+   above the originating composer; nothing is inserted until confirmation.
+   Changed, busy, pending-question, queued-edit, duplicate-click or
+   oversize text (`32,000` characters for a quote, `120,000` for the
+   expanded message including attachments) is refused plainly without
+   truncation so **Copy** stays available.
    Avoid concurrent writers. A different tab's saved draft can be
    detected, but T3 offers no atomic reservation across clients.
    The native draft can persist after insertion. Use the normal composer

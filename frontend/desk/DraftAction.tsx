@@ -9,19 +9,22 @@ export interface DraftSkillInfo {
   readonly edition?: string;
   readonly commit?: string;
   readonly libraryName?: string;
-  /** Present only for unedited supplied Library skills viewing SKILL.md (for byte-for-byte provider match). */
-  readonly files?: Readonly<Record<string, string>>;
 }
 
 export interface DraftOffer {
   readonly text: string;
   readonly skill?: DraftSkillInfo;
+  readonly brief?: boolean | undefined;
 }
 
 export const DraftContext = createContext<ComponentType<DraftOffer> | null>(null);
 
-export function DraftAction({ text, skill }: DraftOffer) {
+export function DraftAction({ text, skill, brief }: DraftOffer) {
   const Action = useContext(DraftContext);
   if (!Action || !text.trim()) return null;
-  return createElement(Action, skill ? { text, skill } : { text });
+  return createElement(Action, {
+    text,
+    ...(skill ? { skill } : {}),
+    ...(brief ? { brief } : {}),
+  });
 }

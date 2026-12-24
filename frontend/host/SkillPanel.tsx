@@ -1,16 +1,18 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef, ServerProvider } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
-import type { DraftId } from "../composerDraftStore";
+import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
 import { useRightPanelStore } from "../rightPanelStore";
 import { AddToMessage } from "./AddToMessage";
 import { DraftContext, type DraftOffer } from "./DraftAction";
 import {
   addOfferToComposer,
   consumeSkillsSearchSignal,
+  findOfferInDraft,
   readDestination,
+  removeOfferFromComposer,
   useSkillsSearchSignal,
 } from "./transfer";
 import { WebSkillDesk } from "./WebSkillDesk";
@@ -20,65 +22,72 @@ interface SkillPanelTarget {
   readonly draftId: DraftId | null;
   readonly composer: RefObject<ChatComposerHandle | null>;
   readonly ready: boolean;
-  readonly providerStatus: ServerProvider | null;
-  readonly gitCwd: string | null;
 }
 
 export default function SkillPanel(props: SkillPanelTarget) {
   const gt = useGT();
-  const { threadRef, draftId, composer, ready, providerStatus, gitCwd } = props;
+  const { threadRef, draftId } = props;
+  const { environmentId, threadId } = threadRef;
   const threadKey = scopedThreadKey(threadRef);
   const maximized = useRightPanelStore((state) => state.byThreadKey[threadKey]?.maximized === true);
   const searchSignal = useSkillsSearchSignal(threadKey);
   const destination = readDestination(threadRef, draftId)?.label ?? null;
   const targetRef = useRef(props);
-  const mountedRef = useRef(true);
-  const attemptRef = useRef(0);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep latest conversation refs available to async provider checks without rebuilding DraftContext.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep latest composer and readiness refs accessible inside the memoized DraftContext action.
   useEffect(() => {
     targetRef.current = props;
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Mark unmount so in-flight provider checks never mutate a draft after the panel closes.
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      attemptRef.current += 1;
-    };
-  }, []);
-  const targetKey = `${threadRef.environmentId}:${draftId ?? threadRef.threadId}`;
+  const targetKey = `${environmentId}:${draftId ?? threadId}`;
   const Action = useMemo(() => {
+    const stableRef = { environmentId, threadId } as ScopedThreadRef;
+    const draftTarget = draftId ?? stableRef;
     function AddSkillAction(offer: DraftOffer) {
       const gt = useGT();
       const [notice, setNotice] = useState<string | null>(null);
-      const offerKey = `${targetKey}:${offer.skill?.path ?? ""}:${offer.text}`;
+      const offerKey = `${targetKey}:${offer.skill?.path ?? ""}:${offer.brief ? "brief" : "msg"}:${offer.text}`;
       const [shownKey, setShownKey] = useState(offerKey);
       if (shownKey !== offerKey) {
         setShownKey(offerKey);
         setNotice(null);
       }
-      const onAdd = async () => {
-        const attempt = ++attemptRef.current;
+      const inMessage = useComposerDraftStore(
+        (state) => findOfferInDraft(state.getComposerDraft(draftTarget), offer) !== null,
+      );
+      const onAdd = () => {
         const current = targetRef.current;
-        const result = await addOfferToComposer({
+        const result = addOfferToComposer({
           threadRef: current.threadRef,
           draftId: current.draftId,
-          composer: current.composer,
-          isReady: () => targetRef.current.ready,
-          stillValid: () => mountedRef.current && attemptRef.current === attempt,
-          providerStatus: current.providerStatus,
-          gitCwd: current.gitCwd,
+          composer: current.composer.current,
+          ready: current.ready,
           offer,
         });
-        if (!mountedRef.current || attemptRef.current !== attempt) return false;
         if (!result.ok) {
           setNotice(
             result.reason === "quote-too-long"
               ? gt`Too long to add to the message (${{ length: String(result.length ?? 0) }} characters; limit ${{ limit: String(result.limit ?? 0) }}). Copy it instead.`
               : result.reason === "message-too-long"
                 ? gt`Adding this would exceed T3’s message limit. Copy it instead.`
-                : gt`Message unavailable or changed. Copy the text instead.`,
+                : result.reason === "ambiguous"
+                  ? gt`Contains command or mention syntax. Copy it instead.`
+                  : gt`Message unavailable or changed. Copy the text instead.`,
           );
+          return false;
+        }
+        setNotice(null);
+        return true;
+      };
+      const onRemove = () => {
+        const current = targetRef.current;
+        const result = removeOfferFromComposer({
+          threadRef: current.threadRef,
+          draftId: current.draftId,
+          composer: current.composer.current,
+          ready: current.ready,
+          offer,
+        });
+        if (!result.ok) {
+          setNotice(gt`Message unavailable or changed. Remove it from the message directly.`);
           return false;
         }
         setNotice(null);
@@ -87,18 +96,22 @@ export default function SkillPanel(props: SkillPanelTarget) {
       return (
         <div className="ch-panel-offer">
           <AddToMessage
-            label={gt`Add to message`}
+            label={offer.brief ? gt`Add brief to message` : gt`Add to message`}
+            removeLabel={gt`Remove from message`}
             variant="default"
-            title={readDestination(threadRef, draftId)?.label ?? undefined}
+            title={readDestination(stableRef, draftId)?.label ?? undefined}
             className="ch-btn ch-primary"
+            removeClassName="ch-btn"
+            inMessage={inMessage}
             onAdd={onAdd}
+            onRemove={onRemove}
           />
           {notice && <p role="alert">{notice}</p>}
         </div>
       );
     }
     return AddSkillAction;
-  }, [targetKey]);
+  }, [targetKey, draftId, environmentId, threadId]);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {maximized && destination && (

@@ -1,14 +1,8 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  NodeId,
-  RuntimeRequestId,
-  TurnItemId,
-  WS_METHODS,
-  type ProjectReadFileInput,
-} from "@t3tools/contracts";
+import { NodeId, RuntimeRequestId, TurnItemId } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { createMemoryHistory } from "@tanstack/react-router";
-import * as Effect from "effect/Effect";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -26,13 +20,13 @@ import {
   useComposerDraftStore,
 } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { buildMessageContext } from "~/lib/composerContextRecords";
 import { getRouter } from "~/router";
+import { buildSkillReviewComment } from "./transfer";
+import { SkillDesk } from "./SkillDesk";
 import catalog from "./catalog.json";
 import {
-  CODEX_PROVIDER,
   ENVIRONMENT_ID,
-  answerRpc,
-  dispatchedCommands,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
@@ -57,7 +51,7 @@ const sidebarSkillsButton = () =>
     .getByRole("navigation", { name: "Skills and workflows" })
     .getByRole("button", { name: "Skills", exact: true });
 
-async function openThread(id: string, options?: { providers?: ReadonlyArray<unknown> }) {
+async function openThread(id: string) {
   localStorage.removeItem("t3code:preview-panel-width");
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -66,10 +60,7 @@ async function openThread(id: string, options?: { providers?: ReadonlyArray<unkn
   await page.viewport(1440, 900);
   const thread = threadWithHistory(id, 1);
   const ref = scopeThreadRef(ENVIRONMENT_ID, thread.id);
-  const environment = installFakeEnvironment(
-    [thread],
-    options?.providers ? { providers: options.providers } : undefined,
-  );
+  const environment = installFakeEnvironment([thread]);
   const path = `/${ENVIRONMENT_ID}/${thread.id}`;
   const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
   await router.load();
@@ -92,241 +83,217 @@ function attachNotes(target: ReturnType<typeof scopeThreadRef>, name = "notes.tx
     ],
     { appendReference: true },
   );
+  return file;
 }
 
 const instrumentSkill = catalog.methods.find((m) => m.name === "develop-an-instrument")!;
 
 it(
-  "inserts a removable $skill tag when the provider has the exact byte-for-byte skill",
+  "adds a prepared brief as plain text in an empty draft and as a removable quote in a started draft",
   { timeout: 60_000 },
   async () => {
-    const skillDir = "/isolated-home/.claude/skills/develop-an-instrument";
-    const provider = {
-      ...CODEX_PROVIDER,
-      skills: [
-        {
-          name: "develop-an-instrument",
-          path: `${skillDir}/SKILL.md`,
-          enabled: true,
-          scope: "user",
-          description: instrumentSkill.description,
-        },
-      ],
-    };
-    const app = await openThread("panel-tag", { providers: [provider] });
-    using _environment = app.environment;
-    using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
-    const readPaths: string[] = [];
-    using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
-      if (input.relativePath !== "t3.json") readPaths.push(input.relativePath);
-      const rel = input.relativePath.replace(`${skillDir}/`, "");
-      const contents = (instrumentSkill.files as Record<string, string>)[rel];
-      return contents === undefined
-        ? Effect.succeed({
-            relativePath: input.relativePath,
-            contents: "",
-            truncated: false,
-            exists: false,
-          })
-        : Effect.succeed({
-            relativePath: input.relativePath,
-            contents,
-            truncated: false,
-            exists: true,
-          });
-    });
-
-    await using _app = await render(<AppRoot router={app.router} />, { router: false });
-    await see(composer).toBeVisible();
-    attachNotes(app.ref, "calc.txt");
-    await userEvent.click(composer);
-    await userEvent.keyboard("{Control>}{End}{/Control}Review this calc. ");
-    const before = [...dispatchedCommands()];
-
-    await userEvent.click(sidebarSkillsButton());
-    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
-    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
-    await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
-    await see(page.getByRole("button", { name: "Added to message", exact: true })).toBeVisible();
-
-    const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref);
-    expect(draft()?.reviewComments ?? []).toHaveLength(0);
-    expect([...new Set(readPaths)].sort()).toEqual(
-      Object.keys(instrumentSkill.files)
-        .map((rel) => `${skillDir}/${rel}`)
-        .sort(),
-    );
-    expect(readComposerDraftPrompt(app.ref)).toContain("Review this calc.");
-    expect(readComposerDraftPrompt(app.ref)).toContain("$develop-an-instrument");
-    expect(draft()!.files.map((item) => item.name)).toEqual(["calc.txt"]);
-
-    // Delete the inserted $skill chip at the end of the composer.
-    await userEvent.click(composer);
-    await userEvent.keyboard("{Control>}{End}{/Control}{Backspace}{Backspace}");
-    await vi.waitFor(
-      () => expect(readComposerDraftPrompt(app.ref)).not.toContain("$develop-an-instrument"),
-      WAIT,
-    );
-    expect(readComposerDraftPrompt(app.ref)).toContain("Review this calc.");
-    expect(draft()!.files.map((item) => item.name)).toEqual(["calc.txt"]);
-    expect(
-      dispatchedCommands()
-        .slice(before.length)
-        .filter((cmd) => cmd.type !== "thread.visit"),
-    ).toEqual([]);
-  },
-);
-
-it(
-  "falls back to a quote when the provider skill differs or the user edits a copy",
-  { timeout: 60_000 },
-  async () => {
-    const skillDir = "/opt/skills/develop-an-instrument";
-    const provider = {
-      ...CODEX_PROVIDER,
-      skills: [
-        {
-          name: "develop-an-instrument",
-          path: `${skillDir}/SKILL.md`,
-          enabled: true,
-          scope: "user",
-          description: instrumentSkill.description,
-        },
-      ],
-    };
-    const app = await openThread("panel-mismatch", { providers: [provider] });
-    using _environment = app.environment;
-    using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
-    let alterEntry = true;
-    using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
-      const rel = input.relativePath.replace(`${skillDir}/`, "");
-      const contents = (instrumentSkill.files as Record<string, string>)[rel];
-      if (contents === undefined) {
-        return Effect.succeed({
-          relativePath: input.relativePath,
-          contents: "",
-          truncated: false,
-          exists: false,
-        });
-      }
-      return Effect.succeed({
-        relativePath: input.relativePath,
-        contents: rel === "SKILL.md" && alterEntry ? contents + "\n" : contents,
-        truncated: false,
-        exists: true,
-      });
-    });
-
-    await using _app = await render(<AppRoot router={app.router} />, { router: false });
-    await see(composer).toBeVisible();
-    await userEvent.click(sidebarSkillsButton());
-    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
-    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
-    await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
-    await see(page.getByRole("button", { name: "Added to message", exact: true })).toBeVisible();
-
-    const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref);
-    expect(draft()!.reviewComments).toHaveLength(1);
-    expect(readComposerDraftPrompt(app.ref)).not.toContain("$develop-an-instrument");
-
-    // Edit a copy while the provider copy matches byte for byte: edited copy still uses quote.
-    alterEntry = false;
-    await userEvent.click(page.getByRole("button", { name: "Edit a copy", exact: true }));
-    const editor = page.getByLabelText("Editable skill copy", { exact: true });
-    await see(editor).toBeVisible();
-    await editor.fill("My custom local variation.");
-    await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
-    await vi.waitFor(() => expect(draft()!.reviewComments).toHaveLength(2), WAIT);
-    expect(draft()!.reviewComments[1]!.diff).toContain("My custom local variation.");
-    expect(draft()!.reviewComments[1]!.text).toBe(
-      "Skill chosen by the user (edited copy based on Chirality Library 5.4.0).\nCompanion files: https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc/skills/develop-an-instrument",
-    );
-    expect(readComposerDraftPrompt(app.ref)).not.toContain("$develop-an-instrument");
-  },
-);
-
-it(
-  "falls back to a quote when the provider lists two copies of the same name in either order",
-  { timeout: 90_000 },
-  async () => {
-    const projectDir = "/work/project/.claude/skills/develop-an-instrument";
-    const userDir = "/isolated-home/.claude/skills/develop-an-instrument";
-    const entry = (dir: string, scope: "project" | "user") => ({
-      name: "develop-an-instrument",
-      path: `${dir}/SKILL.md`,
-      enabled: true,
-      scope,
-      description: instrumentSkill.description,
-    });
-    const cases: ReadonlyArray<{
-      readonly id: string;
-      readonly skills: ReadonlyArray<ReturnType<typeof entry>>;
-      readonly matchingDir: string;
-    }> = [
-      { id: "dup-project-first", skills: [entry(projectDir, "project"), entry(userDir, "user")], matchingDir: projectDir },
-      { id: "dup-user-first", skills: [entry(userDir, "user"), entry(projectDir, "project")], matchingDir: projectDir },
-      { id: "dup-user-match", skills: [entry(userDir, "user"), entry(projectDir, "project")], matchingDir: userDir },
-    ];
-    for (const scenario of cases) {
-      const app = await openThread(scenario.id, {
-        providers: [{ ...CODEX_PROVIDER, skills: scenario.skills }],
-      });
+    // Empty draft -> plain editable text.
+    {
+      const app = await openThread("panel-brief-empty");
       using _env = app.environment;
       using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
-      const readPaths: string[] = [];
-      using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
-        if (input.relativePath !== "t3.json") readPaths.push(input.relativePath);
-        const prefix = input.relativePath.startsWith(`${projectDir}/`) ? projectDir : userDir;
-        const rel = input.relativePath.slice(prefix.length + 1);
-        const contents = (instrumentSkill.files as Record<string, string>)[rel];
-        if (contents === undefined) {
-          return Effect.succeed({ relativePath: input.relativePath, contents: "", truncated: false, exists: false });
-        }
-        return Effect.succeed({
-          relativePath: input.relativePath,
-          contents: rel === "SKILL.md" && prefix !== scenario.matchingDir ? contents + "\n# local\n" : contents,
-          truncated: false,
-          exists: true,
-        });
-      });
       await using _app = await render(<AppRoot router={app.router} />, { router: false });
       await see(composer).toBeVisible();
       await userEvent.click(sidebarSkillsButton());
       await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
       await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
-      await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
-      await see(page.getByRole("button", { name: "Added to message", exact: true })).toBeVisible();
-      expect(readPaths).toEqual([]);
+      await userEvent.click(page.getByRole("button", { name: "Brief", exact: true }));
+      await page.getByLabelText("Your steering", { exact: true }).fill("Focus on assumptions.");
+      const briefText = document.querySelector(".ch-preview pre")?.textContent ?? "";
+      expect(briefText).toContain("Focus on assumptions.");
+
+      const addBrief = page.getByRole("button", { name: "Add brief to message", exact: true });
+      const removeButton = page.getByRole("button", { name: "Remove from message", exact: true });
+      await see(addBrief).toBeVisible();
+      await userEvent.click(addBrief);
+      await see(removeButton).toBeVisible();
+
       const draft = useComposerDraftStore.getState().getComposerDraft(app.ref);
-      expect(draft?.reviewComments).toHaveLength(1);
-      expect(readComposerDraftPrompt(app.ref)).not.toContain("$develop-an-instrument");
+      expect(draft?.reviewComments ?? []).toHaveLength(0);
+      expect(readComposerDraftPrompt(app.ref)).toBe(briefText);
+
+      await userEvent.click(removeButton);
+      await see(addBrief).toBeVisible();
+      expect(readComposerDraftPrompt(app.ref)).toBe("");
+      expect(composer.element().textContent?.trim() ?? "").toBe("");
+
+      // Editing an inserted plain-text brief stops showing Remove from message.
+      await userEvent.click(addBrief);
+      await see(removeButton).toBeVisible();
+      await userEvent.click(composer);
+      await userEvent.keyboard("{Control>}{End}{/Control} Extra note");
+      await see(addBrief).toBeVisible();
+    }
+
+    // Started draft with words and attachment -> removable quote leaving both intact.
+    {
+      const app = await openThread("panel-brief-started");
+      using _env = app.environment;
+      using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+      await using _app = await render(<AppRoot router={app.router} />, { router: false });
+      await see(composer).toBeVisible();
+      attachNotes(app.ref);
+      await userEvent.click(composer);
+      await userEvent.keyboard("{Control>}{End}{/Control}Keep this draft. ");
+      await userEvent.click(sidebarSkillsButton());
+      await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+      await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+      await userEvent.click(page.getByRole("button", { name: "Brief", exact: true }));
+      await page.getByLabelText("Your steering", { exact: true }).fill("Focus on assumptions.");
+      const briefText = document.querySelector(".ch-preview pre")?.textContent ?? "";
+
+      const addBrief = page.getByRole("button", { name: "Add brief to message", exact: true });
+      const removeButton = page.getByRole("button", { name: "Remove from message", exact: true });
+      await userEvent.click(addBrief);
+      await see(removeButton).toBeVisible();
+
+      const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref);
+      expect(draft()?.reviewComments).toHaveLength(1);
+      expect(draft()!.reviewComments[0]).toMatchObject({
+        filePath: "skill-brief.md",
+        text: "Prepared brief chosen by the user.",
+        diff: briefText,
+      });
+      expect(readComposerDraftPrompt(app.ref)).toContain("Keep this draft.");
+      expect(draft()!.files.map((item) => item.name)).toEqual(["notes.txt"]);
+
+      await userEvent.click(removeButton);
+      await see(addBrief).toBeVisible();
+      expect(draft()?.reviewComments ?? []).toHaveLength(0);
+      expect(readComposerDraftPrompt(app.ref)).toContain("Keep this draft.");
+      expect(draft()!.files.map((item) => item.name)).toEqual(["notes.txt"]);
     }
   },
 );
 
 it(
-  "refuses an oversize skill without truncating and leaves Copy available",
+  "counts attachments against T3's 120,000-character expanded message limit",
   { timeout: 60_000 },
   async () => {
-    const app = await openThread("panel-oversize");
-    using _environment = app.environment;
+    const app = await openThread("panel-attach-limit");
+    using _env = app.environment;
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+    await using _app = await render(<AppRoot router={app.router} />, { router: false });
+    await see(composer).toBeVisible();
+    attachNotes(app.ref, "notes.txt");
+    const store = useComposerDraftStore.getState();
+    const basePrompt = store.getComposerDraft(app.ref)?.prompt ?? "";
+    const comment = buildSkillReviewComment({
+      text: instrumentSkill.files["SKILL.md"]!,
+      skill: {
+        name: instrumentSkill.name,
+        label: "Develop an instrument",
+        source: "Library 5.4.0",
+        path: "skills/develop-an-instrument/SKILL.md",
+        edited: false,
+        edition: "Library 5.4.0",
+        commit: "f07ba047d05c061531b3fb4cf20a43d592a39fdc",
+        libraryName: instrumentSkill.name,
+      },
+    });
+    const draftWithFile = store.getComposerDraft(app.ref)!;
+    const refMarker = ` [Comment: ${comment.filePath}; ref=review-comment:${comment.id}]`;
+    const withoutAttachment = projectComposerContextForProvider({
+      text: basePrompt + refMarker,
+      records: buildMessageContext({
+        terminalContexts: [],
+        reviewComments: [comment],
+        previewAnnotations: [],
+      })!.records,
+    }).length;
+    const withAttachment = projectComposerContextForProvider({
+      text: basePrompt + refMarker,
+      records: buildMessageContext({
+        terminalContexts: [],
+        reviewComments: [comment],
+        previewAnnotations: [],
+        attachments: draftWithFile.files.map((attachment) => ({
+          attachment,
+          attachmentId: attachment.id,
+        })),
+      })!.records,
+    }).length;
+    const padLength = 120_000 - withoutAttachment - 1;
+    expect(withAttachment - withoutAttachment).toBeGreaterThan(20);
+    store.setPrompt(app.ref, basePrompt + "x".repeat(padLength));
+
+    await userEvent.click(sidebarSkillsButton());
+    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
+    await see(page.getByRole("alert")).toHaveTextContent(
+      "Adding this would exceed T3’s message limit. Copy it instead.",
+    );
+    expect(store.getComposerDraft(app.ref)?.reviewComments ?? []).toHaveLength(0);
+    expect(page.getByRole("button", { name: "Copy skill", exact: true }).element()).toBeEnabled();
+  },
+);
+
+it(
+  "shows a visible error dismiss button at first panel width and handles / inside a pop-out window",
+  { timeout: 60_000 },
+  async () => {
+    const app = await openThread("panel-controls");
+    using _env = app.environment;
     using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
     await using _app = await render(<AppRoot router={app.router} />, { router: false });
     await see(composer).toBeVisible();
     await userEvent.click(sidebarSkillsButton());
+
+    // Invalid file upload shows a visible Dismiss file error button inside the narrow panel.
+    await userEvent.upload(
+      page.getByLabelText("Open a skill file", { exact: true }),
+      new File(["not markdown"], "bad.txt", { type: "text/plain" }),
+    );
+    const dismiss = page.getByRole("button", { name: "Dismiss file error", exact: true });
+    await see(dismiss).toBeVisible();
+    const rect = dismiss.element().getBoundingClientRect();
+    expect(rect.width).toBeGreaterThan(0);
+    expect(rect.height).toBeGreaterThan(0);
+    await userEvent.click(dismiss);
+    await expect.element(dismiss).not.toBeInTheDocument();
+
+    // Oversize skill (> 32,000 chars) refuses plainly without truncating and leaves Copy enabled.
     const oversize = "# Too big\n" + "a".repeat(33_000);
     await userEvent.upload(
       page.getByLabelText("Open a skill file", { exact: true }),
       new File([oversize], "oversize.md", { type: "text/markdown" }),
     );
-    await see(page.getByRole("button", { name: "Add to message", exact: true })).toBeVisible();
     await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
     await see(page.getByRole("alert")).toHaveTextContent(
       `Too long to add to the message (${oversize.length} characters; limit 32000). Copy it instead.`,
     );
-    expect(page.getByRole("button", { name: "Added to message", exact: true }).query()).toBeNull();
     expect(page.getByRole("button", { name: "Copy skill", exact: true }).element()).toBeEnabled();
     expect(useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? []).toHaveLength(0);
+
+    // Pop-out window "/" focuses search inside that pop-out's document.
+    const frame = document.createElement("iframe");
+    frame.src = "about:blank";
+    document.body.appendChild(frame);
+    using _frame = { [Symbol.dispose]: () => frame.remove() };
+    const popDoc = frame.contentDocument!;
+    const popWin = frame.contentWindow! as Window & typeof globalThis;
+    const host = popDoc.createElement("div");
+    popDoc.body.appendChild(host);
+    const { createRoot } = await import("react-dom/client");
+    const { flushSync } = await import("react-dom");
+    const root = createRoot(host);
+    using _root = { [Symbol.dispose]: () => root.unmount() };
+    flushSync(() => {
+      root.render(<SkillDesk panel />);
+    });
+    const popInput = popDoc.querySelector<HTMLInputElement>('input[aria-label="Find a skill"]')!;
+    expect(popInput).not.toBeNull();
+    popInput.blur();
+    popDoc.body.dispatchEvent(
+      new popWin.KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true }),
+    );
+    expect(popDoc.activeElement).toBe(popInput);
   },
 );
 

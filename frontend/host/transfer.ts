@@ -1,10 +1,5 @@
 import { collectComposerPromptInlineTokens } from "@t3tools/client-runtime/composer-editor/mentions";
 import { appendInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
-import {
-  isProviderSkillUserInvocable,
-  resolveProviderSkillsForCwd,
-} from "@t3tools/client-runtime/providerSkills";
-import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { isClaudeUltrathinkPrompt } from "@t3tools/shared/model";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import {
@@ -15,17 +10,19 @@ import {
   COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   type ScopedThreadRef,
-  type ServerProvider,
 } from "@t3tools/contracts";
+import { mSource, msg } from "gt-react";
 import { useSyncExternalStore } from "react";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import { hasPendingKeys } from "../components/chat/pendingKeys";
 import {
+  composerDraftHasNonPromptContent,
   composerDraftStorageMatches,
   composerTargetKey,
   resolveComposerDraftKey,
   useComposerDraftStore,
+  type ComposerThreadDraftState,
   type DraftId,
 } from "../composerDraftStore";
 import {
@@ -42,7 +39,6 @@ import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/enviro
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { useRightPanelStore } from "../rightPanelStore";
 import { readProject, readThreadShell } from "../state/entities";
-import { projectEnvironment } from "../state/projects";
 import { readEnvironment } from "../state/environments";
 import { environmentShell } from "../state/shell";
 import { environmentCatalog } from "../connection/catalog";
@@ -53,6 +49,8 @@ interface Destination {
   identity: string;
   label: string;
 }
+
+type ComposerSendContext = ReturnType<ChatComposerHandle["getSendContext"]>;
 
 export function readDestination(ref: ScopedThreadRef, draftId: DraftId | null): Destination | null {
   const { environmentId, threadId } = ref;
@@ -127,97 +125,49 @@ export function canJoinDraft(
   );
 }
 
-export async function providerHasExactSkill(input: {
-  readonly environmentId: ScopedThreadRef["environmentId"];
-  readonly cwd: string | null;
-  readonly providerStatus: ServerProvider | null;
-  readonly skillName: string;
-  readonly expectedFiles: Readonly<Record<string, string>>;
-}): Promise<boolean> {
-  const { environmentId, cwd, providerStatus, skillName, expectedFiles } = input;
-  if (!providerStatus || !cwd) return false;
-  const expectedEntry = expectedFiles["SKILL.md"];
-  if (expectedEntry === undefined) return false;
-  const matches = resolveProviderSkillsForCwd(providerStatus, cwd).filter(
-    (skill) => skill.name === skillName,
-  );
-  if (matches.length !== 1) return false;
-  const match = matches[0]!;
-  if (!isProviderSkillUserInvocable(match) || !match.path || match.path.startsWith("acp://")) {
-    return false;
-  }
-  const readExact = async (relativePath: string, expected: string): Promise<boolean> => {
-    try {
-      const result = await executeAtomQuery(
-        appAtomRegistry,
-        projectEnvironment.readFile({
-          environmentId,
-          input: { cwd, relativePath, allowMissing: true },
-        }),
-        { refresh: true, signal: AbortSignal.timeout(5_000) },
-      );
-      return (
-        result._tag === "Success" &&
-        result.value.exists !== false &&
-        !result.value.truncated &&
-        result.value.contents === expected
-      );
-    } catch {
-      return false;
-    }
-  };
-  if (!(await readExact(match.path, expectedEntry))) return false;
-  const slash = Math.max(match.path.lastIndexOf("/"), match.path.lastIndexOf("\\"));
-  const sep = slash >= 0 ? match.path[slash]! : "/";
-  const dir = slash >= 0 ? match.path.slice(0, slash) : "";
-  const companions = Object.entries(expectedFiles).filter(([rel]) => rel !== "SKILL.md");
-  const checks = await Promise.all(
-    companions.map(([rel, expected]) => readExact(`${dir}${sep}${rel.replaceAll("/", sep)}`, expected)),
-  );
-  return checks.every(Boolean);
-}
-
 const LIBRARY_REPO = "https://github.com/sgttomas/chirality-library";
 
-export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext {
-  const { skill, text } = offer;
-  let filePath = "skill-message.md";
-  let sectionId = "file:skill-message.md";
-  let rangeLabel = "prepared message";
-  let fenceLanguage = "markdown";
-  let note = "";
-  if (skill) {
-    sectionId = `file:${skill.path}`;
-    rangeLabel = skill.edited ? skill.source || "edited copy" : skill.source;
-    const prefix = `skills/${skill.name}/`;
-    if (skill.path === `${prefix}SKILL.md` || skill.path.endsWith("/SKILL.md")) {
-      filePath = `${skill.name}.md`;
-      fenceLanguage = "markdown";
-    } else if (skill.path.startsWith(prefix)) {
-      filePath = skill.path.slice("skills/".length);
-      fenceLanguage = filePath.endsWith(".json")
-        ? "json"
-        : filePath.endsWith(".md")
-          ? "markdown"
-          : "text";
-    } else {
-      filePath = skill.path;
-      fenceLanguage = filePath.endsWith(".md") ? "markdown" : "text";
-    }
-    if (skill.libraryName && skill.commit) {
-      const edition = skill.edition?.startsWith("Library ")
-        ? `Chirality ${skill.edition}`
-        : (skill.edition ?? "Chirality Library");
-      const folderUrl = `${LIBRARY_REPO}/tree/${skill.commit}/skills/${skill.libraryName}`;
-      note = skill.edited
-        ? `Skill chosen by the user (edited copy based on ${edition}).\nCompanion files: ${folderUrl}`
-        : skill.path.endsWith("/SKILL.md")
-          ? `Skill chosen by the user from ${edition} (unedited).\nCompanion files: ${folderUrl}`
-          : `Skill companion chosen by the user from ${edition} (unedited).\nSkill folder: ${folderUrl}`;
-    } else {
-      note = `Skill chosen by the user from a local file (${skill.edited ? "edited copy" : "unedited"}; no companion files included).`;
-    }
+function describeOfferComment(offer: DraftOffer) {
+  const { skill } = offer;
+  if (!skill) {
+    return offer.brief
+      ? {
+          filePath: "skill-brief.md",
+          sectionId: "file:skill-brief.md",
+          rangeLabel: mSource(msg("prepared brief")),
+          fenceLanguage: "markdown",
+          note: "Prepared brief chosen by the user.",
+        }
+      : {
+          filePath: "skill-message.md",
+          sectionId: "file:skill-message.md",
+          rangeLabel: mSource(msg("prepared message")),
+          fenceLanguage: "markdown",
+          note: "",
+        };
   }
+  const sectionId = `file:${skill.path}`;
+  const rangeLabel = skill.edited ? skill.source || "edited copy" : skill.source;
+  const filePath = skill.path.endsWith("/SKILL.md") ? `${skill.name}.md` : skill.path;
+  const fenceLanguage = filePath.endsWith(".md") ? "markdown" : "text";
+  let note: string;
+  if (skill.libraryName && skill.commit) {
+    const edition = skill.edition?.startsWith("Library ")
+      ? `Chirality ${skill.edition}`
+      : (skill.edition ?? "Chirality Library");
+    const folderUrl = `${LIBRARY_REPO}/tree/${skill.commit}/skills/${skill.libraryName}`;
+    const companions = `Companion files: beside an installed ${skill.libraryName} skill of ${edition}, or ${folderUrl}`;
+    note = skill.edited
+      ? `Skill chosen by the user (edited copy based on ${edition}).\n${companions}`
+      : `Skill chosen by the user from ${edition} (unedited).\n${companions}`;
+  } else {
+    note = `Skill chosen by the user from a local file (${skill.edited ? "edited copy" : "unedited"}; no companion files included).`;
+  }
+  return { filePath, sectionId, rangeLabel, fenceLanguage, note };
+}
+
+export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext {
+  const { filePath, sectionId, rangeLabel, fenceLanguage, note } = describeOfferComment(offer);
   return {
     id: crypto.randomUUID(),
     sectionId,
@@ -231,16 +181,40 @@ export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext
     endIndex: 0,
     rangeLabel,
     text: note,
-    diff: text,
+    diff: offer.text,
     fenceLanguage,
   };
 }
 
+export function findOfferInDraft(
+  draft: ComposerThreadDraftState | null | undefined,
+  offer: DraftOffer,
+): { readonly kind: "quote"; readonly commentId: string } | { readonly kind: "text" } | null {
+  if (!draft) return null;
+  const expected = describeOfferComment(offer);
+  const matching = draft.reviewComments.find(
+    (entry) =>
+      entry.sectionId === expected.sectionId &&
+      entry.diff === offer.text &&
+      entry.text === expected.note,
+  );
+  if (matching) return { kind: "quote", commentId: matching.id };
+  if (
+    !offer.skill &&
+    draft.prompt === offer.text &&
+    !composerDraftHasNonPromptContent(draft) &&
+    draft.nonPersistedImageIds.length === 0
+  ) {
+    return { kind: "text" };
+  }
+  return null;
+}
+
 export type AddOfferResult =
-  | { readonly ok: true; readonly mode: "tag" | "quote" }
+  | { readonly ok: true; readonly mode: "quote" | "text" }
   | {
       readonly ok: false;
-      readonly reason: "unavailable" | "quote-too-long" | "message-too-long";
+      readonly reason: "unavailable" | "quote-too-long" | "message-too-long" | "ambiguous";
       readonly length?: number;
       readonly limit?: number;
     };
@@ -249,18 +223,24 @@ function projectedMessageLength(
   target: ScopedThreadRef | DraftId,
   prompt: string,
   extraComment?: ReviewCommentContext,
+  sendContext?: ComposerSendContext,
 ): number {
   const draft = useComposerDraftStore.getState().getComposerDraft(target);
+  const attachments = [
+    ...(sendContext?.images ?? draft?.images ?? []),
+    ...(sendContext?.files ?? draft?.files ?? []),
+  ].map((attachment) => ({ attachment, attachmentId: attachment.id }));
   const context = buildMessageContext({
-    terminalContexts: draft?.terminalContexts ?? [],
+    terminalContexts: sendContext?.terminalContexts ?? draft?.terminalContexts ?? [],
     reviewComments: [
       ...(draft?.reviewComments ?? []),
       ...(extraComment ? [extraComment] : []),
     ],
-    previewAnnotations: draft?.previewAnnotations ?? [],
-    threadContexts: draft?.threadContexts ?? [],
-    environmentContexts: draft?.environmentContexts ?? [],
+    previewAnnotations: sendContext?.previewAnnotations ?? draft?.previewAnnotations ?? [],
+    threadContexts: sendContext?.threadContexts ?? draft?.threadContexts ?? [],
+    environmentContexts: sendContext?.environmentContexts ?? draft?.environmentContexts ?? [],
     replyTo: draft?.replyTo ?? null,
+    attachments,
   });
   return projectComposerContextForProvider({
     text: prompt,
@@ -272,6 +252,7 @@ export function addQuoteToComposer(
   target: ScopedThreadRef | DraftId,
   offer: DraftOffer,
   livePrompt?: string,
+  sendContext?: ComposerSendContext,
 ): AddOfferResult {
   if (offer.text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS) {
     return {
@@ -294,7 +275,7 @@ export function addQuoteToComposer(
   const store = useComposerDraftStore.getState();
   const prompt = livePrompt ?? store.getComposerDraft(target)?.prompt ?? "";
   const nextPrompt = appendInlineContextReference(prompt, reviewCommentContextReference(comment));
-  const totalLength = projectedMessageLength(target, nextPrompt, comment);
+  const totalLength = projectedMessageLength(target, nextPrompt, comment, sendContext);
   if (totalLength > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
     return {
       ok: false,
@@ -311,44 +292,33 @@ export function addQuoteToComposer(
   return added ? { ok: true, mode: "quote" } : { ok: false, reason: "unavailable" };
 }
 
-export async function addOfferToComposer(input: {
+export function addOfferToComposer(input: {
   readonly threadRef: ScopedThreadRef;
   readonly draftId: DraftId | null;
-  readonly composer: { readonly current: ChatComposerHandle | null };
-  readonly isReady: () => boolean;
-  readonly stillValid: () => boolean;
-  readonly providerStatus: ServerProvider | null;
-  readonly gitCwd: string | null;
+  readonly composer: ChatComposerHandle | null;
+  readonly ready: boolean;
   readonly offer: DraftOffer;
-}): Promise<AddOfferResult> {
-  const { threadRef, draftId, composer, isReady, stillValid, providerStatus, gitCwd, offer } = input;
+}): AddOfferResult {
+  const { threadRef, draftId, composer, ready, offer } = input;
   const target = draftId ?? threadRef;
-  const origin = readDestination(threadRef, draftId);
-  if (!origin || !canJoinDraft(target, composer.current, isReady())) {
+  if (!readDestination(threadRef, draftId) || !canJoinDraft(target, composer, ready)) {
     return { ok: false, reason: "unavailable" };
   }
-  const skill = offer.skill;
-  const matchesProvider =
-    skill !== undefined && !skill.edited && skill.files !== undefined
-      ? await providerHasExactSkill({
-          environmentId: threadRef.environmentId,
-          cwd: gitCwd,
-          providerStatus,
-          skillName: skill.name,
-          expectedFiles: skill.files,
-        })
-      : false;
-  if (
-    !stillValid() ||
-    readDestination(threadRef, draftId)?.identity !== origin.identity ||
-    !canJoinDraft(target, composer.current, isReady())
-  ) {
-    return { ok: false, reason: "unavailable" };
+  const store = useComposerDraftStore.getState();
+  const draft = store.getComposerDraft(target);
+  const existing = findOfferInDraft(draft, offer);
+  if (existing !== null) {
+    return { ok: true, mode: existing.kind };
   }
-  const livePrompt = composer.current!.readSnapshot().value;
-  if (matchesProvider && skill) {
-    const tag = `$${skill.name} `;
-    const totalLength = projectedMessageLength(target, `${livePrompt} ${tag}`);
+  const livePrompt = composer!.readSnapshot().value;
+  const sendContext = composer!.getSendContext();
+  const isEmpty =
+    livePrompt === "" &&
+    !draft?.prompt &&
+    !draft?.nonPersistedImageIds.length &&
+    !composerDraftHasNonPromptContent(draft);
+  if (isEmpty && !offer.skill) {
+    const totalLength = projectedMessageLength(target, offer.text, undefined, sendContext);
     if (totalLength > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
       return {
         ok: false,
@@ -357,10 +327,43 @@ export async function addOfferToComposer(input: {
         limit: PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
       };
     }
-    const inserted = composer.current!.insertTextAtEnd(tag, { ensureLeadingBoundary: true });
-    return inserted ? { ok: true, mode: "tag" } : { ok: false, reason: "unavailable" };
+    if (!ordinaryMessage(offer.text)) {
+      return { ok: false, reason: "ambiguous" };
+    }
+    const inserted = composer!.insertTextAtEnd(offer.text);
+    return inserted ? { ok: true, mode: "text" } : { ok: false, reason: "unavailable" };
   }
-  return addQuoteToComposer(target, offer, livePrompt);
+  return addQuoteToComposer(target, offer, livePrompt, sendContext);
+}
+
+export function removeOfferFromComposer(input: {
+  readonly threadRef: ScopedThreadRef;
+  readonly draftId: DraftId | null;
+  readonly composer: ChatComposerHandle | null;
+  readonly ready: boolean;
+  readonly offer: DraftOffer;
+}): { readonly ok: boolean } {
+  const { threadRef, draftId, composer, ready, offer } = input;
+  const target = draftId ?? threadRef;
+  if (!readDestination(threadRef, draftId) || !canJoinDraft(target, composer, ready)) {
+    return { ok: false };
+  }
+  const store = useComposerDraftStore.getState();
+  const match = findOfferInDraft(store.getComposerDraft(target), offer);
+  if (match === null) return { ok: false };
+  if (match.kind === "quote") {
+    store.removeReviewComment(target, match.commentId);
+    const remaining = useComposerDraftStore
+      .getState()
+      .getComposerDraft(target)
+      ?.reviewComments.some((entry) => entry.id === match.commentId);
+    return { ok: !remaining };
+  }
+  if (composer!.getSendContext()?.prompt !== offer.text) {
+    return { ok: false };
+  }
+  store.setPrompt(target, "");
+  return { ok: !useComposerDraftStore.getState().getComposerDraft(target)?.prompt };
 }
 
 let nextSkillsSearchId = 0;
