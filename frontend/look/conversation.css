@@ -1,14 +1,28 @@
-/* What the person said stands on a line in the margin. */
+/* What the person said stands on a copper line in the margin. A message that another agent,
+   an automation or a guest sent has a plain one. */
 [data-message-role="user"] > .group {
   position: relative;
+  align-items: flex-start;
+}
+[data-message-role="user"] > .group > div {
+  justify-content: flex-start;
+  max-width: calc(100% - 7rem);
 }
 [data-user-message-bubble] {
-  width: 100%;
-  max-width: 100%;
+  position: static;
   border-inline-start: 2px solid var(--ring);
   border-radius: 0;
   background: none;
-  padding: 0 4.75rem 0 14px;
+  padding: 0;
+  padding-inline-start: 14px;
+}
+[data-user-message-attribution] > [data-user-message-bubble],
+[data-user-message-attribution] ~ [data-user-message-bubble],
+[data-user-message-bubble][class*="guest"] {
+  border-color: var(--input);
+}
+[data-message-role="user"] > [data-user-message-attribution] > div {
+  max-width: 100%;
 }
 [data-user-message-bubble] .chat-markdown,
 [data-user-message-bubble] > button {
@@ -20,23 +34,40 @@
   border-radius: 0;
   padding: 0;
 }
-[data-message-role="user"] > .group > div:has(> div > [data-slot="button"], > div > div > [data-slot="button"]) {
-  position: absolute;
-  inset-block-start: 1px;
-  inset-inline-end: 0;
-  width: auto;
-  padding: 0;
-  opacity: 1;
-}
-[data-message-role="user"] > .group > div:has(> div > div > [data-slot="button"]) > div {
-  flex-direction: row-reverse;
-}
-[data-message-role="user"] > .group div:has(> [data-slot="button"]) {
-  background: var(--background);
-  opacity: 0;
-}
-[data-message-role="user"] > .group:is(:hover, :focus-within) div:has(> [data-slot="button"]) {
-  opacity: 1;
+
+/* Its time stands at the right. Pointing at the message, or reaching it by keyboard, puts
+   T3's actions in the same place, so neither covers a word. Touch keeps T3's own row. */
+@media (hover: hover) and (pointer: fine) {
+  [data-message-role="user"] > .group:not([data-user-message-attribution])
+    div:has(> div > p + div > [data-slot="button"]):not([data-user-message-bubble]) {
+    position: absolute;
+    inset: -1px 0 auto auto;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    opacity: 1;
+    transform: none;
+  }
+  [data-message-role="user"] > .group:not([data-user-message-attribution]) div:has(> p + div > [data-slot="button"]) {
+    position: relative;
+    flex-wrap: nowrap;
+    min-height: 24px;
+    white-space: nowrap;
+  }
+  [data-message-role="user"] > .group:not([data-user-message-attribution]) p + div:has(> [data-slot="button"]):not(.chat-markdown *) {
+    position: absolute;
+    inset-inline-end: 0;
+    flex-wrap: nowrap;
+    opacity: 0;
+  }
+  [data-message-role="user"] > .group:is(:hover, :focus-within) p + div:has(> [data-slot="button"]):not(.chat-markdown *) {
+    opacity: 1;
+  }
+  [data-message-role="user"] > .group:not([data-user-message-attribution]):is(:hover, :focus-within)
+    p:has(+ div > [data-slot="button"]) {
+    opacity: 0;
+  }
 }
 
 /* What came back is set to be read. */
@@ -84,7 +115,10 @@
   background: var(--primary);
   color: var(--primary-foreground);
 }
-[data-composer-banner-surface] {
+[data-composer-banner-surface]:has(
+    [data-pending-user-input-options],
+    [data-composer-banner-layout="approval"]
+  ) {
   --chat-composer-attached-surface: var(--accent);
 }
 [data-pending-user-input-options] .chat-markdown {
@@ -105,6 +139,10 @@
   background: var(--background);
   color: var(--foreground);
   padding: 6px 12px;
+}
+[data-pending-user-input-options] [role="group"] > div > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 [data-pending-user-input-options] [role="group"] > div > button[aria-pressed="true"] {
   border-color: var(--ring);

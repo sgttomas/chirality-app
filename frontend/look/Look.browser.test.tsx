@@ -50,6 +50,17 @@ const style = (selector: string) => getComputedStyle(find(selector));
 const SAID = '[data-message-role="user"] [data-user-message-bubble]';
 const ANSWER = '[data-message-role="assistant"] .chat-markdown';
 
+function thread(turns: number) {
+  const base = threadWithHistory("look", turns);
+  const long = "Compare the two again with both units open on the same day, and say who has to agree.";
+  return {
+    ...base,
+    items: base.items.map((item) =>
+      item.type === "user_message" ? { ...item, text: `${item.text} ${long} ${long}` } : item,
+    ),
+  };
+}
+
 async function openThread() {
   __setClientSettingsForTests(SETTINGS);
   await page.viewport(1440, 880);
@@ -65,11 +76,11 @@ afterEach(() => {
 });
 
 it("draws the thread list and the conversation in light and dark", { timeout: 45000 }, async () => {
-  using _environment = installFakeEnvironment([threadWithHistory("look", 2)]);
+  using _environment = installFakeEnvironment([thread(2)]);
   const router = await openThread();
   using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
   await using _app = await render(<AppRoot router={router} />, { router: false });
-  await expect.element(page.getByText("look: question 1")).toBeVisible();
+  await expect.element(page.getByText(/^look: question 1/)).toBeVisible();
 
   for (const appearance of ["light", "dark"] as const) {
     const c = FOLIO[appearance];
@@ -81,7 +92,7 @@ it("draws the thread list and the conversation in light and dark", { timeout: 45
     const said = style(SAID);
     expect(said.borderInlineStartColor).toBe(rgb(c.copper));
     expect(said.backgroundColor).toBe("rgba(0, 0, 0, 0)");
-    expect(find(SAID).offsetWidth).toBe(find(SAID).parentElement!.offsetWidth);
+    expect(find(SAID).offsetLeft).toBe(0);
     expect(style(ANSWER).fontFamily).toContain("Chirality Plex Serif");
     expect(style("[data-testid='composer-editor']").fontFamily).toContain("Chirality Plex Sans");
     expect(style('[data-testid="sidebar-row-card"][aria-current]').boxShadow).toContain(
@@ -96,14 +107,24 @@ it("draws the thread list and the conversation in light and dark", { timeout: 45
     (action.element() as HTMLElement).focus();
     expect(document.activeElement).toBe(action.element());
   }
+  // A long message leaves room for its time and, once pointed at, for its actions.
+  const row = find(SAID).closest<HTMLElement>("[data-message-role]")!;
+  const actions = [...row.querySelectorAll<HTMLElement>('[data-slot="button"]')];
+  expect(actions.length).toBeGreaterThan(1);
+  await userEvent.hover(row);
+  await vi.waitFor(() => expect(getComputedStyle(actions[0]!.parentElement!).opacity).toBe("1"));
+  const words = find(SAID).getBoundingClientRect();
+  expect(words.height).toBeGreaterThan(30);
+  for (const action of actions)
+    expect(action.getBoundingClientRect().left).toBeGreaterThanOrEqual(words.right);
 });
 
 it("gives way to a theme and a font the person has chosen", { timeout: 45000 }, async () => {
-  using _environment = installFakeEnvironment([threadWithHistory("look", 1)]);
+  using _environment = installFakeEnvironment([thread(1)]);
   const router = await openThread();
   using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
   await using _app = await render(<AppRoot router={router} />, { router: false });
-  await expect.element(page.getByText("look: question 0")).toBeVisible();
+  await expect.element(page.getByText(/^look: question 0/)).toBeVisible();
   setAppearanceMode("light");
   // T3 writes a chosen font on the root, for reading as well as for the controls.
   const choose = (sans: string, sizeInterface: number) =>
