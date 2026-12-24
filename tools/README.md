@@ -209,9 +209,9 @@ python3 -B "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execut
   because the upstream desktop suite would install Electron. Do not run
   the upstream global setup as part of this check.
 - The full route also runs T3's own conversation tests with the look on
-  the page. Four of them time a scroll and need the eight cores T3 gives
+  the page. Three of them time a scroll and need the eight cores T3 gives
   them, so a smaller computer, the hosted one included, leaves out those
-  four. Run `--full` on eight cores before relying on a change to the
+  three. Run `--full` on eight cores before relying on a change to the
   conversation, its styles or its typefaces.
 - The hosted `harness` runs on pull requests and pushes to main. It
   reports the compared commits and reason. Method Markdown, licences,

@@ -164,11 +164,10 @@ try {
         ]
       : []),
   );
-  // T3's conversation tests. Four of them time a scroll. T3 runs them on eight
+  // T3's conversation tests. Three of them time a scroll. T3 runs them on eight
   // cores. On fewer they miss frames with the look and without it, so they run only there.
   const timed = [
     "stays at the end when a shorter question",
-    "keeps following a streaming turn after a heading",
     "pins the live end immediately",
     "shows Scroll to end after a text selection drag",
   ];
