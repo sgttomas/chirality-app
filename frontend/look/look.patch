@@ -45,7 +45,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
 diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web/src/components/settings/ThemePreviewCircles.tsx
 --- a/apps/web/src/components/settings/ThemePreviewCircles.tsx
 +++ b/apps/web/src/components/settings/ThemePreviewCircles.tsx
-@@ -1,12 +1,10 @@
+@@ -1,12 +1,11 @@
  import { useGT } from "gt-react";
  import { MoonIcon, SunIcon } from "lucide-react";
  import type { CSSProperties } from "react";
@@ -54,13 +54,14 @@ diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web
 -  THEME_PREVIEW_RENDER_SPECS,
 -} from "@t3tools/shared/themePreview";
 +import { THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared/themePreview";
++import { APP_BASE_NAME } from "../../branding";
  import { cn } from "../../lib/utils";
  import {
 +  getStandardThemeColors,
    getThemeColorsForMode,
    getThemeModes,
    type ThemeAppearance,
-@@ -36,33 +34,13 @@ export type ThemeCardDefinition = {
+@@ -36,33 +35,13 @@ export type ThemeCardDefinition = {
  export type ThemeMode = ThemeAppearance | "system";
  export type ThemeCardPreviewColors = ThemeCardPreview["colors"];
  
@@ -88,7 +89,7 @@ diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web
    {
      id: "default",
 -    label: "T3 Code",
-+    label: "Chirality",
++    label: APP_BASE_NAME,
      previews: (["light", "dark"] as const).map((mode) => ({
        mode,
 -      colors: STANDARD_THEME_PREVIEW_COLORS[mode],
