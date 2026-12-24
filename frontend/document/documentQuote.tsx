@@ -32,7 +32,7 @@ import {
   reviewCommentContextReference,
 } from "~/lib/composerContextRecords";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
-import { canJoinDraft } from "./transfer";
+import { canJoinDraft } from "./draftEligibility";
 
 export interface DocumentTarget {
   readonly target: ComposerThreadTarget;
