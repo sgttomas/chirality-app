@@ -392,6 +392,12 @@ the host looks. Every tool and control in it stays where it can be reached,
 and a theme, font or arrangement the person has chosen in Settings still
 applies.
 
+**REQ-11 · Point to a passage in a document.** Leave editing with the
+program that owns the document. In the viewers the host supplies for PDF
+and Word files, let a person select a passage and put it in the message
+they are writing. Name the file and the page, and carry the words they
+selected. If any of the passage cannot be carried, say so and add nothing.
+
 ## 5. Product intentions
 
 These outcomes include work without an agent. Where an agent participates,

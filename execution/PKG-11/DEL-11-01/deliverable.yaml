@@ -47,6 +47,11 @@ needs:
       comparison worker among the built assets.
     when: Before relying on the assembled web entry.
     evidence: execution/PKG-10/DEL-10-03/ScopeOfWork.md::AC-001
+  - from: DEL-10-05
+    condition: The changed PDF and Word viewers still open documents and offer selection quoting in the
+      assembled client.
+    when: Before relying on the assembled web entry.
+    evidence: execution/PKG-10/DEL-10-05/ScopeOfWork.md::AC-001
   - from: external:Installed T3 desktop
     condition: The independently located Mac application provides its actual version for CLI pairing
       and its own selection, reporting and restore controls for separate qualification.

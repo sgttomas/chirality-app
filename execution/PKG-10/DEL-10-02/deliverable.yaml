@@ -19,6 +19,7 @@ needs:
 code_paths:
   - frontend/host/AddToMessage.tsx
   - frontend/host/DraftReceiver.tsx
+  - frontend/host/draftEligibility.ts
   - frontend/host/transfer.ts
   - frontend/host/SkillPage.tsx
   - frontend/host/SkillPanel.tsx

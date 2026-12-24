@@ -75,6 +75,7 @@ export function patchHost(destination, library) {
     "look/look.patch",
     "host/navigation.patch",
     "workbook/viewer.patch",
+    "document/document.patch",
   ].map((p) => join(root, "frontend", p));
   const apply = (...args) =>
     execFileSync("git", ["apply", "--no-index", ...args, ...edits], {
@@ -87,7 +88,7 @@ export function patchHost(destination, library) {
   apply("--check");
   apply();
   mkdirSync(files);
-  for (const area of ["desk", "look", "host", "workbook"]) {
+  for (const area of ["desk", "look", "host", "workbook", "document"]) {
     const folder = join(root, "frontend", area);
     for (const file of readdirSync(folder, { withFileTypes: true })) {
       if (file.name === "catalog.json" || file.name.endsWith(".patch")) continue;
