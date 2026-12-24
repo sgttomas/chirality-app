@@ -70,9 +70,12 @@ export function patchHost(destination, library) {
   assert.equal(sha(lock), upstream.pnpmLock, "Upstream dependency lock changed");
   assert(!existsSync(files), "Use a fresh export");
   const catalog = catalogue(library);
-  const edits = ["artwork/shell.patch", "host/navigation.patch", "workbook/viewer.patch"].map(
-    (p) => join(root, "frontend", p),
-  );
+  const edits = [
+    "artwork/shell.patch",
+    "look/look.patch",
+    "host/navigation.patch",
+    "workbook/viewer.patch",
+  ].map((p) => join(root, "frontend", p));
   const apply = (...args) =>
     execFileSync("git", ["apply", "--no-index", ...args, ...edits], {
       cwd: destination,
@@ -84,7 +87,7 @@ export function patchHost(destination, library) {
   apply("--check");
   apply();
   mkdirSync(files);
-  for (const area of ["desk", "host", "workbook"]) {
+  for (const area of ["desk", "look", "host", "workbook"]) {
     const folder = join(root, "frontend", area);
     for (const file of readdirSync(folder, { withFileTypes: true })) {
       if (file.name === "catalog.json" || file.name.endsWith(".patch")) continue;

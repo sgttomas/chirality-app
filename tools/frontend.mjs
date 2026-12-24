@@ -113,6 +113,7 @@ try {
     "apps/web/src/components/workflows/WorkflowsPage.tsx",
     "apps/web/src/components/ChatView.tsx",
     "apps/web/src/components/sidebar/SidebarChrome.tsx",
+    "apps/web/src/components/settings/ThemePreviewCircles.tsx",
     "apps/web/src/components/ui/standalone-page.tsx",
     "apps/web/src/components/onboarding/DesktopSignInStep.tsx",
     "apps/web/src/components/chat/V2LifecycleRow.tsx",

@@ -1,0 +1,149 @@
+/* What the person said stands on a line in the margin. */
+[data-message-role="user"] > .group {
+  position: relative;
+}
+[data-user-message-bubble] {
+  width: 100%;
+  max-width: 100%;
+  border-inline-start: 2px solid var(--ring);
+  border-radius: 0;
+  background: none;
+  padding: 0 4.75rem 0 14px;
+}
+[data-user-message-bubble] .chat-markdown,
+[data-user-message-bubble] > button {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.55;
+}
+[data-user-message-bubble] > button {
+  border-radius: 0;
+  padding: 0;
+}
+[data-message-role="user"] > .group > div:has(> div > [data-slot="button"], > div > div > [data-slot="button"]) {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-end: 0;
+  width: auto;
+  padding: 0;
+  opacity: 1;
+}
+[data-message-role="user"] > .group > div:has(> div > div > [data-slot="button"]) > div {
+  flex-direction: row-reverse;
+}
+[data-message-role="user"] > .group div:has(> [data-slot="button"]) {
+  background: var(--background);
+  opacity: 0;
+}
+[data-message-role="user"] > .group:is(:hover, :focus-within) div:has(> [data-slot="button"]) {
+  opacity: 1;
+}
+
+/* What came back is set to be read. */
+[data-message-role="assistant"] .chat-markdown {
+  color: var(--foreground);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+[data-message-role="assistant"] .chat-markdown :is(h1, h2, h3, h4) {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+[data-message-role="assistant"] .chat-markdown table {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-message-role="assistant"] .chat-markdown th {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+[data-message-role="assistant"] div:has(> [aria-label="Copy message"]) {
+  opacity: 1;
+}
+.chat-markdown :not(pre) > code {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--muted);
+}
+[data-timeline-row-kind="turn-fold"] > div,
+[data-timeline-row-kind="working"] > div {
+  border-bottom: 0;
+}
+
+/* The message being written, and a question waiting above it. */
+[data-chat-composer-surface] {
+  border-radius: 10px;
+}
+[data-chat-composer-actions] :is([type="submit"], [aria-label="Stop generation"]) {
+  border-radius: 7px;
+  box-shadow: none;
+}
+[data-chat-composer-actions] [aria-label="Stop generation"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+[data-composer-banner-surface] {
+  --chat-composer-attached-surface: var(--accent);
+}
+[data-pending-user-input-options] .chat-markdown {
+  color: var(--foreground);
+  font-weight: 500;
+}
+[data-pending-user-input-options] [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+[data-pending-user-input-options] [role="group"] > div > button {
+  flex-direction: row-reverse;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--ring) 35%, transparent);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 6px 12px;
+}
+[data-pending-user-input-options] [role="group"] > div > button[aria-pressed="true"] {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+[data-pending-user-input-options] [role="group"] > div > button > span:first-child {
+  display: none;
+}
+[data-pending-user-input-options] [role="group"] > div > button > span:last-child {
+  min-width: 0;
+}
+[data-pending-user-input-options] [role="group"] kbd {
+  min-width: 0;
+  background: none;
+  padding: 0;
+  color: var(--ring);
+  font-family: var(--font-mono);
+}
+
+/* A thread's details stand beside it from top to bottom. */
+[data-thread-details-panel="inline"] {
+  inset: 0 0 0 auto !important;
+  max-height: none !important;
+}
+[data-thread-details-panel="inline"] [data-thread-details-card] {
+  height: 100%;
+  max-height: none !important;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--sidebar);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-thread-details-unit] section > div:has(> h3) {
+  display: flex;
+  margin: 0;
+}
+[data-thread-details-unit] h3 {
+  color: var(--foreground);
+  font: 600 0.9375rem/1.4 var(--serif);
+}

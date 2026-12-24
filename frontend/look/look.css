@@ -1,0 +1,12 @@
+@import "./font.css";
+@import "./colour.css";
+@import "./list.css";
+@import "./conversation.css";
+
+/* Settings can still replace either font and T3 writes that choice on the root itself. */
+:root {
+  --font-sans: "Chirality Plex Sans", -apple-system, "Inter Variable", system-ui, sans-serif;
+  --font-mono: "Chirality Plex Mono", "SF Mono", "SFMono-Regular", Menlo, monospace;
+  --serif: "Chirality Plex Serif", Georgia, serif;
+  --control-radius: 0.375rem;
+}

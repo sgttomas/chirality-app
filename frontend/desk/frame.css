@@ -1,19 +1,20 @@
 @import "./font.css";
+@import "./folio.css";
 .woven.ch-desk {
-  --ground: #f2f1ed;
-  --sheet: #fff;
-  --ink: #222120;
-  --secondary-ink: #5c5a55;
-  --faint: #706e68;
-  --rule: #e2e0da;
-  --strong: #cfccc4;
-  --brand: #4a3423;
-  --soft: #efede8;
-  --rust: #99552f;
-  --sage: #526e54;
-  --slate: #546785;
-  --rose: #9c6479;
-  --focus: #f1e5d6;
+  --ground: var(--folio-ground);
+  --sheet: var(--folio-paper);
+  --ink: var(--folio-ink);
+  --secondary-ink: var(--folio-soft);
+  --faint: var(--folio-faint);
+  --rule: var(--folio-rule);
+  --strong: var(--folio-rule-strong);
+  --brand: var(--folio-action);
+  --soft: var(--folio-ground);
+  --rust: var(--folio-copper);
+  --sage: var(--folio-sage);
+  --slate: var(--folio-slate);
+  --rose: var(--folio-rose);
+  --focus: var(--folio-wash);
   --ch-mono: "Chirality Plex Mono", monospace;
   --serif: "Chirality Plex Serif", Georgia, serif;
   --ch-ink: var(--ink);
@@ -32,28 +33,12 @@
   color: var(--ink);
   color-scheme: light;
   font:
-    400 14px/1.5 "Chirality Plex Sans",
-    -apple-system,
-    sans-serif;
+    400 14px/1.5 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 .woven.ch-desk[data-tone="dark"] {
   color-scheme: dark;
-  --ground: #161615;
-  --sheet: #1e1e1c;
-  --ink: #e8e7e2;
-  --secondary-ink: #b9b7b0;
-  --faint: #a09f98;
-  --rule: #363632;
-  --strong: #514f47;
-  --brand: #e8e7e2;
-  --soft: #2a2a27;
-  --rust: #da9266;
-  --sage: #a3c1a0;
-  --slate: #a0b4d6;
-  --rose: #c795ac;
-  --focus: #3c2c22;
 }
 .woven.ch-standalone {
   height: 100dvh;

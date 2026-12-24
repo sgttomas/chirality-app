@@ -1,7 +1,8 @@
 diff --git a/apps/web/index.html b/apps/web/index.html
 --- a/apps/web/index.html
 +++ b/apps/web/index.html
-@@ -8,7 +8,5 @@
+@@ -7,13 +7,11 @@
+       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
      />
      <meta name="theme-color" content="#000000" />
 -    <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -10,7 +11,56 @@ diff --git a/apps/web/index.html b/apps/web/index.html
 +    <link rel="icon" type="image/svg+xml" href="/chirality.svg" />
      <script>
        (() => {
-@@ -729,18 +727,11 @@
+-        const LIGHT_BACKGROUND = "#ffffff";
+-        const DARK_BACKGROUND = "#000000";
++        const LIGHT_BACKGROUND = "#fffdf8";
++        const DARK_BACKGROUND = "#211e18";
+         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
+         const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
+         const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
+@@ -21,14 +19,14 @@
+         const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
+         const SPLASH_COLORS = {
+           light: {
+-            background: "#ffffff",
+-            foreground: "#262626",
+-            accent: "#4f46e5",
++            background: "#fffdf8",
++            foreground: "#29231a",
++            accent: "#99552f",
+           },
+           dark: {
+-            background: "#000000",
+-            foreground: "#f5f5f5",
+-            accent: "#818cf8",
++            background: "#211e18",
++            foreground: "#eae4d6",
++            accent: "#d58c60",
+           },
+         };
+         // These are the runtime defaults used to complete a custom palette
+@@ -402,15 +400,15 @@
+       }
+ 
+       body {
+-        background: #ffffff;
+-        color: #262626;
++        background: #fffdf8;
++        color: #29231a;
+         font-family:
+           -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+       }
+ 
+       html.dark body {
+-        background: #000000;
+-        color: #f5f5f5;
++        background: #211e18;
++        color: #eae4d6;
+       }
+ 
+       #boot-shell {
+@@ -728,20 +726,13 @@
+         white-space: nowrap;
        }
      </style>
 -    <script>
@@ -32,13 +82,16 @@ diff --git a/apps/web/index.html b/apps/web/index.html
 +          <img id="boot-shell-logo" src="/chirality.svg" alt="Chirality" />
            <div id="boot-shell-progress" hidden>
              <p id="boot-shell-progress-title">Finishing update</p>
-@@ -754,5 +745,5 @@
+             <div id="boot-shell-progress-track" aria-hidden="true">
+@@ -753,7 +744,7 @@
+               ><span id="boot-shell-progress-elapsed" aria-hidden="true"></span>
              </p>
              <p id="boot-shell-progress-hint" hidden>
 -              This step can take a while with a lot of chat history. T3 Code opens when it's done.
 +              This step can take a while with a lot of chat history. Chirality opens when it's done.
              </p>
            </div>
+         </div>
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts

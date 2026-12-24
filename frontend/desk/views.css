@@ -50,8 +50,7 @@
 .woven .eyebrow {
   color: var(--rust);
   font:
-    500 11px/1.5 "Chirality Plex Sans",
-    sans-serif;
+    500 11px/1.5 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
   text-transform: uppercase;
   letter-spacing: 0.085em;
 }
@@ -211,8 +210,7 @@
 }
 .woven .ch-article {
   font:
-    400 15.5px/1.68 "Chirality Plex Sans",
-    sans-serif;
+    400 15.5px/1.68 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
   max-width: 80ch;
 }
 .woven .ch-article h3 {
@@ -246,7 +244,7 @@
 .woven footer .link {
   font-size: 12px;
   color: var(--faint);
-  font-family: "Chirality Plex Sans", sans-serif;
+  font-family: var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
 }
 .woven .result,
 .woven .back-line,

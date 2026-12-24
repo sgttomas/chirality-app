@@ -373,6 +373,15 @@ workbook was saved with. A quote holds what the viewer showed when it was
 added. It establishes neither a revision nor a current calculation. Try a
 workbook saved by its owning program while a comparison is open.
 
+**REQ-10 · One application to look at.** Someone who opens the frontend
+should recognise Chirality throughout and be able to work in it for hours.
+Give the host's own tools, Skills and Workflows one appearance, in light
+and in dark. Mark what the person said and set an answer as text to be
+read. Say in words which work is waiting for the person. This changes how
+the host looks. Every tool and control in it stays where it can be reached,
+and a theme, font or arrangement the person has chosen in Settings still
+applies.
+
 ## 5. Product intentions
 
 These outcomes include work without an agent. Where an agent participates,

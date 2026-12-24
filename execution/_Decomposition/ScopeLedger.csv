@@ -53,3 +53,5 @@ SOW-186,TBD,Distribution or registration of Skill packages and changes to the sh
 SOW-187,IN,"Use T3’s workbook viewer without writing to a workbook, and leave editing with the program that owns it.","REQ-09, INT-01",PKG-10,DEL-10-03,OBJ-017,,FALSE,
 SOW-188,IN,Show what a selected cell holds and quote chosen cells with their place and formulas in the message being written.,REQ-09,PKG-10,DEL-10-03,OBJ-017,,FALSE,
 SOW-189,IN,"List what changed between two versions of a workbook, keeping entries apart from recalculated results.",REQ-09,PKG-10,DEL-10-03,OBJ-017,,FALSE,
+SOW-190,IN,"Give the host’s own tools, Skills and Workflows one appearance in light and dark, with a person’s words, answers and waiting work told apart.",REQ-10,PKG-10,DEL-10-04,OBJ-018,,FALSE,
+SOW-191,IN,"Keep every tool and control of the host within reach and any theme, font or arrangement chosen in Settings.",REQ-10,PKG-10,DEL-10-04,OBJ-018,,FALSE,
