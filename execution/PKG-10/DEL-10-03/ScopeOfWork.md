@@ -23,7 +23,8 @@ and the use of familiar applications in INT-01.
 
 T3 opens and draws the workbook. These additions read it and never write to it. The
 viewer shows the results the file was saved with, so they agree with the program that
-saved it, under manual calculation too. When a formula has no saved result, as in a
+saved it, under manual calculation too. Results that an Excel data table fills in are
+values to it, with no formula. When a formula has no saved result, as in a
 workbook a script wrote, or the workbook asks to be calculated on opening, the viewer
 calculates all of it.
 
@@ -58,7 +59,7 @@ entered. Names Excel keeps for itself, such as a print area, are not compared.
 The other version is another workbook in the same folder, a file the person chooses, as it
 was when they chose it, or the previous save of the one on show. App keeps no history of
 its own: the previous save is the one this window showed before the last, for as long as
-the window lasts. Each goes by the save date its file holds. Where the file holds none, or
+the window lasts. Each goes by the save date its file holds, to the second. Where the file holds none, or
 the same one in both saves, App gives none. T3’s server offers no earlier versions of a
 workbook. A quote is a copy of what the viewer showed when it was added. It names the file, sheet and range, and carries no revision or proof of a current
 calculation.

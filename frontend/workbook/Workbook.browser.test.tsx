@@ -483,3 +483,33 @@ it(
     });
   },
 );
+
+it("distinguishes previous saves in the same minute", { timeout: 45_000 }, async () => {
+  const path = "Fast.xlsx";
+  const app = await openApp("fast-saves", path);
+  using _environment = app.environment;
+  const book = (value: number, saved: string) => writeBook({ Flow: { A1: value } }, { saved });
+  using files = workbooks({ [path]: await book(1, "2026-12-21T12:34:01Z") });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  app.open();
+  await see(contents).toHaveTextContent("1");
+
+  const previous = async (value: number, saved: string) => {
+    files.save(path, await book(value, saved));
+    window.dispatchEvent(new Event("focus"));
+    await see(contents).toHaveTextContent(String(value));
+    await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
+    await userEvent.click(page.getByRole("menuitem", { name: /^Previous save/ }));
+    await see(changes.getByRole("listitem")).toHaveTextContent(
+      `Flow!A1${value - 1}→changed to${value}`,
+    );
+    const heading = changes.getByRole("heading", { name: /^Compared with/ });
+    await see(heading).toBeVisible();
+    return heading.element().textContent;
+  };
+  const first = await previous(2, "2026-12-21T12:34:59Z");
+  await userEvent.click(page.getByRole("button", { name: "Stop comparing" }));
+  const second = await previous(3, "2026-12-14T12:34:59Z");
+  expect(second).not.toBe(first);
+});

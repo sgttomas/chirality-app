@@ -387,14 +387,14 @@ index b8228c7..a08c732 100644
  function active(sheet: number) {
    const opened = required();
 diff --git a/apps/web/src/components/files/officeArchive.ts b/apps/web/src/components/files/officeArchive.ts
-index 79b7193..161d738 100644
+index 79b7193..57e96cd 100644
 --- a/apps/web/src/components/files/officeArchive.ts
 +++ b/apps/web/src/components/files/officeArchive.ts
 @@ -2,6 +2,7 @@ import { boundedZip } from "@t3tools/client-runtime/zip/bounded-zip";
  import JSZip from "jszip";
  import { checkZipDirectory } from "@t3tools/client-runtime/zip/directory";
  import { SaxesParser } from "saxes";
-+import { blankResults } from "~/chirality/savedResults";
++import { savedSheets } from "~/chirality/savedResults";
  import { externalUrl } from "./office/links";
  import { columnDigitWidth } from "./office/sheet-sizing";
  
@@ -402,7 +402,7 @@ index 79b7193..161d738 100644
      });
      parser.write(shared).close();
    }
-+  const blanks = blankResults(strings.length);
++  const saved = savedSheets(strings.length);
    const budget = { remaining: 1024 * 1024, cells: 0 };
    let truncated = false;
    for (const path of new Set(sheetPaths)) {
@@ -410,10 +410,10 @@ index 79b7193..161d738 100644
      if (!file) throw new PreviewError({ code: "workbook-missing-sheet" });
      const sheet = boundedWorksheet(await file.async("string"), strings, budget);
 -    archive.file(path, sheet.xml);
-+    archive.file(path, blanks.keep(sheet.xml));
++    archive.file(path, saved.ready(sheet.xml));
      truncated ||= sheet.truncated;
    }
-+  blanks.share(archive, sharedPath, shared);
++  saved.share(archive, sharedPath, shared);
    return {
      truncated,
      view: { themeFonts, digitWidth },

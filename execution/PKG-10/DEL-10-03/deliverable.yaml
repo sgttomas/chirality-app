@@ -21,6 +21,8 @@ checks:
   - frontend/workbook/quote.test.ts
   - frontend/workbook/readBook.test.ts
   - frontend/workbook/reading.test.ts
+  - frontend/workbook/saveMetadata.test.ts
+  - frontend/workbook/savedResults.browser.test.ts
   - frontend/workbook/savedResults.test.ts
   - frontend/workbook/versions.test.ts
   - frontend/workbook/work.test.ts

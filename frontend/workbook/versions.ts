@@ -1,6 +1,8 @@
 // The save before the one on show, and the version a workbook is being compared with. A saved file
 // replaces the viewer, so both have to outlive it.
 
+import { readXml } from "./sheetXml";
+
 export interface PreviousSave {
   readonly bytes: ArrayBuffer;
   /** When the file says it was saved, unless the next save says the same. */
@@ -78,7 +80,19 @@ export function savedAt(bytes: ArrayBuffer): number | null {
   const [name, extra] = [26, 28].map((offset) => view.getUint16(part.offset + offset, true));
   const start = part.offset + 30 + name! + extra!;
   const xml = new TextDecoder().decode(new Uint8Array(bytes, start, part.packed));
-  const time = Date.parse(/<(?:\w+:)?modified\b[^>]*>([^<]+)</.exec(xml)?.[1]?.trim() ?? "");
+  let date = "";
+  let reading = false;
+  try {
+    readXml(xml, {
+      open: (tag) =>
+        (reading = tag.local === "modified" && tag.uri === "http://purl.org/dc/terms/"),
+      text: (text) => (date += reading ? text : ""),
+      close: () => (reading = false),
+    });
+  } catch {
+    return null;
+  }
+  const time = Date.parse(date.trim());
   return Number.isNaN(time) ? null : time;
 }
 
