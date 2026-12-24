@@ -12,10 +12,9 @@ instrument. You can begin there without T3, an account or a network.
 
 ## Find a way to begin
 
-Open **Skills** in T3 Code (beside an open conversation via the sidebar,
-right-panel **+**, command palette or `/skills`, or on its own page when
-no conversation is open) or open the standalone file. The same workspace
-offers three starting points.
+Open **Skills** beside a conversation from the sidebar or by typing
+`/skills`, or open the standalone file. The same workspace offers three
+starting points.
 
 - **Develop my thinking** opens the method for exploring a question by
   changing one premise at a time.
@@ -37,20 +36,13 @@ Enter a request and one instruction to vary, then choose where the
 instruction goes on each side—left out, in the opening brief, in a
 separate file or after the first reply.
 
-- **Add to message** puts a chosen skill in your empty or started unsent
-  message as a removable item while leaving existing text, attachments
-  and settings intact. When the conversation’s provider unambiguously
-  lists the same skill byte for byte (including companions), it inserts
-  `$skill`; otherwise it quotes the text with a short note naming the
-  edition and Library folder. Quotes longer than 32,000 characters (or
-  messages exceeding 120,000 characters) are refused plainly without
-  truncation; **Copy** stays available. Nothing sends automatically.
-- **Brief** combines your own steering with the method you choose. Review
-  the full text. From the full Skills page, **To draft** returns to the
-  originating T3 composer—entering an empty draft as plain text or
-  joining a started draft as a removable quote—after you confirm
-  **Insert in draft**. Sending remains a separate action. **Copy** works
-  even when there is no eligible destination.
+- **Add to message** puts a skill in the message you are writing, beside
+  what you have already typed. You can take it out again, and nothing
+  sends by itself. If a skill is too long for a message, **Copy** still
+  works.
+- **Brief** combines your own steering with the method you choose. Read
+  it through, then **To draft** takes it to your message and asks before
+  inserting it. **Copy** works without a conversation.
 - **Observe** keeps observations with their inputs. **Save case**
   includes your private notes. Use **Open case** on Discover or Compare
   to return to it. Give a participant only the intended message and any
