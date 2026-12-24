@@ -1,0 +1,66 @@
+/* The name, the thread list and the bar above both. */
+[aria-label="Chirality home"] > span {
+  gap: 10px;
+  font: 600 1.25rem/1 var(--folio-serif);
+  letter-spacing: -0.01em;
+}
+[aria-label="Chirality home"] > span > span {
+  color: inherit;
+}
+[data-app-sidebar] [data-sidebar="sidebar"] > div:first-child > div:first-child,
+[data-chat-header] {
+  background: var(--app-chrome-background);
+  border-bottom: 1px solid var(--border);
+}
+[data-app-sidebar] {
+  border-inline-end: 1px solid var(--border);
+}
+nav[aria-label="Skills and workflows"] {
+  margin: 6px 8px 2px;
+  border: 0;
+  padding: 0;
+}
+
+/* Beside a project's name, the initials T3 makes from it say nothing more. An icon or initials
+   that someone chose always stay, and so does everything in a row that someone arranged. */
+[data-chat-header] [data-slot="project-monogram"][data-generated],
+[data-sidebar-row]
+  [data-slot="project-monogram"][data-generated]:has(+ [data-default-row-project]) {
+  display: none;
+}
+[data-testid="sidebar-row-card"] {
+  border-radius: 0;
+}
+[data-testid="sidebar-row-card"] .text-sm {
+  font-weight: 400;
+}
+/* The open thread. T3 still draws selection, keyboard focus, dropping and dragging itself. */
+[data-testid="sidebar-row-card"][aria-current] {
+  --secondary-label: color-mix(in srgb, var(--sidebar-foreground) 72%, var(--sidebar));
+  --contrast-sidebar-border: transparent;
+  background:
+    linear-gradient(var(--ring), var(--ring)) left / 2px 100% no-repeat,
+    linear-gradient(90deg, var(--sidebar-row-active), var(--sidebar)) var(--sidebar-row-active);
+}
+[dir="rtl"] [data-testid="sidebar-row-card"][aria-current] {
+  background-position: right, 0 0;
+}
+[data-testid="sidebar-row-card"][aria-current] .text-sm {
+  font-weight: 600;
+}
+[data-testid="sidebar-row-card"] [class*="sidebar-status-slot"] > span:first-child svg {
+  display: none;
+}
+
+/* The tabs of the panel on the right share the bar and its rule. */
+[data-right-panel-tabbar] {
+  background: var(--app-chrome-background);
+  border-bottom: 1px solid var(--border);
+}
+[data-right-panel-tabbar] [data-active-tab] {
+  border-radius: 0;
+  background: none;
+}
+[data-right-panel-tabbar] [data-active-tab="true"] {
+  box-shadow: inset 0 -2px var(--ring);
+}

@@ -1,0 +1,24 @@
+id: DEL-10-04
+name: Read as one application
+needs:
+  - from: DEL-11-03
+    condition: The client workspace and browser configuration must exercise the real thread list, conversation
+      and settings with styles applied.
+    evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
+  - from: DEL-09-02
+    condition: The desk supplies the typefaces and the values that Skills and the host both read, so one
+      change reaches both.
+    evidence: execution/PKG-09/DEL-09-02/ScopeOfWork.md::AC-004
+  - from: external:T3 Code
+    condition: IF-25 at the pinned client supplies named colours, marked parts of its pages, a theme mark on
+      the root when a person has chosen one and a default arrangement for thread rows.
+    evidence: frontend/upstream.json
+code_paths:
+  - frontend/upstream.json
+  - frontend/look/*
+  - frontend/desk/folio.css
+checks:
+  - frontend/look/look.test.ts
+  - frontend/look/Look.browser.test.tsx
+  - frontend/look/LookChoices.browser.test.tsx
+  - frontend/look/LookWords.browser.test.tsx

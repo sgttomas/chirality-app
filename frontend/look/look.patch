@@ -1,0 +1,363 @@
+diff --git a/apps/web/src/appearanceFonts.ts b/apps/web/src/appearanceFonts.ts
+--- a/apps/web/src/appearanceFonts.ts
++++ b/apps/web/src/appearanceFonts.ts
+@@ -11,11 +11,11 @@ import {
+ } from "@t3tools/contracts";
+ 
+ export const DEFAULT_SANS_FONT_STACK =
+-  '-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
++  '"Chirality Plex Sans", -apple-system, "Inter Variable", system-ui, sans-serif';
+ 
+ // Some engines map `ui-monospace` to a proportional font, so prefer concrete names.
+ export const DEFAULT_CODE_FONT_STACK =
+-  '"SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
++  '"Chirality Plex Mono", "SF Mono", "SFMono-Regular", Menlo, monospace';
+ 
+ export const TYPOGRAPHY_ADVANCED_STORAGE_KEY = "t3code:typography-advanced";
+ 
+@@ -76,6 +76,7 @@ export function applyAppearanceFontVariables(
+ ): void {
+   const families: ReadonlyArray<readonly [variable: string, custom: string, fallback: string]> = [
+     ["--font-sans", preferences.sans, DEFAULT_SANS_FONT_STACK],
++    ["--folio-serif", preferences.sans, DEFAULT_SANS_FONT_STACK],
+     ["--font-mono", preferences.code, DEFAULT_CODE_FONT_STACK],
+     ["--font-composer", preferences.separate ? preferences.composer : "", "var(--font-sans)"],
+   ];
+diff --git a/apps/web/src/components/AppSidebarLayout.browser.test.tsx b/apps/web/src/components/AppSidebarLayout.browser.test.tsx
+--- a/apps/web/src/components/AppSidebarLayout.browser.test.tsx
++++ b/apps/web/src/components/AppSidebarLayout.browser.test.tsx
+@@ -2,6 +2,7 @@ import { page, userEvent } from "vite-plus/test/browser";
+ import { describe, expect, it, vi } from "vite-plus/test";
+ 
+ import "~/index.css";
++import "~/chirality/look.css";
+ 
+ import { act, render, stubGlobal } from "../../test/render";
+ import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
+diff --git a/apps/web/src/components/ProjectFavicon.tsx b/apps/web/src/components/ProjectFavicon.tsx
+--- a/apps/web/src/components/ProjectFavicon.tsx
++++ b/apps/web/src/components/ProjectFavicon.tsx
+@@ -232,7 +232,12 @@ function ProjectFaviconFallback({
+   if (projectName && projectName.trim().length > 0) {
+     const identity = deriveProjectIdentity(projectName);
+     return (
+-      <ProjectMonogram text={identity.monogram} color={identity.color} className={className} />
++      <ProjectMonogram
++        text={identity.monogram}
++        color={identity.color}
++        className={className}
++        generated
++      />
+     );
+   }
+ 
+diff --git a/apps/web/src/components/ProjectMonogram.tsx b/apps/web/src/components/ProjectMonogram.tsx
+--- a/apps/web/src/components/ProjectMonogram.tsx
++++ b/apps/web/src/components/ProjectMonogram.tsx
+@@ -8,16 +8,19 @@ export function ProjectMonogram({
+   text,
+   color,
+   className,
++  generated,
+ }: {
+   readonly text: string;
+   readonly color: ProjectIconColor;
+   readonly className?: string | undefined;
++  readonly generated?: boolean;
+ }) {
+   // Wrap the tile to avoid menu/button SVG margin trimming.
+   return (
+     <span
+       aria-hidden="true"
+       data-slot="project-monogram"
++      data-generated={generated ? "" : undefined}
+       className={cn("inline-flex size-4 shrink-0 items-center justify-center", className)}
+     >
+       <svg
+diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/components/Sidebar.browser.test.tsx
+--- a/apps/web/src/components/Sidebar.browser.test.tsx
++++ b/apps/web/src/components/Sidebar.browser.test.tsx
+@@ -1,4 +1,6 @@
+ import appCss from "../index.css?inline";
++import lookCss from "../chirality/look.css?inline";
++import { faintWords } from "../chirality/contrast";
+ import {
+   createMemoryHistory,
+   createRootRoute,
+@@ -164,7 +166,7 @@ describe("sidebar header new thread", () => {
+ it("hides and restores an environment's threads and drafts from the project picker", async () => {
+   using stack = new DisposableStack();
+   const style = document.createElement("style");
+-  style.textContent = appCss;
++  style.textContent = appCss + lookCss;
+   document.head.append(style);
+   stack.defer(() => style.remove());
+   const ui = useUiStateStore.getState();
+@@ -359,7 +361,7 @@ describe("sidebar render isolation", () => {
+   it("virtualizes a large projects menu, isolates thread rows, and defers offscreen and flyby favicons", async () => {
+     using stack = new DisposableStack();
+     const style = document.createElement("style");
+-    style.textContent = appCss;
++    style.textContent = appCss + lookCss;
+     document.head.append(style);
+     stack.defer(() => style.remove());
+ 
+@@ -950,13 +952,32 @@ describe("sidebar thread card layout", () => {
+   const RUNNING_TERMINALS = ["term-1"];
+   // Heights per thread state, in the order above, including the li's py-0.5.
+   it.each([
+-    { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
++    { name: "default", layout: {}, heights: [64, 64, 64, 64, 64] },
++    {
++      name: "an icon beside the time",
++      layout: {
++        top: ["title"],
++        middle: ["projectIcon", "time"],
++        bottom: [],
++        hidden: [
++          "projectName",
++          "branch",
++          "environment",
++          "terminals",
++          "subagents",
++          "pullRequest",
++          "issues",
++          "agents",
++        ],
++      },
++      heights: [64, 64, 64, 64, 64],
++    },
+     // Heights are measured back at the 16px default, so the card must scale with its contents.
+     {
+       name: "default, 20px interface font",
+       layout: {},
+       fontSize: 20,
+-      heights: [82, 82, 82, 82, 82],
++      heights: [64, 64, 64, 64, 64],
+     },
+     {
+       name: "everything on one line",
+@@ -1142,7 +1163,7 @@ describe("sidebar thread card layout", () => {
+       root.style.fontSize = previousFontSize;
+     });
+     const style = document.createElement("style");
+-    style.textContent = appCss;
++    style.textContent = appCss + lookCss;
+     document.head.append(style);
+     stack.defer(() => style.remove());
+     const previousSettings = getClientSettings();
+@@ -1272,6 +1293,11 @@ describe("sidebar thread card layout", () => {
+         ("reserved" in row ? row.reserved : heights)[index],
+       );
+       expect(overflowingParts(card), state).toEqual([]);
++      // Only the row nobody has arranged leaves out the initials T3 makes from the name.
++      const icon = card.querySelector<HTMLElement>('[data-slot="project-monogram"]');
++      if (icon) expect(icon.offsetWidth > 0, state).toBe(Object.keys(row.layout).length > 0);
++      if (row.name === "default")
++        await expect.poll(() => faintWords(4.5, item).faint, { message: state }).toEqual([]);
+       const issueKey = card.querySelector<HTMLElement>(
+         '[aria-label^="Issue ABCDE-1234"] span > span',
+       );
+diff --git a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
+--- a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
++++ b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
+@@ -4,6 +4,7 @@ import { expect, it, vi } from "vite-plus/test";
+ import { userEvent } from "vite-plus/test/browser";
+ 
+ import "~/index.css";
++import "~/chirality/look.css";
+ 
+ import { render } from "../../../test/render";
+ import type { PendingUserInput } from "../../session-logic";
+diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+--- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
++++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+@@ -34,6 +34,7 @@ import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
+ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+ 
+ import "~/index.css";
++import "~/chirality/look.css";
+ import { appAtomRegistry } from "~/rpc/atomRegistry";
+ import { environmentThreadDetails } from "../../state/threads";
+ import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
+@@ -748,6 +749,8 @@ describe("MessagesTimeline work rows", () => {
+       expect(screen.text()).toContain("4 active agents");
+       expect(screen.buttons("Open Subagent")).toHaveLength(0);
+     });
++    // T3 notes what is open once the list has laid out, which takes a frame.
++    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+ 
+     await screen.rerender(timeline(fork));
+     await expect.element(work).toHaveAttribute("aria-expanded", "true");
+diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+--- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+@@ -181,6 +181,7 @@ export function ThreadDetailsCard({
+           }}
+           data-density={density}
+           data-thread-details-panel="inline"
++          data-docked={canvas?.previewKey === null ? "" : undefined}
+         >
+           {card}
+         </aside>
+diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+--- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
++++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+@@ -1067,6 +1067,7 @@ function UserTimelineRow({
+   const floatActions = row.groupedWithNext === true && !coarsePointer;
+   const messageActions = (
+     <div
++      data-user-message-actions=""
+       className={cn(
+         "flex items-center justify-end gap-x-2 gap-y-0.5",
+         floatActions ? "flex-wrap" : "shrink-0",
+diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web/src/components/settings/ThemePreviewCircles.tsx
+--- a/apps/web/src/components/settings/ThemePreviewCircles.tsx
++++ b/apps/web/src/components/settings/ThemePreviewCircles.tsx
+@@ -1,12 +1,11 @@
+ import { useGT } from "gt-react";
+ import { MoonIcon, SunIcon } from "lucide-react";
+ import type { CSSProperties } from "react";
+-import {
+-  STANDARD_THEME_PREVIEW_COLORS as SHARED_STANDARD_THEME_PREVIEW_COLORS,
+-  THEME_PREVIEW_RENDER_SPECS,
+-} from "@t3tools/shared/themePreview";
++import { THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared/themePreview";
++import { APP_BASE_NAME } from "../../branding";
+ import { cn } from "../../lib/utils";
+ import {
++  getStandardThemeColors,
+   getThemeColorsForMode,
+   getThemeModes,
+   type ThemeAppearance,
+@@ -36,33 +35,13 @@ export type ThemeCardDefinition = {
+ export type ThemeMode = ThemeAppearance | "system";
+ export type ThemeCardPreviewColors = ThemeCardPreview["colors"];
+ 
+-const STANDARD_THEME_PREVIEW_COLORS: Record<
+-  ThemeAppearance,
+-  Readonly<Record<ThemePreviewRole, string>>
+-> = {
+-  light: {
+-    sidebar: "#fafafa",
+-    surface: "#ffffff",
+-    accentSurface: "#f4f4f5",
+-    messageSurface: "#e4e4e7",
+-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.light,
+-  },
+-  dark: {
+-    sidebar: "#0f0f10",
+-    surface: "#121212",
+-    accentSurface: "#27272a",
+-    messageSurface: "#27272a",
+-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.dark,
+-  },
+-};
+-
+ export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
+   {
+     id: "default",
+-    label: "T3 Code",
++    label: APP_BASE_NAME,
+     previews: (["light", "dark"] as const).map((mode) => ({
+       mode,
+-      colors: STANDARD_THEME_PREVIEW_COLORS[mode],
++      colors: getStandardThemeColors(mode),
+     })),
+   },
+ ];
+diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+--- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+@@ -161,6 +161,7 @@ import {
+ } from "./SidebarThreadHostPressure";
+ import { MiddleTruncate } from "../ui/middle-truncate";
+ import {
++  isDefaultSidebarRowLayout,
+   resolveSidebarRowLines,
+   sidebarRowItemFlexClassName,
+   type SidebarRowItemId,
+@@ -1654,6 +1655,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+       case "projectName":
+         return props.projectDisplayName ? (
+           <span
++            data-default-row-project={isDefaultSidebarRowLayout(props.layout) ? "" : undefined}
+             className={cn(
+               "truncate font-normal text-secondary-label text-xs",
+               sidebarRowItemFlexClassName(token, titleStretches),
+diff --git a/apps/web/src/components/sidebar/sidebarRowLayout.ts b/apps/web/src/components/sidebar/sidebarRowLayout.ts
+--- a/apps/web/src/components/sidebar/sidebarRowLayout.ts
++++ b/apps/web/src/components/sidebar/sidebarRowLayout.ts
+@@ -1,6 +1,12 @@
+ import type { SidebarRowToken } from "@t3tools/client-runtime/thread-row-layout";
+ 
+ export * from "@t3tools/client-runtime/thread-row-layout";
++export {
++  DEFAULT_SIDEBAR_ROW_LAYOUT,
++  isDefaultSidebarRowLayout,
++  resolveSidebarRowLayout,
++  storedSidebarRowLayout,
++} from "../../chirality/rowLayout";
+ 
+ const SHARED_TEXT_CLASS_NAME = "min-w-0 max-w-max basis-0 grow-[100]";
+ 
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
+ 
+ import "@fontsource-variable/inter";
+ import "./index.css";
++import "./chirality/look.css";
+ 
+ import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
+ import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
+diff --git a/apps/web/src/themePalette.ts b/apps/web/src/themePalette.ts
+--- a/apps/web/src/themePalette.ts
++++ b/apps/web/src/themePalette.ts
+@@ -11,7 +11,6 @@ import {
+   createVividThemeColors,
+   formatThemeColorNumber,
+   getDefaultThemeColors,
+-  getStandardThemeColors,
+   isThemeColor,
+   mixThemeRgbColors,
+   parseThemeColor,
+@@ -25,6 +24,7 @@ import {
+   THEME_WHITE_FOREGROUND,
+   type ThemeRgbColor,
+ } from "@t3tools/shared/themeColors";
++import { folioThemeColors as getStandardThemeColors } from "./chirality/palette";
+ import {
+   getThemeColorsForMode,
+   getThemeModes,
+@@ -76,9 +76,9 @@ import { themeServerEnvironmentThemesAtom } from "./state/server";
+ 
+ export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
+ export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
++export { getStandardThemeColors };
+ export {
+   createVividThemeColors,
+-  getStandardThemeColors,
+   isThemeColor,
+   themeColorToHex,
+   toCanonicalThemeColor,
+@@ -463,16 +463,8 @@ function legacyThemeMode(theme: ThemePreference): ThemeAppearance | null {
+   return theme === LEGACY_T3_CHAT_DARK_THEME_ID ? "dark" : null;
+ }
+ 
+-// index.css paints the light bubble a step darker than the shared palette mobile uses.
+-const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>> = {
+-  light: { messageSurface: "#ebebed" },
+-  dark: { canvas: "#000000", messageSurface: "#1e1e1e" },
+-};
+-
+-/** The standard theme as index.css paints it, for solves that measure the page. */
+-function getStandardPaintedThemeColors(appearance: ThemeAppearance): ThemeColors {
+-  return { ...getStandardThemeColors(appearance), ...STANDARD_WEB_PAINTED_COLORS[appearance] };
+-}
++/** The standard theme as the page paints it, for solves that measure the page. */
++const getStandardPaintedThemeColors = getStandardThemeColors;
+ 
+ /** A chip kind's per-theme contrast-solved lightness with `color`'s hue and chroma. */
+ export function contextChipAccentWithHueOf(

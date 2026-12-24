@@ -1,0 +1,192 @@
+@import "./folio.css";
+
+/* T3's own names carry Folio's values until the person picks a theme. T3 marks a picked
+   theme on the root, and then none of this applies. */
+html:root:not([data-theme-id]:not([data-theme-id=""])),
+html:root:not([data-theme-id]:not([data-theme-id=""])) [data-app-sidebar] {
+  --background: var(--folio-paper);
+  --foreground: var(--folio-ink);
+  --app-chrome-background: var(--folio-surface);
+  --toolbar-background: var(--folio-surface);
+  --surface-raised: var(--folio-paper);
+  --card: var(--folio-paper);
+  --card-foreground: var(--folio-ink);
+  --popover: var(--folio-paper);
+  --popover-foreground: var(--folio-ink);
+  --primary: var(--folio-action);
+  --primary-foreground: var(--folio-action-ink);
+  --secondary: var(--folio-ground);
+  --secondary-foreground: var(--folio-ink);
+  --muted: var(--folio-ground);
+  --muted-foreground: var(--folio-faint);
+  --secondary-label: var(--folio-faint);
+  --accent: var(--folio-wash);
+  --accent-foreground: var(--folio-ink);
+  --border: var(--folio-rule);
+  --input: var(--folio-rule-strong);
+  --ring: var(--folio-copper);
+  --message-surface: var(--folio-paper);
+  --error: var(--folio-alert);
+  --error-foreground: var(--folio-alert);
+  --tool-error-icon: var(--folio-alert);
+  --info: var(--folio-slate);
+  --info-foreground: var(--folio-slate);
+  --success: var(--folio-sage);
+  --success-foreground: var(--folio-sage);
+  --warning: var(--folio-copper);
+  --warning-foreground: var(--folio-copper);
+  --update: var(--folio-copper);
+  --update-foreground: var(--folio-copper);
+  --sidebar: var(--folio-ground);
+  --sidebar-foreground: var(--folio-ink);
+  --sidebar-muted-foreground: var(--folio-faint);
+  --sidebar-control-surface: var(--folio-surface);
+  --sidebar-row-hover: var(--folio-surface);
+  --sidebar-row-active: var(--folio-wash);
+  --sidebar-row-selected: var(--folio-wash);
+  --sidebar-border: var(--folio-rule);
+  --sidebar-stage-fade: var(--folio-ground);
+  --code-background: var(--folio-ground);
+  --terminal-background: var(--folio-paper);
+  --terminal-foreground: var(--folio-ink);
+  --terminal-cursor: var(--folio-copper);
+  --terminal-selection-background: color-mix(in srgb, var(--folio-copper) 24%, transparent);
+  --surface-grain: none;
+
+  /* T3 writes a thread's state in palette colours: what waits on the person, what is
+     running and what is done. */
+  --color-indigo-300: var(--folio-copper);
+  --color-indigo-500: var(--folio-copper);
+  --color-indigo-600: var(--folio-copper);
+  --color-amber-300: var(--folio-copper);
+  --color-amber-400: var(--folio-copper);
+  --color-amber-500: var(--folio-copper);
+  --color-amber-600: var(--folio-copper);
+  --color-amber-700: var(--folio-copper);
+  --color-sky-300: var(--folio-slate);
+  --color-sky-400: var(--folio-slate);
+  --color-sky-500: var(--folio-slate);
+  --color-sky-600: var(--folio-slate);
+  --color-blue-300: var(--folio-slate);
+  --color-blue-400: var(--folio-slate);
+  --color-blue-500: var(--folio-slate);
+  --color-blue-600: var(--folio-slate);
+  --color-blue-700: var(--folio-slate);
+  --color-emerald-300: var(--folio-sage);
+  --color-emerald-400: var(--folio-sage);
+  --color-emerald-500: var(--folio-sage);
+  --color-emerald-600: var(--folio-sage);
+  --color-emerald-700: var(--folio-sage);
+}
+
+/* T3 makes quiet, switched-off and pending things fainter by letting the page show through.
+   Folio's quiet ink is already as light as reading allows, so here icons fade and words take
+   that ink. In T3's own layer, so a state such as hover still changes them. */
+@layer utilities {
+  :where(html:not([data-theme-id]:not([data-theme-id=""]))) {
+    & :is(
+        [class^="text-muted-foreground/"],
+        [class*=" text-muted-foreground/"],
+        [class^="text-sidebar-muted-foreground/"],
+        [class*=" text-sidebar-muted-foreground/"],
+        [class^="text-secondary-label/"],
+        [class*=" text-secondary-label/"]
+      ):not(:where(svg)),
+    & ::placeholder,
+    & [class*="placeholder:text-"]::placeholder {
+      color: var(--muted-foreground);
+    }
+    & :is([class^="text-warning-foreground/"], [class*=" text-warning-foreground/"]) {
+      color: var(--warning-foreground);
+    }
+    & :is(
+        [class^="text-destructive/"],
+        [class*=" text-destructive/"],
+        [class^="text-error/"],
+        [class*=" text-error/"]
+      ):not(:where(svg)) {
+      color: var(--error-foreground);
+    }
+    & [class*="[data-slot=alert-description]"] [data-slot="alert-description"] {
+      color: inherit;
+    }
+    & [data-slot="kbd"] {
+      color: var(--folio-soft);
+    }
+    /* The initials in a project's icon keep its colour, mixed with ink until they can be read. */
+    & [data-slot="project-monogram"] text {
+      fill: color-mix(in srgb, currentColor 45%, var(--foreground));
+    }
+    /* In the dark these fills are pale, so white words on them cannot be read. */
+    & :is(
+        [class~="bg-destructive"],
+        [class~="bg-destructive/90"],
+        [class~="bg-info"],
+        [class~="bg-success"]
+      )[class~="text-white"] {
+      color: var(--folio-paper);
+    }
+
+    & :is(
+        [class~="opacity-40"],
+        [class~="opacity-45"],
+        [class~="opacity-50"],
+        [class~="opacity-60"],
+        [class~="opacity-64"],
+        [class~="opacity-65"],
+        [class~="opacity-70"],
+        [class~="opacity-75"],
+        [class~="opacity-80"]
+      ):not(:where(svg, img, .absolute)),
+    & [class*="disabled:opacity-"]:is(
+        :disabled,
+        [data-disabled],
+        [aria-disabled="true"],
+        [class*="has-disabled:"]:has(:disabled)
+      ):not(:where([role="switch"], [role="checkbox"], [role="radio"], [class*="text-white/9"])),
+    & [class*="disabled]:opacity-"]:has(:is(input, textarea):disabled),
+    & [class*="[&_p]:opacity-"] :is(h3, p) {
+      opacity: 1;
+      color: var(--muted-foreground);
+
+      & :where([class~="text-foreground"], [class*=" text-foreground/"]) {
+        color: var(--muted-foreground);
+      }
+      & :where(svg, img):where(:not([class*="opacity-"])) {
+        opacity: 0.6;
+      }
+    }
+    /* A filled button that is off is flat. */
+    & :is(
+        [class~="bg-primary"],
+        [class~="bg-message-action"],
+        [class~="bg-destructive"],
+        [class~="bg-destructive/90"],
+        [class~="bg-warning-surface"],
+        [class*="bg-black/"]
+      )[class*="disabled:opacity-"]:is(:disabled, [data-disabled], [aria-disabled="true"]) {
+      border-color: transparent;
+      background: var(--folio-rule);
+      color: var(--folio-soft);
+    }
+  }
+}
+
+/* Skills and Workflows keep to a theme the person has picked. */
+html[data-theme-id]:not([data-theme-id=""]) .woven.ch-desk {
+  --ground: var(--sidebar);
+  --sheet: var(--background);
+  --ink: var(--foreground);
+  --secondary-ink: var(--muted-foreground);
+  --faint: var(--muted-foreground);
+  --rule: var(--border);
+  --strong: var(--input);
+  --brand: var(--foreground);
+  --soft: var(--muted);
+  --rust: var(--ring);
+  --sage: var(--success-foreground);
+  --slate: var(--info-foreground);
+  --rose: var(--guest-foreground);
+  --focus: var(--accent);
+  --ch-alert: var(--error-foreground);
+}

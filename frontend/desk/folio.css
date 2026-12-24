@@ -1,0 +1,39 @@
+/* Folio's values. The desk and the host read the same ones. */
+:root,
+.ch-desk {
+  --folio-ground: #f8f5ee;
+  --folio-surface: #fcfaf4;
+  --folio-paper: #fffdf8;
+  --folio-ink: #29231a;
+  --folio-soft: #5f584a;
+  --folio-faint: #6d6454;
+  --folio-rule: #e6e0d1;
+  --folio-rule-strong: #d0c8b5;
+  --folio-copper: #99552f;
+  --folio-wash: #f1e5d6;
+  --folio-action: #33291d;
+  --folio-action-ink: #f6f0e2;
+  --folio-sage: #4d6650;
+  --folio-slate: #4d5c75;
+  --folio-rose: #8a5268;
+  --folio-alert: #9c3425;
+}
+:root.dark,
+.ch-desk[data-tone="dark"] {
+  --folio-ground: #171511;
+  --folio-surface: #1c1a15;
+  --folio-paper: #211e18;
+  --folio-ink: #eae4d6;
+  --folio-soft: #b3aa97;
+  --folio-faint: #9d937e;
+  --folio-rule: #2f2b23;
+  --folio-rule-strong: #474234;
+  --folio-copper: #d58c60;
+  --folio-wash: #322316;
+  --folio-action: #e8dcc1;
+  --folio-action-ink: #292216;
+  --folio-sage: #9fbb9c;
+  --folio-slate: #9cb0ce;
+  --folio-rose: #c795ac;
+  --folio-alert: #ffafa0;
+}

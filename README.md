@@ -78,6 +78,12 @@ five earlier versions, fewer of a large workbook. Formatting, charts and
 comments are not compared. A workbook too large for T3 to show whole can
 be neither quoted nor compared.
 
+## Change how it looks
+
+Chirality has its own look, in light and in dark. In T3 Code open
+**Settings → Appearance** to pick another theme, your own fonts or what
+each thread in the list shows. What you choose there replaces it.
+
 ## Build
 
 On Apple silicon macOS use Git, Node 26, npm and an installed Chrome.

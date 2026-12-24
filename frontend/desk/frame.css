@@ -1,21 +1,22 @@
 @import "./font.css";
+@import "./folio.css";
 .woven.ch-desk {
-  --ground: #f2f1ed;
-  --sheet: #fff;
-  --ink: #222120;
-  --secondary-ink: #5c5a55;
-  --faint: #706e68;
-  --rule: #e2e0da;
-  --strong: #cfccc4;
-  --brand: #4a3423;
-  --soft: #efede8;
-  --rust: #99552f;
-  --sage: #526e54;
-  --slate: #546785;
-  --rose: #9c6479;
-  --focus: #f1e5d6;
-  --ch-mono: "Chirality Plex Mono", monospace;
-  --serif: "Chirality Plex Serif", Georgia, serif;
+  --ground: var(--folio-ground);
+  --sheet: var(--folio-paper);
+  --ink: var(--folio-ink);
+  --secondary-ink: var(--folio-soft);
+  --faint: var(--folio-faint);
+  --rule: var(--folio-rule);
+  --strong: var(--folio-rule-strong);
+  --brand: var(--folio-action);
+  --soft: var(--folio-ground);
+  --rust: var(--folio-copper);
+  --sage: var(--folio-sage);
+  --slate: var(--folio-slate);
+  --rose: var(--folio-rose);
+  --focus: var(--folio-wash);
+  --ch-mono: var(--font-mono, "Chirality Plex Mono", monospace);
+  --serif: var(--folio-serif, "Chirality Plex Serif", Georgia, serif);
   --ch-ink: var(--ink);
   --ch-bg: var(--sheet);
   --ch-dim: var(--secondary-ink);
@@ -32,28 +33,12 @@
   color: var(--ink);
   color-scheme: light;
   font:
-    400 14px/1.5 "Chirality Plex Sans",
-    -apple-system,
-    sans-serif;
+    400 0.875rem/1.5 var(--font-sans, "Chirality Plex Sans", -apple-system, sans-serif);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 .woven.ch-desk[data-tone="dark"] {
   color-scheme: dark;
-  --ground: #161615;
-  --sheet: #1e1e1c;
-  --ink: #e8e7e2;
-  --secondary-ink: #b9b7b0;
-  --faint: #a09f98;
-  --rule: #363632;
-  --strong: #514f47;
-  --brand: #e8e7e2;
-  --soft: #2a2a27;
-  --rust: #da9266;
-  --sage: #a3c1a0;
-  --slate: #a0b4d6;
-  --rose: #c795ac;
-  --focus: #3c2c22;
 }
 .woven.ch-standalone {
   height: 100dvh;
@@ -69,12 +54,12 @@
   text-wrap: balance;
 }
 .woven h1 {
-  font-size: clamp(26px, 3.25cqw, 35px);
+  font-size: clamp(1.625rem, 3.25cqw, 2.1875rem);
   font-weight: 400;
   letter-spacing: -0.035em;
 }
 .woven h2 {
-  font-size: clamp(19px, 2.1cqw, 23px);
+  font-size: clamp(1.1875rem, 2.1cqw, 1.4375rem);
   font-weight: 500;
   letter-spacing: -0.026em;
 }
@@ -103,7 +88,7 @@
 .woven .chip,
 .woven .link {
   color: var(--rust);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   min-height: 30px;
   line-height: 1.35;
@@ -122,7 +107,7 @@
   border-radius: 6px;
   padding: 0 6px;
   gap: 3px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .woven .icon-button[aria-pressed="true"],
 .woven .icon-button:hover {
@@ -138,7 +123,7 @@
   border-radius: 6px;
   color: var(--ink);
   min-height: 31px;
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 .woven .chip:hover,
 .woven .ch-btn:hover {
@@ -164,7 +149,7 @@
 .woven .num,
 .woven footer,
 .woven .count {
-  font: 400 11px/1.4 var(--ch-mono);
+  font: 400 0.6875rem/1.4 var(--ch-mono);
   color: var(--faint);
 }
 .woven .top-wrap {
@@ -193,12 +178,12 @@
   height: 32px;
 }
 .woven .signature > span {
-  font: 600 20px/1.1 var(--serif);
+  font: 600 1.25rem/1.1 var(--serif);
   letter-spacing: -0.04em;
 }
 .woven .signature > em {
   font-style: normal;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--secondary-ink);
   margin-left: 3px;
   border-left: 1px solid var(--strong);
@@ -215,7 +200,7 @@
   color: var(--faint);
 }
 .woven .lookup input {
-  font-size: 13px;
+  font-size: 0.8125rem;
   flex: 1;
   outline: 0;
   min-height: 30px;
@@ -233,7 +218,7 @@
   box-shadow: 0 0 0 2px var(--focus);
 }
 .woven .lookup kbd {
-  font: 11px var(--ch-mono);
+  font: 0.6875rem var(--ch-mono);
   min-width: 19px;
   text-align: center;
   background: var(--ground);
@@ -265,7 +250,7 @@
   z-index: 3;
 }
 .woven .utilities .ch-load {
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-height: 32px;
   padding: 0 8px;
   color: var(--secondary-ink);
@@ -287,7 +272,7 @@
   gap: 7px;
   padding: 11px 1px 12px;
   min-height: 42px;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   line-height: 1.2;
   font-weight: 500;
   border-bottom: 2px solid transparent;
@@ -391,13 +376,13 @@
   background: color-mix(in srgb, var(--pen) 3%, var(--sheet));
 }
 .woven .door-title {
-  font-size: clamp(17px, 2.05cqw, 23px);
+  font-size: clamp(1.0625rem, 2.05cqw, 1.4375rem);
   margin-top: clamp(13px, 1.5cqw, 20px);
   letter-spacing: -0.027em;
   line-height: 1.2;
 }
 .woven .door-text {
-  font-size: clamp(13px, 1.35cqw, 15px);
+  font-size: clamp(0.8125rem, 1.35cqw, 0.9375rem);
   line-height: 1.47;
   color: var(--secondary-ink);
   margin-top: 8px;
@@ -422,7 +407,7 @@
   padding: 14px 15px;
   border-radius: 7px;
   line-height: 1.4;
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   font-weight: 500;
   letter-spacing: -0.005em;
 }

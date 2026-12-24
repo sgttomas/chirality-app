@@ -1,0 +1,205 @@
+/* What the person said stands on a copper line in the margin. A message that another agent,
+   an automation or a guest sent has a plain one. */
+[data-message-role="user"] > .group {
+  position: relative;
+  align-items: flex-start;
+  min-height: 24px;
+}
+[data-message-role="user"] > .group > div {
+  justify-content: flex-start;
+  max-width: calc(100% - 7rem);
+}
+[data-user-message-bubble] {
+  border-inline-start: 2px solid var(--ring);
+  border-radius: 0;
+  padding: 0;
+  padding-inline-start: 14px;
+}
+/* In Folio a message has the page's own surface. A chosen theme's surface, and a guest's, show
+   behind it in the ink that belongs to them. */
+html[data-theme-id]:not([data-theme-id=""]) [data-user-message-bubble][class*="bg-message"],
+[data-user-message-bubble][class*="guest"] {
+  padding-block: 5px;
+  padding-inline-end: 12px;
+}
+[data-user-message-attribution] > [data-user-message-bubble],
+[data-user-message-attribution] ~ [data-user-message-bubble],
+[data-user-message-bubble][class*="guest"] {
+  border-color: var(--input);
+}
+[data-message-role="user"] > [data-user-message-attribution] > div {
+  max-width: 100%;
+}
+[data-user-message-bubble] .chat-markdown,
+[data-user-message-bubble] > button {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.55;
+}
+[data-user-message-bubble] > button {
+  border-radius: 0;
+  padding: 0;
+}
+
+/* Its time stands at the right. Pointing at the message, or reaching it by keyboard, puts
+   T3's actions in the same place, so neither covers a word. Touch, as T3 tells it, keeps T3's
+   own row. */
+@media not (pointer: coarse) {
+  [data-message-role="user"] > .group:not([data-user-message-attribution]) {
+    & > [data-user-message-bubble] {
+      position: static;
+    }
+    & div:has(> [data-user-message-actions]) {
+      position: absolute;
+      inset-block: 0 auto;
+      inset-inline: auto 0;
+      width: auto;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      opacity: 1;
+      translate: none;
+    }
+    & [data-user-message-actions] {
+      position: relative;
+      flex-wrap: nowrap;
+      min-height: 24px;
+      white-space: nowrap;
+    }
+    & [data-user-message-actions] > div {
+      position: absolute;
+      inset-inline-end: 0;
+      flex-wrap: nowrap;
+      opacity: 0;
+    }
+    &:is(:hover, :focus-within) [data-user-message-actions] > div {
+      opacity: 1;
+    }
+    &:is(:hover, :focus-within) [data-user-message-actions] > p {
+      opacity: 0;
+    }
+  }
+}
+
+/* What came back is set to be read. */
+[data-message-role="assistant"] .chat-markdown {
+  color: var(--foreground);
+  font-family: var(--folio-serif);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+[data-message-role="assistant"] .chat-markdown :is(h1, h2, h3, h4) {
+  font-family: var(--folio-serif);
+  font-weight: 600;
+}
+[data-message-role="assistant"] .chat-markdown table {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-message-role="assistant"] .chat-markdown th {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+[data-message-role="assistant"] div:has(> [aria-label="Copy message"]) {
+  opacity: 1;
+}
+.chat-markdown :not(pre) > code {
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--muted);
+}
+[data-timeline-row-kind="turn-fold"] > div,
+[data-timeline-row-kind="working"] > div {
+  border-bottom: 0;
+}
+
+/* The message being written, and a question waiting above it. */
+[data-chat-composer-surface] {
+  border-radius: 10px;
+}
+[data-chat-composer-actions] :is([type="submit"], [aria-label="Stop generation"]) {
+  border-radius: 7px;
+  box-shadow: none;
+}
+[data-chat-composer-actions] [aria-label="Stop generation"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+[data-composer-banner-surface]:has(
+    [data-pending-user-input-options],
+    [data-composer-banner-layout="approval"]
+  ) {
+  --chat-composer-attached-surface: var(--accent);
+}
+[data-pending-user-input-options] .chat-markdown {
+  color: var(--foreground);
+  font-weight: 500;
+}
+[data-pending-user-input-options] [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+[data-pending-user-input-options] [role="group"] > div > button {
+  flex-direction: row-reverse;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--ring) 35%, transparent);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 6px 12px;
+}
+[data-pending-user-input-options] [role="group"] > div > button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+[data-pending-user-input-options] [role="group"] > div > button[aria-pressed="true"] {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+[data-pending-user-input-options] [role="group"] > div > button > span:first-child {
+  display: none;
+}
+[data-pending-user-input-options] [role="group"] > div > button > span:last-child {
+  min-width: 0;
+}
+[data-pending-user-input-options] [role="group"] kbd {
+  min-width: 0;
+  background: none;
+  padding: 0;
+  color: var(--ring);
+  font-family: var(--font-mono);
+}
+
+/* A thread's details stand beside it from top to bottom, where T3 has left room for them: at the
+   end of the line, on the left in a right-to-left language. T3 still places them below Find in
+   thread when that is open, and as a card while a page floats over the conversation. */
+[data-thread-details-panel="inline"][data-docked] {
+  right: auto !important;
+  bottom: 0;
+  inset-inline-end: 0 !important;
+  margin-block-start: -12px;
+  max-height: none !important;
+}
+[data-thread-details-panel="inline"] [data-thread-details-card] {
+  background: var(--sidebar);
+  backdrop-filter: none;
+}
+[data-thread-details-panel="inline"][data-docked] [data-thread-details-card] {
+  height: 100%;
+  max-height: none !important;
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-thread-details-unit] section > div:has(> h3) {
+  display: flex;
+  margin: 0;
+}
+[data-thread-details-unit] h3 {
+  color: var(--foreground);
+  font: 600 0.9375rem/1.4 var(--folio-serif);
+}
