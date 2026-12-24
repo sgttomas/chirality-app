@@ -173,8 +173,10 @@ export function SkillDesk({
   useEffect(() => {
     const doc = desk.current?.ownerDocument ?? document;
     const win = doc.defaultView ?? window;
+    const isElementNode = (target: EventTarget | null): target is Element =>
+      target !== null && "nodeType" in target && (target as Node).nodeType === 1;
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || !(e.target instanceof win.HTMLElement)) return;
+      if (e.defaultPrevented || e.isComposing || !isElementNode(e.target)) return;
       if (e.target !== doc.body && !e.target.closest(".ch-desk")) return;
       const input = e.target.closest("input, textarea, select, [contenteditable]");
       if (e.key === "/" && !input && !e.metaKey && !e.ctrlKey && !e.altKey) {

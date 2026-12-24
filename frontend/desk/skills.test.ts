@@ -346,6 +346,43 @@ it("falls back to closest matches with word forms and ignores weak words alone",
   );
 });
 
+it("keeps base exact search results and order across single words and unspaced phrases", () => {
+  const guides = available(english.guides);
+  for (const [query, expected] of [
+    ["numbers", ["exercise-the-system"]],
+    ["double", ["question-the-comparison"]],
+    ["match", ["question-the-comparison"]],
+    ["analysis", ["analysis-binding", "software-prd"]],
+    ["Excel", ["develop-an-instrument", "analysis-binding"]],
+    ["change desktop theme", []],
+  ] as const) {
+    const outcome = searchSkills(query, collection, guides);
+    expect(outcome.kind, query).toBe(expected.length ? "exact" : "none");
+    expect(outcome.skills.map((skill) => skill.method.name), query).toEqual(expected);
+  }
+  const jpGuides = available({
+    ...english.guides,
+    paths: [
+      [
+        "試験",
+        "説明",
+        [
+          ["develop-a-method", "計算式はどの入力と前提に依存していますか？"],
+          ["develop-my-thinking", "影響を与える入力と前提は何ですか？"],
+          ["conduct-independent-review", "すべての入力と前提を確認してください"],
+        ],
+      ],
+    ],
+  });
+  const outcome = searchSkills("入力と前提", collection, jpGuides);
+  expect(outcome.kind).toBe("exact");
+  expect(outcome.skills.map((s) => s.method.name)).toEqual([
+    "conduct-independent-review",
+    "develop-a-method",
+    "develop-my-thinking",
+  ]);
+});
+
 it("takes all twelve questions from the given matrix without assigning a skill to a cell", () => {
   expect(framework?.planes).toHaveLength(3);
   expect(framework?.matrix).toHaveLength(4);

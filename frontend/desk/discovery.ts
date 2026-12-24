@@ -20,13 +20,13 @@ export function available(guides: Guides) {
     return options.length ? [{ title, hint, options }] : [];
   });
   const grouped: { heading: string; skills: Skill[] }[] = [];
-  const subjects = new Map<Skill, { caption: string; keywords: string }>();
-  for (const [group, name, caption, keywords = ""] of guides.subjects) {
+  const subjects = new Map<Skill, { caption: string; keywords: string; everyday: string }>();
+  for (const [group, name, caption, keywords = "", everyday = ""] of guides.subjects) {
     if (group) grouped.push({ heading: group, skills: [] });
     const s = pick(name);
     if (s) {
       grouped.at(-1)!.skills.push(s);
-      subjects.set(s, { caption, keywords });
+      subjects.set(s, { caption, keywords, everyday });
     }
   }
   return {
@@ -323,7 +323,14 @@ export function searchSkills(
       options.filter(({ skill }) => skill === s).map(({ text }) => text),
     );
     const highText = normalize(
-      [id, title, subject?.caption, subject?.keywords, ...startItems.map((x) => x.title)].join(" "),
+      [
+        id,
+        title,
+        subject?.caption,
+        subject?.keywords,
+        subject?.everyday,
+        ...startItems.map((x) => x.title),
+      ].join(" "),
     );
     const allText = normalize(
       [

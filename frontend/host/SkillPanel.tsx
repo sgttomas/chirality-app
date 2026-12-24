@@ -1,9 +1,11 @@
+import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import { useComposerDraftStore, type DraftId } from "../composerDraftStore";
+import { environmentCatalog } from "../connection/catalog";
 import { useRightPanelStore } from "../rightPanelStore";
 import { AddToMessage } from "./AddToMessage";
 import { DraftContext, type DraftOffer } from "./DraftAction";
@@ -29,13 +31,15 @@ export default function SkillPanel(props: SkillPanelTarget) {
   const { threadRef, draftId } = props;
   const { environmentId, threadId } = threadRef;
   const threadKey = scopedThreadKey(threadRef);
+  useAtomValue(environmentCatalog.sessionGenerationAtom(environmentId));
   const maximized = useRightPanelStore((state) => state.byThreadKey[threadKey]?.maximized === true);
   const searchSignal = useSkillsSearchSignal(threadKey);
-  const destination = readDestination(threadRef, draftId)?.label ?? null;
-  const targetRef = useRef(props);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep latest composer and readiness refs accessible inside the memoized DraftContext action.
-  useEffect(() => {
-    targetRef.current = props;
+  const destination = readDestination(threadRef, draftId);
+  const expectedIdentity = destination?.identity ?? null;
+  const targetRef = useRef({ ...props, expectedIdentity });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep latest composer, readiness and rendered session identity accessible inside the memoized DraftContext action.
+  useLayoutEffect(() => {
+    targetRef.current = { ...props, expectedIdentity };
   });
   const targetKey = `${environmentId}:${draftId ?? threadId}`;
   const Action = useMemo(() => {
@@ -61,6 +65,7 @@ export default function SkillPanel(props: SkillPanelTarget) {
           composer: current.composer.current,
           ready: current.ready,
           offer,
+          expectedIdentity: current.expectedIdentity,
         });
         if (!result.ok) {
           setNotice(
@@ -68,9 +73,13 @@ export default function SkillPanel(props: SkillPanelTarget) {
               ? gt`Too long to add to the message (${{ length: String(result.length ?? 0) }} characters; limit ${{ limit: String(result.limit ?? 0) }}). Copy it instead.`
               : result.reason === "message-too-long"
                 ? gt`Adding this would exceed T3’s message limit. Copy it instead.`
-                : result.reason === "ambiguous"
-                  ? gt`Contains command or mention syntax. Copy it instead.`
-                  : gt`Message unavailable or changed. Copy the text instead.`,
+                : result.reason === "code-block"
+                  ? offer.brief
+                    ? gt`Your message ends inside a code block. Close it, then add the brief.`
+                    : gt`Your message ends inside a code block. Close it, then add the skill.`
+                  : result.reason === "ambiguous"
+                    ? gt`Contains command or mention syntax. Copy it instead.`
+                    : gt`Message unavailable or changed. Copy the text instead.`,
           );
           return false;
         }
@@ -85,6 +94,7 @@ export default function SkillPanel(props: SkillPanelTarget) {
           composer: current.composer.current,
           ready: current.ready,
           offer,
+          expectedIdentity: current.expectedIdentity,
         });
         if (!result.ok) {
           setNotice(gt`Message unavailable or changed. Remove it from the message directly.`);
@@ -119,7 +129,7 @@ export default function SkillPanel(props: SkillPanelTarget) {
           data-testid="skills-panel-destination"
           className="border-b border-border/70 bg-muted/40 px-3.5 py-1.5 text-xs text-muted-foreground"
         >
-          <span className="font-medium text-foreground">{gt`Message: ${{ destination }}`}</span>
+          <span className="font-medium text-foreground">{gt`Message: ${{ destination: destination.label }}`}</span>
         </div>
       )}
       <DraftContext.Provider value={Action}>

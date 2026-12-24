@@ -87,17 +87,21 @@ establishes mechanics only.
    is open, the sidebar opens the full Skills page. When a provider has no
    installed skills, `$` points to `/skills`. **Add to message** always
    adds the skill itself (even while viewing a companion file) as a
-   removable quote with a short provenance note naming the edition, edited
-   state and companion locations, so the agent receives the text the
-   person read without disturbing existing words, attachments or settings.
-   While the item is in the message, the button reads **Remove from
-   message** and removes it cleanly. From the **Brief** tab, **Add brief
+   removable quote on its own line at the end of the message (regardless
+   of caret position), with a short provenance note naming the edition,
+   edited state and companion locations, so the agent receives the text
+   the person read without disturbing existing words, attachments or
+   settings. While the item is in the message, the button reads **Remove
+   from message** and removes only the characters added (and every
+   identical copy). From the **Brief** tab, **Add brief
    to message** inserts into an empty draft as plain editable text and
    into a started draft as a removable quote. When the panel is maximised
    over the chat, the destination conversation appears at the top of the
    panel. From the full Skills page, **To draft** offers the reviewed text
-   above the originating composer; nothing is inserted until confirmation.
-   Changed, busy, pending-question, queued-edit, duplicate-click or
+   above the originating composer and shares the same deduplication and
+   checks; nothing is inserted until confirmation.
+   Changed (including a changed environment session), busy,
+   pending-question, queued-edit, open-code-block, duplicate-click or
    oversize text (`32,000` characters for a quote, `120,000` for the
    expanded message including attachments) is refused plainly without
    truncation so **Copy** stays available.

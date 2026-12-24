@@ -26,9 +26,11 @@ code_paths:
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/SkillsPanelTransfer.browser.test.tsx
+  - frontend/host/SkillsPanelRoundtrip.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx
 checks:
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/SkillsPanelTransfer.browser.test.tsx
+  - frontend/host/SkillsPanelRoundtrip.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx

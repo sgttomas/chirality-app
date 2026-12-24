@@ -1,5 +1,6 @@
+import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { NodeId, RuntimeRequestId, TurnItemId } from "@t3tools/contracts";
+import { NodeId, RuntimeRequestId, ThreadId, TurnItemId } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { createMemoryHistory } from "@tanstack/react-router";
@@ -16,14 +17,15 @@ import { startMainAppLocationTracking } from "~/components/sidebar/mainAppLocati
 import {
   COMPOSER_DRAFT_STORAGE_KEY,
   composerTargetKey,
+  queuedRunEditDraftId,
   readComposerDraftPrompt,
   useComposerDraftStore,
 } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
-import { buildMessageContext } from "~/lib/composerContextRecords";
+import { buildMessageContext, reviewCommentContextReference } from "~/lib/composerContextRecords";
 import { getRouter } from "~/router";
+import { closeThreadPopout, openThreadPopout, threadPopoutWindow } from "~/threadPopoutStore";
 import { buildSkillReviewComment } from "./transfer";
-import { SkillDesk } from "./SkillDesk";
 import catalog from "./catalog.json";
 import {
   ENVIRONMENT_ID,
@@ -197,9 +199,10 @@ it(
       },
     });
     const draftWithFile = store.getComposerDraft(app.ref)!;
-    const refMarker = ` [Comment: ${comment.filePath}; ref=review-comment:${comment.id}]`;
+    const refMarker = formatInlineContextReference(reviewCommentContextReference(comment));
+    const nextPrompt = basePrompt.length > 0 ? `${basePrompt}\n${refMarker}` : refMarker;
     const withoutAttachment = projectComposerContextForProvider({
-      text: basePrompt + refMarker,
+      text: nextPrompt,
       records: buildMessageContext({
         terminalContexts: [],
         reviewComments: [comment],
@@ -207,7 +210,7 @@ it(
       })!.records,
     }).length;
     const withAttachment = projectComposerContextForProvider({
-      text: basePrompt + refMarker,
+      text: nextPrompt,
       records: buildMessageContext({
         terminalContexts: [],
         reviewComments: [comment],
@@ -218,9 +221,10 @@ it(
         })),
       })!.records,
     }).length;
-    const padLength = 120_000 - withoutAttachment - 1;
-    expect(withAttachment - withoutAttachment).toBeGreaterThan(20);
-    store.setPrompt(app.ref, basePrompt + "x".repeat(padLength));
+    const padLength = 120_000 - withoutAttachment - 10;
+    expect(withoutAttachment + padLength).toBeLessThanOrEqual(120_000);
+    expect(withAttachment + padLength).toBeGreaterThan(120_000);
+    store.setPrompt(app.ref, "x".repeat(padLength) + basePrompt);
 
     await userEvent.click(sidebarSkillsButton());
     await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
@@ -271,36 +275,111 @@ it(
     expect(page.getByRole("button", { name: "Copy skill", exact: true }).element()).toBeEnabled();
     expect(useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? []).toHaveLength(0);
 
-    // Pop-out window "/" focuses search inside that pop-out's document.
-    const frame = document.createElement("iframe");
-    frame.src = "about:blank";
-    document.body.appendChild(frame);
-    using _frame = { [Symbol.dispose]: () => frame.remove() };
-    const popDoc = frame.contentDocument!;
-    const popWin = frame.contentWindow! as Window & typeof globalThis;
-    const host = popDoc.createElement("div");
-    popDoc.body.appendChild(host);
-    const { createRoot } = await import("react-dom/client");
-    const { flushSync } = await import("react-dom");
-    const root = createRoot(host);
-    using _root = { [Symbol.dispose]: () => root.unmount() };
-    flushSync(() => {
-      root.render(<SkillDesk panel />);
-    });
-    const popInput = popDoc.querySelector<HTMLInputElement>('input[aria-label="Find a skill"]')!;
-    expect(popInput).not.toBeNull();
-    popInput.blur();
-    popDoc.body.dispatchEvent(
-      new popWin.KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true }),
+    // Real T3 pop-out window adds to its own draft and focuses search on "/".
+    const alternate = threadWithHistory("panel-popout-alt", 1);
+    const altRef = scopeThreadRef(ENVIRONMENT_ID, alternate.id);
+    _env[Symbol.dispose]();
+    using _popEnv = installFakeEnvironment([app.thread, alternate]);
+    const popRouter = getRouter(createMemoryHistory({ initialEntries: [app.path] }));
+    await popRouter.load();
+    using _popHistory = { [Symbol.dispose]: startMainAppLocationTracking(popRouter) };
+    await _app[Symbol.asyncDispose]();
+    await using _popApp = await render(<AppRoot router={popRouter} />, { router: false });
+    await see(composer).toBeVisible();
+    await userEvent.click(composer);
+    await userEvent.keyboard("Pop out message");
+    await userEvent.click(sidebarSkillsButton());
+    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    expect(await openThreadPopout(app.ref, () => import("~/components/threadPopoutChat"))).toBe(
+      true,
     );
-    expect(popDoc.activeElement).toBe(popInput);
+    try {
+      const pop = threadPopoutWindow(app.ref)!;
+      const popDoc = pop.document;
+      await popRouter.navigate({
+        to: "/$environmentId/$threadId",
+        params: { environmentId: ENVIRONMENT_ID, threadId: ThreadId.make(alternate.id) },
+      });
+      await see(composer).toBeVisible();
+      const control = await vi.waitFor(
+        () => {
+          const element = popDoc.querySelector<HTMLButtonElement>(".ch-panel-offer button");
+          expect(element).toBeTruthy();
+          return element!;
+        },
+        { timeout: 10_000 },
+      );
+      control.click();
+      await vi.waitFor(
+        () =>
+          expect(
+            useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? [],
+          ).toHaveLength(1),
+        WAIT,
+      );
+      expect(readComposerDraftPrompt(altRef)).toBe("");
+      expect(readComposerDraftPrompt(app.ref)).toContain("Pop out message");
+      const content = popDoc.querySelector<HTMLElement>(".ch-content")!;
+      content.focus();
+      expect(popDoc.activeElement).toBe(content);
+      content.dispatchEvent(
+        new (pop as typeof window).KeyboardEvent("keydown", {
+          key: "/",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(popDoc.activeElement?.getAttribute("aria-label")).toBe("Find a skill");
+    } finally {
+      closeThreadPopout(app.ref);
+    }
   },
 );
 
 it(
-  "refuses pending questions and cross-tab draft conflicts without modifying drafts",
+  "refuses queued edits, pending questions and cross-tab draft conflicts without modifying drafts",
   { timeout: 60_000 },
   async () => {
+    {
+      const thread = threadWithHistory("panel-queued", 1);
+      const original = thread.items[0]!;
+      if (original.type !== "user_message") throw new Error("Expected user message");
+      const queuedFixture = {
+        ...thread,
+        items: [{ ...original, inputIntent: "queued_turn" as const }],
+        runs: [{ ...thread.runs[0]!, status: "queued" as const, startedAt: null, completedAt: null }],
+      };
+      const ref = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+      __setClientSettingsForTests({
+        ...DEFAULT_CLIENT_SETTINGS,
+        onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+      });
+      await page.viewport(1440, 900);
+      using _env = installFakeEnvironment([queuedFixture]);
+      const router = getRouter(
+        createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+      );
+      await router.load();
+      using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+      await using _app = await render(<AppRoot router={router} />, { router: false });
+      await userEvent.click(page.getByRole("button", { name: "Edit queued message", exact: true }));
+      await see(composer).toHaveTextContent("Queued message");
+      await userEvent.click(composer);
+      await userEvent.keyboard(" -- keep this edit");
+      const q = queuedRunEditDraftId(ref, thread.runs[0]!.id);
+      const previousQueued = readComposerDraftPrompt(q);
+      const previousParent = readComposerDraftPrompt(ref);
+      await userEvent.click(sidebarSkillsButton());
+      await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+      await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+      await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
+      await see(page.getByRole("alert")).toHaveTextContent(
+        "Message unavailable or changed. Copy the text instead.",
+      );
+      expect(readComposerDraftPrompt(q)).toBe(previousQueued);
+      expect(readComposerDraftPrompt(ref)).toBe(previousParent);
+    }
     const base = threadWithHistory("panel-guard", 1);
     const time = base.runs[0]!.requestedAt;
     const reqId = RuntimeRequestId.make("awaiting");

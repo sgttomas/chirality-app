@@ -10,7 +10,7 @@ import { DraftContext, type DraftOffer } from "./DraftAction";
 import { WebSkillDesk } from "./WebSkillDesk";
 import { useVisit, ordinaryMessage, reviewInChat } from "./transfer";
 
-function ReviewDraft({ text, skill }: DraftOffer) {
+function ReviewDraft({ text, skill, brief }: DraftOffer) {
   const router = useRouter();
   const visit = useVisit(router.history);
   if (!visit || visit.text !== undefined || (!skill && !ordinaryMessage(text))) return null;
@@ -19,7 +19,7 @@ function ReviewDraft({ text, skill }: DraftOffer) {
       type="button"
       className="ch-btn"
       title={visit.destination.label}
-      onClick={() => void reviewInChat(router, visit, text, skill)}
+      onClick={() => void reviewInChat(router, visit, text, skill, brief)}
     >
       <T>To draft</T>
     </button>

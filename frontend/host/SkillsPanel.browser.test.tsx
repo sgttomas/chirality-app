@@ -1,3 +1,4 @@
+import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
@@ -14,8 +15,10 @@ import "~/index.css";
 import { startMainAppLocationTracking } from "~/components/sidebar/mainAppLocation";
 import { readComposerDraftPrompt, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { reviewCommentContextReference } from "~/lib/composerContextRecords";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
+import { buildSkillReviewComment } from "./transfer";
 import catalog from "./catalog.json";
 import {
   CODEX_PROVIDER,
@@ -187,7 +190,7 @@ it(
 
     // Deleting the quote chip by hand resets the button to Add to message.
     await userEvent.click(composer);
-    await userEvent.keyboard("{Control>}{End}{/Control}{Backspace}");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{End}{Backspace}");
     if ((draft()?.reviewComments.length ?? 0) > 0) {
       await userEvent.keyboard("{Backspace}");
     }
@@ -274,7 +277,11 @@ it(
 
     await userEvent.click(composer);
     await userEvent.keyboard("$");
-    await see(page.getByText("No skills installed. Try /skills to open the Skills panel.")).toBeVisible();
+    await see(
+      page
+        .getByRole("paragraph")
+        .filter({ hasText: "No skills installed. Try /skills to open the Skills panel." }),
+    ).toBeVisible();
     await userEvent.keyboard("{Backspace}");
 
     await userEvent.click(sidebarSkillsButton());
@@ -333,3 +340,95 @@ it("opens the full SkillPage when no conversation is open", { timeout: 30_000 },
   expect(router.state.location.pathname).toBe("/workflows");
   expect(router.state.location.search.skills).toBe(true);
 });
+
+it(
+  "opens Skills via + menu key, keeps labels visible after file error, and removes only the matching quote copies",
+  { timeout: 60_000 },
+  async () => {
+    const app = await openThreads(["panel-labels-multi"]);
+    const ref = app.refs[0]!;
+    using _environment = app.environment;
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+    await using _app = await render(<AppRoot router={app.router} />, { router: false });
+    await see(composer).toBeVisible();
+
+    useRightPanelStore.getState().open(ref, "files");
+    await userEvent.click(page.getByRole("button", { name: "Add panel surface", exact: true }));
+    await see(page.getByRole("menuitem", { name: /Skills/ })).toBeVisible();
+    await userEvent.keyboard("k");
+    const search = page.getByLabelText("Find a skill", { exact: true });
+    await see(search).toBeVisible();
+
+    await search.fill("Excel");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    const addButton = page.getByRole("button", { name: "Add to message", exact: true });
+    const removeButton = page.getByRole("button", { name: "Remove from message", exact: true });
+    await see(addButton).toBeVisible();
+
+    const panel = document.querySelector<HTMLElement>(".ch-panel")!;
+    const unnamed = () =>
+      [...panel.querySelectorAll("button")]
+        .filter((el) => el.checkVisibility() && el.offsetParent !== null && !el.innerText.trim())
+        .map((el) => el.getAttribute("aria-label") ?? el.outerHTML.slice(0, 80));
+    expect(unnamed()).toEqual([]);
+
+    await userEvent.upload(
+      page.getByLabelText("Open a skill file", { exact: true }),
+      new File([""], "empty.md", { type: "text/markdown" }),
+    );
+    await see(page.getByRole("button", { name: "Dismiss file error", exact: true })).toBeVisible();
+    expect(unnamed()).toEqual([]);
+    await userEvent.click(page.getByRole("button", { name: "Dismiss file error", exact: true }));
+
+    // Removing the target skill deletes every identical copy while preserving unrelated quotes before and after it.
+    const store = useComposerDraftStore.getState();
+    const otherSkill = {
+      text: "Keep this unrelated quote.",
+      skill: {
+        name: "other-skill",
+        label: "Other skill",
+        source: "Local file",
+        path: "other.md",
+        edited: false,
+      },
+    };
+    const instrumentOffer = {
+      text: instrumentSkill.files["SKILL.md"]!,
+      skill: {
+        name: instrumentSkill.name,
+        label: "Develop an instrument",
+        source: "Library 5.4.0",
+        path: "skills/develop-an-instrument/SKILL.md",
+        edited: false,
+        edition: "Library 5.4.0",
+        commit: "f07ba047d05c061531b3fb4cf20a43d592a39fdc",
+        libraryName: instrumentSkill.name,
+      },
+    };
+    const unrelatedBefore = buildSkillReviewComment(otherSkill);
+    const duplicateOne = buildSkillReviewComment(instrumentOffer);
+    const duplicateTwo = buildSkillReviewComment(instrumentOffer);
+    const unrelatedAfter = buildSkillReviewComment({
+      ...otherSkill,
+      text: "Keep this trailing quote too.",
+    });
+    const refText = (c: typeof unrelatedBefore) =>
+      formatInlineContextReference(reviewCommentContextReference(c));
+    store.addReviewComment(ref, unrelatedBefore, { appendReference: false });
+    store.addReviewComment(ref, duplicateOne, { appendReference: false });
+    store.addReviewComment(ref, duplicateTwo, { appendReference: false });
+    store.addReviewComment(ref, unrelatedAfter, { appendReference: false });
+    const basePrompt = `Start\n${refText(unrelatedBefore)}\n${refText(duplicateOne)}\n${refText(duplicateTwo)}\n${refText(unrelatedAfter)}`;
+    store.setPrompt(ref, basePrompt);
+    await see(removeButton).toBeVisible();
+    await userEvent.click(removeButton);
+    await see(addButton).toBeVisible();
+
+    const remaining = store.getComposerDraft(ref)!;
+    expect(remaining.reviewComments.map((c) => c.id)).toEqual([
+      unrelatedBefore.id,
+      unrelatedAfter.id,
+    ]);
+    expect(remaining.prompt).toBe(`Start\n${refText(unrelatedBefore)}\n${refText(unrelatedAfter)}`);
+  },
+);

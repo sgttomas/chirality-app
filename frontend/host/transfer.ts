@@ -1,7 +1,11 @@
 import { collectComposerPromptInlineTokens } from "@t3tools/client-runtime/composer-editor/mentions";
-import { appendInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { isClaudeUltrathinkPrompt } from "@t3tools/shared/model";
-import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
+import {
+  collectComposerContextReferences,
+  isInsideMarkdownCode,
+  projectComposerContextForProvider,
+} from "@t3tools/shared/composerContextReferences";
 import {
   FILE_COMMENT_SECTION_TITLE,
   resolveReviewCommentSectionTitle,
@@ -189,16 +193,19 @@ export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext
 export function findOfferInDraft(
   draft: ComposerThreadDraftState | null | undefined,
   offer: DraftOffer,
-): { readonly kind: "quote"; readonly commentId: string } | { readonly kind: "text" } | null {
+):
+  | { readonly kind: "quote"; readonly comments: readonly ReviewCommentContext[] }
+  | { readonly kind: "text" }
+  | null {
   if (!draft) return null;
   const expected = describeOfferComment(offer);
-  const matching = draft.reviewComments.find(
+  const matching = draft.reviewComments.filter(
     (entry) =>
       entry.sectionId === expected.sectionId &&
       entry.diff === offer.text &&
       entry.text === expected.note,
   );
-  if (matching) return { kind: "quote", commentId: matching.id };
+  if (matching.length > 0) return { kind: "quote", comments: matching };
   if (
     !offer.skill &&
     draft.prompt === offer.text &&
@@ -214,17 +221,60 @@ export type AddOfferResult =
   | { readonly ok: true; readonly mode: "quote" | "text" }
   | {
       readonly ok: false;
-      readonly reason: "unavailable" | "quote-too-long" | "message-too-long" | "ambiguous";
+      readonly reason: "unavailable" | "quote-too-long" | "message-too-long" | "ambiguous" | "code-block";
       readonly length?: number;
       readonly limit?: number;
     };
 
-function projectedMessageLength(
+function appendSkillReference(prompt: string, refText: string): string {
+  return prompt.length > 0 ? `${prompt}\n${refText}` : refText;
+}
+
+function removeSkillReferencesFromPrompt(prompt: string, contextIds: ReadonlySet<string>): string {
+  const occurrences = collectComposerContextReferences(prompt).filter((occ) =>
+    contextIds.has(occ.contextId),
+  );
+  if (occurrences.length === 0) return prompt;
+  let result = prompt;
+  for (const occ of [...occurrences].reverse()) {
+    let { start, end } = occ;
+    if (start > 0 && result[start - 1] === "\n") {
+      if (end === result.length || result[end] === "\n") start -= 1;
+      else if (result[end] === " ") end += 1;
+    } else if (start === 0) {
+      if (result[end] === "\n" || result[end] === " ") end += 1;
+    } else if (result[end] === " " && (result[start - 1] === " " || result[start - 1] === "\n")) {
+      end += 1;
+    } else if (
+      result[start - 1] === " " &&
+      (end === result.length || result[end] === "\n")
+    ) {
+      start -= 1;
+    }
+    result = `${result.slice(0, start)}${result.slice(end)}`;
+  }
+  return result;
+}
+
+function projectedReviewCommentEntry(
+  reference: ReturnType<typeof reviewCommentContextReference>,
+  record: ReturnType<typeof reviewCommentContextRecord>,
+): string {
+  const standalone = projectComposerContextForProvider({
+    text: formatInlineContextReference(reference),
+    records: [record],
+  });
+  const start = standalone.indexOf("<context ");
+  const end = standalone.lastIndexOf("\n</t3_context>");
+  return start >= 0 && end > start ? standalone.slice(start, end) : "";
+}
+
+function projectMessage(
   target: ScopedThreadRef | DraftId,
   prompt: string,
   extraComment?: ReviewCommentContext,
   sendContext?: ComposerSendContext,
-): number {
+): string {
   const draft = useComposerDraftStore.getState().getComposerDraft(target);
   const attachments = [
     ...(sendContext?.images ?? draft?.images ?? []),
@@ -245,7 +295,7 @@ function projectedMessageLength(
   return projectComposerContextForProvider({
     text: prompt,
     records: context?.records ?? [],
-  }).length;
+  });
 }
 
 export function addQuoteToComposer(
@@ -273,18 +323,31 @@ export function addQuoteToComposer(
     };
   }
   const store = useComposerDraftStore.getState();
-  const prompt = livePrompt ?? store.getComposerDraft(target)?.prompt ?? "";
-  const nextPrompt = appendInlineContextReference(prompt, reviewCommentContextReference(comment));
-  const totalLength = projectedMessageLength(target, nextPrompt, comment, sendContext);
-  if (totalLength > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
+  const draft = store.getComposerDraft(target);
+  const prompt = draft?.prompt ?? livePrompt ?? "";
+  const reference = reviewCommentContextReference(comment);
+  const refText = formatInlineContextReference(reference);
+  const nextPrompt = appendSkillReference(prompt, refText);
+  const refStart = nextPrompt.length - refText.length;
+  const projected = projectMessage(target, nextPrompt, comment, sendContext);
+  const expectedEntry = projectedReviewCommentEntry(reference, record);
+  if (
+    isInsideMarkdownCode(nextPrompt, refStart + 1) ||
+    !expectedEntry ||
+    !projected.includes(expectedEntry)
+  ) {
+    return { ok: false, reason: "code-block" };
+  }
+  if (projected.length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
     return {
       ok: false,
       reason: "message-too-long",
-      length: totalLength,
+      length: projected.length,
       limit: PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
     };
   }
-  store.addReviewComment(target, comment);
+  store.addReviewComment(target, comment, { appendReference: false });
+  store.setPrompt(target, nextPrompt);
   const added = useComposerDraftStore
     .getState()
     .getComposerDraft(target)
@@ -298,10 +361,17 @@ export function addOfferToComposer(input: {
   readonly composer: ChatComposerHandle | null;
   readonly ready: boolean;
   readonly offer: DraftOffer;
+  readonly expectedIdentity: string | null;
 }): AddOfferResult {
-  const { threadRef, draftId, composer, ready, offer } = input;
+  const { threadRef, draftId, composer, ready, offer, expectedIdentity } = input;
   const target = draftId ?? threadRef;
-  if (!readDestination(threadRef, draftId) || !canJoinDraft(target, composer, ready)) {
+  const destination = readDestination(threadRef, draftId);
+  if (
+    !destination ||
+    !expectedIdentity ||
+    destination.identity !== expectedIdentity ||
+    !canJoinDraft(target, composer, ready)
+  ) {
     return { ok: false, reason: "unavailable" };
   }
   const store = useComposerDraftStore.getState();
@@ -318,7 +388,7 @@ export function addOfferToComposer(input: {
     !draft?.nonPersistedImageIds.length &&
     !composerDraftHasNonPromptContent(draft);
   if (isEmpty && !offer.skill) {
-    const totalLength = projectedMessageLength(target, offer.text, undefined, sendContext);
+    const totalLength = projectMessage(target, offer.text, undefined, sendContext).length;
     if (totalLength > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
       return {
         ok: false,
@@ -342,21 +412,37 @@ export function removeOfferFromComposer(input: {
   readonly composer: ChatComposerHandle | null;
   readonly ready: boolean;
   readonly offer: DraftOffer;
+  readonly expectedIdentity: string | null;
 }): { readonly ok: boolean } {
-  const { threadRef, draftId, composer, ready, offer } = input;
+  const { threadRef, draftId, composer, ready, offer, expectedIdentity } = input;
   const target = draftId ?? threadRef;
-  if (!readDestination(threadRef, draftId) || !canJoinDraft(target, composer, ready)) {
+  const destination = readDestination(threadRef, draftId);
+  if (
+    !destination ||
+    !expectedIdentity ||
+    destination.identity !== expectedIdentity ||
+    !canJoinDraft(target, composer, ready)
+  ) {
     return { ok: false };
   }
   const store = useComposerDraftStore.getState();
-  const match = findOfferInDraft(store.getComposerDraft(target), offer);
+  const draft = store.getComposerDraft(target);
+  const match = findOfferInDraft(draft, offer);
   if (match === null) return { ok: false };
   if (match.kind === "quote") {
-    store.removeReviewComment(target, match.commentId);
+    const contextIds = new Set(
+      match.comments.map((entry) => reviewCommentContextReference(entry).contextId),
+    );
+    const cleanedPrompt = removeSkillReferencesFromPrompt(draft?.prompt ?? "", contextIds);
+    store.setPrompt(target, cleanedPrompt);
+    for (const entry of match.comments) {
+      store.removeReviewComment(target, entry.id);
+    }
+    const removedIds = new Set(match.comments.map((entry) => entry.id));
     const remaining = useComposerDraftStore
       .getState()
       .getComposerDraft(target)
-      ?.reviewComments.some((entry) => entry.id === match.commentId);
+      ?.reviewComments.some((entry) => removedIds.has(entry.id));
     return { ok: !remaining };
   }
   if (composer!.getSendContext()?.prompt !== offer.text) {
@@ -399,6 +485,7 @@ interface Visit {
   destination: Destination;
   text?: string;
   skill?: DraftSkillInfo;
+  brief?: boolean;
 }
 
 // One visit in this window. History, URLs and persisted drafts never carry the offer.
@@ -452,6 +539,7 @@ export async function reviewInChat(
   visit: Visit,
   text: string,
   skill?: DraftSkillInfo,
+  brief?: boolean,
 ) {
   const { history } = router;
   if (currentVisit(history) !== visit || visit.text !== undefined || router.state.isLoading) return;
@@ -464,7 +552,12 @@ export async function reviewInChat(
   const stop = history.subscribe(({ action }) => {
     stop();
     if (action.type === "PUSH")
-      rememberVisit(history, skill ? { destination, text, skill } : { destination, text });
+      rememberVisit(history, {
+        destination,
+        text,
+        ...(skill ? { skill } : {}),
+        ...(brief ? { brief } : {}),
+      });
   });
   try {
     if (draftId !== null) {

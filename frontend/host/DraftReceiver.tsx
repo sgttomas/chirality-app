@@ -3,14 +3,10 @@ import { useLocation, useRouter } from "@tanstack/react-router";
 import { useLayoutEffect, useState, type RefObject } from "react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
-import {
-  composerDraftHasNonPromptContent,
-  useComposerDraftStore,
-  type DraftId,
-} from "../composerDraftStore";
+import type { DraftId } from "../composerDraftStore";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import {
-  addQuoteToComposer,
+  addOfferToComposer,
   canJoinDraft,
   currentVisit,
   useVisit,
@@ -63,7 +59,7 @@ export function DraftReceiver({
 
   const visit = useVisit(history);
   if (!key || !belongs || !visit?.text) return null;
-  const { destination: origin, text, skill } = visit;
+  const { destination: origin, text, skill, brief } = visit;
   const now = readDestination(thread, draftId);
   if (now?.identity !== origin.identity) return null;
   const cancel = () => {
@@ -76,33 +72,23 @@ export function DraftReceiver({
       !editor ||
       history.location.state.__TSR_key !== key ||
       router.state.isLoading ||
-      currentVisit(history) !== visit ||
-      readDestination(thread, draftId)?.identity !== origin.identity ||
-      !canJoinDraft(target, editor, ready)
+      currentVisit(history) !== visit
     ) {
       fail({ key, message: gt`Draft unavailable or changed. Copy the message from Skills.` });
       return;
     }
-    const draft = useComposerDraftStore.getState().getComposerDraft(target);
-    const isEmpty =
-      editor.readSnapshot().value === "" &&
-      !draft?.prompt &&
-      !draft?.nonPersistedImageIds.length &&
-      !composerDraftHasNonPromptContent(draft);
-    if (isEmpty && !skill) {
-      if (!editor.insertTextAtEnd(text)) {
-        fail({ key, message: gt`Draft unavailable or changed. Copy the message from Skills.` });
-        return;
-      }
-      cancel();
-      return;
-    }
-    const result = addQuoteToComposer(
-      target,
-      skill ? { text, skill } : { text },
-      editor.readSnapshot().value,
-      editor.getSendContext(),
-    );
+    const result = addOfferToComposer({
+      threadRef: thread,
+      draftId,
+      composer: editor,
+      ready,
+      offer: {
+        text,
+        ...(skill ? { skill } : {}),
+        ...(brief ? { brief } : {}),
+      },
+      expectedIdentity: origin.identity,
+    });
     if (!result.ok) {
       fail({
         key,
@@ -111,7 +97,11 @@ export function DraftReceiver({
             ? gt`Too long to add to the message (${{ length: String(result.length ?? 0) }} characters; limit ${{ limit: String(result.limit ?? 0) }}). Copy it instead.`
             : result.reason === "message-too-long"
               ? gt`Adding this would exceed T3’s message limit. Copy it instead.`
-              : gt`Draft unavailable or changed. Copy the message from Skills.`,
+              : result.reason === "code-block"
+                ? brief
+                  ? gt`Your message ends inside a code block. Close it, then add the brief.`
+                  : gt`Your message ends inside a code block. Close it, then add the skill.`
+                : gt`Draft unavailable or changed. Copy the message from Skills.`,
       });
       return;
     }
