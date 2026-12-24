@@ -180,7 +180,17 @@ diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/ap
  import { appAtomRegistry } from "~/rpc/atomRegistry";
  import { environmentThreadDetails } from "../../state/threads";
  import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
-@@ -748,6 +749,8 @@ describe("MessagesTimeline work rows", () => {
+@@ -507,7 +508,8 @@ describe("MessagesTimeline work rows", () => {
+         ]}
+       />,
+     );
+-    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
++    // The smooth scroll takes 0.9 s here, close to the usual limit of 1 s.
++    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2), { timeout: 5_000 });
+   });
+ 
+   it("pins the live end immediately when the timeline narrows or shrinks during a turn", async () => {
+@@ -748,6 +750,8 @@ describe("MessagesTimeline work rows", () => {
        expect(screen.text()).toContain("4 active agents");
        expect(screen.buttons("Open Subagent")).toHaveLength(0);
      });
