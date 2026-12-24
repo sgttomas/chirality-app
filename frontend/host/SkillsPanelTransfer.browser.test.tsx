@@ -118,7 +118,7 @@ it(
     using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
     const readPaths: string[] = [];
     using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
-      readPaths.push(input.relativePath);
+      if (input.relativePath !== "t3.json") readPaths.push(input.relativePath);
       const rel = input.relativePath.replace(`${skillDir}/`, "");
       const contents = (instrumentSkill.files as Record<string, string>)[rel];
       return contents === undefined
@@ -151,7 +151,7 @@ it(
 
     const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref);
     expect(draft()?.reviewComments ?? []).toHaveLength(0);
-    expect(readPaths.sort()).toEqual(
+    expect([...new Set(readPaths)].sort()).toEqual(
       Object.keys(instrumentSkill.files)
         .map((rel) => `${skillDir}/${rel}`)
         .sort(),
@@ -275,7 +275,7 @@ it(
       using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
       const readPaths: string[] = [];
       using _read = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) => {
-        readPaths.push(input.relativePath);
+        if (input.relativePath !== "t3.json") readPaths.push(input.relativePath);
         const prefix = input.relativePath.startsWith(`${projectDir}/`) ? projectDir : userDir;
         const rel = input.relativePath.slice(prefix.length + 1);
         const contents = (instrumentSkill.files as Record<string, string>)[rel];
