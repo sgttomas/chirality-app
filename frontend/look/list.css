@@ -39,8 +39,7 @@ nav[aria-label="Skills and workflows"] {
 /* The open thread. T3 still draws selection, keyboard focus, dropping and dragging itself. */
 [data-testid="sidebar-row-card"][aria-current] {
   --secondary-label: color-mix(in srgb, var(--sidebar-foreground) 72%, var(--sidebar));
-  --sidebar-border: transparent;
-  --color-sidebar-border: transparent;
+  --contrast-sidebar-border: transparent;
   background:
     linear-gradient(var(--ring), var(--ring)) left / 2px 100% no-repeat,
     linear-gradient(90deg, var(--sidebar-row-active), var(--sidebar));
