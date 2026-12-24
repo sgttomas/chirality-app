@@ -52,7 +52,7 @@ const ANSWER = '[data-message-role="assistant"] .chat-markdown';
 
 function thread(turns: number) {
   const base = threadWithHistory("look", turns);
-  const long = "Compare the two again with both units open on the same day, and say who has to agree.";
+  const long = "Compare the two again with both units open on the same day, and say who must agree.";
   return {
     ...base,
     items: base.items.map((item) =>

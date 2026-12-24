@@ -49,19 +49,24 @@
     opacity: 1;
     transform: none;
   }
-  [data-message-role="user"] > .group:not([data-user-message-attribution]) div:has(> p + div > [data-slot="button"]) {
+  [data-message-role="user"] > .group:not([data-user-message-attribution])
+    div:has(> p + div > [data-slot="button"]) {
     position: relative;
     flex-wrap: nowrap;
     min-height: 24px;
     white-space: nowrap;
   }
-  [data-message-role="user"] > .group:not([data-user-message-attribution]) p + div:has(> [data-slot="button"]):not(.chat-markdown *) {
+  [data-message-role="user"] > .group:not([data-user-message-attribution])
+    p
+    + div:has(> [data-slot="button"]):not(.chat-markdown *) {
     position: absolute;
     inset-inline-end: 0;
     flex-wrap: nowrap;
     opacity: 0;
   }
-  [data-message-role="user"] > .group:is(:hover, :focus-within) p + div:has(> [data-slot="button"]):not(.chat-markdown *) {
+  [data-message-role="user"] > .group:is(:hover, :focus-within)
+    p
+    + div:has(> [data-slot="button"]):not(.chat-markdown *) {
     opacity: 1;
   }
   [data-message-role="user"] > .group:not([data-user-message-attribution]):is(:hover, :focus-within)

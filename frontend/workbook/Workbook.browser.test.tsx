@@ -10,6 +10,8 @@ import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
 import "~/components/files/FilePreviewPanel";
 import "~/index.css";
+import "./SkillPanel";
+import { startMainAppLocationTracking } from "~/components/sidebar/mainAppLocation";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
@@ -141,6 +143,8 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
     useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? [];
   await vi.waitFor(() => expect(quoted()).toHaveLength(1));
   await see(page.getByRole("button", { name: "Added to message" })).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Added to message" }));
+  expect(quoted()).toHaveLength(1);
   await see(page.getByRole("button", { name: "Add to message" })).toBeVisible();
   expect(quoted()[0]).toMatchObject({ filePath: "Pumps.xlsx", rangeLabel: "Basis!B9:B10" });
   expect(quoted()[0]!.diff).toMatchInlineSnapshot(`
@@ -357,3 +361,55 @@ it("reaches every change, and quotes only what was selected", { timeout: 90_000 
   await vi.waitFor(() => expect(comments()).toHaveLength(1), WAIT);
   expect(comments()[0]!.diff).toBe("Cell  Value\nA1    OK");
 });
+
+it(
+  "preserves a workbook quote on skill removal and sends exactly the selected cells",
+  { timeout: 60_000 },
+  async () => {
+    const app = await openApp("mixed", "Pumps.xlsx", true);
+    using _env = app.environment;
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(app.router) };
+    using _files = workbooks({ "Pumps.xlsx": await pumpStation() });
+    await using _app = await render(<AppRoot router={app.router} />, { router: false });
+    await see(composer).toBeVisible();
+    app.open();
+    await see(grid("Basis")).toBeVisible();
+    await userEvent.click(grid("Basis"), { position: { x: 120, y: 200 } });
+    await userEvent.keyboard("{Control>}{Home}{/Control}{ArrowDown}{ArrowDown}{ArrowDown}");
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await see(bar).toHaveTextContent("A4:B4");
+    await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
+    const draft = () => useComposerDraftStore.getState().getComposerDraft(app.ref)!;
+    const original = draft().reviewComments[0]!;
+    await userEvent.click(composer);
+    await userEvent.keyboard("{Control>}{End}{/Control}Is this the peak flow?");
+    const before = draft().prompt;
+    useRightPanelStore.getState().open(app.ref, "skills");
+    await page.getByLabelText("Find a skill", { exact: true }).fill("Excel");
+    await userEvent.click(page.getByRole("button", { name: /^Develop an instrument/ }).first());
+    await userEvent.click(page.getByRole("button", { name: "Add to message", exact: true }));
+    await see(page.getByRole("button", { name: "Remove from message", exact: true })).toBeVisible();
+    expect(draft().reviewComments).toHaveLength(2);
+    await userEvent.click(page.getByRole("button", { name: "Remove from message", exact: true }));
+    await see(page.getByRole("button", { name: "Add to message", exact: true })).toBeVisible();
+    expect(draft().reviewComments).toEqual([original]);
+    expect(draft().prompt).toBe(before);
+    await userEvent.click(composer);
+    await userEvent.keyboard("{Enter}");
+    const sent = () =>
+      dispatchedCommands().find((command) => JSON.stringify(command).includes("the peak flow?"));
+    await vi.waitFor(() => expect(sent()).toBeDefined(), WAIT);
+    expect(sent()).toMatchObject({
+      context: {
+        records: [
+          {
+            kind: "review-comment",
+            filePath: "Pumps.xlsx",
+            rangeLabel: "Basis!A4:B4",
+            diff: "Cell  Value\nA4    Peak flow\nB4    90",
+          },
+        ],
+      },
+    });
+  },
+);

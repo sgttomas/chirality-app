@@ -3,6 +3,8 @@ import { Columns2, FilePenLine, FileText, RotateCcw, Trash2 } from "lucide-react
 import { useDeskText } from "./DeskText";
 import { headingSlug, MethodText } from "./MethodText";
 import { ConfirmChange, CopyText, SaveText } from "./Actions";
+import { DraftAction, type DraftSkillInfo } from "./DraftAction";
+import { label } from "./discovery";
 import { filename } from "./encounter";
 import { TakePackage } from "./Handover";
 import {
@@ -25,32 +27,58 @@ type Props = {
   template: Template;
   work: SkillWork;
   change: (work: SkillWork) => void;
+  panel?: boolean;
 };
 
-function Transfer({ skill, template, work, editing }: Props & { editing: boolean }) {
+function Transfer({
+  skill,
+  template,
+  work,
+  editing,
+  panel = false,
+}: Props & { editing: boolean }) {
   const t = useDeskText();
   const file = editing ? entry : work.file;
   const edit = editing ? (work.edit ?? template.initial) : null;
   const available = !edit || canUse(template, edit);
   const contents = edit ? assemble(template, edit) : (skill.method.files[file] ?? "");
+  const skillText = editing ? contents : (skill.method.files[entry] ?? "");
   const kit = packageFor(skill, template, edit);
   const name = edit?.name || filename(skill.method.name) + (editing ? "-copy" : "");
+  const offerSkill: DraftSkillInfo = {
+    name: edit?.name || skill.method.name,
+    label: label(skill),
+    source: editing ? t.edited : skill.kind === "library" ? skill.method.source : t.localFile,
+    path:
+      skill.kind === "library"
+        ? "skills/" + skill.method.name + "/" + entry
+        : skill.method.description,
+    edited: editing,
+    ...(skill.kind === "library"
+      ? {
+          edition: skill.method.source,
+          ...(skill.method.origin?.commit ? { commit: skill.method.origin.commit } : {}),
+          libraryName: skill.method.name,
+        }
+      : {}),
+  };
   return (
     <div className="ch-tools">
+      {available && <DraftAction text={skillText} skill={offerSkill} />}
+      {available && (
+        <CopyText
+          body={contents}
+          primary={!panel}
+          label={file !== entry ? t.copyFile : editing ? t.copyDraft : t.copySkill}
+        />
+      )}
       {kit && <TakePackage method={kit} />}
       {available && (
-        <>
-          <SaveText
-            name={file === entry ? name + ".md" : file.split("/").at(-1) || "resource.txt"}
-            body={contents}
-            label={t.saveFile}
-          />
-          <CopyText
-            body={contents}
-            primary
-            label={file !== entry ? t.copyFile : editing ? t.copyDraft : t.copySkill}
-          />
-        </>
+        <SaveText
+          name={file === entry ? name + ".md" : file.split("/").at(-1) || "resource.txt"}
+          body={contents}
+          label={t.saveFile}
+        />
       )}
     </div>
   );

@@ -5,8 +5,8 @@ needs:
     condition: The browser runner must support the actual draft store, editor and synthetic destination changes without an installed frontend.
     evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: DEL-09-03
-    condition: IF-29 exposes just the selected ordinary message, including exact spacing and no private
-      observations, to compare with the native draft.
+    condition: IF-29 exposes just the selected ordinary message (with the skill it came from when there
+      is one), including exact spacing and no private observations, to compare with the native draft.
     evidence: execution/PKG-09/DEL-09-03/ScopeOfWork.md::AC-002
   - from: DEL-10-01
     condition: The return route preserves the originating project, thread or new draft and its prior
@@ -17,12 +17,20 @@ needs:
       for a deliberate edit. Where these cannot be checked, use the copy route alone.
     evidence: execution/PRODUCT_STRUCTURE.md::IF-25
 code_paths:
+  - frontend/host/AddToMessage.tsx
   - frontend/host/DraftReceiver.tsx
   - frontend/host/transfer.ts
   - frontend/host/SkillPage.tsx
+  - frontend/host/SkillPanel.tsx
   - frontend/host/navigation.patch
   - frontend/host/SkillPage.browser.test.tsx
+  - frontend/host/SkillsPanel.browser.test.tsx
+  - frontend/host/SkillsPanelTransfer.browser.test.tsx
+  - frontend/host/SkillsPanelRoundtrip.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx
 checks:
   - frontend/host/SkillPage.browser.test.tsx
+  - frontend/host/SkillsPanel.browser.test.tsx
+  - frontend/host/SkillsPanelTransfer.browser.test.tsx
+  - frontend/host/SkillsPanelRoundtrip.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx

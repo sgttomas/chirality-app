@@ -5,6 +5,9 @@ needs:
     condition: The client workspace and browser configuration must exercise the real file panel, viewer and
       composer with workbooks supplied by the test.
     evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
+  - from: DEL-10-02
+    condition: The shared AddToMessage button must confirm addition without submitting or changing existing draft contents.
+    evidence: execution/PKG-10/DEL-10-02/ScopeOfWork.md::AC-002
   - from: external:T3 Code
     condition: IF-25 at the pinned client supplies the workbook viewer and its engine, project file listing and
       reading with a revision for each file, and quotes in the composer that reach the receiver as text.
