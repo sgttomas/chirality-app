@@ -155,3 +155,59 @@ it("shows the first data table result as a value and lists a change as entered",
     comparison.close();
   }
 });
+
+// Excel writes the other cells of a volatile array formula with an empty formula:
+// https://github.com/PSU3D0/formualizer/issues/568
+async function volatileArray(formula: string, follower: string) {
+  const zip = await JSZip.loadAsync(await writeBook({ S: { A1: 1, A2: 2, B1: 2, B2: 4 } }));
+  const sheet = await zip.file(path)!.async("string");
+  zip.file(
+    path,
+    sheet
+      .replace('<c r="B1">', `<c r="B1"><f t="array" ref="B1:B2"${formula}</f>`)
+      .replace('<c r="B2">', `<c r="B2">${follower}`),
+  );
+  return prepareOffice(await zip.generateAsync({ type: "arraybuffer" }), "xlsx");
+}
+const OFFSET = ' aca="1" ca="1">OFFSET(A1,0,0,2,1)*2';
+
+it("shows no formula of its own in a cell a volatile array fills in", async () => {
+  const { bytes, view } = await volatileArray(OFFSET, '<f ca="1"/>');
+  const engine = createWorkerClient<SheetMethods>(
+    new Worker(new URL("../components/files/office/spreadsheet.worker.ts", import.meta.url), {
+      type: "module",
+    }),
+  );
+  try {
+    await engine.call("open", { bytes, view: view! });
+    const input = await engine.call("input", { sheet: 0, cell: { row: 1, col: 1 } });
+    const range = { top: 1, bottom: 1, left: 1, right: 1 };
+    const quote = await engine.call("filled", { sheet: 0, range });
+    // As it reads when the array is not volatile.
+    expect({ input, quote }).toMatchObject({
+      input: "4",
+      quote: [{ text: "4", formula: "(array)" }],
+    });
+  } finally {
+    engine.close();
+  }
+});
+
+it("lists only the formula edited when an array stops being volatile", async () => {
+  const before = await volatileArray(OFFSET, '<f ca="1"/>');
+  const after = await volatileArray(">A1:A2*2", "");
+  const comparison = createWorkerClient<CompareMethods>(
+    new Worker(new URL("./compare.worker.ts", import.meta.url), { type: "module" }),
+  );
+  try {
+    const result = await comparison.call("compare", {
+      before: { bytes: before.bytes, prepared: true },
+      after: { bytes: after.bytes, prepared: true },
+    });
+    expect(result?.changes.changes.map(({ row, col, kind }) => ({ row, col, kind }))).toEqual([
+      { row: 0, col: 1, kind: "entered" },
+    ]);
+  } finally {
+    comparison.close();
+  }
+});

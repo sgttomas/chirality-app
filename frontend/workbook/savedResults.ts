@@ -10,17 +10,20 @@ export const AS_SAVED = { recalculate: "stale" } as const;
  *
  * The engine takes a blank text result, such as `=IF(A1="","",A1*2)` gives, for one that was never
  * saved, and one missing result has it calculate the whole workbook. It reads the same text as
- * saved when the cell takes it from the workbook's shared text, so the blank results go there. An
- * Excel data table's results are values to it, under a formula with nothing in it.
+ * saved when the cell takes it from the workbook's shared text, so the blank results go there.
+ *
+ * Excel writes a formula with nothing in it where a data table begins, and in the cells a volatile
+ * array fills in. The engine would show it as `=`, so the cell keeps its result alone.
  */
 export function savedSheets(shared: number) {
   const places = new Map<string, number>();
   return {
     ready: (sheet: string) =>
-      /["'](?:str|dataTable)["']/.test(sheet)
+      /["']str["']|[<:]f[\s/>]/.test(sheet)
         ? editCells(sheet, ({ tag, type, formula, result }) => {
             const edits: Edit[] = [];
-            if (formula?.type === "dataTable") edits.push({ ...formula, text: "" });
+            if (formula && formula.type !== "shared" && formula.text.trim() === "")
+              edits.push({ ...formula, text: "" });
             if (type !== "str" || !result || result.text.trim() !== "") return edits;
             const place = places.get(result.text) ?? shared + places.size;
             places.set(result.text, place);
@@ -82,7 +85,7 @@ export async function resultsOnly(bytes: ArrayBuffer): Promise<ArrayBuffer | nul
     if (!xml.includes("sheetData")) continue;
     const results = editCells(xml, ({ formula, result }) => {
       if (!formula) return [];
-      saved &&= Boolean(result?.text);
+      saved &&= Boolean(result?.text.trim());
       return [{ ...formula, text: "" }];
     });
     if (!saved) return null;

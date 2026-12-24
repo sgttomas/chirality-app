@@ -59,7 +59,7 @@ entered. Names Excel keeps for itself, such as a print area, are not compared.
 The other version is another workbook in the same folder, a file the person chooses, as it
 was when they chose it, or the previous save of the one on show. App keeps no history of
 its own: the previous save is the one this window showed before the last, for as long as
-the window lasts. Each goes by the save date its file holds, to the second. Where the file holds none, or
+the window lasts. Each goes by the save date its file holds, to the second, wherever the file keeps it. Where the file holds none, or
 the same one in both saves, App gives none. T3’s server offers no earlier versions of a
 workbook. A quote is a copy of what the viewer showed when it was added. It names the file, sheet and range, and carries no revision or proof of a current
 calculation.

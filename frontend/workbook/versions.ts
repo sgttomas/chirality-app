@@ -72,18 +72,30 @@ export function fingerprint(bytes: ArrayBuffer): string {
   return `bytes:${bytes.byteLength}:${sum}`;
 }
 
-/** When a workbook says it was last saved. T3 unpacks a file to show it, so this reads no other. */
-export function savedAt(bytes: ArrayBuffer): number | null {
-  const part = parts(bytes)?.find(({ path }) => path === "docProps/core.xml");
-  if (!part || part.method !== 0) return null;
+/** The text of a part T3 unpacked. */
+function partText(bytes: ArrayBuffer, path: string): string {
+  const part = parts(bytes)?.find((part) => part.path === path);
+  if (!part || part.method !== 0) return "";
   const view = new DataView(bytes);
   const [name, extra] = [26, 28].map((offset) => view.getUint16(part.offset + offset, true));
   const start = part.offset + 30 + name! + extra!;
-  const xml = new TextDecoder().decode(new Uint8Array(bytes, start, part.packed));
+  return new TextDecoder().decode(new Uint8Array(bytes, start, part.packed));
+}
+
+/** When a workbook says it was last saved. T3 unpacks a file to show it, so this reads no other. */
+export function savedAt(bytes: ArrayBuffer): number | null {
+  let path = "docProps/core.xml";
   let date = "";
   let reading = false;
   try {
-    readXml(xml, {
+    // Excel keeps the date there. Programs built on .NET name the part in the file's relationships.
+    readXml(partText(bytes, "_rels/.rels"), {
+      open: ({ attributes }) => {
+        if (attributes.Type?.value.endsWith("/metadata/core-properties"))
+          path = attributes.Target?.value.replace(/^\//, "") ?? path;
+      },
+    });
+    readXml(partText(bytes, path), {
       open: (tag) =>
         (reading = tag.local === "modified" && tag.uri === "http://purl.org/dc/terms/"),
       text: (text) => (date += reading ? text : ""),

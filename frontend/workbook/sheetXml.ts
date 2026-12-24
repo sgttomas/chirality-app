@@ -5,16 +5,17 @@ interface Span {
   readonly start: number;
   readonly end: number;
 }
-/** An element, and where its opening tag ends. */
+/** An element, where its opening tag ends and the text in it. */
 interface Element extends Span {
   readonly opening: number;
+  readonly text: string;
 }
 export interface SavedCell {
   readonly tag: Span;
   /** The kind of result, such as `str` for text. */
   readonly type: string | undefined;
   readonly formula: (Element & { readonly type: string | undefined }) | null;
-  readonly result: (Element & { readonly text: string }) | null;
+  readonly result: Element | null;
 }
 export interface Edit extends Span {
   readonly text: string;
@@ -58,7 +59,6 @@ export function editCells(sheet: string, edit: (cell: SavedCell) => readonly Edi
   const edits: Edit[] = [];
   let cell: Building<SavedCell> | null = null;
   let part: Building<Element> | null = null;
-  let result: Building<NonNullable<SavedCell["result"]>> | null = null;
   readXml(sheet, {
     open: (tag, depth, { start, end }) => {
       if (!isSpreadsheetTag(tag)) return;
@@ -66,17 +66,17 @@ export function editCells(sheet: string, edit: (cell: SavedCell) => readonly Edi
       if (depth === 4 && tag.local === "c")
         cell = { tag: { start, end }, type, formula: null, result: null };
       if (depth !== 5 || !cell) return;
-      const element = { start, opening: end, end };
+      const element = { start, opening: end, end, text: "" };
       if (tag.local === "f") part = cell.formula = Object.assign(element, { type });
-      if (tag.local === "v") part = cell.result = result = Object.assign(element, { text: "" });
+      if (tag.local === "v") part = cell.result = element;
     },
     text: (text) => {
-      if (result) result.text += text;
+      if (part) part.text += text;
     },
     close: (_, depth, end) => {
       if (depth === 5) {
         if (part) part.end = end;
-        part = result = null;
+        part = null;
       }
       if (depth !== 4 || !cell) return;
       edits.push(...edit(cell));
