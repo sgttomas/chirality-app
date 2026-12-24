@@ -116,8 +116,8 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   const app = await openApp("workbook", "Pumps.xlsx");
   using _environment = app.environment;
   using files = workbooks({
-    "Pumps.xlsx": await pumpStation({ flow: 155 }),
-    "Pumps rev A.xlsx": await pumpStation(),
+    "Pumps.xlsx": await pumpStation({ flow: 155, saved: "2026-12-22T12:05:00Z" }),
+    "Pumps rev A.xlsx": await pumpStation({ saved: "2026-12-14T12:05:00Z" }),
   });
   await using _app = await render(<AppRoot router={app.router} />, { router: false });
   await see(composer).toBeVisible();
@@ -162,6 +162,8 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   expect(texts(page.getByRole("menuitem"))).toEqual(["Pumps rev A.xlsx", "Choose a file…"]);
   await userEvent.click(page.getByRole("menuitem", { name: "Pumps rev A.xlsx" }));
   await see(changes.getByRole("heading", { name: "Entered 1" })).toBeVisible();
+  const revision = /^Compared with Pumps rev A\.xlsx, saved Dec 14, 2026, /;
+  await see(changes.getByRole("heading", { name: revision })).toBeVisible();
   expect(texts(changes.getByRole("listitem"))).toMatchInlineSnapshot(`
     [
       "Basis!B4Peak flow90→changed to155",
@@ -182,7 +184,9 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   await see(contents).toHaveTextContent("=C4*D4*E4was 24.0");
   await userEvent.click(page.getByRole("button", { name: "Add changes to message" }));
   await vi.waitFor(() => expect(quoted()).toHaveLength(2));
-  expect(quoted()[1]).toMatchObject({ rangeLabel: "changes since Pumps rev A.xlsx" });
+  expect(quoted()[1]).toMatchObject({
+    rangeLabel: expect.stringMatching(/^changes since Pumps rev A\.xlsx, saved Dec 14, 2026, /),
+  });
   expect(quoted()[1]!.diff).toMatchInlineSnapshot(`
     "Change        Cell       Label           Before  After
     Entered       Basis!B4   Peak flow       90      155
@@ -199,7 +203,7 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   await new Promise((resolve) => setTimeout(resolve, 400));
   expect(grid("Loads").element()).toBe(shown);
   // Saved elsewhere while T3 was behind: the comparison follows, and the version before is kept.
-  files.save("Pumps.xlsx", await pumpStation({ addedRow: true }));
+  files.save("Pumps.xlsx", await pumpStation({ addedRow: true, saved: "2026-12-23T12:05:00Z" }));
   window.dispatchEvent(new Event("focus"));
   await see(changes.getByText("Added", { exact: true })).toBeVisible();
   expect(texts(changes.getByRole("listitem"))).toMatchInlineSnapshot(`
@@ -211,8 +215,9 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   `);
   expect(quoted()[0]!.diff).toContain("B9    4 ");
   await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
-  await userEvent.click(page.getByRole("menuitem", { name: /^Version at / }));
-  await see(changes.getByRole("heading", { name: /^Compared with Version at / })).toBeVisible();
+  await userEvent.click(page.getByRole("menuitem", { name: /^Previous save, Dec 22, 2026, / }));
+  const saved = /^Compared with Pumps\.xlsx, saved Dec 22, 2026, /;
+  await see(changes.getByRole("heading", { name: saved })).toBeVisible();
   await see(changes.getByText("Basis!B4Peak flow155→changed to90")).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Stop comparing" }));
   await see(changes).not.toBeInTheDocument();
@@ -229,6 +234,71 @@ it("shows a formula, quotes cells and lists what changed", { timeout: 90_000 }, 
   await see(group).toBeVisible();
   await userEvent.click(group);
   await see(total).toBeVisible();
+});
+
+it("shows the results a workbook was saved with", { timeout: 90_000 }, async () => {
+  const app = await openApp("saved", "Manual.xlsx");
+  using _environment = app.environment;
+  // Saved under manual calculation, after its input moved on from 10.
+  const book = (flow: number) =>
+    writeBook({
+      S: {
+        ...{ A1: "Flow", B1: flow },
+        ...{ A2: "Note", B2: { formula: 'IF(B1>99,"High","")', saved: "" } },
+        ...{ A3: "Power", B3: { formula: "B1*2", saved: 20 } },
+      },
+    });
+  using files = workbooks({ "Manual.xlsx": await book(12) });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  app.open();
+  await see(grid("S")).toBeVisible();
+  await userEvent.click(grid("S"), { position: { x: 120, y: 200 } });
+  await userEvent.keyboard("{Control>}{Home}{/Control}{ArrowDown}{ArrowDown}{ArrowRight}");
+  await see(contents).toHaveTextContent("=B1*2");
+  await userEvent.click(page.getByRole("button", { name: "Add to message" }));
+  const quoted = () =>
+    useComposerDraftStore.getState().getComposerDraft(app.ref)?.reviewComments ?? [];
+  await vi.waitFor(() =>
+    expect(quoted()[0]?.diff).toBe("Cell  Value  Formula\nB3    20     =B1*2"),
+  );
+
+  // Resizing a column has the engine calculate everything it can.
+  const sheet = grid("S").element();
+  const box = sheet.getBoundingClientRect();
+  const edge = () => {
+    for (let x = 40; x < 400; x += 1) {
+      const at = { bubbles: true, clientX: box.left + x, clientY: box.top + 8 };
+      sheet.dispatchEvent(new PointerEvent("pointermove", at));
+      if ((sheet as HTMLElement).style.cursor === "col-resize") return x;
+    }
+    throw new Error("No column edge");
+  };
+  const before = edge() + 2;
+  await userEvent.dragAndDrop(grid("S"), grid("S"), {
+    sourcePosition: { x: before, y: 8 },
+    targetPosition: { x: before + 60, y: 8 },
+  });
+  await vi.waitFor(() => expect(edge()).toBeGreaterThan(before + 40), WAIT);
+  (sheet as HTMLElement).focus();
+  await userEvent.keyboard("{ArrowUp}");
+  await see(contents).toHaveTextContent('=IF(B1>99,"High","")');
+  await userEvent.keyboard("{ArrowDown}");
+  await see(contents).toHaveTextContent("=B1*2");
+  using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  await userEvent.keyboard("{Control>}c{/Control}");
+  await vi.waitFor(() => expect(write).toHaveBeenCalledWith("20"), WAIT);
+  await userEvent.click(page.getByRole("button", { name: "Add to message" }));
+  await vi.waitFor(() => expect(quoted()).toHaveLength(2));
+  expect(quoted()[1]!.diff).toBe(quoted()[0]!.diff);
+
+  // The file gives no date, and its result still waits for somebody to calculate it.
+  files.save("Manual.xlsx", await book(15));
+  window.dispatchEvent(new Event("focus"));
+  await compareWith("Previous save");
+  const heading = "Compared with an earlier save of Manual.xlsx";
+  await see(changes.getByRole("heading", { name: heading })).toBeVisible();
+  await see(changes.getByRole("listitem")).toHaveTextContent("S!B1Flow12→changed to15");
 });
 
 it("sends the quoted cells with the message", { timeout: 90_000 }, async () => {
@@ -413,3 +483,33 @@ it(
     });
   },
 );
+
+it("distinguishes previous saves in the same minute", { timeout: 45_000 }, async () => {
+  const path = "Fast.xlsx";
+  const app = await openApp("fast-saves", path);
+  using _environment = app.environment;
+  const book = (value: number, saved: string) => writeBook({ Flow: { A1: value } }, { saved });
+  using files = workbooks({ [path]: await book(1, "2026-12-21T12:34:01Z") });
+  await using _app = await render(<AppRoot router={app.router} />, { router: false });
+  await see(composer).toBeVisible();
+  app.open();
+  await see(contents).toHaveTextContent("1");
+
+  const previous = async (value: number, saved: string) => {
+    files.save(path, await book(value, saved));
+    window.dispatchEvent(new Event("focus"));
+    await see(contents).toHaveTextContent(String(value));
+    await userEvent.click(page.getByRole("button", { name: "Compare", exact: true }));
+    await userEvent.click(page.getByRole("menuitem", { name: /^Previous save/ }));
+    await see(changes.getByRole("listitem")).toHaveTextContent(
+      `Flow!A1${value - 1}→changed to${value}`,
+    );
+    const heading = changes.getByRole("heading", { name: /^Compared with/ });
+    await see(heading).toBeVisible();
+    return heading.element().textContent;
+  };
+  const first = await previous(2, "2026-12-21T12:34:59Z");
+  await userEvent.click(page.getByRole("button", { name: "Stop comparing" }));
+  const second = await previous(3, "2026-12-14T12:34:59Z");
+  expect(second).not.toBe(first);
+});

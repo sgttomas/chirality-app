@@ -8,6 +8,7 @@ import { ChangeList } from "./ChangeList";
 import { changeMarks, type Mark } from "./marks";
 import { quoteCells, quoteChanges, quotedAddress, rangeAddress } from "./quote";
 import { SheetBar } from "./SheetBar";
+import { useSaveDate } from "./saveDate";
 import { useComparison } from "./useComparison";
 import { useWorkbookFile } from "./WorkbookFile";
 
@@ -33,10 +34,17 @@ export function WorkbookTools(props: {
 }) {
   const gt = useGT();
   const file = useWorkbookFile();
+  const date = useSaveDate();
   const { engine, picked, activeSheet, used, onMarks } = props;
-  const { earlier, comparison, compareWith } = useComparison(file, props.bytes, props.partial);
+  const { previous, comparison, compareWith } = useComparison(file, props.bytes, props.partial);
   const [contents, setContents] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const compared =
+    comparison.state === "off"
+      ? ""
+      : comparison.saved === null
+        ? comparison.name
+        : gt`${{ name: comparison.name }}, saved ${{ date: date.format(comparison.saved) }}`;
   const changes = comparison.state === "ready" ? comparison.result.changes : null;
   const sheet = activeSheet?.name ?? "";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Read the selected cell from the workbook worker and drop a reply a newer selection overtook.
@@ -122,7 +130,7 @@ export function WorkbookTools(props: {
         }
         before={change?.kind === "calculated" ? (change.before?.text ?? null) : before}
         file={props.partial ? null : file}
-        earlier={earlier}
+        previous={previous}
         onQuote={quoteSelection}
         onCompare={(baseline) => {
           setNotice(null);
@@ -135,6 +143,7 @@ export function WorkbookTools(props: {
       {comparison.state !== "off" ? (
         <ChangeList
           comparison={comparison}
+          name={compared}
           selected={here ? { sheet, ...here.active } : null}
           onOpen={(item) => {
             const shown = props.onOpen(item.sheet, { row: item.row, col: item.col });
@@ -142,7 +151,7 @@ export function WorkbookTools(props: {
           }}
           onQuote={async () =>
             comparison.state === "ready" &&
-            quote(`changes since ${comparison.name}`, quoteChanges(comparison.result))
+            quote(`changes since ${compared}`, quoteChanges(comparison.result))
           }
           onClose={() => compareWith(null)}
         />
