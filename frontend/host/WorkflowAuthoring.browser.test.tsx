@@ -1,5 +1,9 @@
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, WS_METHODS } from "@t3tools/contracts";
+import {
+  scopeProjectRef,
+  scopedThreadKey,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
+import { EnvironmentId, ThreadId, WS_METHODS } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { createMemoryHistory } from "@tanstack/react-router";
 import type * as Context from "effect/Context";
@@ -15,6 +19,7 @@ import { startMainAppLocationTracking } from "~/components/sidebar/mainAppLocati
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import "~/index.css";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
 import "./SkillPage";
 import "./SkillPanel";
@@ -318,3 +323,105 @@ it(
     server.check();
   },
 );
+
+it(
+  "uses the full reader from an unreachable thread without opening its panel",
+  { timeout: 30_000 },
+  async () => {
+    using _env = installFakeEnvironment([], { settings: { workflowsEnabled: true } });
+    using server = observeServer();
+    const env = EnvironmentId.make("away-env");
+    const ref = scopeThreadRef(env, ThreadId.make("orphan"));
+    const router = await newRouter("/" + env + "/" + ref.threadId);
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+    await using _app = await render(<AppRoot router={router} />, { router: false });
+    await expect.element(page.getByText("Thread unavailable", { exact: true }), wait).toBeVisible();
+    const panel = () => useRightPanelStore.getState().byThreadKey[scopedThreadKey(ref)];
+    expect(panel()).toBeUndefined();
+    openCommandPalette({ query: action });
+    await userEvent.click(page.getByText(action, { exact: true }));
+    await checkReader(false);
+    expect(router.state.location.search).toMatchObject({ skills: true, env });
+    expect(panel()).toBeUndefined();
+    expect(button("To draft").query()).toBeNull();
+    server.check();
+  },
+);
+
+it(
+  "recovers when a draft moves during the unsaved definition confirmation",
+  { timeout: 45_000 },
+  async () => {
+    using _env = installFakeEnvironment([], { settings: { workflowsEnabled: true } });
+    using server = observeServer();
+    const draftId = DraftId.make("author-in-flight");
+    const store = useComposerDraftStore.getState();
+    const threadId = ThreadId.make("waiting-author");
+    store.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+      threadId,
+      environmentSelection: "manual",
+    });
+    const router = await newRouter("/draft/" + draftId);
+    using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+    await using _app = await render(<AppRoot router={router} />, { router: false });
+    await expect.element(composer, wait).toBeVisible();
+    await userEvent.click(composer);
+    await userEvent.keyboard("Keep this unsent");
+    await userEvent.click(workflows);
+    await userEvent.click(button("Definitions").first());
+    await userEvent.click(button("New file"));
+    await page.getByLabelText("File name", { exact: true }).fill("scratch.ts");
+    await userEvent.click(button("Create"));
+    await expect.element(page.getByText("Unsaved changes", { exact: true }), wait).toBeVisible();
+
+    const dialog = page.getByRole("alertdialog", { name: "Leave without saving?" });
+    await userEvent.click(button(action));
+    await expect.element(dialog).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(router.state.location.search.file).toBe("scratch.ts");
+    await userEvent.click(button(action));
+    await expect.element(dialog).toBeVisible();
+    const moved = EnvironmentId.make("moved-during-confirmation");
+    store.setDraftThreadContext(draftId, { projectRef: scopeProjectRef(moved, PROJECT_ID) });
+    await userEvent.click(dialog.getByRole("button", { name: "Confirm" }));
+    await checkReader(false);
+    expect(router.state.location.search).toMatchObject({ skills: true, env: ENVIRONMENT_ID });
+    expect(store.getDraftSession(draftId)?.environmentId).toBe(moved);
+    expect(store.getComposerDraft(draftId)?.prompt).toBe("Keep this unsent");
+    expect(store.getComposerDraft(draftId)?.reviewComments).toHaveLength(0);
+    expect(button("To draft").query()).toBeNull();
+    server.check();
+  },
+);
+
+for (const env of [ENVIRONMENT_ID, "unlisted-workflow-server"]) {
+  it(
+    `identifies ${env} after a round trip with no enabled servers`,
+    { timeout: 30_000 },
+    async () => {
+      using _env = installFakeEnvironment([], { settings: { workflowsEnabled: false } });
+      using server = observeServer();
+      const router = await newRouter("/workflows?env=" + env);
+      using _history = { [Symbol.dispose]: startMainAppLocationTracking(router) };
+      await using _app = await render(<AppRoot router={router} />, { router: false });
+      const status = page.getByText(
+        env === ENVIRONMENT_ID ? "Workflows are off" : env + " is not connected",
+        { exact: true },
+      );
+      await expect.element(status, wait).toBeVisible();
+      await userEvent.click(button(action));
+      await checkReader(false);
+      expect(router.state.location.search).toMatchObject({ skills: true, env });
+      await userEvent.click(workflows);
+      await expect.element(status, wait).toBeVisible();
+      expect(router.state.location.search.env).toBe(env);
+      const name = env === ENVIRONMENT_ID ? "Render scenarios" : env;
+      const header = button(action).element().closest("header")!;
+      expect(header.textContent).toContain("Workflow server " + name);
+      expect(header.querySelector('[title="' + name + '"]')).toBeVisible();
+      expect(button("Definitions").query()).toBeNull();
+      server.check();
+    },
+  );
+}
