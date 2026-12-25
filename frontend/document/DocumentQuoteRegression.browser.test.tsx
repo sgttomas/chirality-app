@@ -513,18 +513,21 @@ for (const change of ["PDF resize", "Word resize", "PDF zoom"] as const) {
       await see(composer).toBeVisible();
       useRightPanelStore.getState().openFile(ref, name);
       const layer = await waitForReadyLayer(0, "PAGE-1-START");
-      await settle(300);
-      const move = async (root: Element, needle: string, x: number) => {
+      await settle(350);
+      const move = async (root: Element, needle: string, x?: number) => {
         const element = findTextNode(root, needle).node.parentElement!;
         const box = element.getBoundingClientRect();
-        await userEvent.hover(element, { position: { x, y: box.height / 2 }, force: true });
+        await userEvent.hover(element, {
+          position: { x: x ?? box.width / 2, y: box.height / 2 },
+          force: true,
+        });
         return element;
       };
-      const start = await move(layer, "PAGE-1-START", 8);
+      const start = await move(layer, "PAGE-1-START", 21);
       await commands.pointerDown();
       try {
-        await move(layer, word ? "middle" : "line 4", 33);
-        await settle(80);
+        await move(layer, word ? "middle" : "line 4");
+        await settle();
         expect(window.getSelection()!.toString()).toContain("requirement");
         if (change === "PDF zoom") {
           const box = start.getBoundingClientRect();
