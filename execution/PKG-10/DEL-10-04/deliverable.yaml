@@ -14,6 +14,7 @@ needs:
       the root when a person has chosen one and a default arrangement for thread rows.
     evidence: frontend/upstream.json
 code_paths:
+  - docs/DESIGN.md
   - frontend/upstream.json
   - frontend/look/*
   - frontend/desk/folio.css

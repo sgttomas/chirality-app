@@ -213,14 +213,17 @@ python3 -B "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execut
   them, so a smaller computer, the hosted one included, leaves out those
   three. Run `--full` on eight cores before relying on a change to the
   conversation, its styles or its typefaces.
-- The hosted `harness` runs on pull requests and pushes to main. It
-  reports the compared commits and reason. Method Markdown, licences,
-  locks and host patches are product inputs. Unknown changes and
-  integration controls, including host patches, take the full route. Nightly exercises the full
-  path at its stated revision. Query the actual runs, including skipped,
-  failed and cancelled jobs. Measure job time excluding queue against
-  six minutes for the harness and ten for nightly. Report overruns and
-  investigate duplication without dropping required evidence.
+- The hosted `harness` runs on pull requests, `merge_group` checks and
+  pushes to main on `ubuntu-latest` (with `CHROME=/usr/bin/google-chrome`),
+  while `nightly` runs the full suite including macOS `.app` verification
+  on `macos-15`. It reports the compared commits and reason. Method
+  Markdown, licences, locks and host patches are product inputs. Unknown
+  changes and integration controls, including host patches, take the full
+  route. Nightly exercises the full path at its stated revision. Query
+  the actual runs, including skipped, failed and cancelled jobs. Measure
+  job time excluding queue against six minutes for the harness and ten
+  for nightly. Report overruns and investigate duplication without
+  dropping required evidence.
 
 ## Main recovery
 

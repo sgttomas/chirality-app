@@ -382,7 +382,7 @@ it(
     useRightPanelStore.getState().openFile(ref, "huge.pdf");
     await waitForReadyLayer(0, "P0R0");
     await userEvent.click(page.getByRole("region", { name: "huge.pdf" }));
-    await userEvent.keyboard("{Meta>}a{/Meta}");
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
     await see(toolbar).toBeVisible();
     await userEvent.click(toolbar.getByRole("button", { name: "Add to message" }));
     await see(toolbar.getByRole("alert")).toHaveTextContent(

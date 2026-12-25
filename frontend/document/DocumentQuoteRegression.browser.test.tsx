@@ -356,7 +356,7 @@ for (const action of ["switch", "reload", "close", "word-reload"] as const) {
     });
     try {
       layer.closest<HTMLElement>('[role="region"], [data-office-pages]')!.focus();
-      await userEvent.keyboard("{Meta>}a{/Meta}");
+      await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
       await see(toolbar).toBeVisible();
       await addPassage();
       await vi.waitFor(() => expect(pageDelivery.arrived).toBe(true), WAIT);
@@ -444,7 +444,7 @@ it("keeps every paragraph on unmounted Word pages", { timeout: 30_000 }, async (
   await settle(350);
   expect(document.querySelector('[data-document-page="5"] [data-document-text-layer]')).toBeNull();
   layer.closest<HTMLElement>("[data-office-pages]")!.focus();
-  await userEvent.keyboard("{Meta>}a{/Meta}");
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
   await see(toolbar).toBeVisible();
   await addPassage();
   const comments = () =>

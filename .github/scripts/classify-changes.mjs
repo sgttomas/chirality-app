@@ -41,10 +41,11 @@ export function compare(env = process.env, cwd = process.cwd()) {
   if (env.GITHUB_SHA && env.GITHUB_SHA !== head)
     throw Error("Tested revision differs from the event");
   const event = env.GITHUB_EVENT_NAME;
-  const before = event === "pull_request" ? env.GITHUB_BASE_SHA : env.GITHUB_EVENT_BEFORE;
+  const isPull = event === "pull_request" || event === "merge_group";
+  const before = isPull ? env.GITHUB_BASE_SHA : env.GITHUB_EVENT_BEFORE;
   if (before && revision.test(before) && !/^0+$/.test(before)) {
     try {
-      const base = event === "pull_request" ? git("merge-base", before, head).trim() : before;
+      const base = isPull ? git("merge-base", before, head).trim() : before;
       const files = git("diff", "--no-renames", "--name-only", "-z", base, head, "--")
         .split("\0")
         .filter(Boolean);

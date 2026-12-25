@@ -2,13 +2,15 @@ name: checks
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  group: checks-${{ github.event.pull_request.number || github.event.merge_group.head_ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   harness:
@@ -16,7 +18,8 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       CODEX_HOME: ${{ github.workspace }}/../app-checks-home
-    runs-on: macos-15
+      CHROME: /usr/bin/google-chrome
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
@@ -32,7 +35,7 @@ jobs:
       - name: Classify changes
         id: changes
         env:
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: node .github/scripts/classify-changes.mjs
 
