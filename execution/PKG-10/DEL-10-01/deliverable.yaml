@@ -27,15 +27,20 @@ needs:
 code_paths:
   - frontend/upstream.json
   - frontend/host/Navigation.tsx
+  - frontend/host/skillEntry.ts
+  - frontend/host/DraftReceiver.tsx
+  - frontend/host/transfer.ts
   - frontend/host/SkillPage.tsx
   - frontend/host/SkillPanel.tsx
   - frontend/host/WebSkillDesk.tsx
   - frontend/host/navigation.patch
+  - frontend/host/WorkflowAuthoring.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx
   - tests/workflow-restart.ts
 checks:
+  - frontend/host/WorkflowAuthoring.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx

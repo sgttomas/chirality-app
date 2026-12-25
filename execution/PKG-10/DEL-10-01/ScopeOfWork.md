@@ -22,6 +22,12 @@ work from deciding what runs.
 
 - **OUT-001** — The IF-30 navigation and return paths—opening Skills in the right panel beside an active conversation, falling back to the full Skills page when no conversation is open, and keeping native Workflows reachable—with a comparison of native workflow behavior across interruption.
 
+**Develop a workflow** opens the supplied Library `create-workflow` Skill
+for reading from Workflows or the command palette. Return to the originating
+conversation if its identity still matches the chosen environment. Otherwise
+keep the named environment on the full Skills page. Adding the method to an
+unsent message is a separate choice under IF-31.
+
 A Skill is readable material. A Workflow definition can be evaluated even on save.
 T3 owns enablement, triggers, questions and execution. The receiver determines what
 actually took effect.
@@ -41,9 +47,9 @@ wiring it. The restart exercise has no account or external effect. Reliance on a
 real repeated operation requires separate authorization and evidence from that
 receiver.
 
-- **VER-001** — Executable check. Start a fresh profile with no ready provider, then open a prepared project in the pinned client. Use the sidebar, right-panel Add menu, command palette and `/skills` with a conversation open, and the sidebar without one; close the narrow drawer and exercise keyboard navigation. With Labs off and on check native availability, requests and settings. Compare access to files, source control, terminals, previews and delegation with stock T3 Code 0.1.17.
-- **VER-002** — Executable check. In a thread and a new draft give two destinations different text and attachments. Open Skills beside the chat, invoke `/skills` beside started text, and also visit the full Skills page, change a private copy, scroll, visit Workflows and return. Compare route IDs, draft contents, selected copy, position and history entries. Inspect commands independently of displayed text.
-- **VER-003** — Executable check. In the client fixture choose a second machine while the primary offers Workflows. Disable or disconnect the chosen one while in Skills. Return through the page links, reopened sidebar and palette with the other machine unavailable. Check the full ID, visible server and absence of another server’s run controls or invocation. Try colliding prefixes, then switch deliberately.
+- **VER-001** — Executable check. Start a fresh profile with no ready provider, then open a prepared project in the pinned client. Use the sidebar, right-panel Add menu, command palette and `/skills` with a conversation open, and the sidebar without one; close the narrow drawer and exercise keyboard navigation. With Labs off and on check native availability, requests and settings. Choose Develop a workflow from the palette and Workflows, including Definitions. Compare the selected source against the supplied entry with a local namesake open. Compare access to files, source control, terminals, previews and delegation with stock T3 Code 0.1.17.
+- **VER-002** — Executable check. In a thread and a new draft give two destinations different text and attachments. Open Skills beside the chat, invoke `/skills` beside started text, and also visit the full Skills page, change a private copy, scroll, visit Workflows and return. Compare route IDs, draft contents, selected copy, position and history entries. Repeat with Develop a workflow, checking the draft before and after Add to message and the full-page fallback for a moved draft. Inspect commands independently of displayed text.
+- **VER-003** — Executable check. Check the visible server with one available. In the client fixture choose a second machine while the primary offers Workflows. Disable or disconnect the chosen one while in Skills. Return through the page links, reopened sidebar and palette with the other machine unavailable. Check the full ID, visible server and absence of another server’s run controls or invocation. Try colliding prefixes, then switch deliberately.
 - **VER-004** — Executable check. Inspect the native views, then run the pinned T3 workflow service on disposable SQLite storage with a synthetic receiver. Stop at a question, change the input, restart and check the same run and earlier reading. Answer twice and repeat the start key. Compare fresh and earlier readings, open questions, run IDs and independently counted receipts.
 
 ## Governing Values and Decisions — Axiology

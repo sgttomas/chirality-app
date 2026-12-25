@@ -37,6 +37,7 @@ import type { ReviewCommentContext } from "../reviewCommentContext";
 import type { AppRouter } from "../router";
 import { buildThreadRouteParams } from "../threadRoutes";
 import type { DraftOffer, DraftSkillInfo } from "./DraftAction";
+import type { DeskRequest } from "./SkillDesk";
 
 import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -424,33 +425,34 @@ export function removeOfferFromComposer(input: {
   return { ok: !useComposerDraftStore.getState().getComposerDraft(target)?.prompt };
 }
 
-let nextSkillsSearchId = 0;
-const pendingSkillsSearch = new Map<string, number>();
-const skillsSearchListeners = new Set<() => void>();
+// A request survives lazy loading, but is consumed only by its intended panel or page.
+const pendingEntries = new Map<string | undefined, DeskRequest>();
+const deskListeners = new Set<() => void>();
+function subscribeDesk(notify: () => void) {
+  deskListeners.add(notify);
+  return () => {
+    deskListeners.delete(notify);
+  };
+}
+
+export function openDesk(ref: ScopedThreadRef | null, request: DeskRequest) {
+  pendingEntries.set(ref ? scopedThreadKey(ref) : undefined, request);
+  if (ref) useRightPanelStore.getState().open(ref, "skills");
+  for (const notify of deskListeners) notify();
+}
 
 export function openSkillsPanelAtSearch(ref: ScopedThreadRef) {
-  const key = scopedThreadKey(ref);
-  pendingSkillsSearch.set(key, ++nextSkillsSearchId);
-  useRightPanelStore.getState().open(ref, "skills");
-  for (const notify of skillsSearchListeners) notify();
+  openDesk(ref, { kind: "search" });
 }
 
-export function consumeSkillsSearchSignal(threadKey: string, seen: number) {
-  if (pendingSkillsSearch.get(threadKey) !== seen) return;
-  pendingSkillsSearch.delete(threadKey);
-  for (const notify of skillsSearchListeners) notify();
-}
-
-export function useSkillsSearchSignal(threadKey: string): number {
-  return useSyncExternalStore(
-    (notify) => {
-      skillsSearchListeners.add(notify);
-      return () => {
-        skillsSearchListeners.delete(notify);
-      };
-    },
-    () => pendingSkillsSearch.get(threadKey) ?? 0,
-  );
+export function useSkillEntry(threadKey?: string) {
+  const request = useSyncExternalStore(subscribeDesk, () => pendingEntries.get(threadKey));
+  const handled = () => {
+    if (!request || pendingEntries.get(threadKey) !== request) return;
+    pendingEntries.delete(threadKey);
+    for (const notify of deskListeners) notify();
+  };
+  return { request, handled };
 }
 
 interface Visit {

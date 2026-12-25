@@ -24,12 +24,14 @@ code_paths:
   - frontend/host/SkillPage.tsx
   - frontend/host/SkillPanel.tsx
   - frontend/host/navigation.patch
+  - frontend/host/WorkflowAuthoring.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/SkillsPanelTransfer.browser.test.tsx
   - frontend/host/SkillsPanelRoundtrip.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx
 checks:
+  - frontend/host/WorkflowAuthoring.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/SkillsPanelTransfer.browser.test.tsx

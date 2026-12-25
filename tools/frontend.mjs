@@ -152,6 +152,7 @@ try {
     "--project",
     "browser",
     "--maxWorkers=2",
+    // Include WorkflowAuthoring.browser.test.tsx and the other App fixtures on both routes.
     "src/chirality",
     "src/components/workflows/WorkflowInbox.browser.test.tsx",
     "src/components/Sidebar.shortcuts.browser.test.tsx",
