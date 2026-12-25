@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { once } from "node:events";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import upstream from "../frontend/upstream.json" with { type: "json" };
 import { catalogue } from "../methods/catalog.mjs";
@@ -49,18 +49,18 @@ export async function exportHost(source, destination) {
   assert.equal(tag, upstream.commit, "T3 Code tag changed");
   // Neither dirty upstream sources nor untracked configuration enter the build.
   mkdirSync(destination);
-  const archive = spawn("git", [...git, "archive", "--format=tar", upstream.commit], {
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  const extract = spawn("tar", ["-xf", "-", "-C", destination], {
-    stdio: ["pipe", "inherit", "inherit"],
-  });
-  const [a, b] = await Promise.all([
-    once(archive, "close"),
-    once(extract, "close"),
-    pipeline(archive.stdout, extract.stdin),
-  ]);
-  assert.deepEqual([a[0], b[0]], [0, 0], "Unable to export the pinned web client");
+  const staging = mkdtempSync(join(tmpdir(), "chirality-export-"));
+  const archive = join(staging, "host.tar");
+  try {
+    execFileSync("git", [...git, "archive", "--format=tar", `--output=${archive}`, upstream.commit], {
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    execFileSync("tar", ["-xf", archive, "-C", destination], {
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
 }
 
 export function patchHost(destination, library) {
