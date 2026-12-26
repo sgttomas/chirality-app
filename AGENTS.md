@@ -145,6 +145,24 @@ removes what they could not.
 - Interface text: say what the person needs, once. No explanatory text,
   warnings or disclosures they did not ask for. No reviews of wording.
 
+### Testing policy (flipped pyramid)
+
+Apply the [Library testing policy at 8cd5162c](https://github.com/sgttomas/chirality-library/commit/8cd5162c0d352177f42fcb9c9353817136027afc)
+to every new PR. The Library pin stays at `library-v5.4.0`. Write automated
+tests at only two layers.
+
+1. **End-to-end (E2E) tests** follow real user, caller or system paths
+   through the browser client, offline HTML or workflow and desktop fixtures.
+2. **Integration tests for core domain contracts** check interface
+   `MustHold` invariants, known answers where a wrong result would not
+   crash, and irreversible safety or segregation boundaries.
+
+Do not write mocked unit tests, test internal helpers in isolation
+or couple tests to implementation details. Never add tests merely to
+raise coverage. Before pruning a brittle or internal test, verify that
+an E2E or contract integration test protects every domain contract and
+safety boundary it covered.
+
 ## Boundaries
 
 - Development and tests use a scratch Codex home, never `~/.codex`.
@@ -227,7 +245,8 @@ Three things before a PR merges.
 When an interface changes, check the affected `MustHold` conditions
 against the actual provider and callers. All module roots retain review.
 
-Changed-line coverage is advisory. Review gaps, unavailable measurements
+Changed-line coverage is strictly advisory. Use it for diagnosis only,
+never as a gate or target. Review gaps, unavailable measurements
 and removed behaviour. A failed test or missing required evidence still
 blocks reliance. Use mutation locally for a specific risk or disputed
 assertion; prefer a direct regression for a known fault.
@@ -238,14 +257,20 @@ for measurement and overruns. Keep required evidence due even on overrun.
 
 ### Merge order and `main` health
 
-Agent 0 manages landing order and assigns conflict repair. These rules bind
-both merging and arming auto-merge:
+Agent 0 manages landing order and assigns conflict repair. Merge promptly
+on a green short check, evidence by use and independent review, without
+merge-queue rebasing. Wider checks selected by the route and the holds
+and overlap rules below still apply. For shipped UI features, use feature
+flags or staged rollout where gradual exposure reduces risk.
+These rules bind both merging and arming auto-merge:
 
 - Before merging or arming, read open `nightly` issues and the latest
   `checks` and `nightly` runs on `main`, including cancellations and timeouts.
-  Disarm queued work covered by a hold. A regression, reported violation,
-  failed test or unexplained crash holds all work during investigation.
-  Only a reviewed repair or revert meeting normal requirements may proceed.
+  Neither the absence of an issue nor the absence of an alert proves
+  `main` passed. Disarm queued work covered by a hold. A regression,
+  reported violation, failed test or unexplained crash holds all work
+  during investigation. Only a reviewed repair or revert meeting normal
+  requirements may proceed.
 - For a diagnosed interruption, hold changes missing required evidence
   and their dependents. Hold all if exposure is uncertain. An incomplete
   optional check alone needs reporting but creates no hold. Follow the
@@ -261,13 +286,15 @@ both merging and arming auto-merge:
 ### Post-merge, nightly and release qualification
 
 - `checks.yml` (`harness`) runs again on every push to `main`. For both
-  workflows, failed and cancelled main jobs trigger a `nightly` issue
-  report naming the commit and run URL. Check for missing reports.
-- `nightly.yml` runs the project, direct and full integration suites
-  on `main` nightly and on Agent 0's dispatch after a batch of merges. A
-  scheduled run skips only when the most recently finished `nightly.yml`
-  run on `main` passed at `main`'s current head (a pass followed by a
-  failure at the same head does not skip; manual dispatch never skips).
+  workflows, require real-time alerts to Agent 0 for failures, cancellations
+  and timeouts on `main` alongside the automated `nightly` issue reports
+  naming the commit and run URL. Check for missing alerts and reports.
+- `nightly.yml` runs the full E2E and contract suite (project, direct and
+  full integration checks) on `main` nightly and on Agent 0's dispatch
+  after a batch of merges. A scheduled run skips only when the most
+  recently finished `nightly.yml` run on `main` passed at `main`'s current
+  head. A later failure at that head prevents a skip. Manual dispatch
+  never skips.
 - **Qualification.** Before claiming a supported pairing, check the
   actual installed version, independent inventory and host restore
   controls in an authorized isolated environment. Preserve the limits of
