@@ -32,6 +32,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+import { backspaceFinalQuote } from "./testComposerQuote";
 
 // Only the transport is substituted. Use the host router, composer, panel and workflow views.
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
@@ -273,9 +274,7 @@ for (const form of ["thread", "draft"] as const) {
     expect(comment.text).not.toContain("running");
     expect(app.draft()!.prompt.startsWith(before)).toBe(true);
     await vi.waitFor(() => expect(composer.element().textContent).toContain(fileName));
-    await userEvent.click(composer);
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{End}{Backspace}");
-    if (app.draft()?.reviewComments.length) await userEvent.keyboard("{Backspace}");
+    await backspaceFinalQuote();
     await vi.waitFor(() => expect(app.draft()!.reviewComments).toHaveLength(0));
     expect(app.draft()!.prompt).toContain("Keep my notes");
     expect(app.draft()!.files[0]?.file).toBe(file);

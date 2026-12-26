@@ -29,6 +29,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+import { backspaceFinalQuote } from "./testComposerQuote";
 
 const WAIT = { timeout: 15_000 };
 const see = (target: Parameters<typeof expect.element>[0]) => expect.element(target, WAIT);
@@ -189,11 +190,7 @@ it(
     await userEvent.selectOptions(resourceSelect, "SKILL.md");
 
     // Deleting the quote chip by hand resets the button to Add to message.
-    await userEvent.click(composer);
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{End}{Backspace}");
-    if ((draft()?.reviewComments.length ?? 0) > 0) {
-      await userEvent.keyboard("{Backspace}");
-    }
+    await backspaceFinalQuote();
     await vi.waitFor(() => expect(draft()?.reviewComments ?? []).toHaveLength(0), WAIT);
     await see(addButton).toBeVisible();
     expect(readComposerDraftPrompt(ref)).toContain("Keep these notes.");
