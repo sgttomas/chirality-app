@@ -181,6 +181,16 @@ python3 -B "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execut
 
 ## Hosted verification
 
+Apply the [flipped testing pyramid](../AGENTS.md#testing-policy-flipped-pyramid)
+to every new PR. Use end-to-end (E2E) tests for real user, caller or
+system paths, such as quoting cells in a draft through the browser.
+Use integration tests for core domain contracts, including `MustHold`
+invariants, known answers such as the exact edits in a workbook comparison,
+and irreversible safety or segregation boundaries. Write no mocked unit
+tests or tests tied to internal helpers or implementation details. Before
+removing a legacy test, verify that these two layers protect every
+contract and safety boundary it covered.
+
 - `npm run project` checks declared inputs, scopes, warrants, safety
   controls and the schedule decision. Run `node .github/scripts/safety-scan.mjs`
   on the tracked tree as well. Ordinary prose stops here.
@@ -188,8 +198,9 @@ python3 -B "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execut
   builds the offline file and drives it in an isolated browser. Set
   `VERIFIED_BASE` to the base SHA for advisory changed-line coverage.
   It counts mapped source lines with at least one executed offset in
-  the standalone client. Review unmeasured host, build, removed and
-  unmapped lines separately.
+  the standalone client. Use coverage only to diagnose gaps, never as a
+  gate, target or reason on its own to add tests. Review unmeasured host,
+  build, removed and unmapped lines separately.
 - `npm run frontend -- --check` assembles a disposable client, checks
   the actual host types, exercises its composer, navigation and workflow
   fixtures, and checks startup and asset integrity. The web tests use
@@ -214,25 +225,34 @@ python3 -B "$LIBRARY_ROOT/tools/validation/validate_setup_crosschecks.py" execut
   three. Run `--full` on eight cores before relying on a change to the
   conversation, its styles or its typefaces.
 - The hosted `harness` runs on pull requests, `merge_group` checks and
-  pushes to main on `ubuntu-latest` (with `CHROME=/usr/bin/google-chrome`),
-  while `nightly` runs the full suite including macOS `.app` verification
-  on `macos-15`. It reports the compared commits and reason. Method
-  Markdown, licences, locks and host patches are product inputs. Unknown
+  pushes to `main` on `ubuntu-latest` (with `CHROME=/usr/bin/google-chrome`).
+  It reports the compared commits and reason. Method Markdown,
+  licences, locks and host patches are product inputs. Unknown
   changes and integration controls, including host patches, take the full
-  route. Nightly exercises the full path at its stated revision. Query
-  the actual runs, including skipped, failed and cancelled jobs. Measure
+  route.
+- `nightly` runs the full E2E and contract suite on `main` at the stated
+  revision, nightly and on Agent 0's dispatch after a batch of merges.
+  It uses `macos-15` and includes macOS `.app` verification.
+  Query both workflows, including skipped, failed and cancelled jobs. Measure
   job time excluding queue against six minutes for the harness and ten
   for nightly. Report overruns and investigate duplication without
   dropping required evidence.
 
 ## Main recovery
 
-Before merging or arming, inspect the latest checks and nightly runs on
-main and open nightly reports. Hold all work on a regression, failed
-test or unexplained crash, except a reviewed repair or revert. Preserve
+Both workflows report failed or cancelled jobs on `main` through
+`nightly` issues. Require real-time alerts to Agent 0 for failures,
+cancellations and timeouts alongside those reports. Verify delivery
+separately against the commit and run URL. Neither the absence of an
+issue nor the absence of an alert proves `main` passed.
+
+Before merging or arming, inspect the latest `checks` and `nightly` runs
+on `main` and open `nightly` reports. Check for missing alerts and reports.
+Hold all work on a regression, reported violation, failed test or
+unexplained crash, except a reviewed repair or revert. Preserve
 the original failure. For a diagnosed interruption retry the same
 revision once where possible. A timeout has no passing result. Keep
 affected work and dependents on hold until the missing evidence is
-restored. If the extent is unknown, hold all work. Check for missing
-reports even if no issue was filed. Confirm the required evidence, the
-repair where necessary and a healthy main before lifting the hold.
+restored. If the extent is unknown, hold all work. Confirm the required
+evidence, the repair where necessary and a healthy `main` before lifting
+the hold.
