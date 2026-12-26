@@ -11,11 +11,9 @@ import { AddToMessage } from "./AddToMessage";
 import { DraftContext, type DraftOffer } from "./DraftAction";
 import {
   addOfferToComposer,
-  consumeSkillsSearchSignal,
   findOfferInDraft,
   readDestination,
   removeOfferFromComposer,
-  useSkillsSearchSignal,
 } from "./transfer";
 import { WebSkillDesk } from "./WebSkillDesk";
 
@@ -33,7 +31,6 @@ export default function SkillPanel(props: SkillPanelTarget) {
   const threadKey = scopedThreadKey(threadRef);
   useAtomValue(environmentCatalog.sessionGenerationAtom(environmentId));
   const maximized = useRightPanelStore((state) => state.byThreadKey[threadKey]?.maximized === true);
-  const searchSignal = useSkillsSearchSignal(threadKey);
   const destination = readDestination(threadRef, draftId);
   const expectedIdentity = destination?.identity ?? null;
   const targetRef = useRef({ ...props, expectedIdentity });
@@ -133,11 +130,7 @@ export default function SkillPanel(props: SkillPanelTarget) {
         </div>
       )}
       <DraftContext.Provider value={Action}>
-        <WebSkillDesk
-          panel
-          searchSignal={searchSignal}
-          onSearchHandled={() => consumeSkillsSearchSignal(threadKey, searchSignal)}
-        />
+        <WebSkillDesk threadKey={threadKey} />
       </DraftContext.Provider>
     </div>
   );

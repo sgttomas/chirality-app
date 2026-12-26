@@ -47,16 +47,18 @@ const patterns: Record<string, string[]> = {
   "conduct-independent-review": ["bounded-reconciliation", "audit-scope-closure", "exercise-the-system"],
 };
 
+export type DeskRequest = { kind: "search" } | { kind: "read"; name: string };
+
 export function SkillDesk({
   standalone = false,
   panel = false,
-  searchSignal = 0,
-  onSearchHandled,
+  request,
+  onHandled,
 }: {
   standalone?: boolean;
   panel?: boolean;
-  searchSignal?: number;
-  onSearchHandled?: (() => void) | undefined;
+  request?: DeskRequest | undefined;
+  onHandled?: (() => void) | undefined;
 }) {
   const t = useDeskText();
   const [dark, toggle] = useDeskTheme(standalone);
@@ -150,16 +152,21 @@ export function SkillDesk({
     setSearching(false);
   };
   useEffect(() => {
-    if (!panel || searchSignal <= 0) return;
+    if (!request) return;
+    onHandled?.();
+    if (request.kind === "read") {
+      const supplied = pick(request.name);
+      if (supplied) select(supplied);
+      return;
+    }
     jump("index");
     move([]);
     setSearching(false);
     search("");
-    onSearchHandled?.();
     const view = desk.current?.ownerDocument.defaultView ?? window;
     view.requestAnimationFrame(() => finder.current?.focus({ preventScroll: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panel, searchSignal]);
+  }, [request]);
   useEffect(() => {
     if (panel && !skill) finder.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps

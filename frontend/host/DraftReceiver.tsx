@@ -4,6 +4,7 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import type { DraftId } from "../composerDraftStore";
+import { rememberWorkflowOrigin } from "./skillEntry";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import {
   addOfferToComposer,
@@ -44,15 +45,21 @@ export function DraftReceiver({
   // Capture only a direct push from this mounted, ordinary composer. Back and saved links have no recipient.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- owns the one navigation observed by this mounted composer
   useLayoutEffect(() => {
-    if (!belongs || !ready || !key || history.location.state.__TSR_key !== key) return;
+    if (!belongs || !key || history.location.state.__TSR_key !== key) return;
     const stop = history.subscribe(({ action, location }) => {
       stop();
       if (action.type !== "PUSH" || location.pathname !== "/workflows") return;
       const params = router.options.parseSearch(location.search);
-      if (params.skills !== true || params.env !== thread.environmentId) return;
       const origin = readDestination(thread, draftId);
-      if (origin && canJoinDraft(target, composer.current, ready))
+      if (!origin) return;
+      rememberWorkflowOrigin(history, origin);
+      if (
+        params.skills === true &&
+        params.env === thread.environmentId &&
+        canJoinDraft(target, composer.current, ready)
+      ) {
         rememberVisit(history, { destination: origin });
+      }
     });
     return stop;
   }, [belongs, ready, key, history, router, thread, draftId, target, composer]);

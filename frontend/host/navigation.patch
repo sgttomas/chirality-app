@@ -87,7 +87,7 @@ index b44df17..1c3c0cb 100644
            pullRequestsAvailable={linkedItemsSurfaceAvailable}
            deviceAvailable={activeThreadRef !== null}
 diff --git a/apps/web/src/components/CommandPalette.tsx b/apps/web/src/components/CommandPalette.tsx
-index f673e1e..13752c1 100644
+index f673e1e..1920572 100644
 --- a/apps/web/src/components/CommandPalette.tsx
 +++ b/apps/web/src/components/CommandPalette.tsx
 @@ -64,6 +64,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
@@ -114,7 +114,7 @@ index f673e1e..13752c1 100644
    const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
    const activeThreadServerConfig = useServerConfigs().get(
      activeThread?.environmentId ?? ("" as EnvironmentId),
-@@ -2104,7 +2107,23 @@ function OpenCommandPaletteDialog(props: {
+@@ -2104,7 +2107,37 @@ function OpenCommandPaletteDialog(props: {
      },
    });
  
@@ -135,11 +135,25 @@ index f673e1e..13752c1 100644
 +      },
 +    });
 +
++  actionItems.push({
++    kind: "action",
++    value: "action:develop-workflow",
++    searchTerms: ["workflow", "create-workflow", "skill", "automation"],
++    title: gt`Develop a workflow`,
++    icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
++    run: async () => {
++      const entry = router.history.location.state.__TSR_key;
++      const { developWorkflow } = await import("../chirality/skillEntry");
++      if (router.history.location.state.__TSR_key === entry)
++        await developWorkflow(router, tools.env, tools.conversationRef);
++    },
++  });
++
 +  if (workflowsReachable && tools.active !== "Workflows") {
      actionItems.push({
        kind: "action",
        value: "action:workflows",
-@@ -2112,7 +2131,7 @@ function OpenCommandPaletteDialog(props: {
+@@ -2112,7 +2145,7 @@ function OpenCommandPaletteDialog(props: {
        title: gt`Open workflows`,
        icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
        run: async () => {
@@ -459,18 +473,19 @@ index 135b4bf..b090beb 100644
      addPullRequestsSurfaceStable,
      addSubagentsSurfaceStable,
 diff --git a/apps/web/src/components/workflows/WorkflowsPage.tsx b/apps/web/src/components/workflows/WorkflowsPage.tsx
-index bd8c201..cdab9ee 100644
+index bd8c201..6e9d68d 100644
 --- a/apps/web/src/components/workflows/WorkflowsPage.tsx
 +++ b/apps/web/src/components/workflows/WorkflowsPage.tsx
-@@ -6,6 +6,7 @@ import { T, useGT, useMessages } from "gt-react";
+@@ -6,6 +6,8 @@ import { T, useGT, useMessages } from "gt-react";
  import { FileCode2Icon } from "lucide-react";
  import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
  
++import { developWorkflow } from "../../chirality/skillEntry";
 +import { showingSkills } from "../../chirality/Navigation";
  import { isElectron } from "~/env";
  import { type FileContextMenuAction, useFileContextMenu } from "../../fileContextMenu";
  import { workspaceAreaProps } from "../../lib/workspaceFocus";
-@@ -44,7 +45,10 @@ const COPY_PATH = "copy-path";
+@@ -44,7 +46,10 @@ const COPY_PATH = "copy-path";
  // The editor brings the code view's highlighter with it, which the run list has no use for.
  const WorkflowDefinitionEditor = lazy(() => import("./WorkflowDefinitionEditor"));
  
@@ -481,7 +496,7 @@ index bd8c201..cdab9ee 100644
    readonly env?: string | undefined;
    readonly run?: string | undefined;
    /** Show the definition files instead of the runs: all of them, or `file` in the editor. */
-@@ -57,6 +61,18 @@ export interface WorkflowsSearch extends WorkflowPaneState {
+@@ -57,6 +62,18 @@ export interface WorkflowsSearch extends WorkflowPaneState {
  }
  
  export function WorkflowsPage() {
@@ -500,7 +515,26 @@ index bd8c201..cdab9ee 100644
    const search = useSearch({ from: "/_chat/workflows" });
    const navigate = useNavigate();
    const gt = useGT();
-@@ -277,6 +293,15 @@ export function WorkflowsPage() {
+@@ -92,6 +109,7 @@ export function WorkflowsPage() {
+   const go = (next: WorkflowsSearch) => void navigate({ to: "/workflows", search: next });
+   // Opening a run or file pins the environment it is on, so the same address never means another.
+   const pinned = environmentId ?? search.env;
++  const serverLabel = environments.find((server) => server.environmentId === pinned)?.label ?? pinned;
+   const env = pinned === undefined ? {} : { env: pinned };
+   const away =
+     asked !== null && environmentId === null && !turnedOff && !starting
+@@ -219,8 +237,8 @@ export function WorkflowsPage() {
+     >
+       <div className="flex min-h-0 min-w-0 flex-1">
+         <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+-          <WorkspacePageHeader electron={isElectron} className="border-b">
+-            <WorkspaceBreadcrumb ariaLabel={gt`Workflows breadcrumb`} className="flex-1">
++          <WorkspacePageHeader electron={isElectron} className="border-b max-lg:h-auto! max-lg:max-h-none! max-lg:flex-wrap max-lg:gap-y-1 max-lg:py-1">
++            <WorkspaceBreadcrumb ariaLabel={gt`Workflows breadcrumb`} className="flex-1 max-lg:basis-24">
+               <WorkspaceBreadcrumbItem current={!editing}>
+                 {editing ? (
+                   <button
+@@ -277,6 +295,18 @@ export function WorkflowsPage() {
                  </>
                )}
              </WorkspaceBreadcrumb>
@@ -513,9 +547,24 @@ index bd8c201..cdab9ee 100644
 +                <T>Skills</T>
 +              </Link>
 +            )}
++            <Button size="sm" variant="outline" onClick={() => void developWorkflow(router, pinned)}>
++              <T>Develop a workflow</T>
++            </Button>
              {(connected.length > 1 && environmentId !== null) ||
              ((away !== null || turnedOff) && connected.length > 0) ? (
                <Select
+@@ -309,6 +339,11 @@ export function WorkflowsPage() {
+                   ))}
+                 </SelectPopup>
+               </Select>
++            ) : serverLabel !== undefined ? (
++              <span className="max-w-48 truncate text-xs text-muted-foreground" title={serverLabel}>
++                <span className="sr-only"><T>Workflow server</T>{" "}</span>
++                {serverLabel}
++              </span>
+             ) : null}
+             {search.file === undefined ? null : (
+               <div ref={setFileActions} className="flex shrink-0 items-center gap-2" />
 diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
 index 74021e8..1361fac 100644
 --- a/apps/web/src/composer-logic.ts
