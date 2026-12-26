@@ -10,7 +10,9 @@ import { scanRepo } from "./safety-scan.mjs";
 import { checkProject, checkWorkflows } from "./verify-project.mjs";
 
 test("only known non-product documents get the short route", () => {
-  assert(!route(["docs/PRD.md", "README.md", "execution/PKG-10/DEL-10-01/ScopeOfWork.md"]).code);
+  assert(
+    !route(["docs/PRD.md", "docs/SECURITY.md", "docs/DESIGN.md", "README.md", "execution/PKG-10/DEL-10-01/ScopeOfWork.md"]).code,
+  );
   for (const name of [
     "methods/engineer-the-environment/SKILL.md",
     "methods/library.json",
@@ -55,6 +57,12 @@ test("renaming an executable input into documentation still counts its removed p
     );
     assert.equal(result.base, base);
     assert(result.code && result.changed.includes("frontend/host/navigation.patch"));
+    const mg = compare(
+      { GITHUB_EVENT_NAME: "merge_group", GITHUB_BASE_SHA: base },
+      fixture.dir,
+    );
+    assert.equal(mg.base, base);
+    assert(mg.code && mg.changed.includes("frontend/host/navigation.patch"));
   } finally {
     fixture.remove();
   }

@@ -154,8 +154,10 @@ test("an unrelated commit carrying the expected tag cannot supply the client", a
   assert(!existsSync(output));
 });
 
-if (process.platform === "darwin") {
-  test("verify checks the selected macOS application, version and independent inventory", (t) => {
+test(
+  "verify checks the selected macOS application, version and independent inventory",
+  { skip: process.platform !== "darwin" && "requires macOS /usr/libexec/PlistBuddy" },
+  (t) => {
     const { output, pack } = fixture(t);
     const digest = pack();
     const app = join(temporary(t), "Test App.app");
@@ -183,5 +185,5 @@ if (process.platform === "darwin") {
     assert.throws(() => verifyCopy(digest), /Desktop changed/);
     identity("org.example.unrelated", upstream.version);
     assert.throws(() => verifyCopy(digest), /Different desktop application/);
-  });
-}
+  },
+);

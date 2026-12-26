@@ -325,7 +325,7 @@ it(
     await see(pdfRegion).toBeVisible();
     await waitForReadyLayer(0, "", pdfRegion.element());
     await userEvent.click(pdfRegion);
-    await userEvent.keyboard("{Meta>}a{/Meta}");
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
     await new Promise((resolve) => setTimeout(resolve, 200));
     await expect.element(toolbar).not.toBeInTheDocument();
 
@@ -335,7 +335,7 @@ it(
     await waitForReadyLayer(0, "");
     const wordRegion = document.querySelector<HTMLElement>("[data-office-pages]")!;
     wordRegion.focus();
-    await userEvent.keyboard("{Meta>}a{/Meta}");
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
     await new Promise((resolve) => setTimeout(resolve, 200));
     await expect.element(toolbar).not.toBeInTheDocument();
   },
@@ -547,7 +547,7 @@ it(
     expect(comments()[2]!.diff).toBe("Alpha beta gamma delta epsilon.");
 
     scroller.focus();
-    await userEvent.keyboard("{Meta>}a{/Meta}");
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
     await see(toolbar).toBeVisible();
     await userEvent.click(toolbar.getByRole("button", { name: "Add to message" }));
     await vi.waitFor(() => expect(comments()).toHaveLength(4), WAIT);

@@ -75,6 +75,7 @@ code_paths:
   - AGENTS.md
   - README.md
   - docs/PRD.md
+  - docs/SECURITY.md
   - execution/PRODUCT_STRUCTURE.md
   - execution/_Decomposition/*
   - tests/catalog.test.mjs

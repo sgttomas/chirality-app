@@ -212,7 +212,9 @@ it("leaves T3's states and places in the list and the details", { timeout: 45000
   await away();
   const paint = () => read(getComputedStyle(row()).backgroundColor);
   await vi.waitFor(() => expect(paint()).toEqual(read("transparent")));
-  await userEvent.click(row(), { modifiers: ["Meta"] });
+  await userEvent.click(row(), {
+    modifiers: [/Mac/i.test(navigator.platform) ? "Meta" : "Control"],
+  });
   await away();
   await vi.waitFor(() => expect(paint()).toEqual(read(FOLIO.light.wash)));
   useThreadSelectionStore.getState().clearSelection();

@@ -531,7 +531,7 @@ it("refuses select-all while a Word document is still laying out, and succeeds o
   const scroller = layer.closest<HTMLElement>("[data-office-pages]")!;
   try {
     scroller.focus();
-    await userEvent.keyboard("{Meta>}a{/Meta}");
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
     await see(toolbar).toBeVisible();
     await userEvent.click(addButton());
     await see(toolbar.getByRole("alert")).toHaveTextContent(
@@ -569,7 +569,7 @@ it("tells the person a passage was refused when they have gone on to their messa
   useRightPanelStore.getState().openFile(ref, "standard.pdf");
   const layer = await waitForReadyLayer(0, "PAGE-1-START");
   layer.closest<HTMLElement>('[role="region"]')!.focus();
-  await userEvent.keyboard("{Meta>}a{/Meta}");
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
   await see(toolbar).toBeVisible();
   // Hold page 10 (outside the overscan window) so the read stays in flight while leaving the viewer.
   expect(document.querySelector('[data-document-page="9"]')).toBeNull();
