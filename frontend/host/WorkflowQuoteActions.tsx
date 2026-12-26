@@ -21,10 +21,14 @@ export function WorkflowQuoteActions(props: Source & { readonly environmentId: E
   const gt = useGT();
   const environment = useEnvironment(environmentId);
   const server = `${environment?.label ?? environmentId} (${environmentId})`;
-  const capture = () =>
-    "file" in props
-      ? definitionQuote(server, props.file)
-      : runQuote(server, props.run, props.source);
+  const capture = () => {
+    const offer =
+      "file" in props
+        ? definitionQuote(server, props.file)
+        : runQuote(server, props.run, props.source);
+    if (!offer) refuse(gt`Select text within the definition.`);
+    return offer;
+  };
   const refuse = (title: string) => toastManager.add(stackedThreadToast({ type: "error", title }));
   const { copyToClipboard, isCopied } = useCopyToClipboard({
     onError: () => refuse(gt`Could not copy the quote.`),
@@ -47,6 +51,7 @@ export function WorkflowQuoteActions(props: Source & { readonly environmentId: E
       return;
     }
     const offer = capture();
+    if (!offer) return;
     // Refuse predictable failures before asking to leave an unsaved editor.
     // The mounted composer checks again with live attachments and eligibility.
     const check = prepareQuote(origin.draftId ?? origin.ref, offer);
@@ -89,8 +94,8 @@ export function WorkflowQuoteActions(props: Source & { readonly environmentId: E
         size="xs"
         variant="ghost"
         onClick={() => {
-          const { quote, text } = capture();
-          copyToClipboard(quote.text + "\n\n" + text);
+          const offer = capture();
+          if (offer) copyToClipboard(offer.quote.text + "\n\n" + offer.text);
         }}
       >
         {isCopied ? gt`Copied` : gt`Copy`}

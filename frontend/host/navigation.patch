@@ -664,18 +664,49 @@ diff --git a/apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx b/ap
 +import { WorkflowQuoteActions } from "../../chirality/WorkflowQuoteActions";
  import { requestConfirmDialog } from "../../confirmDialog";
  import { useTheme } from "../../hooks/useTheme";
-@@ -270,4 +271,11 @@
+@@ -95,4 +96,5 @@
+   revision,
+   onDisk,
++  definitionSetErrors,
+   draft,
+   offline,
+@@ -108,4 +110,5 @@
+   /** Why the file on disk is not what runs, when it is not. */
+   readonly onDisk: ReadonlyArray<WorkflowDefinitionProblem>;
++  readonly definitionSetErrors: boolean;
+   /** What a file that is not on disk yet starts as. */
+   readonly draft?: string;
+@@ -160,4 +163,5 @@
+   const [seenRevision, setSeenRevision] = useState(revision);
+   const editorRef = useRef<DefinitionEditor | null>(null);
++  const surface = useRef<HTMLDivElement>(null);
+   // The editor can emit uniform line endings when Undo restores text from a mixed-ending file.
+   const normalizedBaseline = normalizeLineBreaks(baseline);
+@@ -262,5 +266,5 @@
+ 
+   return (
+-    <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
++    <div ref={surface} className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
+       {actions === null
+         ? null
+@@ -270,4 +274,11 @@
                  {canSave || offline ? status : gt`Read-only`}
                </span>
 +              <WorkflowQuoteActions
 +                environmentId={environmentId}
 +                file={{
-+                  name, contents: edited ?? shown.contents, dirty, stale, editor: editorRef,
-+                  errors: onDisk.length > 0 || problems.length > 0,
++                  name, contents: edited ?? shown.contents, dirty, stale, editor: editorRef, surface,
++                  errors: definitionSetErrors || onDisk.length > 0 || problems.length > 0,
 +                }}
 +              />
                {canSave && onDelete !== undefined ? (
                  <Button
+@@ -499,4 +510,5 @@
+             revision={revision}
+             onDisk={shown?.problems ?? []}
++            definitionSetErrors={problems.length > 0}
+             {...(shown === null ? { draft: NEW_FILE } : {})}
+             offline={away !== null}
 diff --git a/apps/web/src/components/workflows/WorkflowRunFeed.tsx b/apps/web/src/components/workflows/WorkflowRunFeed.tsx
 --- a/apps/web/src/components/workflows/WorkflowRunFeed.tsx
 +++ b/apps/web/src/components/workflows/WorkflowRunFeed.tsx
