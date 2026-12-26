@@ -528,12 +528,17 @@ it(
     // 1. Zoom dismisses stale toolbar.
     selectRangeWithPointer(layerA, sA.node, sA.offset, eA.node, eA.offset + 10);
     await see(toolbar).toBeVisible();
+    const widthBeforeZoom = layerA.clientWidth;
     await userEvent.click(page.getByRole("button", { name: "Zoom in" }));
     await expect.element(toolbar).not.toBeInTheDocument();
     expect(commentsA()[0]!.diff).toBe(originalA);
 
-    // 2. File switch dismisses toolbar and never mixes text or name.
+    // PdfViewer keeps the old text marked ready until its deferred repaint starts.
+    await vi.waitFor(() => expect(sA.node.isConnected).toBe(false), WAIT);
     const layerA2 = await waitForReadyLayer(0, "PAGE-1-START");
+    expect(layerA2.clientWidth).toBeGreaterThan(widthBeforeZoom);
+
+    // 2. File switch dismisses toolbar and never mixes text or name.
     const sA2 = findTextNode(layerA2, "PAGE-1-START");
     selectRangeWithPointer(layerA2, sA2.node, sA2.offset, sA2.node, sA2.offset + 12);
     await see(toolbar).toBeVisible();
