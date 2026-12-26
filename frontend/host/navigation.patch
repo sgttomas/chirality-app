@@ -553,7 +553,7 @@ index bd8c201..6e9d68d 100644
              {(connected.length > 1 && environmentId !== null) ||
              ((away !== null || turnedOff) && connected.length > 0) ? (
                <Select
-@@ -309,6 +339,11 @@ export function WorkflowsPage() {
+@@ -309,8 +339,13 @@ export function WorkflowsPage() {
                    ))}
                  </SelectPopup>
                </Select>
@@ -564,7 +564,10 @@ index bd8c201..6e9d68d 100644
 +              </span>
              ) : null}
              {search.file === undefined ? null : (
-               <div ref={setFileActions} className="flex shrink-0 items-center gap-2" />
+-              <div ref={setFileActions} className="flex shrink-0 items-center gap-2" />
++              <div ref={setFileActions} className="flex max-w-full flex-wrap items-center gap-2" />
+             )}
+             {environmentId === null || editing ? null : (
 diff --git a/apps/web/src/composer-logic.ts b/apps/web/src/composer-logic.ts
 index 74021e8..1361fac 100644
 --- a/apps/web/src/composer-logic.ts
@@ -652,3 +655,131 @@ index a7b0d9e..1a66732 100644
      run: sliceParam(raw.run),
      ...readWorkflowPane(raw.pane, raw.tab),
      ...(raw.view === "queue" ? { view: "queue" as const } : {}),
+diff --git a/apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx b/apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx
+--- a/apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx
++++ b/apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx
+@@ -14,4 +14,5 @@
+ import { createPortal } from "react-dom";
+ 
++import { WorkflowQuoteActions } from "../../chirality/WorkflowQuoteActions";
+ import { requestConfirmDialog } from "../../confirmDialog";
+ import { useTheme } from "../../hooks/useTheme";
+@@ -270,4 +271,11 @@
+                 {canSave || offline ? status : gt`Read-only`}
+               </span>
++              <WorkflowQuoteActions
++                environmentId={environmentId}
++                file={{
++                  name, contents: edited ?? shown.contents, dirty, stale, editor: editorRef,
++                  errors: onDisk.length > 0 || problems.length > 0,
++                }}
++              />
+               {canSave && onDelete !== undefined ? (
+                 <Button
+diff --git a/apps/web/src/components/workflows/WorkflowRunFeed.tsx b/apps/web/src/components/workflows/WorkflowRunFeed.tsx
+--- a/apps/web/src/components/workflows/WorkflowRunFeed.tsx
++++ b/apps/web/src/components/workflows/WorkflowRunFeed.tsx
+@@ -49,4 +49,5 @@
+ } from "react";
+ 
++import { WorkflowQuoteActions } from "../../chirality/WorkflowQuoteActions";
+ import { requestConfirmDialog } from "../../confirmDialog";
+ import { useNowMinute } from "../../hooks/useNowMinute";
+@@ -237,4 +238,6 @@
+   readonly set: (key: string, reason: string | null) => void;
+ } | null>(null);
++
++export { WorkflowQuoteActions };
+ 
+ export function WorkflowRunFeed({
+@@ -591,4 +594,5 @@
+             ) : null}
+           </p>
++          <WorkflowQuoteActions environmentId={environmentId} run={run} source={{ kind: "summary" }} />
+           {references.length === 0 && referencesAfter === undefined ? null : (
+             <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+@@ -641,4 +645,5 @@
+               <DecisionLink question={question} onDecide={onDecide} />
+             )}
++            <WorkflowQuoteActions environmentId={environmentId} run={run} source={{ kind: "question", question }} />
+           </div>
+         ))}
+@@ -668,4 +673,5 @@
+                 <div key={shownBeat.name} data-step={shownBeat.name}>
+                   {beatCard(shownBeat)}
++                  <WorkflowQuoteActions environmentId={environmentId} run={run} source={{ kind: "step", step: shownBeat }} />
+                   {(() => {
+                     // With one reference, the header already says it.
+@@ -682,5 +688,5 @@
+                 </div>
+               ) : shownQuick !== undefined && shownQuick.kind === "quick" ? (
+-                <WorkflowQuickStepsCard row={shownQuick} />
++                <WorkflowQuickStepsCard row={shownQuick} environmentId={environmentId} run={run} />
+               ) : asking ? null : focus === "pause" ? (
+                 pause(null, run.pauses, run.detail)
+@@ -700,4 +706,9 @@
+                   ) : null}
+                   <ResultLines lines={resultLines} />
++                  <WorkflowQuoteActions
++                    environmentId={environmentId}
++                    run={run}
++                    source={{ kind: "result", result: detail.data?.run.result ?? run.result }}
++                  />
+                 </FeedCard>
+               ) : (
+@@ -1558,5 +1569,9 @@
+ }
+ 
+-function WorkflowQuickStepsCard({ row }: { readonly row: WorkflowQuickSteps }) {
++function WorkflowQuickStepsCard({ row, environmentId, run }: {
++  readonly row: WorkflowQuickSteps;
++  readonly environmentId: EnvironmentId;
++  readonly run: WorkflowRun;
++}) {
+   const gt = useGT();
+   return (
+@@ -1567,4 +1582,5 @@
+             <span className="font-semibold">{step.name}</span>
+             <ResultLines lines={workflowResultLines(step.result)} />
++            <WorkflowQuoteActions environmentId={environmentId} run={run} source={{ kind: "step", step }} />
+           </li>
+         ))}
+diff --git a/apps/web/src/components/workflows/WorkflowInbox.tsx b/apps/web/src/components/workflows/WorkflowInbox.tsx
+--- a/apps/web/src/components/workflows/WorkflowInbox.tsx
++++ b/apps/web/src/components/workflows/WorkflowInbox.tsx
+@@ -69,4 +69,5 @@
+   WorkflowChip,
+   WorkflowRunFeed,
++  WorkflowQuoteActions,
+   type WorkflowThreadTarget,
+ } from "./WorkflowRunFeed";
+@@ -1367,4 +1368,5 @@
+               row={selected}
+               ask={ask}
++              questionRun={nodeById.get(ask.question.runId)?.run ?? detail.data?.run}
+               kindLabel={kindLabel(ask.kind)}
+               answered={answered.get(ask.key)?.choice ?? null}
+@@ -1587,4 +1589,5 @@
+ function InboxPreview({
+   row,
++  questionRun,
+   ask,
+   kindLabel,
+@@ -1614,4 +1617,5 @@
+   readonly row: WorkflowInboxRow;
+   readonly ask: WorkflowInboxAsk;
++  readonly questionRun: WorkflowRunNode["run"] | undefined;
+   readonly kindLabel: string;
+   readonly answered: string | null;
+@@ -1740,4 +1744,11 @@
+               <ChatMarkdown text={view.body} cwd={undefined} className="mt-1.5 text-sm" />
+             ) : null}
++            {questionRun?.runId === ask.question.runId && !closedElsewhere && answered === null && (
++              <WorkflowQuoteActions
++                environmentId={environmentId}
++                run={questionRun}
++                source={{ kind: "question", question: ask.question }}
++              />
++            )}
+             <Evidence steps={steps} />
+           </div>

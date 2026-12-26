@@ -10,16 +10,17 @@ import { DraftContext, type DraftOffer } from "./DraftAction";
 import { WebSkillDesk } from "./WebSkillDesk";
 import { useVisit, ordinaryMessage, reviewInChat } from "./transfer";
 
-function ReviewDraft({ text, skill, brief }: DraftOffer) {
+function ReviewDraft(offer: DraftOffer) {
+  const { text, skill } = offer;
   const router = useRouter();
   const visit = useVisit(router.history);
-  if (!visit || visit.text !== undefined || (!skill && !ordinaryMessage(text))) return null;
+  if (!visit || visit.workflow || visit.offer || (!skill && !ordinaryMessage(text))) return null;
   return (
     <button
       type="button"
       className="ch-btn"
       title={visit.destination.label}
-      onClick={() => void reviewInChat(router, visit, text, skill, brief)}
+      onClick={() => void reviewInChat(router, visit, offer)}
     >
       <T>To draft</T>
     </button>
