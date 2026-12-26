@@ -11,6 +11,7 @@ import {
   resolveReviewCommentSectionTitle,
 } from "@t3tools/shared/reviewCommentFormat";
 import {
+  COMPOSER_CONTEXT_MAX_RECORDS,
   COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   type ScopedThreadRef,
@@ -36,7 +37,7 @@ import {
 import type { ReviewCommentContext } from "../reviewCommentContext";
 import type { AppRouter } from "../router";
 import { buildThreadRouteParams } from "../threadRoutes";
-import type { DraftOffer, DraftSkillInfo } from "./DraftAction";
+import type { DraftOffer } from "./DraftAction";
 import type { DeskRequest } from "./SkillDesk";
 
 import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -104,6 +105,10 @@ export function readDestination(ref: ScopedThreadRef, draftId: DraftId | null): 
 
 const LIBRARY_REPO = "https://github.com/sgttomas/chirality-library";
 
+interface HostOffer extends DraftOffer {
+  readonly quote?: Omit<ReviewCommentContext, "id" | "diff">;
+}
+
 function describeOfferComment(offer: DraftOffer) {
   const { skill } = offer;
   if (!skill) {
@@ -165,13 +170,15 @@ export function buildSkillReviewComment(offer: DraftOffer): ReviewCommentContext
 
 export function findOfferInDraft(
   draft: ComposerThreadDraftState | null | undefined,
-  offer: DraftOffer,
+  offer: HostOffer,
 ):
   | { readonly kind: "quote"; readonly comments: readonly ReviewCommentContext[] }
   | { readonly kind: "text" }
   | null {
   if (!draft) return null;
-  const expected = describeOfferComment(offer);
+  const expected = offer.quote
+    ? { sectionId: offer.quote.sectionId, note: offer.quote.text }
+    : describeOfferComment(offer);
   const matching = draft.reviewComments.filter(
     (entry) =>
       entry.sectionId === expected.sectionId &&
@@ -180,6 +187,7 @@ export function findOfferInDraft(
   );
   if (matching.length > 0) return { kind: "quote", comments: matching };
   if (
+    !offer.quote &&
     !offer.skill &&
     draft.prompt === offer.text &&
     !composerDraftHasNonPromptContent(draft) &&
@@ -194,7 +202,12 @@ export type AddOfferResult =
   | { readonly ok: true; readonly mode: "quote" | "text" }
   | {
       readonly ok: false;
-      readonly reason: "unavailable" | "quote-too-long" | "message-too-long" | "ambiguous" | "code-block";
+      readonly reason:
+        | "unavailable"
+        | "quote-too-long"
+        | "message-too-long"
+        | "ambiguous"
+        | "code-block";
       readonly length?: number;
       readonly limit?: number;
     };
@@ -218,10 +231,7 @@ function removeSkillReferencesFromPrompt(prompt: string, contextIds: ReadonlySet
       if (result[end] === "\n" || result[end] === " ") end += 1;
     } else if (result[end] === " " && (result[start - 1] === " " || result[start - 1] === "\n")) {
       end += 1;
-    } else if (
-      result[start - 1] === " " &&
-      (end === result.length || result[end] === "\n")
-    ) {
+    } else if (result[start - 1] === " " && (end === result.length || result[end] === "\n")) {
       start -= 1;
     }
     result = `${result.slice(0, start)}${result.slice(end)}`;
@@ -247,7 +257,7 @@ function projectMessage(
   prompt: string,
   extraComment?: ReviewCommentContext,
   sendContext?: ComposerSendContext,
-): string {
+): string | null {
   const draft = useComposerDraftStore.getState().getComposerDraft(target);
   const attachments = [
     ...(sendContext?.images ?? draft?.images ?? []),
@@ -255,28 +265,32 @@ function projectMessage(
   ].map((attachment) => ({ attachment, attachmentId: attachment.id }));
   const context = buildMessageContext({
     terminalContexts: sendContext?.terminalContexts ?? draft?.terminalContexts ?? [],
-    reviewComments: [
-      ...(draft?.reviewComments ?? []),
-      ...(extraComment ? [extraComment] : []),
-    ],
+    reviewComments: [...(draft?.reviewComments ?? []), ...(extraComment ? [extraComment] : [])],
     previewAnnotations: sendContext?.previewAnnotations ?? draft?.previewAnnotations ?? [],
     threadContexts: sendContext?.threadContexts ?? draft?.threadContexts ?? [],
     environmentContexts: sendContext?.environmentContexts ?? draft?.environmentContexts ?? [],
     replyTo: draft?.replyTo ?? null,
     attachments,
   });
+  if ((context?.records.length ?? 0) > COMPOSER_CONTEXT_MAX_RECORDS) return null;
   return projectComposerContextForProvider({
     text: prompt,
     records: context?.records ?? [],
   });
 }
 
-export function addQuoteToComposer(
+export function prepareQuote(
   target: ScopedThreadRef | DraftId,
-  offer: DraftOffer,
+  offer: HostOffer,
   livePrompt?: string,
   sendContext?: ComposerSendContext,
-): AddOfferResult {
+):
+  | Extract<AddOfferResult, { ok: false }>
+  | {
+      ok: true;
+      comment: ReviewCommentContext;
+      nextPrompt: string;
+    } {
   if (offer.text.length > COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS) {
     return {
       ok: false,
@@ -285,9 +299,16 @@ export function addQuoteToComposer(
       limit: COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
     };
   }
-  const comment = buildSkillReviewComment(offer);
+  const comment = offer.quote
+    ? { ...offer.quote, id: crypto.randomUUID(), diff: offer.text }
+    : buildSkillReviewComment(offer);
   const record = reviewCommentContextRecord(comment);
-  if (record.diff !== offer.text || record.text !== comment.text) {
+  if (
+    record.diff !== offer.text ||
+    record.text !== comment.text ||
+    record.filePath !== comment.filePath ||
+    record.rangeLabel !== comment.rangeLabel
+  ) {
     return {
       ok: false,
       reason: "quote-too-long",
@@ -303,6 +324,7 @@ export function addQuoteToComposer(
   const nextPrompt = appendSkillReference(prompt, refText);
   const refStart = nextPrompt.length - refText.length;
   const projected = projectMessage(target, nextPrompt, comment, sendContext);
+  if (projected === null) return { ok: false, reason: "message-too-long" };
   const expectedEntry = projectedReviewCommentEntry(reference, record);
   if (
     isInsideMarkdownCode(nextPrompt, refStart + 1) ||
@@ -319,6 +341,19 @@ export function addQuoteToComposer(
       limit: PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
     };
   }
+  return { ok: true, comment, nextPrompt };
+}
+
+function addQuoteToComposer(
+  target: ScopedThreadRef | DraftId,
+  offer: HostOffer,
+  livePrompt: string,
+  sendContext: ComposerSendContext,
+): AddOfferResult {
+  const prepared = prepareQuote(target, offer, livePrompt, sendContext);
+  if (!prepared.ok) return prepared;
+  const { comment, nextPrompt } = prepared;
+  const store = useComposerDraftStore.getState();
   store.addReviewComment(target, comment, { appendReference: false });
   store.setPrompt(target, nextPrompt);
   const added = useComposerDraftStore
@@ -333,7 +368,7 @@ export function addOfferToComposer(input: {
   readonly draftId: DraftId | null;
   readonly composer: ChatComposerHandle | null;
   readonly ready: boolean;
-  readonly offer: DraftOffer;
+  readonly offer: HostOffer;
   readonly expectedIdentity: string | null;
 }): AddOfferResult {
   const { threadRef, draftId, composer, ready, offer, expectedIdentity } = input;
@@ -360,8 +395,10 @@ export function addOfferToComposer(input: {
     !draft?.prompt &&
     !draft?.nonPersistedImageIds.length &&
     !composerDraftHasNonPromptContent(draft);
-  if (isEmpty && !offer.skill) {
-    const totalLength = projectMessage(target, offer.text, undefined, sendContext).length;
+  if (isEmpty && !offer.skill && !offer.quote) {
+    const projected = projectMessage(target, offer.text, undefined, sendContext);
+    if (projected === null) return { ok: false, reason: "message-too-long" };
+    const totalLength = projected.length;
     if (totalLength > PROVIDER_SEND_TURN_MAX_INPUT_CHARS) {
       return {
         ok: false,
@@ -384,7 +421,7 @@ export function removeOfferFromComposer(input: {
   readonly draftId: DraftId | null;
   readonly composer: ChatComposerHandle | null;
   readonly ready: boolean;
-  readonly offer: DraftOffer;
+  readonly offer: HostOffer;
   readonly expectedIdentity: string | null;
 }): { readonly ok: boolean } {
   const { threadRef, draftId, composer, ready, offer, expectedIdentity } = input;
@@ -457,9 +494,8 @@ export function useSkillEntry(threadKey?: string) {
 
 interface Visit {
   destination: Destination;
-  text?: string;
-  skill?: DraftSkillInfo;
-  brief?: boolean;
+  workflow?: boolean;
+  offer?: HostOffer;
 }
 
 // One visit in this window. History, URLs and persisted drafts never carry the offer.
@@ -477,12 +513,17 @@ export function useVisit(history: RouterHistory) {
   return useSyncExternalStore(subscribe, () => currentVisit(history));
 }
 
-export function rememberVisit(history: RouterHistory, visit: Visit) {
+export function rememberVisit(
+  history: RouterHistory,
+  visit: Visit,
+  withinWorkflow?: (search: string) => boolean,
+) {
   visits.set(history, visit);
   for (const notify of listeners) notify();
   const entry = history.location.state.__TSR_key;
   const stop = history.subscribe(({ location }) => {
     if (location.state.__TSR_key === entry) return;
+    if (location.pathname === "/workflows" && withinWorkflow?.(location.search)) return;
     stop();
     if (visits.get(history) === visit) discardVisit(history);
   });
@@ -508,15 +549,10 @@ export function ordinaryMessage(text: string) {
   );
 }
 
-export async function reviewInChat(
-  router: AppRouter,
-  visit: Visit,
-  text: string,
-  skill?: DraftSkillInfo,
-  brief?: boolean,
-) {
+export async function reviewInChat(router: AppRouter, visit: Visit, offer: HostOffer) {
   const { history } = router;
-  if (currentVisit(history) !== visit || visit.text !== undefined || router.state.isLoading) return;
+  if (currentVisit(history) !== visit || visit.offer !== undefined || router.state.isLoading)
+    return;
   const { destination } = visit;
   const { draftId, ref } = destination;
   if (readDestination(ref, draftId)?.identity !== destination.identity) {
@@ -525,13 +561,7 @@ export async function reviewInChat(
   }
   const stop = history.subscribe(({ action }) => {
     stop();
-    if (action.type === "PUSH")
-      rememberVisit(history, {
-        destination,
-        text,
-        ...(skill ? { skill } : {}),
-        ...(brief ? { brief } : {}),
-      });
+    if (action.type === "PUSH") rememberVisit(history, { destination, offer });
   });
   try {
     if (draftId !== null) {

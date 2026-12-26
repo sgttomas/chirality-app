@@ -34,13 +34,19 @@ code_paths:
   - frontend/host/SkillPanel.tsx
   - frontend/host/WebSkillDesk.tsx
   - frontend/host/navigation.patch
+  - frontend/host/WorkflowQuoteActions.tsx
+  - frontend/host/workflowQuote.ts
   - frontend/host/WorkflowAuthoring.browser.test.tsx
+  - frontend/host/WorkflowQuote.browser.test.tsx
+  - frontend/host/WorkflowDefinitionQuote.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx
   - tests/workflow-restart.ts
 checks:
   - frontend/host/WorkflowAuthoring.browser.test.tsx
+  - frontend/host/WorkflowQuote.browser.test.tsx
+  - frontend/host/WorkflowDefinitionQuote.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/Chirality.browser.test.tsx

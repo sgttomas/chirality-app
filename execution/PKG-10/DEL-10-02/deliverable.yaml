@@ -10,7 +10,7 @@ needs:
     evidence: execution/PKG-09/DEL-09-03/ScopeOfWork.md::AC-002
   - from: DEL-10-01
     condition: The return route preserves the originating project, thread or new draft and its prior
-      contents, providing the identity to recheck before insertion.
+      contents through the workflow list, editor and run, providing the identity to recheck before insertion.
     evidence: execution/PKG-10/DEL-10-01/ScopeOfWork.md::AC-002
   - from: external:T3 Code
     condition: IF-25 must expose the addressed composer, live contents, relevant saved state and eligibility
@@ -24,7 +24,11 @@ code_paths:
   - frontend/host/SkillPage.tsx
   - frontend/host/SkillPanel.tsx
   - frontend/host/navigation.patch
+  - frontend/host/WorkflowQuoteActions.tsx
+  - frontend/host/workflowQuote.ts
   - frontend/host/WorkflowAuthoring.browser.test.tsx
+  - frontend/host/WorkflowQuote.browser.test.tsx
+  - frontend/host/WorkflowDefinitionQuote.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/SkillsPanelTransfer.browser.test.tsx
@@ -32,6 +36,8 @@ code_paths:
   - frontend/host/Chirality.browser.test.tsx
 checks:
   - frontend/host/WorkflowAuthoring.browser.test.tsx
+  - frontend/host/WorkflowQuote.browser.test.tsx
+  - frontend/host/WorkflowDefinitionQuote.browser.test.tsx
   - frontend/host/SkillPage.browser.test.tsx
   - frontend/host/SkillsPanel.browser.test.tsx
   - frontend/host/SkillsPanelTransfer.browser.test.tsx

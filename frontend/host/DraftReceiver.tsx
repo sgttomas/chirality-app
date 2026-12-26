@@ -4,6 +4,7 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import type { DraftId } from "../composerDraftStore";
+import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { rememberWorkflowOrigin } from "./skillEntry";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import {
@@ -32,6 +33,9 @@ export function DraftReceiver({
   const { history } = router;
   const key = useLocation({ select: (location) => location.state.__TSR_key });
   const [failure, fail] = useState<{ key: string; message: string }>();
+  const { copyToClipboard, isCopied } = useCopyToClipboard({
+    onError: () => key && fail({ key, message: gt`Could not copy the quote.` }),
+  });
   const target = draftId ?? thread;
   const route = useThreadRouteTarget();
   const belongs =
@@ -53,20 +57,29 @@ export function DraftReceiver({
       const origin = readDestination(thread, draftId);
       if (!origin) return;
       rememberWorkflowOrigin(history, origin);
-      if (
-        params.skills === true &&
-        params.env === thread.environmentId &&
-        canJoinDraft(target, composer.current, ready)
-      ) {
+      if (params.env !== thread.environmentId || !canJoinDraft(target, composer.current, ready))
+        return;
+      if (params.skills === true) {
         rememberVisit(history, { destination: origin });
+      } else {
+        // The list, run and editor are separate entries in a single visit.
+        rememberVisit(history, { destination: origin, workflow: true }, (search) => {
+          const next = router.options.parseSearch(search);
+          return next.skills !== true && next.env === thread.environmentId;
+        });
       }
     });
     return stop;
   }, [belongs, ready, key, history, router, thread, draftId, target, composer]);
 
   const visit = useVisit(history);
-  if (!key || !belongs || !visit?.text) return null;
-  const { destination: origin, text, skill, brief } = visit;
+  if (!key || !belongs || !visit?.offer) return null;
+  const { destination: origin, offer } = visit;
+  const { text, brief, quote } = offer;
+  const preview = quote ? quote.text + "\n\n" + text : text;
+  const unavailable = quote
+    ? gt`Draft unavailable or changed. Copy the quote instead.`
+    : gt`Draft unavailable or changed. Copy the message from Skills.`;
   const now = readDestination(thread, draftId);
   if (now?.identity !== origin.identity) return null;
   const cancel = () => {
@@ -81,7 +94,7 @@ export function DraftReceiver({
       router.state.isLoading ||
       currentVisit(history) !== visit
     ) {
-      fail({ key, message: gt`Draft unavailable or changed. Copy the message from Skills.` });
+      fail({ key, message: unavailable });
       return;
     }
     const result = addOfferToComposer({
@@ -89,11 +102,7 @@ export function DraftReceiver({
       draftId,
       composer: editor,
       ready,
-      offer: {
-        text,
-        ...(skill ? { skill } : {}),
-        ...(brief ? { brief } : {}),
-      },
+      offer,
       expectedIdentity: origin.identity,
     });
     if (!result.ok) {
@@ -105,10 +114,12 @@ export function DraftReceiver({
             : result.reason === "message-too-long"
               ? gt`Adding this would exceed T3’s message limit. Copy it instead.`
               : result.reason === "code-block"
-                ? brief
-                  ? gt`Your message ends inside a code block. Close it, then add the brief.`
-                  : gt`Your message ends inside a code block. Close it, then add the skill.`
-                : gt`Draft unavailable or changed. Copy the message from Skills.`,
+                ? quote
+                  ? gt`Your message ends inside a code block. Close it, then add the quote.`
+                  : brief
+                    ? gt`Your message ends inside a code block. Close it, then add the brief.`
+                    : gt`Your message ends inside a code block. Close it, then add the skill.`
+                : unavailable,
       });
       return;
     }
@@ -116,7 +127,7 @@ export function DraftReceiver({
   };
   return (
     <section
-      aria-label={gt`Draft from Skills`}
+      aria-label={quote ? gt`Draft from Workflows` : gt`Draft from Skills`}
       className="rounded-lg border bg-background p-3 text-sm"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -126,9 +137,18 @@ export function DraftReceiver({
             {thread.environmentId} / {draftId ?? thread.threadId}
           </div>
           <pre className="max-h-36 overflow-auto whitespace-pre-wrap wrap-anywhere select-text">
-            {text}
+            {preview}
           </pre>
         </details>
+        {quote && (
+          <button
+            type="button"
+            className="cursor-pointer px-2"
+            onClick={() => copyToClipboard(preview)}
+          >
+            {isCopied ? gt`Copied` : gt`Copy`}
+          </button>
+        )}
         <button type="button" className="cursor-pointer px-2" onClick={cancel}>
           <T>Cancel</T>
         </button>

@@ -111,6 +111,9 @@ try {
     "apps/web/src/chirality",
     "apps/web/src/components/CommandPalette.tsx",
     "apps/web/src/components/workflows/WorkflowsPage.tsx",
+    "apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx",
+    "apps/web/src/components/workflows/WorkflowRunFeed.tsx",
+    "apps/web/src/components/workflows/WorkflowInbox.tsx",
     "apps/web/src/components/ChatView.tsx",
     "apps/web/src/components/chat/ChatComposer.tsx",
     "apps/web/src/components/chat/useComposerMenuItems.ts",
@@ -152,7 +155,7 @@ try {
     "--project",
     "browser",
     "--maxWorkers=2",
-    // Include WorkflowAuthoring.browser.test.tsx and the other App fixtures on both routes.
+    // Includes WorkflowAuthoring.browser.test.tsx and WorkflowQuote.browser.test.tsx on both routes.
     "src/chirality",
     "src/components/workflows/WorkflowInbox.browser.test.tsx",
     "src/components/Sidebar.shortcuts.browser.test.tsx",
