@@ -8,7 +8,7 @@ import {
   workflowWithdrawal,
   type WorkflowBeat,
 } from "@t3tools/client-runtime/workflows";
-import type { WorkflowQuestion, WorkflowRun, WorkflowStep } from "@t3tools/contracts";
+import type { WorkflowQuestion, WorkflowRun, WorkflowStep } from "@t3tools/contracts/workflow";
 import { inferReviewCommentFenceLanguage } from "@t3tools/shared/reviewCommentFormat";
 import type { ReviewCommentContext } from "../reviewCommentContext";
 

@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/chat/ChatComposer.tsx b/apps/web/src/components/chat/ChatComposer.tsx
-index c3bf6ed7..665215cf 100644
+index 59b9014..74ee56d 100644
 --- a/apps/web/src/components/chat/ChatComposer.tsx
 +++ b/apps/web/src/components/chat/ChatComposer.tsx
-@@ -277,6 +277,7 @@ import {
+@@ -288,6 +288,7 @@ import {
    ComposerQueuedAttachmentRow,
    ComposerRestingImagePreviews,
  } from "./ComposerAttachmentStrip";
@@ -10,7 +10,7 @@ index c3bf6ed7..665215cf 100644
  import {
    CollapsedComposerStopAction,
    ComposerPrimaryActions,
-@@ -5127,11 +5128,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
+@@ -5367,11 +5368,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                  )}
                >
                  {previewFile && !speechInput.freezesEditor ? (
@@ -38,23 +38,23 @@ index c3bf6ed7..665215cf 100644
                  <ComposerContextActionsContext value={composerContextActions}>
                    <ComposerPromptEditor
 diff --git a/apps/web/src/components/chat/RightPanelSurfaceContent.tsx b/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
-index d05518b5..215ffcfd 100644
+index 6dafbab..b5506a5 100644
 --- a/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
 +++ b/apps/web/src/components/chat/RightPanelSurfaceContent.tsx
-@@ -348,6 +348,8 @@ export function RightPanelSurfaceContent(props: {
-             projectId={files.projectId}
-             threadRef={threadRef}
-             composerDraftTarget={props.composerDraftTarget}
-+            composer={props.skills?.composer}
-+            composerReady={props.skills?.ready}
-             keybindings={props.keybindings}
-             availableEditors={files.availableEditors}
-             openInShortcutEnabled={visible}
+@@ -232,6 +232,8 @@ function FilePanel(
+       projectId={files.projectId}
+       threadRef={threadRef}
+       composerDraftTarget={props.composerDraftTarget}
++      composer={props.skills?.composer}
++      composerReady={props.skills?.ready}
+       keybindings={props.keybindings}
+       availableEditors={files.availableEditors}
+       openInShortcutEnabled={props.visible && shown}
 diff --git a/apps/web/src/components/files/FilePreviewPanel.tsx b/apps/web/src/components/files/FilePreviewPanel.tsx
-index dd2366c2..bffcb22d 100644
+index 86c5a12..37ec1c9 100644
 --- a/apps/web/src/components/files/FilePreviewPanel.tsx
 +++ b/apps/web/src/components/files/FilePreviewPanel.tsx
-@@ -113,6 +113,8 @@ import type { AttachPreviewFile } from "../media/mediaContent";
+@@ -118,6 +118,8 @@ import type { AttachPreviewFile } from "../media/mediaContent";
  import { AttachmentFilePreview } from "./AttachmentFilePreview";
  import { AudioPreview, browserCanPlayAudio } from "./AudioPreview";
  import { BrowserDocumentFrame, isPdfPreviewFile } from "./BrowserDocumentFrame";
@@ -63,28 +63,28 @@ index dd2366c2..bffcb22d 100644
  import { DelimitedTablePreview } from "./DelimitedTablePreview";
  import { PreviewImage } from "./PreviewImage";
  import FileBrowserPanel from "./FileBrowserPanel";
-@@ -187,6 +189,8 @@ interface FilePreviewPanelProps {
-   onAttachFile?: AttachPreviewFile | undefined;
-   threadRef: ScopedThreadRef;
+@@ -208,6 +210,8 @@ interface FilePreviewPanelProps {
+   /** Shown over the chat to read one file: Markdown opens rendered and the explorer closed. */
+   dialog?: boolean;
    composerDraftTarget: ScopedThreadRef | DraftId;
 +  composer?: RefObject<ChatComposerHandle | null> | undefined;
 +  composerReady?: boolean | undefined;
    keybindings: ResolvedKeybindingsConfig;
    availableEditors: ReadonlyArray<EditorId>;
    openInShortcutEnabled: boolean;
-@@ -1491,6 +1495,8 @@ function FilePreviewPanelContent({
-   onAttachFile,
+@@ -1600,6 +1604,8 @@ function FilePreviewPanelContent({
    threadRef,
+   dialog = false,
    composerDraftTarget,
 +  composer,
 +  composerReady,
    keybindings,
    availableEditors,
    openInShortcutEnabled,
-@@ -2044,6 +2050,15 @@ function FilePreviewPanelContent({
-         </div>
-       ) : null}
-       <div className="flex min-h-0 flex-1 overflow-hidden">
+@@ -2218,6 +2224,15 @@ function FilePreviewPanelContent({
+           keptDocuments.length > 0 && "relative",
+         )}
+       >
 +        <DocumentQuoteTarget
 +          target={composerDraftTarget}
 +          active={openInShortcutEnabled && Boolean(previewPath) && !isFolder}
@@ -95,9 +95,9 @@ index dd2366c2..bffcb22d 100644
 +          ready={composerReady}
 +        >
          <div
-           className={cn("min-w-0 flex-1 flex-col overflow-hidden", previewPath ? "flex" : "hidden")}
-         >
-@@ -2267,6 +2282,7 @@ function FilePreviewPanelContent({
+           className={cn(
+             "min-w-0 flex-1 flex-col overflow-hidden",
+@@ -2482,6 +2497,7 @@ function FilePreviewPanelContent({
              )
            ) : null}
          </div>
@@ -106,7 +106,7 @@ index dd2366c2..bffcb22d 100644
            <FileExplorerPane resizable={Boolean(previewPath)}>
              <div
 diff --git a/apps/web/src/components/files/PdfViewer.tsx b/apps/web/src/components/files/PdfViewer.tsx
-index d45e9289..7ac188d9 100644
+index 0d03735..d0e5af4 100644
 --- a/apps/web/src/components/files/PdfViewer.tsx
 +++ b/apps/web/src/components/files/PdfViewer.tsx
 @@ -5,6 +5,7 @@ import {
@@ -117,7 +117,7 @@ index d45e9289..7ac188d9 100644
    useRef,
    useState,
    type CSSProperties,
-@@ -47,6 +48,7 @@ import {
+@@ -48,6 +49,7 @@ import {
    visiblePdfPages,
  } from "./pdfLayout";
  import "./pdfViewer.css";
@@ -125,7 +125,7 @@ index d45e9289..7ac188d9 100644
  
  const MAX_PAGES = 2000;
  const MAX_FIND_TEXT = 4 * 1024 * 1024;
-@@ -131,6 +133,7 @@ function PdfPage(props: {
+@@ -132,6 +134,7 @@ function PdfPage(props: {
          transform: [ratio, 0, 0, ratio, 0, 0],
          background: "white",
        });
@@ -133,7 +133,7 @@ index d45e9289..7ac188d9 100644
        text.current.replaceChildren();
        text.current.style.setProperty("--total-scale-factor", String(viewport.scale));
        layer = new TextLayer({
-@@ -170,7 +173,10 @@ function PdfPage(props: {
+@@ -171,7 +174,10 @@ function PdfPage(props: {
        });
        // A page whose annotations cannot be read still renders, without links.
        const linkedOrNone = linked.catch(() => undefined);
@@ -145,7 +145,7 @@ index d45e9289..7ac188d9 100644
      })().catch((cause: unknown) => {
        if (!cancelled)
          onError(
-@@ -216,7 +222,7 @@ function PdfPage(props: {
+@@ -217,7 +223,7 @@ function PdfPage(props: {
          aria-label={gt`Page ${{ number: String(index + 1) }}`}
          className="block h-full w-full"
        />
@@ -154,7 +154,7 @@ index d45e9289..7ac188d9 100644
        {links.length ? (
          <div className="pointer-events-none absolute inset-0">
            {links.map((link) => {
-@@ -337,6 +343,24 @@ export default function PdfViewer(props: {
+@@ -352,6 +358,24 @@ export default function PdfViewer(props: {
    } | null>(null);
    const initialPage = initialView.page;
    const ready = pdf !== null && error === null;
@@ -179,7 +179,7 @@ index d45e9289..7ac188d9 100644
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Focus the Find input once it mounts.
    useLayoutEffect(() => {
      if (ready && findOpen) find.current?.focus({ preventScroll: true });
-@@ -891,6 +915,7 @@ export default function PdfViewer(props: {
+@@ -910,6 +934,7 @@ export default function PdfViewer(props: {
                {visible.map(({ index, ratio }) => (
                  <div
                    key={index}
@@ -187,7 +187,7 @@ index d45e9289..7ac188d9 100644
                    className="absolute bg-white shadow-sm"
                    style={
                      {
-@@ -917,6 +942,7 @@ export default function PdfViewer(props: {
+@@ -936,6 +961,7 @@ export default function PdfViewer(props: {
              </div>
            )}
          </div>
@@ -196,7 +196,7 @@ index d45e9289..7ac188d9 100644
      </div>
    );
 diff --git a/apps/web/src/components/files/office/OfficePages.tsx b/apps/web/src/components/files/office/OfficePages.tsx
-index 7cef7777..36c95930 100644
+index 7cef777..36c9593 100644
 --- a/apps/web/src/components/files/office/OfficePages.tsx
 +++ b/apps/web/src/components/files/office/OfficePages.tsx
 @@ -221,6 +221,7 @@ function OfficePage(props: {
@@ -208,7 +208,7 @@ index 7cef7777..36c95930 100644
            kind === "slide"
              ? gt`Slide ${{ number: String(index + 1) }}`
 diff --git a/apps/web/src/components/files/office/WordDocument.tsx b/apps/web/src/components/files/office/WordDocument.tsx
-index 1fc65c01..ca7bed59 100644
+index 44dc7ea..b858bd0 100644
 --- a/apps/web/src/components/files/office/WordDocument.tsx
 +++ b/apps/web/src/components/files/office/WordDocument.tsx
 @@ -1,7 +1,7 @@

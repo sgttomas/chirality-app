@@ -1,16 +1,64 @@
 diff --git a/apps/web/src/components/files/FilePreviewPanel.tsx b/apps/web/src/components/files/FilePreviewPanel.tsx
-index 22fd9273f..dd2366c20 100644
+index d231164..ad94d58 100644
 --- a/apps/web/src/components/files/FilePreviewPanel.tsx
 +++ b/apps/web/src/components/files/FilePreviewPanel.tsx
-@@ -97,6 +97,7 @@ import { ScrollArea } from "~/components/ui/scroll-area";
- import { stackedThreadToast, toastManager } from "~/components/ui/toast";
- import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
- import { buildFileReviewComment, type ReviewCommentContext } from "~/reviewCommentContext";
+@@ -102,6 +102,7 @@ import {
+   fileLineRange,
+   type ReviewCommentContext,
+ } from "~/reviewCommentContext";
 +import { ProjectWorkbook } from "~/chirality/WorkbookFile";
  import { assetEnvironment } from "~/state/assets";
  import { useFileDownload } from "./useFileDownload";
  import { usePreviewAvailable } from "~/browser/previewRuntime";
-@@ -2141,6 +2142,16 @@ function FilePreviewPanelContent({
+@@ -2239,22 +2240,34 @@ function FilePreviewPanelContent({
+                 refreshRevision={fileRefreshRevision}
+               >
+                 {(revision) => (
+-                  <WorkspaceDocumentPreview
+-                    key={`${environmentId}:${threadRef.threadId}:${resolvePathLinkTarget(path, cwd)}`}
++                  <ProjectWorkbook
+                     environmentId={environmentId}
+                     threadRef={threadRef}
+                     draft={draft}
+-                    document
+-                    sourceOnly={false}
+-                    absolutePath={resolvePathLinkTarget(path, cwd)}
+-                    workspaceRoot={cwd}
+-                    name={path.split(/[\\/]/).at(-1) || path}
+-                    workspaceMutationId={revision.workspaceMutationId}
+-                    refreshRevision={revision.refreshRevision}
+-                    // Only the shown document draws its actions in the panel's header.
+-                    actionsTarget={showsHeader ? (shown ? documentActionsSlot : null) : undefined}
+-                    hideSave={savesSelection}
+-                  />
++                    cwd={cwd}
++                    path={path}
++                    target={composerDraftTarget}
++                    mutationId={revision.workspaceMutationId}
++                  >
++                    {(mutationId) => (
++                      <WorkspaceDocumentPreview
++                        key={`${environmentId}:${threadRef.threadId}:${resolvePathLinkTarget(path, cwd)}`}
++                        environmentId={environmentId}
++                        threadRef={threadRef}
++                        draft={draft}
++                        document
++                        sourceOnly={false}
++                        absolutePath={resolvePathLinkTarget(path, cwd)}
++                        workspaceRoot={cwd}
++                        name={path.split(/[\\/]/).at(-1) || path}
++                        workspaceMutationId={mutationId}
++                        refreshRevision={revision.refreshRevision}
++                        // Only the shown document draws its actions in the panel's header.
++                        actionsTarget={showsHeader ? (shown ? documentActionsSlot : null) : undefined}
++                        hideSave={savesSelection}
++                      />
++                    )}
++                  </ProjectWorkbook>
+                 )}
+               </KeptWorkspaceDocument>
+             );
+@@ -2355,6 +2368,16 @@ function FilePreviewPanelContent({
            ) : relativePath &&
              absolutePath &&
              (isDocument || file.readError?.failure === "binary_file") ? (
@@ -27,7 +75,7 @@ index 22fd9273f..dd2366c20 100644
              <WorkspaceDocumentPreview
                key={`${environmentId}:${threadRef.threadId}:${absolutePath}`}
                environmentId={environmentId}
-@@ -2152,10 +2163,12 @@ function FilePreviewPanelContent({
+@@ -2366,11 +2389,13 @@ function FilePreviewPanelContent({
                absolutePath={absolutePath}
                workspaceRoot={cwd}
                name={relativePath.split(/[\\/]/).at(-1) || relativePath}
@@ -35,6 +83,7 @@ index 22fd9273f..dd2366c20 100644
 +              workspaceMutationId={mutationId}
                refreshRevision={fileRefreshRevision}
                actionsTarget={showsHeader ? documentActionsSlot : undefined}
+               hideSave={savesSelection}
              />
 +              )}
 +            </ProjectWorkbook>
@@ -42,10 +91,10 @@ index 22fd9273f..dd2366c20 100644
              <div
                role="alert"
 diff --git a/apps/web/src/components/files/OpenXmlOfficeViewer.tsx b/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
-index ba41feb3b..714bf99f3 100644
+index 254cf97..6fd0e8f 100644
 --- a/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
 +++ b/apps/web/src/components/files/OpenXmlOfficeViewer.tsx
-@@ -143,11 +143,11 @@ export default function OfficeViewer(
+@@ -145,11 +145,11 @@ export default function OfficeViewer(
    const Viewer = props.kind === "docx" ? WordDocument : Presentation;
    return (
      <div className="flex min-h-0 flex-1 flex-col">
@@ -59,7 +108,7 @@ index ba41feb3b..714bf99f3 100644
            </span>
          </div>
        ) : null}
-@@ -160,6 +160,7 @@ export default function OfficeViewer(
+@@ -162,6 +162,7 @@ export default function OfficeViewer(
          {prepared.view ? (
            <Spreadsheet
              bytes={prepared.bytes}
@@ -68,7 +117,7 @@ index ba41feb3b..714bf99f3 100644
              onDetails={setDetails}
              onError={fail}
 diff --git a/apps/web/src/components/files/office/Spreadsheet.tsx b/apps/web/src/components/files/office/Spreadsheet.tsx
-index aab3a23ed..c9dc70434 100644
+index 8c380ce..38e2b20 100644
 --- a/apps/web/src/components/files/office/Spreadsheet.tsx
 +++ b/apps/web/src/components/files/office/Spreadsheet.tsx
 @@ -15,6 +15,7 @@ import {
@@ -79,7 +128,7 @@ index aab3a23ed..c9dc70434 100644
  } from "@betteroffice/xlsx/headless";
  import { FileSurfaceLoading, FileSurfaceNotice } from "../fileSurfaceChrome";
  import type { WorkbookView } from "../officePreviewProtocol";
-@@ -41,6 +42,8 @@ import {
+@@ -40,6 +41,8 @@ import {
  import { externalUrl } from "./links";
  import { bufferedViewport, cachedViewport, retainCachedViewport } from "./sheet-viewport";
  import { isPressMove } from "~/lib/pressPointer";
@@ -88,7 +137,7 @@ index aab3a23ed..c9dc70434 100644
  
  const isSupersededError = Schema.is(SupersededError);
  
-@@ -55,6 +58,7 @@ type Opened = {
+@@ -54,6 +57,7 @@ type Opened = {
  };
  export default function Spreadsheet(props: {
    bytes: ArrayBuffer;
@@ -96,7 +145,7 @@ index aab3a23ed..c9dc70434 100644
    view: WorkbookView;
    onDetails: (text: string) => void;
    onError: (cause: unknown) => void;
-@@ -67,6 +71,9 @@ export default function Spreadsheet(props: {
+@@ -66,6 +70,9 @@ export default function Spreadsheet(props: {
    const picking = useRef<AbortController | null>(null);
    const sheetView = useRef<HTMLDivElement>(null);
    const selectedRef = useRef<{ sheet: number; selection: Selection }>(undefined);
@@ -106,7 +155,7 @@ index aab3a23ed..c9dc70434 100644
    // A sheet switch that stopped the worker reopens the workbook in a new one, on the sheet to show.
    const [restart, setRestart] = useState<{
      source: ArrayBuffer;
-@@ -184,7 +191,21 @@ export default function Spreadsheet(props: {
+@@ -183,7 +190,21 @@ export default function Spreadsheet(props: {
    if (!preview) return <FileSurfaceLoading />;
    const { opened, error } = preview;
    return (
@@ -129,7 +178,7 @@ index aab3a23ed..c9dc70434 100644
        {error ? <FileSurfaceNotice>{error}</FileSurfaceNotice> : null}
        <SpreadsheetGrid
          key={opened.layout.info.activeSheet}
-@@ -195,6 +216,9 @@ export default function Spreadsheet(props: {
+@@ -194,6 +215,9 @@ export default function Spreadsheet(props: {
          initialSelection={opened.selection}
          initialFocus={opened.focusGrid}
          selectedRef={selectedRef}
@@ -139,7 +188,7 @@ index aab3a23ed..c9dc70434 100644
          onNavigate={(name, cell) => {
            const tab = opened.tabs.find((tab) => tab.name.toLowerCase() === name.toLowerCase());
            if (tab) show(tab.index, cell);
-@@ -248,11 +272,38 @@ export default function Spreadsheet(props: {
+@@ -247,11 +271,38 @@ export default function Spreadsheet(props: {
            </button>
          ))}
        </div>
@@ -179,7 +228,7 @@ index aab3a23ed..c9dc70434 100644
    scroller: RefObject<HTMLDivElement | null>;
    engine: Client;
    layout: SheetLayout;
-@@ -273,7 +324,16 @@ function SpreadsheetGrid(props: {
+@@ -272,7 +323,16 @@ function SpreadsheetGrid(props: {
      initialFocus,
      selectedRef,
      scroller,
@@ -196,7 +245,7 @@ index aab3a23ed..c9dc70434 100644
    const canvas = useRef<HTMLCanvasElement>(null);
    const spacer = useRef<HTMLDivElement>(null);
    const columnHeaderBand = useRef<HTMLDivElement>(null);
-@@ -456,6 +516,7 @@ function SpreadsheetGrid(props: {
+@@ -455,6 +515,7 @@ function SpreadsheetGrid(props: {
            y: painted.frame.viewport.y - drawn.y,
          });
        if (!grid) return;
@@ -204,7 +253,7 @@ index aab3a23ed..c9dc70434 100644
        const anchor = selection.anchor;
        paintSelection(context, {
          grid,
-@@ -488,8 +549,10 @@ function SpreadsheetGrid(props: {
+@@ -487,8 +548,10 @@ function SpreadsheetGrid(props: {
          context.restore();
        }
      };
@@ -215,7 +264,7 @@ index aab3a23ed..c9dc70434 100644
        const focus = selection.focus;
        setActive(focus);
        readController?.abort();
-@@ -818,6 +881,13 @@ function SpreadsheetGrid(props: {
+@@ -826,6 +889,13 @@ function SpreadsheetGrid(props: {
      const leave = () => {
        if (!drag && !resizing) root.style.cursor = "";
      };
@@ -229,7 +278,7 @@ index aab3a23ed..c9dc70434 100644
      root.addEventListener("scroll", schedule);
      root.addEventListener("keydown", key);
      root.addEventListener("pointerdown", pointerDown);
-@@ -835,6 +905,7 @@ function SpreadsheetGrid(props: {
+@@ -843,6 +913,7 @@ function SpreadsheetGrid(props: {
      read();
      schedule();
      return () => {
@@ -237,7 +286,7 @@ index aab3a23ed..c9dc70434 100644
        controller.abort();
        readController?.abort();
        revealController?.abort();
-@@ -851,7 +922,7 @@ function SpreadsheetGrid(props: {
+@@ -859,7 +930,7 @@ function SpreadsheetGrid(props: {
        root.removeEventListener("lostpointercapture", cancel);
        root.removeEventListener("pointerleave", leave);
      };
@@ -247,7 +296,7 @@ index aab3a23ed..c9dc70434 100644
      <div className="relative flex min-h-0 flex-1">
        <div
 diff --git a/apps/web/src/components/files/office/sheet-protocol.ts b/apps/web/src/components/files/office/sheet-protocol.ts
-index 7e6ae4c02..78f412603 100644
+index 7e6ae4c..78f4126 100644
 --- a/apps/web/src/components/files/office/sheet-protocol.ts
 +++ b/apps/web/src/components/files/office/sheet-protocol.ts
 @@ -2,6 +2,7 @@
@@ -272,22 +321,6 @@ index 7e6ae4c02..78f412603 100644
    /** The cells as they show, as tab-separated text to paste; undefined when they cannot be read. */
    readonly copy: Method<{ readonly sheet: number; readonly range: CellRange }, string | undefined>;
  };
-diff --git a/apps/web/src/components/files/office/sheet-resize.browser.test.ts b/apps/web/src/components/files/office/sheet-resize.browser.test.ts
-index 6d03da9..4fe29a5 100644
---- a/apps/web/src/components/files/office/sheet-resize.browser.test.ts
-+++ b/apps/web/src/components/files/office/sheet-resize.browser.test.ts
-@@ -107,6 +107,11 @@ it("copies the selected cell with Ctrl+C on a non-Latin layout", async () => {
-   const root = summary.element();
-   using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-   const init = { bubbles: true, cancelable: true, code: "KeyC", ctrlKey: true };
-+  // The sheet shows a moment before it listens for keys. Going to A1 leaves the selection there.
-+  const home = { bubbles: true, cancelable: true, key: "Home", ctrlKey: true };
-+  await vi.waitFor(() =>
-+    expect(root.dispatchEvent(new KeyboardEvent("keydown", home))).toBe(false),
-+  );
-   // Dvorak types J on this physical key, so it must not copy.
-   expect(root.dispatchEvent(new KeyboardEvent("keydown", { ...init, key: "j" }))).toBe(true);
-   expect(root.dispatchEvent(new KeyboardEvent("keydown", { ...init, key: "с" }))).toBe(false);
 diff --git a/apps/web/src/components/files/office/spreadsheet.worker.ts b/apps/web/src/components/files/office/spreadsheet.worker.ts
 index b8228c7..a08c732 100644
 --- a/apps/web/src/components/files/office/spreadsheet.worker.ts
@@ -387,10 +420,10 @@ index b8228c7..a08c732 100644
  function active(sheet: number) {
    const opened = required();
 diff --git a/apps/web/src/components/files/officeArchive.ts b/apps/web/src/components/files/officeArchive.ts
-index 79b7193..57e96cd 100644
+index 3c86b65..8d6e74e 100644
 --- a/apps/web/src/components/files/officeArchive.ts
 +++ b/apps/web/src/components/files/officeArchive.ts
-@@ -2,6 +2,7 @@ import { boundedZip } from "@t3tools/client-runtime/zip/bounded-zip";
+@@ -3,6 +3,7 @@ import { boundedZip } from "@t3tools/client-runtime/zip/bounded-zip";
  import JSZip from "jszip";
  import { checkZipDirectory } from "@t3tools/client-runtime/zip/directory";
  import { SaxesParser } from "saxes";
@@ -398,7 +431,7 @@ index 79b7193..57e96cd 100644
  import { externalUrl } from "./office/links";
  import { columnDigitWidth } from "./office/sheet-sizing";
  
-@@ -629,15 +630,17 @@ async function boundWorkbook(archive: JSZip) {
+@@ -626,15 +627,17 @@ async function boundWorkbook(archive: JSZip) {
      });
      parser.write(shared).close();
    }

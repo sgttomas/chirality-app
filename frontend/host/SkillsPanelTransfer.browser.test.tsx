@@ -1,6 +1,6 @@
 import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { NodeId, RuntimeRequestId, ThreadId, TurnItemId } from "@t3tools/contracts";
+import { NodeId, RuntimeRequestId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { createMemoryHistory } from "@tanstack/react-router";

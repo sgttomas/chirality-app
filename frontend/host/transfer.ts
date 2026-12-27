@@ -10,12 +10,9 @@ import {
   FILE_COMMENT_SECTION_TITLE,
   resolveReviewCommentSectionTitle,
 } from "@t3tools/shared/reviewCommentFormat";
-import {
-  COMPOSER_CONTEXT_MAX_RECORDS,
-  COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
-  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { COMPOSER_CONTEXT_MAX_RECORDS, COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS } from "@t3tools/contracts/composerContext";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
 import { mSource, msg } from "gt-react";
 import { useSyncExternalStore } from "react";
 import type { RouterHistory } from "@tanstack/react-router";

@@ -10,7 +10,7 @@
     "direct": "npm run typecheck && npm test && npm run build && npm run test:browser",
     "inputs": "node tools/inputs.mjs",
     "catalog": "node methods/catalog.mjs",
-    "typecheck": "npm run catalog && tsc --noEmit",
+    "typecheck": "npm run catalog && tsc6 --noEmit",
     "build": "npm run catalog && node tools/offline.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/offline.mjs",
@@ -27,11 +27,12 @@
     "@jridgewell/trace-mapping": "0.3.31",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@typescript/typescript6": "6.0.2",
     "csv-parse": "6.1.0",
     "esbuild": "0.28.2",
     "playwright-core": "1.64.1",
     "pnpm": "12.26.0",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "yaml": "2.9.0"
   }
 }

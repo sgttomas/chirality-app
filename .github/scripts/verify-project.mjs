@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { matchesGlob, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 import { parse as csv } from "csv-parse/sync";
 
 const expected = [
@@ -257,7 +257,7 @@ export function checkProject(dir) {
   assert.equal(pkg.scripts.frontend, "node tools/frontend.mjs");
   assert.equal(pkg.scripts.catalog, "node methods/catalog.mjs");
   assert.equal(pkg.scripts.test, "node --test tests/*.test.mjs");
-  assert.equal(pkg.scripts.typecheck, "npm run catalog && tsc --noEmit");
+  assert.equal(pkg.scripts.typecheck, "npm run catalog && tsc6 --noEmit");
   assert.equal(pkg.scripts.build, "npm run catalog && node tools/offline.mjs");
   assert.equal(pkg.scripts.inputs, "node tools/inputs.mjs");
   assert.equal(pkg.scripts.verify, "node tools/verify.mjs");

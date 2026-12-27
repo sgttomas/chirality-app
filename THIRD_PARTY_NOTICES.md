@@ -6,10 +6,10 @@ Chirality App is an independent, unofficial project and is not affiliated with,
 endorsed by, or maintained by T3 Tools, Inc.
 
 Chirality adapts the web client of
-[T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d).
+[T3 Code 0.1.18](https://github.com/pingdotgg/t3code/tree/54edf6af83e72fefa86c2977afdd762b9075101c).
 The integration patches contain portions of that client. Its build
 generates `web/third-party-licenses.json` for the selected dependencies.
-See the upstream [branding policy](https://github.com/pingdotgg/t3code/blob/v0.1.17/TRADEMARK.md).
+See the upstream [branding policy](https://github.com/pingdotgg/t3code/blob/v0.1.18/TRADEMARK.md).
 
 T3 Code's MIT License applies only to its source code and grants no rights to
 T3 Tools, Inc. trademarks, service marks, trade names, wordmarks, logos, icons,

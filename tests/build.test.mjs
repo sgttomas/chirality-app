@@ -48,7 +48,7 @@ function fixture(t, name = "candidate") {
       unused: { file: "assets/unused-worker.js", isWorkerEntry: true },
     }),
     "assets/index.js": 'import("./main.js")',
-    "assets/main.js": "const env = {APP_VERSION:`0.1.17`};",
+    "assets/main.js": "const env = {APP_VERSION:`0.1.18`};",
     "assets/Skills.js": "export const direct=true",
   };
   for (const [path, value] of Object.entries(files)) writeFileSync(join(web, path), value);

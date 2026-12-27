@@ -28,7 +28,7 @@ reverse a disclosure or external effect.
 ## Completion and Reliance Basis — Epistemology
 
 - **REQ-001** — Verify the sources before assembly, the complete copy before trust and the recovery path independently of the custom interface.
-- **AC-001** — The build identifies the App revision, Library edition, T3 Code 0.1.17 release commit and locked dependencies. An unexpected revision, altered lock or incompatible patch stops assembly without changing a source checkout or an existing output.
+- **AC-001** — The build identifies the App revision, Library edition, T3 Code 0.1.18 release commit and locked dependencies. An unexpected revision, altered lock or incompatible patch stops assembly without changing a source checkout or an existing output.
 - **AC-002** — The web entry reaches Skills, the draft action and native Workflows on the matching host. Both outputs use the same direct sources and catalogue. The independent HTML supports editing and reopening a case without the desktop bridge, a server or account. Each output carries its applicable licences and attribution.
 - **AC-003** — A retained build uses a fresh directory. The verification CLI checks the selected installed .app identifier and version against the pinned release and verifies the complete copy and its protections against a separately retained inventory digest. A mismatch or missing reference prevents a positive result.
 - **AC-004** — A person can inspect source, authority, who may replace trusted files and T3’s reporting and sharing controls. They can decline or select a custom frontend and restore the bundled interface through the host. An upstream update or incompatible build leaves a usable recovery route.

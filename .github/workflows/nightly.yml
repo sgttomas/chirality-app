@@ -58,7 +58,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: 26.14.0
+          node-version: 26.15.1
           cache: npm
 
       - name: Check all App inputs and controls
