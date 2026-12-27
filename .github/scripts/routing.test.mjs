@@ -195,7 +195,7 @@ test("short-route controls catch broken project bindings, source boundaries and 
     change("frontend/desk/SkillDesk.tsx", 'from "react"', 'from "../host/SkillPage"', /depends on/);
     change(
       "tools/README.md",
-      "7d83e0cad934e53da313b1e4e410695d9706669d",
+      "54edf6af83e72fefa86c2977afdd762b9075101c",
       "omitted",
       /Undocumented source pin/,
     );

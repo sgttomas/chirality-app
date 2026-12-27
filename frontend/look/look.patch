@@ -1,8 +1,9 @@
 diff --git a/apps/web/src/appearanceFonts.ts b/apps/web/src/appearanceFonts.ts
+index cca358d..2b11963 100644
 --- a/apps/web/src/appearanceFonts.ts
 +++ b/apps/web/src/appearanceFonts.ts
 @@ -11,11 +11,11 @@ import {
- } from "@t3tools/contracts";
+ } from "@t3tools/contracts/settings";
  
  export const DEFAULT_SANS_FONT_STACK =
 -  '-apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
@@ -24,6 +25,7 @@ diff --git a/apps/web/src/appearanceFonts.ts b/apps/web/src/appearanceFonts.ts
      ["--font-composer", preferences.separate ? preferences.composer : "", "var(--font-sans)"],
    ];
 diff --git a/apps/web/src/components/AppSidebarLayout.browser.test.tsx b/apps/web/src/components/AppSidebarLayout.browser.test.tsx
+index aaa425b..797a066 100644
 --- a/apps/web/src/components/AppSidebarLayout.browser.test.tsx
 +++ b/apps/web/src/components/AppSidebarLayout.browser.test.tsx
 @@ -2,6 +2,7 @@ import { page, userEvent } from "vite-plus/test/browser";
@@ -35,9 +37,10 @@ diff --git a/apps/web/src/components/AppSidebarLayout.browser.test.tsx b/apps/we
  import { act, render, stubGlobal } from "../../test/render";
  import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
 diff --git a/apps/web/src/components/ProjectFavicon.tsx b/apps/web/src/components/ProjectFavicon.tsx
+index dd80b52..415ee0f 100644
 --- a/apps/web/src/components/ProjectFavicon.tsx
 +++ b/apps/web/src/components/ProjectFavicon.tsx
-@@ -232,7 +232,12 @@ function ProjectFaviconFallback({
+@@ -233,7 +233,12 @@ function ProjectFaviconFallback({
    if (projectName && projectName.trim().length > 0) {
      const identity = deriveProjectIdentity(projectName);
      return (
@@ -52,6 +55,7 @@ diff --git a/apps/web/src/components/ProjectFavicon.tsx b/apps/web/src/component
    }
  
 diff --git a/apps/web/src/components/ProjectMonogram.tsx b/apps/web/src/components/ProjectMonogram.tsx
+index b073caa..6f82134 100644
 --- a/apps/web/src/components/ProjectMonogram.tsx
 +++ b/apps/web/src/components/ProjectMonogram.tsx
 @@ -8,16 +8,19 @@ export function ProjectMonogram({
@@ -75,6 +79,7 @@ diff --git a/apps/web/src/components/ProjectMonogram.tsx b/apps/web/src/componen
      >
        <svg
 diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/components/Sidebar.browser.test.tsx
+index 32047c8..ef9a617 100644
 --- a/apps/web/src/components/Sidebar.browser.test.tsx
 +++ b/apps/web/src/components/Sidebar.browser.test.tsx
 @@ -1,4 +1,6 @@
@@ -84,7 +89,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
  import {
    createMemoryHistory,
    createRootRoute,
-@@ -164,7 +166,7 @@ describe("sidebar header new thread", () => {
+@@ -160,7 +162,7 @@ describe("sidebar header new thread", () => {
  it("hides and restores an environment's threads and drafts from the project picker", async () => {
    using stack = new DisposableStack();
    const style = document.createElement("style");
@@ -93,7 +98,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
    document.head.append(style);
    stack.defer(() => style.remove());
    const ui = useUiStateStore.getState();
-@@ -359,7 +361,7 @@ describe("sidebar render isolation", () => {
+@@ -480,7 +482,7 @@ describe("sidebar render isolation", () => {
    it("virtualizes a large projects menu, isolates thread rows, and defers offscreen and flyby favicons", async () => {
      using stack = new DisposableStack();
      const style = document.createElement("style");
@@ -102,7 +107,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
      document.head.append(style);
      stack.defer(() => style.remove());
  
-@@ -950,13 +952,32 @@ describe("sidebar thread card layout", () => {
+@@ -1145,13 +1147,32 @@ describe("sidebar thread card layout", () => {
    const RUNNING_TERMINALS = ["term-1"];
    // Heights per thread state, in the order above, including the li's py-0.5.
    it.each([
@@ -137,7 +142,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
      },
      {
        name: "everything on one line",
-@@ -1142,7 +1163,7 @@ describe("sidebar thread card layout", () => {
+@@ -1337,7 +1358,7 @@ describe("sidebar thread card layout", () => {
        root.style.fontSize = previousFontSize;
      });
      const style = document.createElement("style");
@@ -146,7 +151,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
      document.head.append(style);
      stack.defer(() => style.remove());
      const previousSettings = getClientSettings();
-@@ -1272,6 +1293,11 @@ describe("sidebar thread card layout", () => {
+@@ -1459,6 +1480,11 @@ describe("sidebar thread card layout", () => {
          ("reserved" in row ? row.reserved : heights)[index],
        );
        expect(overflowingParts(card), state).toEqual([]);
@@ -159,6 +164,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
          '[aria-label^="Issue ABCDE-1234"] span > span',
        );
 diff --git a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
+index 48f07cd..90e0ada 100644
 --- a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
 +++ b/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.test.tsx
 @@ -4,6 +4,7 @@ import { expect, it, vi } from "vite-plus/test";
@@ -170,9 +176,10 @@ diff --git a/apps/web/src/components/chat/ComposerPendingUserInputPanel.browser.
  import { render } from "../../../test/render";
  import type { PendingUserInput } from "../../session-logic";
 diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
+index 47b3989..bdbf426 100644
 --- a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
 +++ b/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx
-@@ -34,6 +34,7 @@ import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
+@@ -35,6 +35,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
  import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
  
  import "~/index.css";
@@ -180,7 +187,7 @@ diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/ap
  import { appAtomRegistry } from "~/rpc/atomRegistry";
  import { environmentThreadDetails } from "../../state/threads";
  import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
-@@ -507,7 +508,8 @@ describe("MessagesTimeline work rows", () => {
+@@ -511,7 +512,8 @@ describe("MessagesTimeline work rows", () => {
          ]}
        />,
      );
@@ -189,8 +196,8 @@ diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/ap
 +    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2), { timeout: 5_000 });
    });
  
-   it("pins the live end immediately when the timeline narrows or shrinks during a turn", async () => {
-@@ -748,6 +750,8 @@ describe("MessagesTimeline work rows", () => {
+   it("keeps a turn the reader expanded open when the next run starts", async () => {
+@@ -792,6 +794,8 @@ describe("MessagesTimeline work rows", () => {
        expect(screen.text()).toContain("4 active agents");
        expect(screen.buttons("Open Subagent")).toHaveLength(0);
      });
@@ -200,9 +207,10 @@ diff --git a/apps/web/src/components/chat/MessagesTimeline.browser.test.tsx b/ap
      await screen.rerender(timeline(fork));
      await expect.element(work).toHaveAttribute("aria-expanded", "true");
 diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/components/chat/ThreadDetailsCard.tsx
+index bfe69fd..ab92479 100644
 --- a/apps/web/src/components/chat/ThreadDetailsCard.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsCard.tsx
-@@ -181,6 +181,7 @@ export function ThreadDetailsCard({
+@@ -213,6 +213,7 @@ export function ThreadDetailsCard({
            }}
            data-density={density}
            data-thread-details-panel="inline"
@@ -211,9 +219,10 @@ diff --git a/apps/web/src/components/chat/ThreadDetailsCard.tsx b/apps/web/src/c
            {card}
          </aside>
 diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
+index fe5c814..0f3a140 100644
 --- a/apps/web/src/components/chat/TimelineUserMessageRow.tsx
 +++ b/apps/web/src/components/chat/TimelineUserMessageRow.tsx
-@@ -1067,6 +1067,7 @@ function UserTimelineRow({
+@@ -1086,6 +1086,7 @@ function UserTimelineRow({
    const floatActions = row.groupedWithNext === true && !coarsePointer;
    const messageActions = (
      <div
@@ -222,6 +231,7 @@ diff --git a/apps/web/src/components/chat/TimelineUserMessageRow.tsx b/apps/web/
          "flex items-center justify-end gap-x-2 gap-y-0.5",
          floatActions ? "flex-wrap" : "shrink-0",
 diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web/src/components/settings/ThemePreviewCircles.tsx
+index dfad78a..e3eca76 100644
 --- a/apps/web/src/components/settings/ThemePreviewCircles.tsx
 +++ b/apps/web/src/components/settings/ThemePreviewCircles.tsx
 @@ -1,12 +1,11 @@
@@ -277,9 +287,10 @@ diff --git a/apps/web/src/components/settings/ThemePreviewCircles.tsx b/apps/web
    },
  ];
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
+index c0100ef..5403293 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-@@ -161,6 +161,7 @@ import {
+@@ -159,6 +159,7 @@ import {
  } from "./SidebarThreadHostPressure";
  import { MiddleTruncate } from "../ui/middle-truncate";
  import {
@@ -287,7 +298,7 @@ diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src
    resolveSidebarRowLines,
    sidebarRowItemFlexClassName,
    type SidebarRowItemId,
-@@ -1654,6 +1655,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1658,6 +1659,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
        case "projectName":
          return props.projectDisplayName ? (
            <span
@@ -296,6 +307,7 @@ diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src
                "truncate font-normal text-secondary-label text-xs",
                sidebarRowItemFlexClassName(token, titleStretches),
 diff --git a/apps/web/src/components/sidebar/sidebarRowLayout.ts b/apps/web/src/components/sidebar/sidebarRowLayout.ts
+index 19d9eb3..1a4bc4e 100644
 --- a/apps/web/src/components/sidebar/sidebarRowLayout.ts
 +++ b/apps/web/src/components/sidebar/sidebarRowLayout.ts
 @@ -1,6 +1,12 @@
@@ -312,6 +324,7 @@ diff --git a/apps/web/src/components/sidebar/sidebarRowLayout.ts b/apps/web/src/
  const SHARED_TEXT_CLASS_NAME = "min-w-0 max-w-max basis-0 grow-[100]";
  
 diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 21a4ca6..2ddd57e 100644
 --- a/apps/web/src/main.tsx
 +++ b/apps/web/src/main.tsx
 @@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
@@ -323,6 +336,7 @@ diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
  import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
  import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
 diff --git a/apps/web/src/themePalette.ts b/apps/web/src/themePalette.ts
+index 92977d0..50d6b25 100644
 --- a/apps/web/src/themePalette.ts
 +++ b/apps/web/src/themePalette.ts
 @@ -11,7 +11,6 @@ import {
@@ -352,17 +366,24 @@ diff --git a/apps/web/src/themePalette.ts b/apps/web/src/themePalette.ts
    isThemeColor,
    themeColorToHex,
    toCanonicalThemeColor,
-@@ -463,16 +463,8 @@ function legacyThemeMode(theme: ThemePreference): ThemeAppearance | null {
+@@ -463,23 +463,8 @@ function legacyThemeMode(theme: ThemePreference): ThemeAppearance | null {
    return theme === LEGACY_T3_CHAT_DARK_THEME_ID ? "dark" : null;
  }
  
--// index.css paints the light bubble a step darker than the shared palette mobile uses.
+-// Roles where index.css visibly differs from the shared palette mobile uses: the message
+-// bubbles, and the true black dark canvas, chrome, toolbar and terminal.
 -const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>> = {
 -  light: { messageSurface: "#ebebed" },
--  dark: { canvas: "#000000", messageSurface: "#1e1e1e" },
+-  dark: {
+-    canvas: "#000000",
+-    chrome: "#000000",
+-    toolbar: "#000000",
+-    terminalBackground: "#000000",
+-    messageSurface: "#1e1e1e",
+-  },
 -};
 -
--/** The standard theme as index.css paints it, for solves that measure the page. */
+-/** Close to what index.css paints with no theme selected; other roles, like muted text, differ. */
 -function getStandardPaintedThemeColors(appearance: ThemeAppearance): ThemeColors {
 -  return { ...getStandardThemeColors(appearance), ...STANDARD_WEB_PAINTED_COLORS[appearance] };
 -}

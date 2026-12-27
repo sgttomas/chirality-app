@@ -2,8 +2,8 @@
 
 ## Source selection
 
-The App uses the web client of [T3 Code 0.1.17](https://github.com/pingdotgg/t3code/tree/7d83e0cad934e53da313b1e4e410695d9706669d)
-at `7d83e0cad934e53da313b1e4e410695d9706669d`. The desktop is a
+The App uses the web client of [T3 Code 0.1.18](https://github.com/pingdotgg/t3code/tree/54edf6af83e72fefa86c2977afdd762b9075101c)
+at `54edf6af83e72fefa86c2977afdd762b9075101c`. The desktop is a
 separate prerequisite for the hosted view. The original methods come
 from [Library 5.4.0](https://github.com/sgttomas/chirality-library/tree/f07ba047d05c061531b3fb4cf20a43d592a39fdc)
 at `f07ba047d05c061531b3fb4cf20a43d592a39fdc`. Compare
@@ -12,7 +12,7 @@ at `f07ba047d05c061531b3fb4cf20a43d592a39fdc`. Compare
 changing either. Project authoring uses the same Library revision.
 
 Use [the build commands](../README.md#build) from the App root. T3
-specifies Node 26.14.0. The npm lock includes pnpm 12.26.0 and the tools
+specifies Node 26.15.1. The npm lock includes pnpm 12.26.0 and the tools
 for independent use. A fresh host build also installs the selected
 workspace dependencies from T3's frozen lock. No install hooks, provider
 setup, sign-in, session import or T3 development runner are needed.
@@ -66,7 +66,7 @@ establishes mechanics only.
 
 1. Check **About T3 Code** and compare the installed version with the
    pin. Inspect changes in `frontend/`, `methods/`, `tools/` and both
-   locks. The host controls [usage reporting](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/telemetry.md),
+   locks. The host controls [usage reporting](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/telemetry.md),
    sharing, server settings, approval modes and the agents it uses.
 2. Keep the fresh build directory in a location you control. Run
    `npm run verify -- "/absolute/build/folder" DIGEST` with the
@@ -119,7 +119,7 @@ establishes mechanics only.
    cannot reverse a command or recover a replaced file. Do not select
    a mismatched, writable, missing or changed build.
 
-The [upstream guide](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/custom-frontends.md)
+The [upstream guide](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/custom-frontends.md)
 describes the host facility. For an update, compare both Git revisions,
 patches, supported platforms, locks and adjacent client behaviour.
 Exercise the same task against the new version, including a named

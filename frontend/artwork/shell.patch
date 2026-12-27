@@ -180,8 +180,8 @@ diff --git a/apps/web/src/components/chat/V2LifecycleRow.tsx b/apps/web/src/comp
 --- a/apps/web/src/components/chat/V2LifecycleRow.tsx
 +++ b/apps/web/src/components/chat/V2LifecycleRow.tsx
 @@ -84,5 +84,5 @@
- import { subagentResumedSince } from "./V2LifecycleRow.logic";
  import { Button, InlineButton } from "../ui/button";
+ import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 -import { T3Wordmark } from "../T3Wordmark";
 +import { MonitorCog } from "lucide-react";
  
@@ -215,7 +215,7 @@ index 28c7d064..9a54cff0 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
 @@ -17,7 +17,7 @@ import { hasMcpFailuresAtom } from "../../state/presentation";
- import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { useWrappedUnopened } from "../../state/wrappedNotice";
  import { cn } from "../../lib/utils";
  import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 -import { T3Wordmark } from "../T3Wordmark";
@@ -224,7 +224,7 @@ index 28c7d064..9a54cff0 100644
    resolveEnvironmentIdentificationPillLabel,
    resolveSidebarStageBackdropVariant,
 @@ -175,7 +175,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
-   const gt = useGT();
+   const router = useRouter();
    return (
      <Link
 -      aria-label={gt`T3 Code home`}

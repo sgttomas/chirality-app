@@ -46,7 +46,7 @@ jobs:
       # Warrant: DEL-11-02/AC-001 — Use the Node release specified by the selected web client.
       - uses: actions/setup-node@v4
         with:
-          node-version: 26.14.0
+          node-version: 26.15.1
           cache: npm
 
       # Warrant: DEL-11-02/AC-001 — Pin the parser, compilers and test clients without running install hooks.

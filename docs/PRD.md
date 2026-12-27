@@ -226,7 +226,7 @@ operations it offers. It brings independent contributions together while
 leaving each participant able to examine, question and change the parts
 they control.
 
-- [T3 Code](https://github.com/pingdotgg/t3code/tree/v0.1.17) supplies
+- [T3 Code](https://github.com/pingdotgg/t3code/tree/v0.1.18) supplies
   the upstream desktop and server for the new frontend. Use its projects,
   conversations, providers, files, source control, terminals, previews,
   delegation and executable Workflows. App maintains its changes and
@@ -251,7 +251,7 @@ they control.
 
 ### Scope of this undertaking
 
-Start on Apple silicon Macs with T3 Code's [custom frontend](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/custom-frontends.md)
+Start on Apple silicon Macs with T3 Code's [custom frontend](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/custom-frontends.md)
 facility. Keep project commitments in the project's own records. A person
 can choose an executable workflow that holds run state on a T3 server.
 A run's progress cannot settle a project decision. Use the host's own
@@ -271,7 +271,7 @@ Retirement leaves installed software, supplier accounts, conversations
 and project files in their owners' hands.
 
 A T3 server keeps records of conversations as well as workflow runs.
-Its optional [importer](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/welcome-page.md#projects-and-conversation-import)
+Its optional [importer](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/welcome-page.md#projects-and-conversation-import)
 can preselect projects, omit older material and refer back to a supplier
 session that another client uses. Adopting the frontend grants no
 authority to import or transfer anyone's work.
@@ -331,8 +331,8 @@ running code, see which server would run a workflow and distinguish a
 definition from an instance, a waiting question and an observed result.
 Allow people to return to that server's run controls when available.
 
-[Workflows](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/workflows.md)
-is a Labs feature in T3 Code 0.1.17. Even [checking a definition on save](https://github.com/pingdotgg/t3code/blob/v0.1.17/apps/server/src/workflows/WorkflowRuntime.ts#L806-L826)
+[Workflows](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/workflows.md)
+is a Labs feature in T3 Code 0.1.18. Even [checking a definition on save](https://github.com/pingdotgg/t3code/blob/v0.1.18/apps/server/src/workflows/WorkflowRuntime.ts#L806-L826)
 can evaluate code. Keep unapproved drafts and received programs outside
 watched directories and loaders. Before enabling evaluation, establish
 which server, authority, triggers and effects the owner permits (OQ-03).
@@ -360,7 +360,7 @@ dependability. Try a case where the change would get in the way.
 Use the currently adopted rules to examine any proposed change to those
 rules. The owner decides on adoption. Before asking a person to trust
 a frontend build, identify the source, version, authority and who can
-change it afterward. Make the host's [usage reporting and sharing choices](https://github.com/pingdotgg/t3code/blob/v0.1.17/docs/user/telemetry.md)
+change it afterward. Make the host's [usage reporting and sharing choices](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/telemetry.md)
 available for inspection. Exercise an upstream update, an incompatible
 build and restoration of the bundled interface. Restoring an interface
 cannot recall a disclosure or reverse an external operation.

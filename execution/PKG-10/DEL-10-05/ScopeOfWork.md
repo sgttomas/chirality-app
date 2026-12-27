@@ -40,7 +40,7 @@ T3’s own viewers and never write to a document or send a message.
 - **PDF quoting in an ordinary browser.** `BrowserDocumentFrame.tsx` is left untouched
   so browser users keep Chrome’s built-in PDF viewer. PDF quoting requires T3 Desktop,
   which always uses `PdfViewer.tsx`.
-- **Presentations (`.pptx`), including speaker notes.** T3 0.1.17 draws slides on
+- **Presentations (`.pptx`), including speaker notes.** T3 0.1.18 draws slides on
   `<canvas>` with no selectable text layer (`Presentation.tsx` exposes DOM text only
   for speaker notes). Although `@betteroffice/pptx` 0.6.1 exposes `SlideDisplayList`
   (`TextBoxPrimitive` lines and runs), building a new text layer goes beyond adding
