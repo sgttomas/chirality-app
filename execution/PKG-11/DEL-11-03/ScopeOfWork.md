@@ -39,7 +39,7 @@ can be tried with minimal inputs. Repeat with the actual callers as
 they become available.
 
 - **VER-001** — Executable check. Render a small fixture in an isolated root without the real desk, host or packaging logic. Check it contains the known input, inline assets and the required notices.
-- **VER-002** — Executable check. Typecheck a valid and an invalid fixture under a restricted process default. Verify the actual child heap and the compiler rejection. In a disposable pinned client, apply the browser configuration and run the upstream pane and inbox fixtures before inserting App code. Compare the source and installation locations before and after.
+- **VER-002** — Executable check. Typecheck a valid and an invalid fixture under a restricted process default. Verify native compiler memory reporting and the compiler rejection. Check memory use on the complete pinned web project. In a disposable pinned client, apply the browser configuration and run the upstream pane and inbox fixtures before inserting App code. Compare the source and installation locations before and after.
 
 ## Governing Values and Decisions — Axiology
 

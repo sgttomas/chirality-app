@@ -205,9 +205,11 @@ contract and safety boundary it covered.
   the actual host types, exercises its composer, navigation and workflow
   fixtures, and checks startup and asset integrity. The web tests use
   T3's simulated environment. No agent receives the test messages.
-  The full web typecheck uses the App's locked TypeScript compiler with
-  a 4.5 GiB V8 old-space limit. Its diagnostics report file count, memory
-  use and elapsed time. The remaining processes keep their own defaults.
+  The full web typecheck uses the locked native TypeScript 7 compiler and
+  includes ES2024.Collection for the shared report’s Map.groupBy calls.
+  Diagnostics report file count, memory use and elapsed time. The project
+  scanner uses TypeScript 6’s preProcessFile API to read imports. The
+  offline typecheck stays on that compiler via tsc6.
   The web client uses T3's local translation system and English fallbacks.
   Its controls can be localized without translating an instruction or
   changing a saved case. The independent file uses English.

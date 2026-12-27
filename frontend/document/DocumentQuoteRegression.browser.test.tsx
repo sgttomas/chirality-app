@@ -1,9 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  COMPOSER_CONTEXT_MAX_RECORDS,
-  OrchestrationMessageContext,
-  WS_METHODS,
-} from "@t3tools/contracts";
+import { COMPOSER_CONTEXT_MAX_RECORDS, OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { createMemoryHistory } from "@tanstack/react-router";
 import * as Effect from "effect/Effect";

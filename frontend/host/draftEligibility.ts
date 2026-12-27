@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import { hasPendingKeys } from "../components/chat/pendingKeys";
 import {

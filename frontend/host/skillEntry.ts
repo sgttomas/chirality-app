@@ -1,5 +1,5 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { AppRouter } from "../router";
 import { buildThreadRouteParams, resolveThreadRouteTarget } from "../threadRoutes";

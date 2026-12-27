@@ -50,16 +50,11 @@ test("the offline tools can exercise an early control without the application or
 test("the web compiler has room for T3 on a small runner and still rejects type errors", (t) => {
   const dir = scratch(t);
   writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ files: ["example.ts"] }));
-  // Observe the heap in the actual compiler process under a restricted default.
-  writeFileSync(
-    join(dir, "observe.cjs"),
-    'require("node:fs").writeFileSync("heap", String(require("node:v8").getHeapStatistics().heap_size_limit));',
-  );
-  const env = { HOME: dir, NODE_OPTIONS: "--max-old-space-size=2048 --require=./observe.cjs" };
+  const env = { HOME: dir, NODE_OPTIONS: "--max-old-space-size=2048" };
   const input = join(dir, "example.ts");
   writeFileSync(input, "const total: number = 32;");
-  checkWebTypes(dir, env, "pipe");
-  assert(Number(readFileSync(join(dir, "heap"), "utf8")) >= 4096 * 1024 ** 2);
+  const diagnostics = checkWebTypes(dir, env, "pipe").toString();
+  assert.match(diagnostics, /Memory used:\s+[1-9]\d*K/);
   assert(!existsSync(join(dir, "example.js")));
   writeFileSync(input, 'const total: number = "wrong";');
   assert.throws(

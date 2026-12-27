@@ -1,4 +1,4 @@
-import { COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS } from "@t3tools/contracts";
+import { COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS } from "@t3tools/contracts/composerContext";
 import type { CellRange } from "@betteroffice/xlsx/headless";
 import { changeAddress, type CellChange, type CellState, type WorkbookChanges } from "./compare";
 import { columnLetters } from "./references";

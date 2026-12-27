@@ -1,11 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import {
-  DEFAULT_CODE_FONT_SIZE,
-  DEFAULT_INTERFACE_FONT_SIZE,
-  DEFAULT_PROMPT_FONT_SIZE,
-  MessageId,
-  TurnItemId,
-} from "@t3tools/contracts";
+import { DEFAULT_CODE_FONT_SIZE, DEFAULT_INTERFACE_FONT_SIZE, DEFAULT_PROMPT_FONT_SIZE } from "@t3tools/contracts/settings";
+import { MessageId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { afterEach, expect, it, vi } from "vite-plus/test";

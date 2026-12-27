@@ -2,7 +2,7 @@ id: DEL-11-02
 name: Keep verification proportionate
 needs:
   - from: DEL-11-03
-    condition: A restricted runner must execute the pinned compiler, reject a real type error and detect an undersized heap.
+    condition: A restricted runner must execute the pinned compiler, reject a real type error and report actual memory use on the full web project.
     evidence: execution/PKG-11/DEL-11-03/ScopeOfWork.md::AC-002
   - from: doc:execution/_Decomposition/Deliverables.csv
     condition: The registered identities, scope and objective mappings provide the independent population

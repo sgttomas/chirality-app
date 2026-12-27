@@ -1,7 +1,7 @@
 import { T, useGT } from "gt-react";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useLayoutEffect, useState, type RefObject } from "react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ChatComposerHandle } from "../components/chat/ChatComposer";
 import type { DraftId } from "../composerDraftStore";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";

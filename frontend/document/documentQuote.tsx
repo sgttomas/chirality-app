@@ -2,11 +2,8 @@ import {
   appendInlineContextReference,
   formatInlineContextReference,
 } from "@t3tools/client-runtime/composer-editor/inline-context-references";
-import {
-  COMPOSER_CONTEXT_MAX_RECORDS,
-  COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
-  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-} from "@t3tools/contracts";
+import { COMPOSER_CONTEXT_MAX_RECORDS, COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS } from "@t3tools/contracts/composerContext";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
 import {
   collectComposerContextReferences,
   isInsideMarkdownCode,
