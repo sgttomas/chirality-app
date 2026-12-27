@@ -515,14 +515,6 @@ index 853980a..dbe2c4c 100644
    const search = useSearch({ from: "/_chat/workflows" });
    const navigate = useNavigate();
    const gt = useGT();
-@@ -97,6 +114,7 @@ export function WorkflowsPage() {
-   const go = (next: WorkflowsSearch) => void navigate({ to: "/workflows", search: next });
-   // Opening a run or file pins the environment it is on, so the same address never means another.
-   const pinned = environmentId ?? search.env;
-+  const serverLabel = environments.find((server) => server.environmentId === pinned)?.label ?? pinned;
-   const env = pinned === undefined ? {} : { env: pinned };
-   const away =
-     asked !== null && environmentId === null && !turnedOff && !starting
 @@ -241,8 +259,8 @@ export function WorkflowsPage() {
      >
        <div className="flex min-h-0 min-w-0 flex-1">
@@ -557,7 +549,7 @@ index 853980a..dbe2c4c 100644
                    ))}
                  </SelectPopup>
                </Select>
-+            ) : serverLabel !== undefined ? (
++            ) : serverLabel != null ? (
 +              <span className="max-w-48 truncate text-xs text-muted-foreground" title={serverLabel}>
 +                <span className="sr-only"><T>Workflow server</T>{" "}</span>
 +                {serverLabel}
